@@ -5692,7 +5692,7 @@ function human(x,y,k,v,walk=0,dir=1,staff=false){
  rect(-15,-49,30,30,shirt,9);rect(-12,-27,24,7,'#16253524',3);path([-7,-48,1,-39,8,-48],'#fffaee');if(staff){path([0,-44,-4,-34,0,-30,4,-34],'#b65936');rect(5,-40,8,4,'#ffcb71')}
  ellipse(-17,-61,5,6,skin);ellipse(19,-61,5,6,skin);rect(-17,-80,37,35,skin,14);ellipse(0,-75,21,14,h);path([-20,-61,-20,-76,-8,-85,20,-78,19,-68,9,-74,-5,-69,-10,-70],h)
  if(v[3]===2){ellipse(-1,-87,12,10,h);rect(-11,-84,20,4,shirt,2)}
- if(v[3]===3){rect(-21,-88,42,18,shirt,10);rect(-20,-76,49,6,'#263f50',3);label('R',2,-77,10,'#fff')}
+ if(v[3]===3){rect(-21,-88,42,18,shirt,10);rect(-20,-76,49,6,'#263f50',3);c.save();c.scale(dir,1);label('R',2*dir,-77,10,'#fff');c.restore()}
  for(let i of [-1,1]){ellipse(4+8*i,-61,2.4,3.8,'#232c3a');ellipse(5+8*i,-62,1,1,'#fff');ellipse(3+12*i,-55,3.6,2,'#d642414c')}
  path([0,-54,4,-52,8,-54],'#84392e',1.7)
  })
@@ -5830,7 +5830,16 @@ function resize(){
  scale=Math.max(.42,Math.min((vw-(wide?90:0))/480,(vh-top-bottom)/505,1.54));dx=(vw-(wide?82:0))/2-240*scale;dy=top+(vh-top-bottom-505*scale)*.52;D=Math.min(1.7,devicePixelRatio,Math.sqrt(1900000/(vw*vh)))
  canvas.width=base.width=Math.round(vw*D);canvas.height=base.height=Math.round(vh*D);backDirty=true;place()
 }
-function walk(x,y,fn=null){goal={x:clamp(x,30,450),y:clamp(y,scene==='room'?390:scene==='lobby'?342:325,490),fn};sound(false,240)}
+function arrive(g){
+ if(goal!==g||!RW42.isHome()||!panel.hidden||document.hidden)return;
+ goal=null;if(scene==='room')backDirty=true;player.x=g.x;player.y=g.y;player.step=0;g.fn?.()
+}
+function walk(x,y,fn=null){
+ const g=goal={x:clamp(x,30,450),y:clamp(y,scene==='room'?390:scene==='lobby'?342:325,490),fn}
+ const seconds=Math.hypot(g.x-player.x,g.y-player.y)/230
+ // Timed arrival keeps a tap responsive even when the platform throttles animation frames.
+ setTimeout(()=>arrive(g),reduced?0:Math.min(1100,seconds*1000+35));sound(false,240)
+}
 function chat(staff){
  let m=M.journey339Mission(S());sheet(staff?'Сотрудник отеля':'Гость с чемоданом',staff?'Заступаешь на смену? Загляни к Релексу, он распределяет работу.':m?.index===0?'Мы приехали пораньше. Где оставить вещи, пока готовят номер?':'Собираюсь на прогулку. Посмотрим, куда можно съездить сегодня?');
  if(staff)add('К сменам',work,'rw43gold');else if(m?.index===0)add('Узнать у Лекси',mission,'rw43gold');else add('Показать карту',travel,'rw43gold');
@@ -5871,13 +5880,14 @@ function tick(time){
  requestAnimationFrame(tick);if(document.hidden||!RW42.isHome()||intro.open){lastActive=false;return}
  if(!lastActive){lastActive=true;sample=0;sampleFrames=0;resize();sync()}
  let dt=Math.min(.24,(time-st)/1000);if(time-st<30&&frame)return;st=time;
+ if(scene==='room'&&frame&&!backDirty&&!goal&&!drag&&!keys.size&&!player.step&&panel.hidden&&time-entrance>400){sampleFrames=sample=renderFps=0;return}
  if(!panel.hidden&&frame&&!backDirty){sample=0;sampleFrames=0;return}
  let vx=0,vy=0,dist=1000;
  if(panel.hidden){
  let on=k=>+keys.has(k);vx=on('ArrowRight')+on('KeyD')-on('ArrowLeft')-on('KeyA');vy=on('ArrowDown')+on('KeyS')-on('ArrowUp')-on('KeyW')
  if(drag?.moved){vx=drag.vx;vy=drag.vy}
  if(vx||vy)goal=null;
- if(goal){vx=goal.x-player.x;vy=goal.y-player.y;dist=Math.hypot(vx,vy);if(dist<=Math.max(3,dt*230)||reduced){let g=goal;player.x=g.x;player.y=g.y;goal=null;vx=vy=0;g.fn?.()}}
+ if(goal){vx=goal.x-player.x;vy=goal.y-player.y;dist=Math.hypot(vx,vy);if(dist<=Math.max(3,dt*230)||reduced){vx=vy=0;arrive(goal)}}
  }
  let len=Math.hypot(vx,vy);if(len){player.x=clamp(player.x+vx/len*dt*230,24,456);player.y=clamp(player.y+vy/len*dt*230,scene==='room'?390:scene==='lobby'?342:325,490);if(vx)player.dir=Math.sign(vx);player.step+=dt*14}else player.step=0;
  draw(time);frame++

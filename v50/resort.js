@@ -204,10 +204,11 @@ function street(){
  for(let i=-9;i<=9;i++)box(i*3,.018,3,1.45,.017,.072,milk)
  for(let m of [-1,1]){
  let x=m*5.16
- if(!['mountain','armenia'].includes(j.region)&&ex!=='kirp')palm(x,-1.21,.95+rand()*.41)
+ if(j.hotel==='ritsa'&&!ex){/* No speculative courtyard trees. */}
+ else if(!['mountain','armenia'].includes(j.region)&&ex!=='kirp')palm(x,-1.21,.95+rand()*.41)
  else for(let i=0;i<6;i++)shape('cone',x,1+i*.7,-1,2.7-i*.3,3.6,2.7,i%2?leaf:'#205047')
  tube(m*4.31,1.72,-1.71,.096,3.44,dark);ball(m*4.31,3.57,-1.71,.48,.56,.48,light)
- if(!city&&ex!=='kirp'){pot(m*2.35,-2.16,0,.81);pot(m*2.99,-2.22,0,.62)}
+ if(!city&&ex!=='kirp'&&!(j.hotel==='ritsa'&&!ex)){pot(m*2.35,-2.16,0,.81);pot(m*2.99,-2.22,0,.62)}
  }
 }
 function lamp(x,z,y=0){
@@ -223,6 +224,22 @@ function desk(x,z,w,b){
  box(x,1.38,z,w+.18,.115,1.13,milk);box(x,.12,z+.47,w,.06,.053,gold)
  box(x-.43,1.84,z-.04,.91,.578,.096,slate);tube(x-.43,1.58,z,.087,.33,dark)
  ball(x+.71,1.57,z+.17,.33,.218,.31,gold)
+}
+// Ritsa: floor IDs come from the existing game registry, not a confirmed BTI-to-room mapping.
+function ritsaFloor(doors){
+ const ids=doors.map(d=>/^В([1-5])0[1-6]$/.exec(d.id)).filter(Boolean);
+ if(!ids.length||ids.length!==doors.length||ids.some(x=>x[1]!==ids[0][1]))return null;
+ return Number(ids[0][1]);
+}
+function ritsaStairs(floor){
+ // Schematic staircase on the right, matching the existing interactive staircase marker.
+ const x=5.56,z=.18,w=1.27,n=11,rise=.225,run=.235;
+ for(let i=0;i<n;i++)box(x,(i+.5)*rise,z-i*run,w,(i+1)*rise,run+.035,'#aaa5a1');
+ for(let i=0;i<n;i+=2)box(x-w*.46,(i+1)*rise+.49,z-i*run,.048,.98,.048,'#686d72','metal');
+ const length=Math.hypot((n-1)*rise,(n-1)*run);
+ box(x-w*.46,(n+1)*rise/2+.98,z-(n-1)*run/2,.085,.085,length,'#686d72','metal',0,0,Math.atan2((n-1)*rise,(n-1)*run));
+ sign(0,4.26,-3.96,2.7,.43,'ЭТАЖ '+floor,'#3f4950','#fff4da');
+ sign(x,3.54,-2.62,1.52,.38,'ЛЕСТНИЦА','#3f4950','#fff4da');
 }
 function interior(){
  let accent=h.cloth,wall=milk,room=j.id==='room'||ex==='preview',wood=h.trim,bright=ex==='t'||ex==='p'
@@ -256,11 +273,28 @@ function interior(){
  for(let r of [-1,1])box(x+r*.564,1.58,-3.75,.026,2.77,.04,gold)
  sign(x,2.28,-3.737,1.056,.349,id,mine?'#0c735e':'#433029')
  ball(x+.488,1.47,-3.61,.142,.156,.143,gold);box(x,3.84,-4,.64,.18,.2,light,'lamp')
- });if(!neutralRitsa)for(let z of [-1.6,-1.48,.9,1.02])box(0,.01,z,14,.01,.042,'#d7b885')
+ });if(neutralRitsa){const floor=ritsaFloor(j.doors);if(floor!==null)ritsaStairs(floor)}else for(let z of [-1.6,-1.48,.9,1.02])box(0,.01,z,14,.01,.042,'#d7b885')
  }else if(room){
  let attic=j.category==='mansard',pc=j.category==='pc',lux=j.category==='deluxe'
  for(let i=0;i<21;i++){let x=-6.22+.62*i;box(x,.001,4.86,.606,.012,18.71,['#b18160','#b88965','#b78668','#bf8964'][i%4],'wood')}
  if(attic)accent='#4675a7';if(lux)accent='#718391'
+ if(j.hotel==='ritsa'&&!ex){
+  // Stylized category differences; exact furniture and roof dimensions remain unverified.
+  const label={mansard:'МАНСАРДА',standard:'СТАНДАРТ',pc:'СТАНДАРТ ПК',deluxe:'ДЕЛЮКС'}[j.category];
+  if(label)sign(0,5.25,-3.96,3.4,.39,label,'#3f4950','#fff4da');
+  if(attic){
+   const slope=.31,span=4.65;
+   for(const side of [-1,1]){
+    box(side*4.52,5.25,1.2,span,.17,12.7,'#e5ded4','render',-side*slope);
+    box(side*6.37,4.27,1.2,.15,2.2,12.7,'#e5ded4','render');
+   }
+  }
+  if(lux){
+   couch(4.78,1.05,0,2.28,'#718391');
+   tube(4.25,.4,2.31,.10,.80,'#8e8175');
+   tube(4.25,.83,2.31,1.15,.095,'#d7cab9');
+  }
+ }
  if(pc||lux||['lazur','global','imperial'].includes(j.hotel))for(let i=0;i<29;i++)box(-5.09+i*.238,2.66,-3.96,.171,5.3,.13,wood,'wood')
  box(-1.95,1.64,-3.75,4.26,2.79,.294,wood,'wood')
  if(!attic){

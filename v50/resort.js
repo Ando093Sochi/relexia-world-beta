@@ -1,6 +1,6 @@
-window.RW50Scene=function(canvas){
+window.RW50Scene=function(canvas,antialias=true){
 const B=BABYLON,V=(...a)=>new B.Vector3(...a),C=s=>B.Color3.FromHexString(s),pi=Math.PI,{sin,cos}=Math
-const en=new B.Engine(canvas,true,{stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'},false)
+const en=new B.Engine(canvas,antialias,{stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'},false)
 const s=new B.Scene(en);s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true
 const cam=new B.FreeCamera('World',V(0,4,13),s),sun=new B.DirectionalLight('Sun',V(-.5,-1,-.38),s),sky=new B.HemisphericLight('Sky',V(.12,1,0),s)
 cam.minZ=.08;cam.maxZ=175;cam.inputs.clear();sun.position=V(7,14,6)
@@ -35,6 +35,15 @@ function mat(k){
  for(let y=0;y<256;y+=b)for(let x=-(y/b%2)*a*.5;x<256;x+=a)c.strokeRect(x,y,a,b)}
  if(k==='woven'){c.fillStyle='#6b48402a';for(let i=0;i<256;i+=4){c.fillRect(i,0,1,256);c.fillRect(0,i,256,1)}}
  t.update();t.wrapU=t.wrapV=1;m.albedoTexture=t
+ }
+ if(j.quality==='low'){
+ const tex=m.albedoTexture
+ let vs='precision highp float;attribute vec3 position;attribute vec3 normal;attribute vec2 uv;attribute vec4 color;uniform mat4 worldViewProjection;uniform mat4 world;uniform vec3 sun50;uniform vec3 sky50;uniform vec3 emit50;uniform vec3 fog50;uniform vec2 span50;varying vec3 tint;varying vec2 vUV;varying float fog;void main(){gl_Position=worldViewProjection*vec4(position,1.);vec3 n=normalize(mat3(world)*normal);float a=max(0.,dot(n,normalize(vec3(.5,1.,.38))));float t=clamp(0.5+0.5*n.y,0.,1.);tint=pow(max(vec3(0.),color.rgb*(sun50*a+sky50*mix(.45,1.,t))+emit50),vec3(.4545));vUV=uv;fog=clamp((gl_Position.w-span50.x)/(span50.y-span50.x),0.,1.);}'
+ let fs='precision mediump float;varying vec3 tint;varying vec2 vUV;varying float fog;uniform vec3 fog50;uniform sampler2D diffuse;void main(){gl_FragColor=vec4(mix(tint'+(tex?'*texture2D(diffuse,vUV).rgb':'')+',fog50,fog),1.);}'
+ let fast=new B.ShaderMaterial('economy',s,{vertexSource:vs,fragmentSource:fs},{attributes:['position','normal','uv','color'],uniforms:['worldViewProjection','world','sun50','sky50','emit50','fog50','span50'],samplers:tex?['diffuse']:[]})
+ fast.setColor3('sun50',sun.diffuse.toLinearSpace().scale(sun.intensity*.405));fast.setColor3('sky50',sky.diffuse.toLinearSpace().scale(sky.intensity));fast.setColor3('emit50',m.emissiveColor);fast.setColor3('fog50',s.fogColor);fast.setVector2('span50',new B.Vector2(s.fogStart,s.fogEnd))
+ if(tex)fast.setTexture('diffuse',tex)
+ fast.backFaceCulling=false;materials.push(fast);m=fast
  }
  return mats[k]=m
 }
@@ -341,7 +350,7 @@ function taxi(){
 }
 function resize(){
  let W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return
- let q=j.quality==='high'?2.1:j.quality==='low'?1:1.55,d=Math.min(q,devicePixelRatio,Math.sqrt((q===1?290000:q>2?1800000:860000)/(W*H)))
+ let q=j.quality==='high'?2.1:j.quality==='low'?1:1.55,d=Math.min(q,devicePixelRatio,Math.sqrt((q===1?205000:q>2?1800000:860000)/(W*H)))
  en.setSize(Math.round(W*d),Math.round(H*d))
  let ratio=W/H,portrait=ratio<.87,talk=ex==='friends',dist=talk?5.15:ex==='project'?18:indoor?12.75:14.5
  let span=talk?Math.max(3.47,3.25/ratio):Math.max(indoor?8.3:12.46,(ex==='project'?16.9:indoor?11.31:12.9)/ratio)

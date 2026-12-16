@@ -6172,7 +6172,7 @@ function load50(){
  loading=true
  const load=src=>new Promise((resolve,reject)=>{let script=el('script');script.src=src;script.onload=resolve;script.onerror=reject;document.head.append(script)})
  ;(async()=>{if(!window.BABYLON)await load('babylon.js');if(!window.RW50Scene){await load('loaders.js');await load('resort.js')}
- view50=RW50Scene(layer);dirty50=true;backDirty=true;loading=false})().catch(err=>{loading=false;failed=true;console.error('World50',err);opt.textContent='2D'})
+ view50=RW50Scene(layer,prefs.quality!=='low');dirty50=true;backDirty=true;loading=false})().catch(err=>{loading=false;failed=true;console.error('World50',err);opt.textContent='2D'})
 }
 function setTrail(){
  trail.hidden=false

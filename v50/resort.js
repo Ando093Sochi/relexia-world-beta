@@ -4,7 +4,7 @@ const en=new B.Engine(canvas,antialias,{stencil:false,preserveDrawingBuffer:fals
 const s=new B.Scene(en);s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true
 const cam=new B.FreeCamera('World',V(0,4,13),s),sun=new B.DirectionalLight('Sun',V(-.5,-1,-.38),s),sky=new B.HemisphericLight('Sky',V(.12,1,0),s)
 cam.minZ=.08;cam.maxZ=175;cam.inputs.clear();sun.position=V(7,14,6)
-let maidVisualNodes={};
+let maidVisualNodes={},traffic=[],cityLoad=null;
 let shade,meshes=[],mats={},materials=[],batches={},g,actors=[],car,focus,active=false,dynamic=[],h,j,ex,indoor,night,sceneId,stars,ready=false,hostNodes={},shadowDisk,seed,effect,rendered=false,goalRing=null,lastPlayer=null,lastFrameTime=null
 const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const white='#fff7e6',oak='#986244',dark='#343047',gold='#ecb756',light='#ffdf93',slate='#344661',sea='#197f99',glass='#427492',leaf='#36744a',milk='#f7e6d1'
@@ -169,6 +169,18 @@ function facade(x,z,w,f,n,style,a,b){
  else box(x,2.49,z+.5,3.54,.15,1.18,b)
  for(let i of [-1,1]){box(x+i*.491,1.11,z+.263,.97,2.22,.13,dark);box(x+i*.491,1.23,z+.34,.83,1.89,.054,'#385671','glaze');box(x+i*.119,1.19,z+.45,.053,.51,.08,gold,'metal');box(x+i*1.31,1.64,z+.244,.159,.5,.195,light,'lamp')}
 }
+// Regional public-space simulation, independent of any single hotel's occupancy.
+function citySeason(month,region,night,quality){
+ const coastal=['adler','resort','central','gagra','sukhum','machara','gudauta','nebug'].includes(region);
+ const ski=region==='mountain'&&[12,1,2,3].includes(month),summer=coastal&&[6,7,8].includes(month);
+ const activity=region==='mountain'?[.95,.95,.8,.42,.32,.50,.63,.63,.45,.32,.20,.78][month-1]:coastal?[.32,.36,.4,.52,.73,.95,1,1,.82,.50,.16,.24][month-1]:[.45,.42,.5,.56,.65,.72,.76,.76,.68,.55,.42,.48][month-1];
+ const demand=(activity??.4)*(night?.44:1),cap=quality==='low'?3:5;
+ return {guests:Math.max(1,Math.min(cap,Math.ceil(demand*cap))),vehicles:quality==='low'?1:demand>=.75?3:demand>=.35?2:1,crowd:ski?'ski':summer?'summer':'regular',activity:demand};
+}
+function trafficRoute(t,i,count){
+ const spacing=34/count,phase=((t*2.7+i*spacing)%34+34)%34;
+ return {x:phase-17,z:2.48};
+}
 function street(){
  let city=ex==='city',proj=ex==='project'
  skyline(city);box(0,-.18,7,68,.34,city?19:31,'#dfcaba','pave')
@@ -187,6 +199,13 @@ function street(){
  else facade(0,-3.7,11.8,h.levels,h.bays,h.style,h.wall,h.trim)
  }
  if(city){
+ if(cityLoad?.crowd==='ski'){
+  for(const x of [-10,-7,7,10])box(x,-.004,-.55,2.1,.035,1.08,'#f1f3f5');
+  for(const x of [-6.4,6.4]){for(const z of [-1.4,-.9]){box(x,.87,z,.085,1.67,.09,'#396e9e','base',-.18);box(x+.18,.87,z,.085,1.67,.09,'#bb5b44','base',-.18)}}
+ }
+ if(cityLoad?.crowd==='summer'&&!night){
+  for(const x of [-4.6,4.6]){tube(x,1.12,-1.15,.055,2.24,white);shape('cone',x,2.23,-1.15,1.86,.34,1.86,'#e1a95e');}
+ }
  for(let f of [-1,1]){
  for(let i=0;i<20;i++){
  let x=f*(7+i*.41),z=-16+sin(.52*i)*2.1,h=2+rand()*2.6
@@ -622,12 +641,12 @@ function groundPoint(origin,direction){
  if(!Number.isFinite(x)||!Number.isFinite(z))return null;
  return [x*38+240,z*31+410];
 }
-function taxi(){
- car=group();box(0,.573,0,3.54,.755,1.41,'#ffaa26');box(.1,1.135,0,2.124,.616,1.32,'#204766','glaze');box(.1,1.48,0,2.27,.102,1.386,'#ffb13a');box(.1,1.642,0,.676,.265,.359,white);box(.19,1.15,.66,.097,.642,.063,dark)
- for(let r of [-1,1]){ball(r*1.594,.783,0,.564,.34,1.411,'#ffb134');box(r*1.784,.364,0,.156,.202,1.434,slate);box(r*1.792,.677,.456,.12,.19,.313,r>0?'#fff5b4':'#c13432','lamp');box(r*.592,.765,.721,.174,.059,.037,dark)}
+function taxi(color='#ffaa26',marked=true){
+ const car=group();box(0,.573,0,3.54,.755,1.41,color);box(.1,1.135,0,2.124,.616,1.32,'#204766','glaze');box(.1,1.48,0,2.27,.102,1.386,color);if(marked)box(.1,1.642,0,.676,.265,.359,white);box(.19,1.15,.66,.097,.642,.063,dark)
+ for(let r of [-1,1]){ball(r*1.594,.783,0,.564,.34,1.411,color);box(r*1.784,.364,0,.156,.202,1.434,slate);box(r*1.792,.677,.456,.12,.19,.313,r>0?'#fff5b4':'#c13432','lamp');box(r*.592,.765,.721,.174,.059,.037,dark)}
  box(0,.499,.722,2.964,.081,.017,dark)
  for(let x of [-1.132,1.132]){tube(x,.32,.695,.672,.238,dark,pi/2);tube(x,.32,.828,.344,.073,milk,pi/2)}
- flush(car);disk(0,0,4.7,2.15,car)
+ flush(car);disk(0,0,4.7,2.15,car);return car
 }
 function resize(){
  let W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return
@@ -644,8 +663,9 @@ function resize(){
 function rebuild(v){
  if(shade)shade.dispose();shade=null
  for(let x of meshes)x.dispose();for(let x of materials)x.dispose(false,true)
- meshes=[];materials=[];actors=[];maidVisualNodes={};shadowDisk=null;mats={};batches={};seed=371;car=null;goalRing=null;lastPlayer=null;lastFrameTime=null
+ meshes=[];materials=[];actors=[];maidVisualNodes={};shadowDisk=null;mats={};batches={};seed=371;car=null;traffic=[];cityLoad=null;goalRing=null;lastPlayer=null;lastFrameTime=null
  rendered=false;j=v;ex=v.extra;night=v.night;h=v.h;indoor=!['street'].includes(v.id)&&!['city','kirp','project'].includes(ex)
+ cityLoad=ex==='city'?citySeason(j.load?.month||1,j.region,night,j.quality):null;
  let nightOut=night&&!indoor,wet=['rain','storm','snow'].includes(j.weather)
  s.clearColor=indoor?new B.Color4(.19,.132,.115,1):new B.Color4(.41,.69,.8,1)
  sky.intensity=nightOut?.58:indoor&&night?.57:.87;sky.diffuse=C(nightOut?'#8bafff':indoor?'#ffe9dc':'#ffeadd');sky.groundColor=C(nightOut?'#817491':'#b99f97')
@@ -654,13 +674,14 @@ function rebuild(v){
  if(j.quality!=='low'){shade=new B.ShadowGenerator(j.quality==='high'?1024:512,sun);shade.usePercentageCloserFiltering=true;shade.filteringQuality=B.ShadowGenerator.QUALITY_LOW;shade.bias=.0012;shade.normalBias=.026;shade.darkness=.38;sun.shadowFrustumSize=17;sun.shadowMinZ=1;sun.shadowMaxZ=38}
  if(indoor)interior();else street()
  flush()
- if(!indoor&&ex!=='project')taxi()
+ if(cityLoad){for(let i=0;i<cityLoad.vehicles;i++)traffic.push(taxi(['#ffaa26','#617b9d','#c3c4c6'][i],i===0))}
+ else if(!indoor&&ex!=='project')car=taxi()
  person(j.look,ex==='maid',false,'',ex==='maid')
- const roster=hotelRoster(j.id,night,ex,j.load);
+ const roster=cityLoad?Array.from({length:cityLoad.guests},()=>({role:'resident',staff:false})):hotelRoster(j.id,night,ex,j.load);
  if(roster){
-  const traits=seasonalTraits(roster,j.load?.crowd,j.id),partyKeys=[...new Set(traits.filter(v=>v.role==='receptionguest').map(v=>v.routeOffset))];
+  const traits=seasonalTraits(roster,cityLoad?.crowd||j.load?.crowd,j.id),partyKeys=[...new Set(traits.filter(v=>v.role==='receptionguest').map(v=>v.routeOffset))];
   for(const [i,{role,staff,kind,routeOffset,laneX,laneY}] of traits.entries()){
-   const colors=j.load?.crowd==='ski'?['#355580','#bb6747','#485e67','#9b5875']:j.load?.crowd==='summer'?['#d55944','#d1aa55','#42a2a3','#7c85b1']:['#d55944','#5d7791','#9d8053','#63856d'];
+   const colors=(cityLoad?.crowd||j.load?.crowd)==='ski'?['#355580','#bb6747','#485e67','#9b5875']:(cityLoad?.crowd||j.load?.crowd)==='summer'?['#d55944','#d1aa55','#42a2a3','#7c85b1']:['#d55944','#5d7791','#9d8053','#63856d'];
    const look=staff?['#a66a50','#34242c',role==='housekeeping'?'#477d83':slate,0]:[['#dba77d','#a66a50','#efc5a6'][i%3],['#513732','#302b29','#98724e'][i%3],colors[i%colors.length],i%4];
    const npc=person(look,staff,['arrival','receptionguest','returning'].includes(role),role,false,kind);Object.assign(npc,{routeOffset,laneX,laneY,kind,partyRank:partyKeys.indexOf(routeOffset),partyCount:partyKeys.length});
   }
@@ -741,7 +762,8 @@ function frame(t,p,goal,action=null){
   goalRing.setEnabled(show);
   if(show){goalRing.position.set(X(goal.x),.035,Z(goal.y));goalRing.scaling.setAll(1+.12*sin(t*5))}
  }
- if(car)car.position.set(ex==='city'?((t*3.2)%26)-13:-3.74-Math.max(0,1-(performance.now()-j.arrived)/1460)*10,0,2.48)
+ if(car)car.position.set(-3.74-Math.max(0,1-(performance.now()-j.arrived)/1460)*10,0,2.48);
+ for(let i=0;i<traffic.length;i++){const pos=trafficRoute(t,i,traffic.length);traffic[i].position.set(pos.x,0,pos.z)}
  for(let i=1;i<actors.length;i++){
   const npc=actors[i],queued=npc.role==='receptionguest'&&npc.partyRank>=0,route=queued?receptionRoute(t,npc.partyRank,npc.partyCount):npc.role==='receptionist'&&actors.some(v=>v.role==='receptionguest')?{x:i===1?290:332,y:389,state:'Работа на стойке'}:routine(t+(npc.routeOffset??(i-1)*11.3),npc.role)||patrol(t,i,indoor,j.id);
   if(j.id==='room')continue;
@@ -755,7 +777,7 @@ function frame(t,p,goal,action=null){
     if(d>max&&d>0){x=px+dx*max/d;y=py+dy*max/d}
    }
   }
-  if(j.load&&!ex){
+  if(cityLoad||j.load&&!ex){
    const previous=npc.previous?{x:npc.previous[0]*38+240,y:npc.previous[1]*31+410}:null;
    const others=contacts.concat(actors.slice(i+1).filter(v=>v.previous).map(v=>({x:v.previous[0]*38+240,y:v.previous[1]*31+410})));
    const next=crowdStep({x,y},previous,others,dt,i);x=next.x;y=next.y;paused=paused||next.waiting;

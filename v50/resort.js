@@ -432,7 +432,7 @@ function adminPracticeScene(p){
  sign(-4.45,3.54,-3.73,2.1,.42,p.departed?'ВЫЕЗД ЗАКРЫТ':'ВЫЕЗД','#3f4950');
  sign(4.45,3.54,-3.73,2.1,.42,p.ready?'СМЕНА ГОТОВА':'СВЕРКА','#3f4950');
 }
-function person(look,staff=false,guest=false,role='',training=false){
+function person(look,staff=false,guest=false,role='',training=false,kind='regular'){
  const r=group(),[skin,hair,coat,cut]=look,legs=[],arms=[];
  const pivot=group(),body=group();pivot.parent=r;pivot.position.y=.75;body.parent=pivot;body.position.y=-.75;
  ball(0,1.017,0,.62,.833,.43,coat);ball(0,1.194,0,.731,.395,.446,coat)
@@ -454,7 +454,15 @@ function person(look,staff=false,guest=false,role='',training=false){
  ball(0,-.331,0,.252,.808,.292,slate);ball(0,-.645,.049,.245,.21,.401,dark);flush(a,true)
  let b=group();b.parent=body;b.position.set(.325*i,1.251,0);arms.push(b)
  ball(.029*i,-.168,0,.215,.452,.239,coat,.168*i);ball(.076*i,-.437,0,.166,.34,.181,skin);flush(b,true)}
- if(guest){const bag=group();bag.parent=r;box(.65,.39,-.12,.43,.70,.34,'#c28b45');box(.65,.75,-.12,.25,.045,.10,dark);for(const q of [-1,1]){box(.65+q*.10,.87,-.12,.04,.22,.04,dark);ball(.65+q*.145,.065,-.12,.13,.13,.13,dark)}flush(bag,true)}
+ if(guest&&kind!=='child'&&kind!=='skier'){const bag=group();bag.parent=r;box(.65,.39,-.12,.43,.70,.34,'#c28b45');box(.65,.75,-.12,.25,.045,.10,dark);for(const q of [-1,1]){box(.65+q*.10,.87,-.12,.04,.22,.04,dark);ball(.65+q*.145,.065,-.12,.13,.13,.13,dark)}flush(bag,true)}
+ if(kind==='child'){r.scaling.setAll(.70);}
+ if(kind==='skier'){
+  const gear=group();gear.parent=r;
+  for(const x of [-.14,.14]){box(x,1.15,-.30,.10,1.93,.085,'#bf5149','base',-.22);box(x+.19,1.48,-.30,.10,.045,.095,white);}
+  box(0,1.43,-.29,.40,.10,.16,'#303d50');box(0,1.78,.31,.52,.11,.08,'#283f56','glaze');flush(gear,true);
+ }else if(kind==='summer'||kind==='parent'||kind==='child'){
+  const gear=group();gear.parent=r;ball(0,1.93,.03,.77,.13,.75,'#dfba76');ball(0,2.01,.01,.58,.23,.55,'#e6c68b');flush(gear,true);
+ }
  disk(0,0,1.62,.874,r)
  if(role==='housekeeping'){
   const trolley=group();trolley.parent=r;
@@ -527,6 +535,17 @@ function hotelRoster(scene,night,extra,load){
  for(let i=0;i<(load?.staff??1);i++)result.push({role:staffRole,staff:true});
  for(let i=0;i<(load?.guests??1);i++)result.push({role:guestRole,staff:false});
  return result;
+}
+// Season-specific identities retain the original occupancy and performance budget.
+function seasonalTraits(roster,crowd,scene){
+ let guestIndex=0;
+ const count=roster.filter(x=>!x.staff).length;
+ return roster.map((entry,i)=>{
+  if(entry.staff)return {...entry,kind:'staff',routeOffset:i*11.3,laneX:0,laneY:0};
+  const n=guestIndex++,family=crowd==='summer'&&count>=2&&n<2;
+  const kind=family?(n===1?'child':'parent'):crowd==='ski'&&scene!=='hall'?'skier':crowd==='summer'?'summer':'regular';
+  return {...entry,kind,routeOffset:family?(i-n)*11.3:i*11.3,laneX:family&&n===1?32:0,laneY:family&&n===1?16:0};
+ });
 }
 const routinePaths={
  arrival:[[0,56,467,'Приезд'],[5,56,467,'Приезд'],[13,232,392,'К входу'],[18,232,392,'У входа'],[27,424,467,'Отъезд'],[32,424,467,'Отъезд'],[44,56,467,'На улице']],
@@ -625,10 +644,10 @@ function rebuild(v){
  person(j.look,ex==='maid',false,'',ex==='maid')
  const roster=hotelRoster(j.id,night,ex,j.load);
  if(roster){
-  for(const [i,{role,staff}] of roster.entries()){
+  for(const [i,{role,staff,kind,routeOffset,laneX,laneY}] of seasonalTraits(roster,j.load?.crowd,j.id).entries()){
    const colors=j.load?.crowd==='ski'?['#355580','#bb6747','#485e67','#9b5875']:j.load?.crowd==='summer'?['#d55944','#d1aa55','#42a2a3','#7c85b1']:['#d55944','#5d7791','#9d8053','#63856d'];
    const look=staff?['#a66a50','#34242c',role==='housekeeping'?'#477d83':slate,0]:[['#dba77d','#a66a50','#efc5a6'][i%3],['#513732','#302b29','#98724e'][i%3],colors[i%colors.length],i%4];
-   person(look,staff,['arrival','receptionguest','returning'].includes(role),role)
+   const npc=person(look,staff,['arrival','receptionguest','returning'].includes(role),role,false,kind);Object.assign(npc,{routeOffset,laneX,laneY,kind});
   }
  }else if(!['room'].includes(j.id)&&!['preview','friends','maid','admin'].includes(ex)){
   person(['#dba77d','#513732','#d55944',2],false,j.id==='street'||j.id==='lobby');person(['#a66a50','#34242c',slate,0],true)
@@ -709,10 +728,10 @@ function frame(t,p,goal,action=null){
  }
  if(car)car.position.set(ex==='city'?((t*3.2)%26)-13:-3.74-Math.max(0,1-(performance.now()-j.arrived)/1460)*10,0,2.48)
  for(let i=1;i<actors.length;i++){
-  const npc=actors[i],route=routine(t+(i-1)*11.3,npc.role)||patrol(t,i,indoor,j.id);
+  const npc=actors[i],route=routine(t+(npc.routeOffset??(i-1)*11.3),npc.role)||patrol(t,i,indoor,j.id);
   if(j.id==='room')continue;
-  const lane=j.load&&!ex?((i-1)%3-1)*12:0;
-  let x=route.x,y=route.y+lane,paused=false;
+  const lane=j.load&&!ex?(npc.kind==='parent'||npc.kind==='child'?(npc.laneY||0):((i-1)%3-1)*12):0;
+  let x=route.x+(npc.laneX||0),y=route.y+lane,paused=false;
   // Stop near the player or an active interaction destination.
   if(npc.previous){const px=npc.previous[0]*38+240,py=npc.previous[1]*31+410;
    if(Math.hypot(p.x-px,p.y-py)<38||(goal?.fn&&Math.hypot(goal.x-px,goal.y-py)<42)){x=px;y=py;paused=true}
@@ -725,8 +744,8 @@ function frame(t,p,goal,action=null){
    const others=contacts.concat(actors.slice(i+1).filter(v=>v.previous).map(v=>({x:v.previous[0]*38+240,y:v.previous[1]*31+410})));
    const next=crowdStep({x,y},previous,others,dt,i);x=next.x;y=next.y;paused=paused||next.waiting;
   }
-  const state=statusFor({...route,y:route.y+lane},x,y,paused);
-  move(npc,X(x),Z(y),dt);npcStatus(npc,state,Math.hypot(p.x-x,p.y-y)<110);contacts.push({x,y,staff:npc.staff,role:npc.role,state})
+  const state=statusFor({...route,x:route.x+(npc.laneX||0),y:route.y+lane},x,y,paused);
+  move(npc,X(x),Z(y),dt);npcStatus(npc,npc.kind==='child'?'С семьёй':npc.role==='security'&&!night&&j.load?.open===false?'Охрана закрытого отеля':state,Math.hypot(p.x-x,p.y-y)<110);contacts.push({x,y,staff:npc.staff,role:npc.role,state})
  }
  for(let a of dynamic)if(a.name.endsWith('Head')){a.rotation.y=sin(t*.91)*.143;a.rotation.z=cos(t*1.26)*.052}else if(a.name.endsWith('Tail'))a.rotation.y=sin(t*3)*.59;else a.rotation.x=sin(t*1.67)*.082
  // Camera stays still for stable touchscreen targets

@@ -674,13 +674,13 @@ function rebuild(v){
  if(cityLoad){for(let i=0;i<cityLoad.vehicles;i++)traffic.push(taxi(['#ffaa26','#617b9d','#c3c4c6'][i],i===0))}
  else if(!indoor&&ex!=='project')car=taxi()
  person(j.look,ex==='maid',false,'',ex==='maid')
- const zone=j.serviceZone,roster=zone?[...zone.staff.map((role,i)=>({role,staff:true,guestId:null,served:true,slot:i})),...zone.guests.map((a,i)=>({role:zone.guestRole,staff:false,guestId:a.n,served:a.served,slot:i}))]:cityLoad?Array.from({length:cityLoad.guests},()=>({role:'resident',staff:false})):hotelRoster(j.id,night,ex,j.load);
+ const zone=j.serviceZone,roster=zone?[...zone.staff.map((role,i)=>({role,staff:true,guestId:null,served:true,slot:i})),...zone.guests.map((a,i)=>({role:zone.guestRole,staff:false,guestId:a.n,served:a.served,slot:i,seated:a.seated,table:a.table,mealStatus:a.mealStatus}))]:cityLoad?Array.from({length:cityLoad.guests},()=>({role:'resident',staff:false})):hotelRoster(j.id,night,ex,j.load);
  if(roster){
   const traits=seasonalTraits(roster,cityLoad?.crowd||j.load?.crowd,j.id),partyKeys=[...new Set(traits.filter(v=>v.role==='receptionguest').map(v=>v.routeOffset))];
-  for(const [i,{role,staff,kind,routeOffset,laneX,laneY,guestId,served,slot}] of traits.entries()){
+  for(const [i,{role,staff,kind,routeOffset,laneX,laneY,guestId,served,slot,seated,table,mealStatus}] of traits.entries()){
    const colors=(cityLoad?.crowd||j.load?.crowd)==='ski'?['#355580','#bb6747','#485e67','#9b5875']:(cityLoad?.crowd||j.load?.crowd)==='summer'?['#d55944','#d1aa55','#42a2a3','#7c85b1']:['#d55944','#5d7791','#9d8053','#63856d'];
    const look=staff?['#a66a50','#34242c',role==='housekeeping'?'#477d83':slate,0]:[['#dba77d','#a66a50','#efc5a6'][i%3],['#513732','#302b29','#98724e'][i%3],colors[i%colors.length],i%4];
-   const npc=person(look,staff,['arrival','receptionguest','returning'].includes(role),role,false,kind);Object.assign(npc,{routeOffset,laneX,laneY,kind,guestId,served,slot,partyRank:partyKeys.indexOf(routeOffset),partyCount:partyKeys.length});
+   const npc=person(look,staff,['arrival','receptionguest','returning'].includes(role),role,false,kind);Object.assign(npc,{routeOffset,laneX,laneY,kind,guestId,served,slot,seated,table,mealStatus,partyRank:partyKeys.indexOf(routeOffset),partyCount:partyKeys.length});
   }
  }else if(!['room'].includes(j.id)&&!['preview','friends','maid','admin'].includes(ex)){
   person(['#dba77d','#513732','#d55944',2],false,j.id==='street'||j.id==='lobby');person(['#a66a50','#34242c',slate,0],true)
@@ -727,7 +727,10 @@ function maidPose50(key,progress,carry){
   default:return base;
  }
 }
-function zoneRoute540(t,n,staff,role,served,slot){
+function zoneRoute540(t,n,staff,role,served,slot,npc,zone){
+ const tablePos=k=>({x:[100,240,380,155,325,100,240,380][(k-1)%8],y:k<=3?385:k<=5?422:460});
+ if(zone?.timed&&staff&&role==='waiter'&&zone.waiterTable){const a=tablePos(zone.waiterTable),u=(1-Math.cos(t*1.1))/2;return {x:104+(a.x-104)*u,y:384+(a.y-384)*u,state:'Стол '+zone.waiterTable};}
+ if(zone?.timed&&npc?.seated&&npc.table){const a=tablePos(npc.table);return {...a,state:npc.mealStatus||'За столом'};}
  const phase=((t+(n%13)*1.3)%32+32)%32;
  if(staff){
   const x=slot%2?340:104;
@@ -774,7 +777,7 @@ function frame(t,p,goal,action=null){
  if(car)car.position.set(-3.74-Math.max(0,1-(performance.now()-j.arrived)/1460)*10,0,2.48);
  for(let i=0;i<traffic.length;i++){const pos=trafficRoute(t,i,traffic.length);traffic[i].position.set(pos.x,0,pos.z)}
  for(let i=1;i<actors.length;i++){
-  const npc=actors[i],queued=npc.role==='receptionguest'&&npc.partyRank>=0,route=j.serviceZone?zoneRoute540(t,npc.guestId??npc.slot??0,npc.staff,npc.role,npc.served,npc.slot??0):queued?receptionRoute(t,npc.partyRank,npc.partyCount,j.load?.service):npc.role==='receptionist'&&actors.some(v=>v.role==='receptionguest')?{x:i===1?290:332,y:389,state:'Работа на стойке'}:routine(t+(npc.routeOffset??(i-1)*11.3),npc.role)||patrol(t,i,indoor,j.id);
+  const npc=actors[i],queued=npc.role==='receptionguest'&&npc.partyRank>=0,route=j.serviceZone?zoneRoute540(t,npc.guestId??npc.slot??0,npc.staff,npc.role,npc.served,npc.slot??0,npc,j.serviceZone):queued?receptionRoute(t,npc.partyRank,npc.partyCount,j.load?.service):npc.role==='receptionist'&&actors.some(v=>v.role==='receptionguest')?{x:i===1?290:332,y:389,state:'Работа на стойке'}:routine(t+(npc.routeOffset??(i-1)*11.3),npc.role)||patrol(t,i,indoor,j.id);
   if(j.id==='room')continue;
   const lane=queued?(npc.kind==='child'?29:0):j.load&&!ex?(npc.kind==='parent'||npc.kind==='child'?(npc.laneY||0):((i-1)%3-1)*12):0;
   const side=queued||j.serviceZone?0:(npc.laneX||0);

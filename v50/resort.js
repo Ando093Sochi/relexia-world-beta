@@ -549,6 +549,23 @@ function routine(t,role){
  }
  return {x:points[0][1],y:points[0][2],state:points[0][3]};
 }
+// Keep independent agents on walkable paths; yield rather than walking through another guest.
+function crowdStep(target,previous,others,dt,index){
+ const max=Math.max(0,dt)*54, clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ const safe=(x,y)=>others.every(p=>Math.hypot((x-p.x)/38,(y-p.y)/31)>=.70);
+ const candidate=(x,y)=>{x=clamp(x,45,435);y=clamp(y,374,480);
+  if(previous){const dx=x-previous.x,dy=y-previous.y,d=Math.hypot(dx,dy);if(d>max&&d>0){x=previous.x+dx*max/d;y=previous.y+dy*max/d}}
+  return {x,y};
+ };
+ const dir=index%2?1:-1;
+ for(const [dx,dy] of [[0,0],[0,dir*29],[0,-dir*29],[dir*34,0],[-dir*34,0],[dir*34,dir*25],[-dir*34,-dir*25],[0,dir*55],[0,-dir*55]]){
+  const p=candidate(target.x+dx,target.y+dy);if(safe(p.x,p.y))return {...p,waiting:false};
+ }
+ if(previous)return {...previous,waiting:true};
+ // Initial spawn: select a free position on the same public walking strip.
+ for(let y=390;y<=475;y+=28)for(let x=55;x<=425;x+=32)if(safe(x,y))return {x,y,waiting:false};
+ return {...candidate(target.x,target.y),waiting:true};
+}
 function statusFor(route,x,y,paused){
  if(paused)return 'Ожидание';
  if(Math.hypot(route.x-x,route.y-y)>18)return 'В пути';
@@ -694,7 +711,8 @@ function frame(t,p,goal,action=null){
  for(let i=1;i<actors.length;i++){
   const npc=actors[i],route=routine(t+(i-1)*11.3,npc.role)||patrol(t,i,indoor,j.id);
   if(j.id==='room')continue;
-  let x=route.x,y=route.y+(j.load&&!ex?((i-1)%3-1)*12:0),paused=false;
+  const lane=j.load&&!ex?((i-1)%3-1)*12:0;
+  let x=route.x,y=route.y+lane,paused=false;
   // Stop near the player or an active interaction destination.
   if(npc.previous){const px=npc.previous[0]*38+240,py=npc.previous[1]*31+410;
    if(Math.hypot(p.x-px,p.y-py)<38||(goal?.fn&&Math.hypot(goal.x-px,goal.y-py)<42)){x=px;y=py;paused=true}
@@ -702,7 +720,13 @@ function frame(t,p,goal,action=null){
     if(d>max&&d>0){x=px+dx*max/d;y=py+dy*max/d}
    }
   }
-  move(npc,X(x),Z(y),dt);npcStatus(npc,statusFor(route,x,y,paused),Math.hypot(p.x-x,p.y-y)<110);contacts.push({x,y,staff:npc.staff,role:npc.role})
+  if(j.load&&!ex){
+   const previous=npc.previous?{x:npc.previous[0]*38+240,y:npc.previous[1]*31+410}:null;
+   const others=contacts.concat(actors.slice(i+1).filter(v=>v.previous).map(v=>({x:v.previous[0]*38+240,y:v.previous[1]*31+410})));
+   const next=crowdStep({x,y},previous,others,dt,i);x=next.x;y=next.y;paused=paused||next.waiting;
+  }
+  const state=statusFor({...route,y:route.y+lane},x,y,paused);
+  move(npc,X(x),Z(y),dt);npcStatus(npc,state,Math.hypot(p.x-x,p.y-y)<110);contacts.push({x,y,staff:npc.staff,role:npc.role,state})
  }
  for(let a of dynamic)if(a.name.endsWith('Head')){a.rotation.y=sin(t*.91)*.143;a.rotation.z=cos(t*1.26)*.052}else if(a.name.endsWith('Tail'))a.rotation.y=sin(t*3)*.59;else a.rotation.x=sin(t*1.67)*.082
  // Camera stays still for stable touchscreen targets

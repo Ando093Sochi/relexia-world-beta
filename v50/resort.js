@@ -4,7 +4,7 @@ const en=new B.Engine(canvas,antialias,{stencil:false,preserveDrawingBuffer:fals
 const s=new B.Scene(en);s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true
 const cam=new B.FreeCamera('World',V(0,4,13),s),sun=new B.DirectionalLight('Sun',V(-.5,-1,-.38),s),sky=new B.HemisphericLight('Sky',V(.12,1,0),s)
 cam.minZ=.08;cam.maxZ=175;cam.inputs.clear();sun.position=V(7,14,6)
-let shade,meshes=[],mats={},materials=[],batches={},g,actors=[],car,focus,active=false,dynamic=[],h,j,ex,indoor,night,sceneId,stars,ready=false,hostNodes={},shadowDisk,seed,effect,rendered=false
+let shade,meshes=[],mats={},materials=[],batches={},g,actors=[],car,focus,active=false,dynamic=[],h,j,ex,indoor,night,sceneId,stars,ready=false,hostNodes={},shadowDisk,seed,effect,rendered=false,goalRing=null,lastPlayer=null,lastFrameTime=null
 const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const white='#fff7e6',oak='#986244',dark='#343047',gold='#ecb756',light='#ffdf93',slate='#344661',sea='#197f99',glass='#427492',leaf='#36744a',milk='#f7e6d1'
 const geos={box:B.VertexData.CreateBox({size:1}),orb:B.VertexData.CreateSphere({diameter:1,segments:6}),tube:B.VertexData.CreateCylinder({height:1,diameter:1,tessellation:12}),cone:B.VertexData.CreateCylinder({height:1,diameterBottom:1,diameterTop:.02,tessellation:10}),hip:B.VertexData.CreateCylinder({height:1,diameterBottom:1,diameterTop:.58,tessellation:4})}
@@ -346,7 +346,7 @@ function interior(){
  for(let i of [-1,1]){tube(i*1.888,5.321,-1.78,.036,1.51,gold);ball(i*1.888,4.529,-1.78,.61,.61,.61,light)}
  }
 }
-function person(look,staff=false){
+function person(look,staff=false,guest=false){
  const r=group(),[skin,hair,coat,cut]=look,legs=[],arms=[]
  ball(0,1.017,0,.62,.833,.43,coat);ball(0,1.194,0,.731,.395,.446,coat)
  tube(0,1.37,0,.261,.243,skin);ball(0,1.653,0,.666,.688,.633,skin)
@@ -367,13 +367,45 @@ function person(look,staff=false){
  ball(0,-.331,0,.252,.808,.292,slate);ball(0,-.645,.049,.245,.21,.401,dark);flush(a,true)
  let b=group();b.parent=r;b.position.set(.325*i,1.251,0);arms.push(b)
  ball(.029*i,-.168,0,.215,.452,.239,coat,.168*i);ball(.076*i,-.437,0,.166,.34,.181,skin);flush(b,true)}
+ if(guest){const bag=group();bag.parent=r;box(.65,.39,-.12,.43,.70,.34,'#c28b45');box(.65,.75,-.12,.25,.045,.10,dark);for(const q of [-1,1]){box(.65+q*.10,.87,-.12,.04,.22,.04,dark);ball(.65+q*.145,.065,-.12,.13,.13,.13,dark)}flush(bag,true)}
  disk(0,0,1.62,.874,r)
- let a={r,legs,arms};actors.push(a);return a
+ let a={r,legs,arms,heading:0,previous:null,phase:0,staff};actors.push(a);return a
 }
 const X=x=>(x-240)/38,Z=y=>(y-410)/31
-function move(a,x,z,step=0,dir=0){
- a.r.position.set(x,step?.046*Math.abs(sin(step)):0,z);a.r.rotation.y=dir
- a.legs.forEach((v,i)=>{v.rotation.x=sin(step)*.52*(i?1:-1);a.arms[i].rotation.x=-v.rotation.x*.89})
+function turnToward(current,target,dt){
+ const diff=Math.atan2(sin(target-current),cos(target-current));
+ return current+diff*Math.min(1,Math.max(0,dt)*12);
+}
+function move(a,x,z,dt=0){
+ let dx=0,dz=0;
+ if(a.previous){dx=x-a.previous[0];dz=z-a.previous[1]}
+ const distance=Math.hypot(dx,dz),walking=distance>.003&&distance<2.8;
+ if(walking){
+  a.heading=turnToward(a.heading,Math.atan2(dx,dz),dt);
+  a.phase+=distance*5.8;
+ }
+ const swing=walking?sin(a.phase)*.43:0;
+ a.r.position.set(x,walking?.032*Math.abs(sin(a.phase)):0,z);a.r.rotation.y=a.heading;
+ a.legs.forEach((v,i)=>{v.rotation.x=swing*(i?1:-1);a.arms[i].rotation.x=-v.rotation.x*.85});
+ a.previous=[x,z];
+}
+function patrol(t,i,inside,scene){
+ // A continuous route with a short stationary pause at either endpoint.
+ const duration=i===1?18:22,cycle=((t+i*6)%duration+duration)%duration/duration;
+ const u=Math.max(0,Math.min(1,(cycle-.08)/.34));
+ const v=Math.max(0,Math.min(1,(cycle-.58)/.34));
+ const ease=n=>n*n*(3-2*n);
+ const range=inside?(i===1?125:98):188;
+ const center=inside&&i===2?260:240;
+ return {x:center+range*(-1+2*ease(u)-2*ease(v)),y:scene==='hall'?(i===1?463:409):i===1?464:411};
+}
+function groundPoint(origin,direction){
+ if(direction.y>=-.025)return null;
+ const distance=-origin.y/direction.y;
+ if(!Number.isFinite(distance)||distance<0||distance>150)return null;
+ const x=origin.x+direction.x*distance,z=origin.z+direction.z*distance;
+ if(!Number.isFinite(x)||!Number.isFinite(z))return null;
+ return [x*38+240,z*31+410];
 }
 function taxi(){
  car=group();box(0,.573,0,3.54,.755,1.41,'#ffaa26');box(.1,1.135,0,2.124,.616,1.32,'#204766','glaze');box(.1,1.48,0,2.27,.102,1.386,'#ffb13a');box(.1,1.642,0,.676,.265,.359,white);box(.19,1.15,.66,.097,.642,.063,dark)
@@ -397,7 +429,7 @@ function resize(){
 function rebuild(v){
  if(shade)shade.dispose();shade=null
  for(let x of meshes)x.dispose();for(let x of materials)x.dispose(false,true)
- meshes=[];materials=[];actors=[];shadowDisk=null;mats={};batches={};seed=371;car=null
+ meshes=[];materials=[];actors=[];shadowDisk=null;mats={};batches={};seed=371;car=null;goalRing=null;lastPlayer=null;lastFrameTime=null
  rendered=false;j=v;ex=v.extra;night=v.night;h=v.h;indoor=!['street'].includes(v.id)&&!['city','kirp','project'].includes(ex)
  let nightOut=night&&!indoor,wet=['rain','storm','snow'].includes(j.weather)
  s.clearColor=indoor?new B.Color4(.19,.132,.115,1):new B.Color4(.41,.69,.8,1)
@@ -410,8 +442,11 @@ function rebuild(v){
  if(!indoor&&ex!=='project')taxi()
  person(j.look)
  if(!['room'].includes(j.id)&&!['preview','friends'].includes(ex)){
- person(['#dba77d','#513732','#d55944',2]);person(['#a66a50','#34242c',slate,0],true)
+ person(['#dba77d','#513732','#d55944',2],false,j.id==='street'||j.id==='lobby');person(['#a66a50','#34242c',slate,0],true)
  }
+ goalRing=B.MeshBuilder.CreateTorus('destination',{diameter:.67,thickness:.035,tessellation:24},s);
+ const ringMat=new B.StandardMaterial('destination',s);ringMat.emissiveColor=C('#ffdd91');ringMat.diffuseColor=C('#ffdd91');ringMat.disableLighting=true;ringMat.alpha=.84;
+ goalRing.material=ringMat;goalRing.isPickable=false;goalRing.setEnabled(false);meshes.push(goalRing);materials.push(ringMat);
  for(let [k,node]of Object.entries(hostNodes)){
  let talk=ex==='friends',show=talk||(!ex&&['street','lobby'].includes(j.id)&&(k==='Lexi'?(j.id==='lobby'||!j.team):(j.id==='lobby'||j.team)))
  node.setEnabled(show)
@@ -439,12 +474,26 @@ function frame(t,p,goal){
  let pan=X(p.x)*.765
  cam.position.x=pan+1.06;cam.setTarget(V(pan,indoor?.95:1.59,0))
  }
- move(a,X(p.x),Z(p.y),p.step,p.step?p.dir*1.107:.035)
+ const dt=lastFrameTime===null?1/30:Math.max(0,Math.min(.15,t-lastFrameTime));lastFrameTime=t;lastPlayer=[p.x,p.y];
+ move(a,X(p.x),Z(p.y),dt)
+ if(goalRing){
+  const show=!!goal&&Number.isFinite(goal.x)&&Number.isFinite(goal.y)&&ex!=='friends';
+  goalRing.setEnabled(show);
+  if(show){goalRing.position.set(X(goal.x),.035,Z(goal.y));goalRing.scaling.setAll(1+.12*sin(t*5))}
+ }
  if(car)car.position.set(ex==='city'?((t*3.2)%26)-13:-3.74-Math.max(0,1-(performance.now()-j.arrived)/1460)*10,0,2.48)
  for(let i=1;i<actors.length;i++){
- let x=240+sin(t*.386+i*4.86)*(indoor?149:204),y=i===1?464:411
- if(j.id==='room')continue
- move(actors[i],X(x),Z(y),t*6.86+i,cos(t*.386+i*4.86)>0?1.294:-1.294);contacts.push({x,y,staff:i===2})
+  const npc=actors[i],route=patrol(t,i,indoor,j.id);
+  if(j.id==='room')continue;
+  let x=route.x,y=route.y;
+  // Stop near the player or an active interaction destination.
+  if(npc.previous){const px=npc.previous[0]*38+240,py=npc.previous[1]*31+410;
+   if(Math.hypot(p.x-px,p.y-py)<38||(goal?.fn&&Math.hypot(goal.x-px,goal.y-py)<42)){x=px;y=py}
+   else{const dx=x-px,dy=y-py,d=Math.hypot(dx,dy),max=dt*54;
+    if(d>max&&d>0){x=px+dx*max/d;y=py+dy*max/d}
+   }
+  }
+  move(npc,X(x),Z(y),dt);contacts.push({x,y,staff:npc.staff})
  }
  for(let a of dynamic)if(a.name.endsWith('Head')){a.rotation.y=sin(t*.91)*.143;a.rotation.z=cos(t*1.26)*.052}else if(a.name.endsWith('Tail'))a.rotation.y=sin(t*3)*.59;else a.rotation.x=sin(t*1.67)*.082
  // Camera stays still for stable touchscreen targets
@@ -454,8 +503,10 @@ function project(x,y,z){
  let p=B.Vector3.Project(V(x,y,z),B.Matrix.Identity(),s.getTransformMatrix(),new B.Viewport(0,0,canvas.clientWidth,canvas.clientHeight));return [p.x,p.y]
 }
 function ground(x,y){
- let r=s.createPickingRay(x*en.getRenderWidth()/canvas.clientWidth,y*en.getRenderHeight()/canvas.clientHeight,B.Matrix.Identity(),cam)
- let p=r.origin.add(r.direction.scale(-r.origin.y/Math.min(-.001,r.direction.y)));return [p.x*38+240,p.z*31+410]
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ if(!w||!h||!Number.isFinite(x)||!Number.isFinite(y))return lastPlayer||[240,428];
+ let r=s.createPickingRay(x*en.getRenderWidth()/w,y*en.getRenderHeight()/h,B.Matrix.Identity(),cam)
+ return groundPoint(r.origin,r.direction)||lastPlayer||[240,428]
 }
 guides()
 return {get settled(){return rendered&&s.isReady()},frame,rebuild,resize,project,ground,get loaded(){return ready},get stats(){return [s.meshes.length,s.getTotalVertices(),en.getRenderWidth(),en.getRenderHeight()]}}

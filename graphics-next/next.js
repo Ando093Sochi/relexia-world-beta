@@ -11,12 +11,98 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),{PI:P,sin,cos,hypot}=Math
 let cpu,B,engine,sc,cam,avatar,guides={},actors=[],data,drawing=false,loading=false
 let x=9.6,z=-8.5,yaw=.265,tilt=-.19,zoom=4.65,face=0,level=1,room=null,zone='street',quality=innerWidth<700?1:2
 let blockers=[],targets=[],mats={},world=[],lights=[],near=null,stamp=0,phase=0,seconds=0,dx=0,dz=0,keys=new Set(),drag=null,thumb=null,auto=null,night=false,animating=false,high=false,aim=null
-let tv=false,lamp=true,doorNode,openTime=0,loaded=false,camDist=3,heroKind='Host'
+let tv=false,lamp=true,hinges=new Map(),opening=null,loaded=false,camDist=3,heroKind='Host'
 const vec=(...a)=>new B.Vector3(...a),rgb=h=>B.Color3.FromHexString('#'+h)
 const anchor=(tag,t)=>{const a=document.createElement(tag);a.textContent=t;card.append(a);return a}
 function choice(t,f,sel=false){let b=anchor('button',t);b.onclick=f;if(sel)b.className='sel'}
 function popup(t){reset();card.replaceChildren();anchor('h2',t);shade.hidden=false}
 function resume(){shade.hidden=true;canvas.focus()}
+let shift=null,task=null,prop=null,jobClock=0
+window.RitsaShiftView=async session=>{
+ if(!session.valid())return
+ if(!loaded)await open()
+ if(!loaded||!session.valid()){leave();session.back();return}
+ cancelRoute();tour=false;heroKind='Host';shift=session;data=api.data()
+ room=data.rooms.find(r=>r.id===shift.read().plan.room)
+ if(!room)return endShift()
+ level=room.floor
+ show();change('room',.9,.61,0)
+ routeBtn.innerHTML=api.icons('jobs')+'Журнал'
+ $('footer').hidden=true
+}
+function endShift(){
+ const s=shift
+ shift=task=null;jobClock=0
+ if(prop){prop.dispose();prop=null}if(playerRig)playerRig.root.rotation.x=0
+ leave();room=null;level=1;zone='lobby';x=11.18;z=.42;yaw=1.06
+ routeBtn.innerHTML=api.icons('key')+'Маршрут'
+ $('footer').hidden=false
+ if(s)s.back()
+}
+function equipment(){
+ const {cart,done}=shift.read()
+ // Folded linen cart at the door, within reach from the central passage.
+ for(let X of [1.68,2.1])for(let Z of [.22,.63]){
+  ball(X,.073,Z,.129,.143,.062,black)
+  cyl(X,.506,Z,.019,.81,'@b8b2a1')
+ }
+ for(let y of [.22,.8])box(1.89,y,.43,.57,.055,.55,ink)
+ let n=Object.values(cart).reduce((a,b)=>a+b,0)
+ for(let i=0;i<n;i++)bevel(1.89,.86+i*.056,.43,.45,.054,.36,.025,i%2?ivory:'d2e7e5')
+ if(!done.trash){cyl(.25,.187,.81,.157,.37,ink,.12);ball(.25,.354,.81,.24,.21,.23,'c3ac99')}
+ if(!done.floor)for(let i=0;i<5;i++)shadow(.73+rand()*.28,1.52+rand()*.9,.21,.24)
+}
+function shiftAction(){
+ if(task)return
+ let a=shift.next()
+ if(!a||!shift.valid())return endShift()
+ const big=room.category==='deluxe'
+ let [X,Z,A]=({entry:[.85,.54,P],cart:[1.19,.53,P/2],bed:big?[3.48,2.93,P/2]:[.86,bounds[1]-1.62,P/2],bath:big?[4.72,.87,P/2]:[1.87,.82,P/2],floor:[.88,2.33,0]})[a.zone]
+ task={...a,X,Z,A}
+ const long=big&&x>2
+ auto=long?[[3.48,z],[3.48,2.23],[.88,2.23]]:[[.88,z]]
+ if(big&&X>2)auto.push([.88,2.23],[3.48,2.23],[3.48,Z])
+ else auto.push([.88,Z])
+ auto.push([X,Z])
+}
+function animateTask(dt){
+ if(!task||auto)return
+ if(!shift.valid())return endShift()
+ const {key,X,Z,A}=task
+ if(hypot(x-X,z-Z)>.08){task=null;return}
+ jobClock+=dt
+ const t=Math.min(1,jobClock/(key==='floor'?2.4:key.startsWith('load:')?.8:1.55)),e=sin(P*t)
+ face=A;playerRig.root.rotation.y=A+P
+ const wipe=sin(t*P*5)
+ playerRig.root.rotation.x=-e*(key==='inspect'?.06:.3)
+ pose(playerRig,0,0,0,e*(.9+.3*wipe))
+ if(!prop){
+  prop=new B.TransformNode('Equipment',sc)
+  const n=world.length
+  if(key==='floor'){
+   rod([0,.09,0],[0,1.35,-.32],.022,'@b4baba')
+   bevel(0,.055,0,.4,.08,.17,.029,'398b81')
+  }else if(['bed','towels','strip'].includes(key)||key.startsWith('load:'))bevel(0,.93,0,.46,.12,.32,.052,'linen')
+  else if(['bathroom','surfaces','supplies'].includes(key))box(.11,.87,0,.21,.07,.17,key==='surfaces'?'50a364':'eb8d40')
+  else box(0,1.07,0,.26,.33,.028,ink)
+  for(const a of world.splice(n))a.parent=prop
+ }
+ prop.rotation.y=A
+ const reach=.34+.18*e
+ prop.position.set(x+sin(A)*reach+cos(A)*wipe*.13,0,z+cos(A)*reach-sin(A)*wipe*.13)
+ if(t<1)return
+ prop.dispose();prop=null;jobClock=0;playerRig.root.rotation.x=0;task=null
+ if(key==='strip'&&!shift.read().done.strip){
+  // The actual deposit, not stripping, completes the step.
+  task={key:'deposit',zone:'cart',label:'Отнести бельё',X:1.19,Z:.53,A:P/2}
+  auto=room.category==='deluxe'?[[3.48,2.23],[.88,2.23],[.88,.53],[1.19,.53]]:[[.88,.53],[1.19,.53]]
+  return
+ }
+ const op=key==='deposit'?'strip':key
+ if(!shift.valid()||shift.next()?.key!==op||!shift.apply(op))return endShift()
+ api.tone(true,400);build()
+}
+
 let tour=false,goalRoom=null,routing=false
 function routes(){
  popup('Корпус № 2')
@@ -54,9 +140,9 @@ function follow(){
   return
  }
  const a=targets.find(a=>a.title.endsWith(goalRoom.id?.slice(1)||'~'))
- let X=n===level?(a?Math.max(4,a.X):12.96):18.35
+ let X=n===level?(a?Math.max(4,a.X):11.18):18.35
  let Z=n===level?(a&&a.Z>2?1.54:.77):n>level?1.98:.67
- auto=[[x,.76],[X,.76],[X,Z]];aim=n!==level?P/2:a&&a.X<3.5?-P/2:0
+ auto=[[x,.76],[X,.76],[X,Z]];aim=n!==level?P/2:a?(a.X<3.5?-P/2:0):1.06
 }
 function nextStop(){
  if(zone==='street'){change('lobby',11.18,.42,1.06);follow();return}
@@ -67,10 +153,10 @@ function nextStop(){
 }
 function cancelRoute(){auto=null;routing=false;aim=null}
 let routeBtn=document.createElement('button')
-routeBtn.id='rnRoute';routeBtn.innerHTML=api.icons('key')+'Маршрут';routeBtn.onclick=()=>{cancelRoute();routes()}
+routeBtn.id='rnRoute';routeBtn.innerHTML=api.icons('key')+'Маршрут';routeBtn.onclick=()=>{if(shift)return endShift();cancelRoute();routes()}
 $('.tip').after(routeBtn)
 
-function settings(){cancelRoute();
+function settings(){if(shift)return endShift();cancelRoute();
  popup('Графика и управление');anchor('p',cpu?'Программный 3D · WebGL недоступен':'Аппаратный 3D · WebGL')
  anchor('p','WASD или джойстик — ходьба. Shift — бег. Проведи по экрану для поворота камеры. Колесо и + / − меняют расстояние. E — действие, Esc — назад.')
  for(let [i,t] of ['Низкая','Средняя','Высокая'].entries())choice(t,()=>{quality=i;size();build();resume()},quality===i)
@@ -79,9 +165,10 @@ function settings(){cancelRoute();
  anchor('p','Габариты и расположение помещений взяты из планов БТИ. Стойка, расстановка мебели, часть отделки и размеры проходов в игре условны. Выбор героя меняет только вид.')
  choice('Продолжить',resume,true)
 }
-function reset(){keys.clear();auto=thumb=drag=null;dx=dz=0;stick.firstChild.style.transform='none'}
-function leave(){cancelRoute();reset();ui.hidden=true;window.RitsaActive=false;shade.hidden=true;drawing=false;stamp=0}
+function reset(){keys.clear();if(!task)auto=null;thumb=drag=null;dx=dz=0;stick.firstChild.style.transform='none'}
+function leave(){if(shift)return endShift();cancelRoute();reset();ui.hidden=true;window.RitsaActive=false;shade.hidden=true;drawing=false;stamp=0}
 function core(name,id){
+ if(shift)return endShift()
  leave();api.interact(name,id)
  if(['desk','door','relax','service','greet'].includes(name)){
  const panel=document.querySelector('#isle .scrim')
@@ -229,6 +316,23 @@ function plant(X,Z,y=0,k=1){
 function street(){
  box(12,-.09,-7,54,.18,25,'road')
  box(12,6.45,3.3,24.5,12.9,6.6,'stone')
+ for(let f=0;f<4;f++){
+  for(let i=0;i<5;i++){
+   if(f===0&&i===2)continue
+   let X=1.98+5.1*i,Y=1.8+3.1*f
+   box(X+.075,Y-.082,-.021,2.28,2.32,.036,'b59e85')
+  }
+ }
+ for(let x of [-.21,24.19])for(let i=0;i<32;i++)box(x,.2+i*.4,-.08,.35,.386,.16,'e0ceb4')
+ for(let x of [10.33,14.01]){
+  box(x,2.02,-.16,.11,.32,.12,ink)
+  rod([x,2.09,-.21],[x,2.43,-.5],.034,ink)
+  cyl(x,2.29,-.5,.143,.311,'!ffdda2',.111)
+  cyl(x,2.5,-.5,.04,.143,ink,.192)
+  cyl(x,2.12,-.5,.14,.035,ink,.117)
+  for(let dx of [-.106,.106])box(x+dx,2.288,-.58,.018,.35,.021,ink)
+ }
+ 
  for(let f=0;f<=4;f++){
   box(12,3.14*f+.26,-.04,24.67,.17,.21,'cfb89e')
   box(12,3.14*f+.19,-.12,24.67,.054,.15,'ad9278')
@@ -248,8 +352,9 @@ function street(){
  for(let s of [-1,1])box(12,14.57,3.3+s*1.9,25.25,.25,4.14,'443c3a').rotation.x=.255*s
  box(12,14,-.38,25.4,.15,.15,ink)
  for(let X of [0,24]){cyl(X,6.93,-.33,.069,14,'aca296');for(let i=0;i<6;i++)box(X,1+i*2.35,-.29,.22,.07,.28,ink)}
- box(12.18,1.51,-.17,2.1,2.94,.27,oak);box(12.18,1.47,-.338,1.87,2.69,.13,'door')
+ box(12.18,1.51,-.17,2.1,2.94,.27,oak);box(12.18,1.47,-.322,1.87,2.69,.035,'302926');let start=world.length;box(12.18,1.47,-.383,1.87,2.69,.13,'door')
  for(let X of [11.73,12.63]){for(let Y of [1,2.13]){box(X,Y,-.42,.78,.95,.07,'513634');box(X,Y,-.46,.63,.79,.055,'422f2c')}cyl(X+(X<12?.32:-.32),1.3,-.56,.028,.38,'@d8ac5c')}
+ hinge('entry',11.24,-.39,start)
  for(let j=0;j<20;j++){
  let a=j/20*2-1,b=a+.1
  for(let Z of [-.26,-1.47])rod([12.18+a*1.7,3.7-a*a*.56,Z],[12.18+b*1.7,3.7-b*b*.56,Z],.06,'432e25')
@@ -265,7 +370,7 @@ function street(){
  for(let i=0;i<12;i++)ball(-32+i*8,1+rand()*12,39+rand()*9,24,16+rand()*12,24,'709292')
  for(let X of [-2,26])for(let i=0;i<5;i++){cyl(X,2.4,-3*i,.091,5,'855639');for(let k=0;k<6;k++)ball(X+rand()-.5,4+rand(),-3*i+rand(),1.42,2.3,1.42,k%2?'466e48':'375e47')}
  shadow(12,-.19,30,1.4);shadow(12.18,-.3,6,4)
- mark(12.18,-.9,'Войти в корпус',()=>change('lobby',11.18,.42,1.06),2.1)
+ mark(12.18,-.9,'Войти в корпус',()=>unlock('entry',()=>change('lobby',11.18,.42,1.06)),2.1)
 }
 function windowPanel(X,Z,w,h,Y,rot=0){
  const place=(dx,y,dz,width,H,D,m)=>box(X+dx*cos(rot)+dz*sin(rot),y,Z-dx*sin(rot)+dz*cos(rot),width,H,D,m,rot)
@@ -274,19 +379,33 @@ function windowPanel(X,Z,w,h,Y,rot=0){
  for(let x of [-.49,0,.49])place(w*x,Y,-.115,.047,h,.061,ivory)
  place(0,Y-h/2,-.12,w+.27,.075,.28,ivory)
 }
+function hinge(name,X,Z,start){
+ const a=new B.TransformNode('hinge',sc)
+ a.position.set(X,0,Z)
+ for(let m of world.splice(start))m.setParent(a)
+ hinges.set(name,a)
+}
+function unlock(name,done){
+ if(opening)return
+ if(!hinges.has(name)){done();return}
+ cancelRoute();reset();api.tone(false,480)
+ opening={node:hinges.get(name),done,elapsed:0}
+}
 function entrance(X,Z,t,rot=0,kind='door'){
  const loc=(dx,y,dz,w,H,d,m)=>box(X+dx*cos(rot)+dz*sin(rot),y,Z-dx*sin(rot)+dz*cos(rot),w,H,d,m,rot)
  loc(0,1.1,0,1.06,2.2,.1,'282326')
+ const start=world.length
  loc(0,1.043,-.063,.914,2.08,.056,kind)
  loc(0,1.059,-.097,.805,1.93,.028,'403838')
  loc(0,1.062,-.115,.76,1.87,.016,kind)
  loc(.343,1,-.14,.065,.258,.049,'@c6aa75');loc(.29,1.02,-.204,.191,.041,.045,'@dcb463')
  label(t,X-.14*sin(rot),1.66,Z-.14*cos(rot),.38,.157,'#f3d9ac','#382b26',rot)
+ if(t!=='WC')hinge(t,X-.452*cos(rot),Z+.452*sin(rot),start)
 }
 function stairwell(){
  // A landing and two opposed runs. End-of-flight portals only change the active floor.
  const sign=zone==='up'?1:-1,H=3.12
- for(let Z of [0,2.73])box(20.9,1,Z,6,12,.1,'plaster')
+ for(let Z of [0,2.73])box(20,1,Z,7.1,12,.1,'plaster')
  box(23.45,1,1.35,.1,12,2.7,'plaster')
  for(let k=0;k<2;k++){
   let Z=sign===1?(k===0?2.02:.68):(k===0?.68:2.02)
@@ -298,11 +417,14 @@ function stairwell(){
   }
   let y=sign*k*1.56+.94
   rod([k?21.91:18.28,y,1.36],[k?18.28:21.91,y+sign*1.56,1.36],.045,oak)
-  box(17.5,sign*k*H-.1,Z,1.58,.2,1.36,'tile')
+  box(17.45,sign*k*H-.1,Z,1.71,.2,1.36,trim)
  }
- box(22.69,sign*1.56-.1,1.35,1.39,.2,2.63,'tile')
+ box(22.69,sign*1.56-.1,1.35,1.56,.2,2.75,trim)
  windowPanel(23.37,1.36,1.6,1.8,sign*1.56+1.6,P/2)
- box(16.6,1,1.35,.12,12,2.7,cream)
+ box(16.6,1,1.35,.12,12,2.81,cream)
+ box(20,sign*1.56+4.4,1.35,7,.13,2.82,cream)
+ box(20,sign*1.56-2.6,1.35,7,.12,2.8,ink)
+ for(let Z of [0,2.72])for(let i=0;i<2;i++)box(17.25,sign*i*H+1.6,Z,1.6,3.8,.08,cream)
  for(let k=0;k<2;k++)label('ЭТАЖ '+(level+sign*k),16.7,1.64+sign*H*k,1.4,1.1,.33,'#134738','#f9d99d',-P/2)
  light(22.58,sign*1.56+2,1.33,1.04,5)
 }
@@ -332,7 +454,7 @@ function hall(){
  data.rooms.filter(r=>r.floor===level).forEach((r,i)=>{
   let end=i===xs.length-1,zz=end?.81:first?1.65:i===0?2.49:1.55
   entrance(xs[i],zz,r.id.slice(1),end?-P/2:0)
-  mark(xs[i],zz,(r.mine?'Открыть ':'Номер ')+r.id.slice(1),()=>r.mine?enterRoom(r):core('door',r.id),1.32)
+  mark(xs[i],zz,(r.mine?'Открыть ':'Номер ')+r.id.slice(1),()=>r.mine?unlock(r.id.slice(1),()=>enterRoom(r)):core('door',r.id),1.32)
   shadow(xs[i],zz,.9,.42)
  })
  if(first){
@@ -351,7 +473,7 @@ function hall(){
   plant(11.81,1.63,1.06,.53);shadow(13,1.62,4.3,1.47);block(13,1.91,3.24,1.11)
   for(let X of [11.84,14.13])lampWall(X,2.26,2.22)
   entrance(12.18,.02,'ВЫХОД',P)
-  mark(12.18,0,'На улицу',()=>change('street',12.18,-2.05,P),.62)
+  mark(12.18,0,'На улицу',()=>unlock('ВЫХОД',()=>change('street',12.18,-2.05,P)),.62)
   mark(12.98,1.39,'Ресепшен',()=>core('desk'),2.36)
   for(let X of [10.47,15.28,16.69]){
    let m=X===10.47?'643c39':X===15.28?'bd6855':'286864'
@@ -404,7 +526,10 @@ function bedroom(){
  bevel(cx,.258,end,2.13,.41,1.79,.084,'745447')
  bevel(cx,.551,end,2.16,.251,1.83,.112,'linen')
  bevel(cx-.64,.667,end,.94,.135,1.896,.067,'wool')
- for(let a of [-1,1]){ball(w-.671,.75,end+.436*a,.59,.22,.802,'linen').rotation.z=.15}
+ for(let k of [-1,1])box(cx-.64,.51,end+k*.938,.94,.32,.044,'wool')
+ if(!shift||!shift.read().done.strip||shift.read().done.bed){
+  for(let a of [-1,1]){bevel(w-.671,.781,end+.436*a,.55,.211,.787,.101,'e7ded2')}
+ }
  block(cx+.15,end,2.66,1.96);block(w-.34,end,.68,2.73)
  for(let j=0;j<16;j++)box(.092,1.33,end-.99+j*.13,.09,2.6,.071,oak)
  box(.165,1.53,end,.095,1.23,1.98,ink)
@@ -420,7 +545,7 @@ function bedroom(){
  box(w-bw/2,1.37,bd/2,bw,2.74,bd,cream);block(w-bw/2,bd/2,bw,bd,true)
  entrance(w-bw-.01,.77,'WC',P/2)
  entrance(.886,.066,'ВЫХОД',P)
- mark(.9,.13,tour?'Закончить осмотр':'В коридор',backRoom,1.12)
+ mark(.9,.13,tour?'Закончить осмотр':'В коридор',()=>unlock('ВЫХОД',backRoom),1.12)
  mark(.31,end,tv?'Выключить ТВ':'Включить ТВ',()=>{tv=!tv;build()},.94)
  if(!tour)mark(cx-.98,end,'Отдохнуть',()=>core('relax'),1.3)
  mark(w-.79,end-1.21,lamp?'Погасить бра':'Включить бра',()=>{lamp=!lamp;build()},1.17)
@@ -456,6 +581,7 @@ function batch(){
 }
 function build(){
  if(!loaded)return
+ for(let a of hinges.values())a.dispose();hinges.clear();opening=null
  if(shadows)shadows.dispose();shadows=null
  for(let o of [...world,...lights,...guestList])o.dispose()
  guestList=[];lights=[];world=[];targets=[];blockers=[];actors=[];seed=242;near=null;doIt.hidden=true;camDist=zoom
@@ -469,7 +595,7 @@ function build(){
  sunLight.diffuse=rgb(night?'95afea':'ffe6c6');sunLight.intensity=night?.31:outside?.92:.48
  lights.push(skyLight,sunLight)
  if(outside)street()
- else if(zone==='room')bounds=bedroom()
+ else if(zone==='room'){bounds=bedroom();if(shift)equipment()}
  else if(zone==='up'||zone==='down')stairwell()
  else hall()
  batch()
@@ -491,6 +617,12 @@ function build(){
   const count=Math.min(cpu?1:quality+1,data.load.guests)
   for(let i=0;i<count;i++){
    let c=avatar.root.clone('guest'+i,null,false)
+   for(let m of c.getChildMeshes()){
+    if(m.material?.name==='105955'||m.material?.name==='1b2b41'){
+     let name=['9d6546','4e5971','548382'][i]
+     m.material=material(name)
+    }
+   }
    c.setEnabled(true);c.scaling.scaleInPlace(.89+i*.035);guestList.push(c)
    let sh=plane(0,.01,0,1.05,.68,'shadow');sh.rotation.x=P/2
    actors.push({r:{root:c,joints:{},skin:true},mode:'guest',i,sh})
@@ -525,7 +657,7 @@ function pose(r,t,walk,wave=0,desk=0){
 }
 function inside(X,Z,margin=.225,camera=false){
  if(zone==='street')return X>.1&&X<24&&Z<-.61-margin&&Z>-17
- if(zone==='room'){if(X<margin+.06||Z<margin+.06||X>bounds[0]-margin-.06||Z>bounds[1]-margin-.06)return false}
+ if(zone==='room'){if(shift&&X>1.47&&X<2.31&&Z<.76)return false;if(X<margin+.06||Z<margin+.06||X>bounds[0]-margin-.06||Z>bounds[1]-margin-.06)return false}
  else if(zone==='up'||zone==='down'){
   if(X<16.75+margin||X>23.36-margin||Z<margin||Z>2.65-margin)return false
   if(X<22+margin&&Math.abs(Z-1.35)<margin+.06)return false
@@ -567,13 +699,15 @@ function hints(){
  let hint=outside?'Подойди к входу · W или джойстик':flight?(stage?'Развернись на площадке и пройди обратно':'Иди до площадки, затем развернись'):room?'Подойди к кровати, телевизору или двери':key?'Ключ '+key+'  ·  этаж '+key[1]:(level===1?'Подойди к Лекси за ключом':'Этаж '+level+'  ·  выбери свободный номер')
  if(near?.title.startsWith('Номер ')){let r=data.rooms.find(r=>r.id.endsWith(near.title.slice(-3)));if(r)hint=r.type+' · '+r.label}
  if(tour)hint='Осмотр · без заселения';if(routing)hint='Идём · '+(goalRoom.id||'ресепшен')
+ if(shift){let a=shift.read();hint='Уборка '+a.plan.room+' · '+a.progress+' / '+a.total;near={title:task?task.label+'…':shift.next()?.label||'Вернуться в журнал'}}
  const tip=$('.tip');if(tip.textContent!==hint)tip.textContent=hint
- let text=routing?'Остановиться':near?.title|| (flight?'Пройти марш':outside?'К входу':room?'К двери':key&&+key[1]===level?'К номеру':level===1&&!key?'К стойке':'К лестнице')
+ let text=opening?'Открываем…':routing?'Остановиться':near?.title|| (flight?'Пройти марш':outside?'К входу':room?'К двери':key&&+key[1]===level?'К номеру':level===1&&!key?'К стойке':'К лестнице')
  if(doIt.dataset.t!==text){doIt.dataset.t=text;doIt.innerHTML='<kbd>E</kbd>'+text}
  doIt.hidden=false
 }
 function act(){
- if(!drawing||!shade.hidden)return
+ if(!drawing||!shade.hidden||opening)return
+ if(shift)return shiftAction()
  if(routing){cancelRoute();return}
  if(near){near.act();return}
  if(auto){cancelRoute();return}
@@ -586,9 +720,9 @@ function act(){
  }else{
   const a=targets.find(a=>a.title.startsWith('Открыть '))
   let floorGoal=data.key?+data.key[1]:1
-  let X=a?a.X<3.5?4.04:a.X:level===1&&!data.key?12.96:18.36
+  let X=a?a.X<3.5?4.04:a.X:level===1&&!data.key?11.18:18.36
   let Z=a&&a.Z>2?1.53:X>18&&floorGoal>level?1.95:.77
-  auto=[[x,.76],[X,.76],[X,Z]];aim=a&&a.X<3.5?-P/2:X>18?P/2:0
+  auto=[[x,.76],[X,.76],[X,Z]];aim=a&&a.X<3.5?-P/2:X>18?P/2:!a?1.06:0
  }
 }
 doIt.onclick=act
@@ -616,30 +750,38 @@ function run(){
  let now=performance.now(),dt=Math.min(cpu?.28:.09,(now-stamp)/1000||.016)
  if(now-stamp<(quality===0?32:15))return
  stamp=now;seconds+=dt
+ if(opening){
+  opening.elapsed+=dt
+  const p=clamp(opening.elapsed/.57,0,1)
+  opening.node.rotation.y=1.37*p*p*(3-2*p)
+  if(p===1){const fn=opening.done;opening=null;fn()}
+ }
  const key=(a,b)=>+(keys.has(a)||keys.has(b))
- const walk=advance(dt,key)
+ const walk=advance(dt,key);if(shift)animateTask(dt);if(!drawing)return
  const y=foot(),player=playerRig.root
  player.position.set(x,y+.037*walk*Math.abs(cos(phase)),z)
  player.rotation.y=face+P
- pose(playerRig,phase,walk)
+ if(!jobClock)pose(playerRig,phase,walk)
  baseShadow.position.set(x,y+.023,z)
  for(let a of actors){
   if(a.mode==='guest'){
    const t=seconds*.48+2*a.i,xx=7.42+2.86*sin(t)
    a.r.root.position.set(xx,.017*Math.abs(sin(8*t)),.54+a.i*.24)
    a.sh.position.set(xx,.013,.54+a.i*.24)
-   a.r.root.rotation.y=cos(t)>0?P/2:-P/2
+   a.r.root.rotation.y=cos(t)>0?-P/2:P/2
   }else pose(a.r,0,0,a.mode==='wave'&&seconds%6<1.9?.9:0,a.mode==='desk'?.66+sin(seconds*4)*.11:0)
  }
  if(shadows)sunLight.position.set(x-4,9+y,z-5)
  let target=zoom
  for(let i=.05;i<zoom;i+=.06)if(!inside(x-i*sin(yaw),z-i*cos(yaw),.105,true)){target=i-.05;break}
  camDist=Math.min(target,camDist+dt*5)
+ if(shift){yaw=P;tilt=.135;camDist=2.24}
  let first=camDist<1.47
  player.setEnabled(!first)
  let dist=first?0:camDist
  cam.position.set(x-sin(yaw)*dist,y+(first?1.54:1.52+Math.min(.77,dist*.245)),z-cos(yaw)*dist)
  cam.rotation.set(tilt+(first?0:.155),yaw,0)
+ if(shift){cam.position.set(room.category==='deluxe'?2.97:1.33,2.17,bounds[1]-.48);cam.setTarget(vec(x,.92,z))}
  for(let a of actors){let pos=a.r.root.position;a.r.root.setEnabled(hypot(cam.position.x-pos.x,cam.position.z-pos.z)>.65)}
  hints();if(cpu)cpu(quality,walk>.1||!!auto||!!drag);else sc.render()
  }catch(e){fail(e)}
@@ -649,7 +791,7 @@ function onKey(e){
  e.stopImmediatePropagation()
  if(e.type==='keyup'){keys.delete(e.code);return}
  if(e.code==='Escape'){if(shade.hidden)leave();else resume();return}
- if(!shade.hidden)return
+ if(!shade.hidden||task)return
  if(['KeyE','Space'].includes(e.code)){e.preventDefault();if(!e.repeat)act();return}
  if(e.code==='Equal'||e.code==='Minus')zoom=clamp(zoom+(e.code==='Equal'?-.5:.5),0,6)
  if(e.code.startsWith('Arrow')||['KeyW','KeyS','KeyA','KeyD'].includes(e.code)){cancelRoute();e.preventDefault()}
@@ -661,7 +803,7 @@ canvas.onpointerdown=e=>{drag=[e.pointerId,e.clientX,e.clientY];canvas.setPointe
 canvas.onpointermove=e=>{if(drag?.[0]!==e.pointerId)return;yaw+=(e.clientX-drag[1])*.006;tilt=clamp(tilt+(e.clientY-drag[2])*.004,-1,1);drag=[e.pointerId,e.clientX,e.clientY]}
 canvas.onpointerup=canvas.onpointercancel=()=>drag=null
 canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom+e.deltaY*.005,0,7)}
-stick.onpointerdown=e=>{cancelRoute();thumb=e.pointerId;stick.setPointerCapture(thumb);stick.onpointermove(e)}
+stick.onpointerdown=e=>{if(task)return;cancelRoute();thumb=e.pointerId;stick.setPointerCapture(thumb);stick.onpointermove(e)}
 stick.onpointermove=e=>{if(thumb!==e.pointerId)return;let r=stick.getBoundingClientRect(),R=r.width*.335;dx=(e.clientX-r.left-r.width/2)/R;dz=(e.clientY-r.top-r.width/2)/R;let n=Math.max(1,hypot(dx,dz));dx/=n;dz/=n;stick.firstChild.style.transform='translate('+dx*R+'px,'+dz*R+'px)'}
 stick.onpointercancel=stick.onpointerup=()=>{dx=dz=0;thumb=null;stick.firstChild.style.transform='none'}
 return {open}

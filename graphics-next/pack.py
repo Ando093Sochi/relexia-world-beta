@@ -15,6 +15,8 @@ patch('<script src="hotels.js"></script>','<script src="hotels.js"></script><lin
 patch('/* 44.0 local gameplay candidate: no service worker registration. */',(src/'bridge.js').read_text())
 patch('requestAnimationFrame(tick);if(document.hidden||!RW42.isHome()||intro.open)', 'requestAnimationFrame(tick);if(window.RitsaActive||document.hidden||!RW42.isHome()||intro.open)')
 patch("addEventListener('keydown',e=>{if(!RW42.isHome()||intro.open", "addEventListener('keydown',e=>{if(window.RitsaActive||!RW42.isHome()||intro.open")
+cta="add('Начать уборку в 3D',enter3D,'primary',!stockReady());"
+patch(cta,cta+'\n'+(src/'housekeeping.js').read_text())
 patch('СОЧИ　✦　СЕЗОН 1　·　50.0','АДЛЕР　✦　ГРЕЙС РИЦА　·　3D')
 patch('if(prefs.quality!==\'2D\')setTimeout(load50,300)',"if(!window.RitsaNext && prefs.quality!=='2D')setTimeout(load50,300)")
 (out/'index.html').write_text(s)

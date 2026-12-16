@@ -28,7 +28,7 @@ const test=section(source,'function follow()','let routeBtn')+geom+model+
 section(source,'function advance(','function run()')+section(source,'function block(','function plane')+section(source,'function mark(','function lampWall')
 const pre=`
 const data={rooms},P=Math.PI,{hypot,sin,cos}=Math,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),dummy=()=>({rotation:{}}),[box,bevel,shadow,cyl,plant,entrance,plane,windowPanel,lampWall,label,light,ball]=Array(12).fill(dummy)
-let ink,ivory,brass,cream,trim,oak,black,api,core,level,zone,x,z,yaw,face,phase=0,auto,aim,goalRoom,routing,blockers,targets,stage,keys=new Set(),dx=0,dz=0
+let shift=null,ink,ivory,brass,cream,trim,oak,black,api,core,level,zone,x,z,yaw,face,phase=0,auto,aim,goalRoom,routing,blockers,targets,stage,keys=new Set(),dx=0,dz=0
 function change(to,X,Z,A){zone=to;x=X;z=Z;yaw=face=A;auto=null;targets=[];blockers=[];stage=0;if(to==='lobby'||to==='hall')hall()}
 `
 const run=`
@@ -48,3 +48,34 @@ for(let dt of [.016,.033,.09,.28]){
 console.log(count,'walks complete')
 `
 vm.runInNewContext(pre+test+run,{rooms,assert,console})
+// The same zone priority and validation used by the 3D shift view.
+const nextTask=vm.runInNewContext(section(core,'function nextMaidAction50','function cancelMaidAction50')+';nextMaidAction50')
+for(let slot=0;slot<3;slot++){
+ const trace=[]
+ while(trace.length<48&&!M.maid440Replay(state,trace,slot).ready){
+  const key=['entry','cart','bed','bath','floor'].map(z=>nextTask(M,state,trace,z,slot).key).find(Boolean)
+  assert(key,'Stuck cleaning: '+trace)
+  trace.push(key)
+ }
+ let result=M.maid440Replay(state,trace,slot)
+ assert(result.ready)
+ assert.equal(trace.at(-1),'check')
+ assert.throws(()=>M.maid440Replay(state,[...trace,'check'],slot))
+ console.log(result.plan.title,trace.length,'validated actions')
+}
+const roomTest=section(source,'function bedroom(){','let bounds=')+section(source,'function shiftAction()','function animateTask')+`
+let night=false,room,task,zoneKey,bounds,rod=dummy,tour=false,lamp=true,tv=false
+let walks=0
+shift={read:()=>({done:{}}),valid:()=>true,next:()=>({zone:zoneKey})}
+for(room of rooms){
+ level=room.floor;change('room',.9,.61,0);bounds=bedroom()
+ for(zoneKey of ['entry','cart','bed','bath','bed','cart','bath','floor','entry']){
+  task=null;shiftAction()
+  for(let i=0;i<500&&auto;i++)advance(.033,()=>0)
+  assert(!auto&&hypot(x-task.X,z-task.Z)<.08,JSON.stringify({id:room.id,zoneKey,x,z,task,auto}))
+  walks++
+ }
+}
+console.log(walks,'staff movements in 27 rooms')
+`
+vm.runInNewContext(pre+test+roomTest,{rooms,assert,console})

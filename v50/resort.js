@@ -242,7 +242,7 @@ function ritsaStairs(floor){
  sign(x,3.54,-2.62,1.52,.38,'ЛЕСТНИЦА','#3f4950','#fff4da');
 }
 function interior(){
- let accent=h.cloth,wall=milk,room=j.id==='room'||ex==='preview',wood=h.trim,bright=ex==='t'||ex==='p'
+ let accent=h.cloth,wall=milk,room=j.id==='room'||ex==='preview'||ex==='maid',wood=h.trim,bright=ex==='t'||ex==='p'
  if(ex==='design'){accent=['#347178','#bc9c74','#ae654d'][j.plan.tone];wood=[oak,'#d7b08a','#514948'][j.plan.tone]}
  if(bright)skyline(true)
  const neutralRitsa=j.hotel==='ritsa'&&!room&&(j.id==='hall'||j.id==='lobby')&&!ex
@@ -279,7 +279,7 @@ function interior(){
  let attic=j.category==='mansard',pc=j.category==='pc',lux=j.category==='deluxe'
  for(let i=0;i<21;i++){let x=-6.22+.62*i;box(x,.001,4.86,.606,.012,18.71,['#b18160','#b88965','#b78668','#bf8964'][i%4],'wood')}
  if(attic)accent='#4675a7';if(lux)accent='#718391'
- if(j.hotel==='ritsa'&&!ex){
+ if(j.hotel==='ritsa'&&(!ex||ex==='maid')){
   // Stylized category differences; exact furniture and roof dimensions remain unverified.
   const label={mansard:'МАНСАРДА',standard:'СТАНДАРТ',pc:'СТАНДАРТ ПК',deluxe:'ДЕЛЮКС'}[j.category];
   if(label)sign(0,5.25,-3.96,3.4,.39,label,'#3f4950','#fff4da');
@@ -290,7 +290,7 @@ function interior(){
     box(side*6.37,4.27,1.2,.15,2.2,12.7,'#e5ded4','render');
    }
   }
-  if(lux){
+  if(lux&&ex!=='maid'){
    couch(4.78,1.05,0,2.28,'#718391');
    tube(4.25,.4,2.31,.10,.80,'#8e8175');
    tube(4.25,.83,2.31,1.15,.095,'#d7cab9');
@@ -306,8 +306,10 @@ function interior(){
  }
  if(h.style==='red')for(let k=0;k<8;k++)for(let r=0;r<3;r++)ball(-3.76+.51*k,1.6+r*.53,-3.56,.74,.7,.21,'#b1a6a2')
  box(-1.95,.433,-1.931,3.85,.803,3.39,wood,'wood')
- box(-1.95,.934,-1.9,3.97,.35,3.5,white,'woven');box(-1.95,1.173,-1.6,4.03,.22,2.9,'#fffcf6','woven')
- box(-1.95,1.318,-.837,4.06,.091,1.038,accent,'woven');for(let x of [-2.89,-1.012]){ball(x,1.493,-2.949,1.815,.688,.994,white,0,-.24);ball(x,1.41,-2.614,1.52,.438,.762,'#f8eadd')}
+ box(-1.95,.934,-1.9,3.97,.35,3.5,white,'woven');
+ const clean=j.practice?.done||{},stripped=!!j.practice?.full&&clean.strip&&!clean.bed;
+ if(!stripped){box(-1.95,1.173,-1.6,4.03,.22,2.9,j.practice?.full&&!clean.bed?'#c6c0b9':'#fffcf6','woven');
+ box(-1.95,1.318,-.837,4.06,.091,1.038,accent,'woven');for(let x of [-2.89,-1.012]){ball(x,1.493,-2.949,1.815,.688,.994,white,0,-.24);ball(x,1.41,-2.614,1.52,.438,.762,'#f8eadd')}}
  for(let x of [-4.62,.74]){box(x,.63,-2.96,1.11,1.25,1.16,wood,'wood');lamp(x,-3,1.22)}
  box(3.64,2.81,-4,4.084,attic?1.52:4.83,.21,night?slate:'#deecff','window')
  for(let i of [-1,0,1])box(3.64+i*1.048,2.81,-3.835,.078,attic?1.52:4.85,.18,white)
@@ -315,6 +317,7 @@ function interior(){
  box(3.85,1.42,-1.803,2.61,.13,1.1,wood,'wood');for(let x of [2.77,4.96])box(x,.697,-1.8,.118,1.4,.84,wood)
  box(3.841,2.214,-1.87,2.188,1.247,.15,dark);box(3.841,2.214,-1.778,2.02,1.103,.04,'#294a67','glaze')
  box(-1.95,.011,.26,5.3,.019,2.023,'#dfc8a9','woven');pot(5.58,-1.21)
+ if(ex==='maid'&&j.practice)maidPracticeScene(j.practice)
  }else if(ex==='laundry'){
  for(let i=0;i<3;i++){let x=-4+i*2.17
  box(x,1.29,-2.66,2.054,2.57,2.16,'#e1ebeb');box(x,2.233,-1.535,1.95,.46,.12,slate)
@@ -347,6 +350,29 @@ function interior(){
  box(3.39,2.36,-1.83,.073,.093,4.67,gold,'metal',0,0,.75)}
  for(let i of [-1,1]){tube(i*1.888,5.321,-1.78,.036,1.51,gold);ball(i*1.888,4.529,-1.78,.61,.61,.61,light)}
  }
+}
+// Training props are schematic, not a reconstruction of actual bathroom placement.
+function maidPracticeScene(pr){
+ const d=pr.done||{},cart=pr.cart||{};
+ sign(0,4.66,-3.93,3.68,.37,pr.room+' · '+pr.progress+'/'+pr.total,'#3f4950','#fff4da');
+ // Washbasin and towel rack on the right, outside the central walking lane.
+ box(5.1,.54,-.58,1.32,1.03,.76,'#c7c1b6');box(5.1,1.11,-.58,1.48,.13,.86,white);
+ ball(5.1,1.16,-.58,.85,.10,.46,d.bathroom?'#fdfcf7':'#aebec1');
+ tube(5.1,1.30,-.91,.068,.36,'#657780');box(5.1,1.49,-.80,.068,.068,.25,'#657780','metal');
+ box(5.1,2.05,-1.07,1.15,1.20,.08,'#7fa4b2','glaze');
+ box(5.35,1.22,.19,.80,.045,.045,'#657780','metal');
+ if(d.towels){for(let i=0;i<2;i++)box(5.16+i*.36,.99,.19,.30,.40,.09,white,'woven')}
+ if(d.supplies){for(let i=0;i<3;i++)box(4.67+i*.22,1.24,-.80,.13,.20,.12,'#fcf3dc')}
+ // Cleaning cart, with actual item count from the practice replay.
+ box(1.65,.35,1.52,1.18,.11,.80,'#78898f','metal');
+ for(let x of [1.18,2.12])for(let z of [1.22,1.82])ball(x,.13,z,.18,.18,.18,dark);
+ for(let x of [1.12,2.18])box(x,.68,1.52,.045,.65,.76,'#889a9d','metal');
+ box(1.65,.98,1.52,1.20,.08,.82,'#a4b2b4','metal');
+ const n=Object.values(cart).reduce((a,b)=>a+b,0);
+ for(let i=0;i<Math.min(n,12);i++)box(1.30+(i%3)*.33,.48+Math.floor(i/3)*.12,1.51,.28,.10,.48,i%2?white:'#c7dce0','woven');
+ if(!d.trash)for(let i=0;i<3;i++)box(-4.65+i*.23,.035,1.68-i*.12,.17,.05,.16,'#a99d87');
+ if(!d.floor)for(let i=0;i<5;i++)box(-.45+i*.26,.023,2.65+i*.07,.21,.012,.17,'#a99b89');
+ if(!d.surfaces)box(.74,1.31,-2.82,.35,.035,.28,'#b3a19b');
 }
 function person(look,staff=false,guest=false,role=''){
  const r=group(),[skin,hair,coat,cut]=look,legs=[],arms=[]
@@ -510,7 +536,7 @@ function rebuild(v){
    const look=staff?['#a66a50','#34242c',role==='housekeeping'?'#477d83':slate,0]:['#dba77d','#513732','#d55944',2];
    person(look,staff,['arrival','receptionguest','returning'].includes(role),role)
   }
- }else if(!['room'].includes(j.id)&&!['preview','friends'].includes(ex)){
+ }else if(!['room'].includes(j.id)&&!['preview','friends','maid'].includes(ex)){
   person(['#dba77d','#513732','#d55944',2],false,j.id==='street'||j.id==='lobby');person(['#a66a50','#34242c',slate,0],true)
  }
  goalRing=B.MeshBuilder.CreateTorus('destination',{diameter:.67,thickness:.035,tessellation:24},s);

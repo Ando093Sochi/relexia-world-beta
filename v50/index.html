@@ -6096,13 +6096,13 @@ function act(e){let before=S().cash;let ok=B.act(e);if(!ok){toast('Действ�
 const event=(t,kind,v={})=>act({t,kind,day:S().day,...v}),hname=()=>hotel==='ritsa'?'Грейс Рица':M.econ229Data[hotel].name,paid=()=>stay()?.hotel===hotel&&stay()?.room,ritsa=()=>hotel==='ritsa',category=room=>ritsa()?M.ritsaRoom251(room)?.category:null,roomFloor=()=>ritsa()?M.ritsaRoom251(stay()?.room)?.floor||1:1,done=()=>S().career.day===S().day&&S().career.shifts>0,guideId=()=>team()?'relex':'lexi';
 if(!prefs.quality)prefs.quality='auto'
 const catalog50=window.RW50Hotels;
-const areas50={r:'Ресторан',p:'Бассейн',i:'Крытый бассейн',t:'Бассейны на крыше',n:'Сауна',b:'Баня',s:'СПА',h:'Хаммам',c:'Кафе',d:'Столовая',office:'Отдел продаж',laundry:'Прачечная Grace',kirp:'Кирпичная · у суда',project:'Островский',design:'Шоурум проекта',city:'Прогулка',preview:'Осмотр номера',friends:'Лекси и Релекс'}
+const areas50={r:'Ресторан',p:'Бассейн',i:'Крытый бассейн',t:'Бассейны на крыше',n:'Сауна',b:'Баня',s:'СПА',h:'Хаммам',c:'Кафе',d:'Столовая',office:'Отдел продаж',laundry:'Прачечная Grace',kirp:'Кирпичная · у суда',project:'Островский',design:'Шоурум проекта',city:'Прогулка',preview:'Осмотр номера',maid:'Учебный номер Рицы',friends:'Лекси и Релекс'}
 let extra='',preview='',returnTo='street',view50=null,loading=false,failed=false,zoom=false,mode50='3D',dirty50=true,last50='',moduleList=[];
 const special=()=>['project','design'].includes(extra)||extra==='office'&&returnTo==='project';
 const office=()=>M.sales445Offices.find(v=>v.hotel===(special()?'ostrovsky':hotel))
 const plans=()=>prefs.plans||{tone:0,wellness:0,dining:0}
 const open50=(id,from)=>{if(from)returnTo=from;extra=id;go('zone',1,true)}
-function back50(){if(areas50[returnTo]){let to=returnTo;returnTo='street';open50(to)}else go(returnTo||'street')}
+function back50(){if(extra==='maid'&&maidSession50?.valid()){const m=maidSession50;go('lobby');m.render();return}if(areas50[returnTo]){let to=returnTo;returnTo='street';open50(to)}else go(returnTo||'street')}
 function showZones(){
  const h=catalog50[hotel];sheet('В отеле · '+hname(),h.detail+'. Сцены стилизованы. Расположение помещений условное.')
  if(office())add(office().name,()=>open50('office','lobby'),'rw43gold')
@@ -6132,7 +6132,9 @@ function design50(){
  items.forEach((v,i)=>add(v,()=>{prefs.plans={...p,[key]:i};remember();sync();close()},i===p[key]?'rw43gold':'',false,line))}
  add('К стройке',()=>open50('project','street'))
 }
+let maidSession50=null;
 function zonePins(){
+ if(extra==='maid')return maidSession50?.valid()?maidSession50.pins():'Учебная смена завершена. Вернись в меню профессий.';
  let p=(id,n,x,y,fn,hot=false)=>pin(id,n,x,y,fn,200,x,hot)
  if(extra==='city'){p('hotel','К отелю',239,356,()=>go('street'),true);p('ride','Маршруты',82,422,travel);p('more','Рядом',393,422,nearby)}
  else if(extra==='kirp'){p('down','В цоколь',240,357,()=>open50('laundry','kirp'),true);p('more','Уехать',76,420,nearby)}
@@ -6211,7 +6213,8 @@ function draw50(time){
  try{
  layer.hidden=false
  if(dirty50||backDirty){
- let v={id:scene,hotel,h:catalog50[special()?'ostrovsky':hotel],extra,region:today().region,name:hname(),category:category(extra==='preview'?preview:paid()),night,weather:today().weather,doors:doors(),doorX,team:team(),office:office()?.name,look:[skins[prefs.look[0]],hair[prefs.look[1]],shirts[prefs.look[2]],prefs.look[3]],zoom,quality:prefs.quality,plan:plans(),ost:M.build289Ost(S()),arrived:entrance}
+ const practice=extra==='maid'&&maidSession50?.valid()?maidSession50.state():null;
+ let v={id:scene,hotel:practice?'ritsa':hotel,h:catalog50[practice?'ritsa':special()?'ostrovsky':hotel],extra,region:today().region,name:practice?'Грейс Рица · '+practice.plan.room:hname(),category:practice?practice.plan.category:category(extra==='preview'?preview:paid()),practice:practice?{room:practice.plan.room,full:practice.plan.full,done:practice.done,cart:practice.cart,progress:practice.progress,total:practice.total,ready:practice.ready}:null,night,weather:today().weather,doors:doors(),doorX,team:team(),office:office()?.name,look:[skins[prefs.look[0]],hair[prefs.look[1]],shirts[prefs.look[2]],prefs.look[3]],zoom,quality:prefs.quality,plan:plans(),ost:M.build289Ost(S()),arrived:entrance}
  let key=JSON.stringify(v)
  if(key!==last50){view50.rebuild(v);last50=key}else view50.resize()
  dirty50=false;backDirty=false;setTrail()
@@ -6234,7 +6237,7 @@ function touch50(e){
  for(let a of contacts){let [x,y]=view50.project((a.x-240)/38,1.22,(a.y-410)/31);if(Math.abs(x-e.clientX)<20&&Math.abs(y-e.clientY)<41)return walk(a.x,a.y,()=>chat(a.staff))}
  let [x,y]=view50.ground(e.clientX,e.clientY)
  for(let a of spots){
- if(!['door','desk','host','stairs','bed','tv','taxi','wash','stack','sofa','deal','book','inspect','down','crane'].includes(a.id)&&!a.id.startsWith('room'))continue
+ if(!['door','desk','host','stairs','bed','tv','taxi','wash','stack','sofa','deal','book','inspect','down','crane'].includes(a.id)&&!a.id.startsWith('room')&&!a.id.startsWith('maid-'))continue
  let [px,py]=view50.project((a.x-240)/38,1.15,(a.y-410)/31)
  if(Math.abs(e.clientX-px)<(a.id.startsWith('room')?19:31)&&Math.abs(e.clientY-py)<36){a.b.click();return}
  }
@@ -6373,7 +6376,7 @@ function drawBase(){
  for(let i=0;i<580;i++)rect(left+rand(i)*(right-left),320+rand(i+208)*300,rand(i+67)*6+2,1.5,'#26274030')
  facade(night,!ritsa());if(['adler','resort','gagra','central','sukhum','machara','gudauta','nebug'].includes(today().region)){palm(-42,344,1.06,'#205350');palm(501,344,1.3,'#174954')}
  for(let a of [-403,-200,660,855])car(a,375,.74)
- }else arch(left,right,scene==='room',scene==='hall',night,category(paid()),doors())
+ }else arch(left,right,scene==='room'||extra==='maid',scene==='hall',night,extra==='maid'&&maidSession50?.valid()?maidSession50.state().plan.category:category(paid()),doors())
  if(night)rect(left,top,right-left,1500,scene==='street'?'#10224975':'#2324483d')
  if(scene==='street'&&night){let g=c.createRadialGradient(240,273,1,240,273,114);g.addColorStop(0,'#ffb54d99');g.addColorStop(1,'#ffbb6400');rect(118,149,244,246,g)}
  backDirty=false;
@@ -6514,6 +6517,54 @@ function shift(role){
 function maid440Shift(role){
  const day=S().day,count=S().career.counts.maid||0;let trace=[],message='';
  function valid(){return S().day===day&&(S().career.counts.maid||0)===count&&S().career.role==='maid'&&team()&&!done()}
+ function state(){return M.maid440Replay(S(),trace)}
+ function step(key){if(!valid())return false;try{M.maid440Replay(S(),[...trace,key]);trace.push(key);message='';return true}catch(e){message=e.message;return false}}
+ function submit(){
+  if(!valid()||!state().ready)return work();
+  const p=state().plan,before=S().cash;
+  if(act({t:'shift440',day,role:'maid',trace:[...trace]})){
+   maidSession50=null;night=true;go('lobby');sync();
+   sheet('Смена закрыта','Практическая уборка · '+p.room+' · +'+fmt(S().cash-before)+'.');
+   if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');
+   add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)
+  }else work()
+ }
+ function enter3D(){if(!valid())return work();maidSession50={valid,state,render,pins};open50('maid','lobby')}
+ function keysFor(zone,p){
+  return ({entry:['inspect',p.checkout?'report':'protect','trash'],bed:[...(p.full?['strip']:[]),'surfaces',...(p.full?['bed']:[])],bath:['bathroom','towels','supplies'],floor:['floor','check']})[zone]||[];
+ }
+ function zoneMenu(zone){
+  if(!valid())return work();
+  const a=state(),p=a.plan,names={entry:'Вход и осмотр',bed:'Кровать и поверхности',bath:'Санузел',floor:'Пол и приёмка',cart:'Тележка с бельём'};
+  sheet(names[zone]+' · '+p.room,'Готовность '+a.progress+' / '+a.total+(message?' · '+message:''));
+  if(zone==='cart'){
+   for(const [k,n] of Object.entries(M.maid440Items)){
+    const used=['sheet','duvet','pillow'].includes(k)?a.done.bed:a.done.towels;
+    let line=el('div');line.className='rw440cart';rows.append(line);
+    let t=el('span');t.textContent=n+' · '+(used?'передано':a.cart[k]+' / '+p.need[k]);line.append(t);
+    add('−',()=>{step('return:'+k);sync();zoneMenu(zone)},'',a.ready||used||!a.cart[k],line);
+    add('+',()=>{step('load:'+k);sync();zoneMenu(zone)},'',a.ready||!!used,line);
+   }
+  }else{
+   for(const k of keysFor(zone,p)){
+    add((a.done[k]?'✓ ':'')+M.maid440Labels[k],()=>{const ok=step(k);sync();if(ok){close();toast(M.maid440Labels[k]+' · выполнено')}else zoneMenu(zone)},a.done[k]?'pick':'',!!a.done[k]||a.ready);
+   }
+  }
+  if(a.ready)add('Сдать смену · '+fmt(M.careerPay(S(),role)),submit,'primary');
+  add('Вернуться в номер',close,'rw43gold');
+  add('Открыть полный журнал',()=>{go('lobby');render()});
+ }
+ function pins(){
+  if(!valid())return 'Смена больше недоступна';
+  const a=state(),p=a.plan;
+  const defs=[['entry','Осмотр',68,465],['bed','Кровать',151,392],['bath','Санузел',411,370],['cart','Бельё',302,464],['floor','Пол / контроль',230,434]];
+  for(const [key,name,x,y] of defs){
+   const list=keysFor(key,p),finished=list.length&&list.every(k=>a.done[k]);
+   pin('maid-'+key,(finished?'✓ ':'')+name,x,y,()=>zoneMenu(key),y-58,x,false);
+  }
+  if(a.ready)pin('maid-submit','Сдать смену',240,475,submit,420,240,true);
+  return p.room+' · '+p.title+' · '+a.progress+'/'+a.total+(a.ready?' · Готово':'');
+ }
  function render(keepScroll=false){
   if(!valid())return work();
   const scroll=keepScroll?panel.firstChild.scrollTop:0;
@@ -6521,8 +6572,9 @@ function maid440Shift(role){
   sheet('Практика горничной · '+p.room,p.title+' · учебный номер Рицы · '+p.places+' гостевых места в сценарии. '+(p.full?'Смена постельного белья предусмотрена.':'Постельное бельё не меняем; чистые полотенца запрошены гостем.'));
   let stats=para('Готовность '+a.progress+' / '+a.total+' · зарплата '+fmt(M.careerPay(S(),role)));stats.style.fontWeight='700';
   let feedback=para(message||'Коснись зоны, чтобы выполнить действие. Затем собери точный комплект белья на тележке.');feedback.setAttribute('role','status');if(message)feedback.style.color='#9d3e2e';
-  const move=k=>{if(!valid())return work();try{M.maid440Replay(S(),[...trace,k]);trace.push(k);message='';}catch(e){message=e.message;}render(true)};
+  const move=k=>{if(!valid())return work();step(k);render(true)};
   const tile=(label,key,target,extra=false)=>{let b=add((a.done[key]?'✓ ':'')+label,()=>move(key),a.done[key]?'pick':'',!!a.done[key]||a.ready||extra,target);b.dataset.maid440=key;return b};
+  add('Войти в учебный 3D-номер',enter3D,'primary');
   let layout=el('div');layout.className='rw440layout';rows.append(layout);
   const zone=(label,items)=>{let z=el('section');z.className='rw440zone';let h=el('strong');h.textContent=label;z.append(h);layout.append(z);for(const [k,v]of items)tile(v,k,z);};
   zone('🚪 Вход и осмотр',[['inspect','Осмотреть'],[p.checkout?'report':'protect',p.checkout?'Найденная вещь: оформить':'Личные вещи: не трогать'],['trash','Мусор']]);
@@ -6532,7 +6584,7 @@ function maid440Shift(role){
   if(!a.ready){let header=para('Тележка: '+Object.values(a.cart).reduce((x,y)=>x+y,0)+' / 12');header.style.fontWeight='700';
    for(const [k,n] of Object.entries(M.maid440Items)){let line=el('div');line.className='rw440cart';rows.append(line);let t=el('span');t.textContent=n+' · '+a.cart[k]+' / '+p.need[k];line.append(t);let used=['sheet','duvet','pillow'].includes(k)?a.done.bed:a.done.towels;if(used)t.textContent=n+' · комплект передан';let minus=add('−',()=>move('return:'+k),'',!a.cart[k]||used,line);minus.dataset.maid440='return:'+k;minus.setAttribute('aria-label','Вернуть '+n);let plus=add('+',()=>move('load:'+k),'',!!used,line);plus.dataset.maid440='load:'+k;plus.setAttribute('aria-label','Взять '+n);}
   }
-  if(a.ready){para('Номер прошёл контроль. Оплата производится только после сдачи смены.');let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift440',day,role:'maid',trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практическая уборка · '+p.room+' · +'+fmt(S().cash-before)+'.');if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.maid440='submit';}
+  if(a.ready){para('Номер прошёл контроль. Оплата производится только после сдачи смены.');let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),submit,'primary');b.dataset.maid440='submit';}
   add('Сбросить учебную уборку',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;
  }
  render();

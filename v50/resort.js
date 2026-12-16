@@ -391,8 +391,9 @@ function adminPracticeScene(p){
  sign(-4.45,3.54,-3.73,2.1,.42,p.departed?'ВЫЕЗД ЗАКРЫТ':'ВЫЕЗД','#3f4950');
  sign(4.45,3.54,-3.73,2.1,.42,p.ready?'СМЕНА ГОТОВА':'СВЕРКА','#3f4950');
 }
-function person(look,staff=false,guest=false,role=''){
- const r=group(),[skin,hair,coat,cut]=look,legs=[],arms=[]
+function person(look,staff=false,guest=false,role='',training=false){
+ const r=group(),[skin,hair,coat,cut]=look,legs=[],arms=[];
+ const pivot=group(),body=group();pivot.parent=r;pivot.position.y=.75;body.parent=pivot;body.position.y=-.75;
  ball(0,1.017,0,.62,.833,.43,coat);ball(0,1.194,0,.731,.395,.446,coat)
  tube(0,1.37,0,.261,.243,skin);ball(0,1.653,0,.666,.688,.633,skin)
  ball(0,1.858,-.031,.714,.412,.666,hair);ball(.09,1.911,.149,.532,.244,.335,hair,.252)
@@ -406,11 +407,11 @@ function person(look,staff=false,guest=false,role=''){
  }
  ball(0,1.607,.325,.075,.068,.07,skin);ball(0,1.54,.291,.118,.031,.034,'#8a4840')
  if(staff)box(.156,1.214,.219,.164,.081,.025,gold)
- flush(r,true)
+ flush(body,true)
  for(let i of [-1,1]){
  let a=group();a.parent=r;a.position.set(.131*i,.751,0);legs.push(a)
  ball(0,-.331,0,.252,.808,.292,slate);ball(0,-.645,.049,.245,.21,.401,dark);flush(a,true)
- let b=group();b.parent=r;b.position.set(.325*i,1.251,0);arms.push(b)
+ let b=group();b.parent=body;b.position.set(.325*i,1.251,0);arms.push(b)
  ball(.029*i,-.168,0,.215,.452,.239,coat,.168*i);ball(.076*i,-.437,0,.166,.34,.181,skin);flush(b,true)}
  if(guest){const bag=group();bag.parent=r;box(.65,.39,-.12,.43,.70,.34,'#c28b45');box(.65,.75,-.12,.25,.045,.10,dark);for(const q of [-1,1]){box(.65+q*.10,.87,-.12,.04,.22,.04,dark);ball(.65+q*.145,.065,-.12,.13,.13,.13,dark)}flush(bag,true)}
  disk(0,0,1.62,.874,r)
@@ -432,7 +433,20 @@ function person(look,staff=false,guest=false,role=''){
   statusPlane=plane(0,2.48,0,1.76,.44,m,0,r);
   statusPlane.billboardMode=B.Mesh.BILLBOARDMODE_ALL;statusPlane.setEnabled(false);
  }
- let a={r,legs,arms,heading:0,previous:null,phase:0,staff,role,statusPlane,statusTexture,status:''};actors.push(a);return a
+ const props={};
+ if(training){
+  const prop=(name,draw)=>{const n=group();n.parent=arms[1];n.position.set(.076,-.56,.03);draw();flush(n,true);n.setEnabled(false);props[name]=n;};
+  prop('linen',()=>{for(let i=0;i<3;i++)box(-.13,-.018+i*.068,.095,.46,.066,.32,i%2?'#dce8e7':white,'woven')});
+  prop('towels',()=>{for(let i=0;i<2;i++){tube(-.17+i*.18,.015,.11,.17,.30,white,pi/2);box(-.17+i*.18,.013,.26,.115,.11,.018,'#d7e5df')}});
+  prop('dirty',()=>{for(let i=0;i<3;i++)ball(-.13+i*.08,.03+i*.035,.11,.34,.15,.29,i%2?'#b9b8ad':'#d7d3c7',.18*i)});
+  prop('cloth',()=>box(-.025,-.035,.10,.24,.048,.22,'#76b5c4','woven'));
+  prop('sponge',()=>{box(0,-.045,.09,.16,.08,.14,'#e8c35a');box(0,-.092,.09,.16,.016,.14,'#548269')});
+  prop('bottle',()=>{box(0,-.08,.07,.115,.23,.09,'#70a4ad');tube(0,.066,.07,.054,.07,white);box(.028,.102,.07,.11,.037,.065,'#f5f2e7')});
+  prop('bag',()=>{ball(0,-.26,.08,.32,.43,.28,'#46535b');box(0,-.055,.08,.09,.10,.08,'#364047')});
+  prop('board',()=>{box(-.10,-.04,.14,.29,.035,.23,'#936d42');box(-.10,-.019,.14,.24,.013,.18,white);box(-.10,-.005,.06,.10,.018,.04,'#7f8e98')});
+  prop('mop',()=>{tube(0,-.28,.05,.034,1.18,'#8e9ba2');box(0,-.87,.05,.37,.075,.19,'#537f90');box(0,-.919,.05,.40,.035,.22,white,'woven')});
+ }
+ let a={r,legs,arms,pivot,props,heading:0,previous:null,phase:0,staff,role,statusPlane,statusTexture,status:''};actors.push(a);return a
 }
 const X=x=>(x-240)/38,Z=y=>(y-410)/31
 function turnToward(current,target,dt){
@@ -449,7 +463,8 @@ function move(a,x,z,dt=0){
  }
  const swing=walking?sin(a.phase)*.43:0;
  a.r.position.set(x,walking?.032*Math.abs(sin(a.phase)):0,z);a.r.rotation.y=a.heading;
- a.legs.forEach((v,i)=>{v.rotation.x=swing*(i?1:-1);a.arms[i].rotation.x=-v.rotation.x*.85});
+ a.pivot.rotation.x=0;
+ a.legs.forEach((v,i)=>{v.rotation.x=swing*(i?1:-1);a.arms[i].rotation.x=-v.rotation.x*.85;a.arms[i].rotation.z=0});
  a.previous=[x,z];
 }
 function patrol(t,i,inside,scene){
@@ -546,7 +561,7 @@ function rebuild(v){
  if(indoor)interior();else street()
  flush()
  if(!indoor&&ex!=='project')taxi()
- person(j.look)
+ person(j.look,ex==='maid',false,'',ex==='maid')
  const roster=hotelRoster(j.id,night,ex);
  if(roster){
   for(const {role,staff} of roster){
@@ -578,6 +593,25 @@ function guides(){
  ready=true;if(j)rebuild(j)
  }).catch(e=>console.warn('GLB',e.message))
 }
+function maidPose50(key,progress,carry){
+ const p=Math.max(0,Math.min(1,Number.isFinite(progress)?progress:0)), e=Math.sin(Math.PI*p),w=Math.sin(Math.PI*4*p)*e;
+ const neutral={leftX:0,rightX:0,leftZ:0,rightZ:0,lean:0,dip:0,prop:null};
+ if(carry&&!key)return {...neutral,leftX:-.91,rightX:-.91,leftZ:.28,rightZ:-.28,prop:carry};
+ const base={...neutral};
+ if(key?.startsWith('load:'))return {...base,leftX:-.25*e,rightX:-.42-.82*e,rightZ:-.24*e,lean:.18*e,dip:.03*e,prop:'linen'};
+ switch(key){
+  case 'bed':return {...base,leftX:-.92-.43*e+.18*w,rightX:-.92-.43*e-.18*w,leftZ:.24,rightZ:-.24,lean:.31*e,dip:.06*e,prop:'linen'};
+  case 'strip':return {...base,leftX:-.48-.80*e,rightX:-.48-.80*e,leftZ:.20,rightZ:-.20,lean:.36*e,dip:.07*e,prop:'dirty'};
+  case 'towels':return {...base,leftX:-.86-.48*e,rightX:-.86-.48*e,leftZ:.22,rightZ:-.22,lean:.17*e,prop:'towels'};
+  case 'floor':return {...base,leftX:-.62+.23*w,rightX:-.37-.27*w,leftZ:.29,rightZ:-.17,lean:.22+.1*e,dip:.03*e,prop:'mop'};
+  case 'bathroom':return {...base,leftX:-.22*e,rightX:-.60-.52*e+.33*w,rightZ:-.12+.32*w,lean:.25*e,dip:.05*e,prop:'sponge'};
+  case 'surfaces':return {...base,leftX:-.13*e,rightX:-.68-.45*e+.26*w,rightZ:-.16+.42*w,lean:.18*e,prop:'cloth'};
+  case 'trash':return {...base,leftX:-.30*e,rightX:-.20-.69*e,lean:.47*e,dip:.11*e,prop:'bag'};
+  case 'supplies':return {...base,leftX:-.44*e,rightX:-.55-.55*e,rightZ:-.12,lean:.12*e,prop:'bottle'};
+  case 'inspect':case 'check':case 'report':case 'protect':return {...base,leftX:-.58,rightX:-.68-.15*w,leftZ:.18,rightZ:-.24,lean:.05*e,prop:'board'};
+  default:return base;
+ }
+}
 function frame(t,p,goal,action=null){
  if(!j)return []
  let contacts=[],a=actors[0]
@@ -588,14 +622,21 @@ function frame(t,p,goal,action=null){
  }
  const dt=lastFrameTime===null?1/30:Math.max(0,Math.min(.15,t-lastFrameTime));lastFrameTime=t;lastPlayer=[p.x,p.y];
  move(a,X(p.x),Z(p.y),dt)
- if(ex==='maid'&&action){
-  const anchors={entry:[-4.4,1.65],bed:[-1.95,-1.6],bath:[5.1,-.58],cart:[1.65,1.52],floor:[0,2.7]};
-  const target=anchors[action.zone]||[0,2.7];
-  a.heading=turnToward(a.heading,Math.atan2(target[0]-X(p.x),target[1]-Z(p.y)),dt);
-  a.r.rotation.y=a.heading;
-  const wave=Math.sin(action.progress*Math.PI*4),reach=Math.sin(Math.PI*action.progress);
-  a.arms.forEach((v,i)=>{v.rotation.x=-.35-reach*.7+(i?1:-1)*wave*.28});
-  a.r.position.y=-.065*reach;
+ if(ex==='maid'){
+  const pose=maidPose50(action?.key,action?.progress,goal?.carry);
+  for(const [name,node] of Object.entries(a.props))node.setEnabled(name===pose.prop);
+  if(action){
+   const anchors={entry:[-4.4,1.65],bed:[-1.95,-1.6],bath:[5.1,-.58],cart:[1.65,1.52],floor:[0,2.7]};
+   const target=anchors[action.zone]||[0,2.7];
+   a.heading=turnToward(a.heading,Math.atan2(target[0]-X(p.x),target[1]-Z(p.y)),dt||1/30);
+   a.r.rotation.y=a.heading;
+  }
+  if(action||goal?.carry){
+   a.pivot.rotation.x=pose.lean;a.r.position.y-=pose.dip;
+   a.arms[0].rotation.x=pose.leftX;a.arms[0].rotation.z=pose.leftZ;
+   a.arms[1].rotation.x=pose.rightX;a.arms[1].rotation.z=pose.rightZ;
+   if(pose.prop==='mop'){const n=a.props.mop;n.rotation.x=-pose.rightX-pose.lean;n.rotation.z=-pose.rightZ;n.position.y=-.42;}
+  }
  }
  if(goalRing){
   const show=!!goal&&Number.isFinite(goal.x)&&Number.isFinite(goal.y)&&ex!=='friends';

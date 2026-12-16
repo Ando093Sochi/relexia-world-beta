@@ -567,18 +567,15 @@ function seasonalTraits(roster,crowd,scene){
  });
 }
 // One ambient reception desk serves parties in FIFO order. No real ledger or money changes.
-function receptionRoute(t,rank,count){
- const phase=((t%96)+96)%96, start=12+rank*12,end=start+12;
- if(phase<start){
-  const front=Math.max(0,Math.floor((phase-12)/12)),position=Math.max(0,rank-front);
-  const x=195-position*36,y=432;
-  const u=Math.min(1,phase/8),e=u*u*(3-2*u);
-  return {x:65+(x-65)*e,y:466+(y-466)*e,state:phase<8?'Прибытие':rank===0&&phase<12?'К стойке':'Очередь на регистрацию',service:false};
- }
+function receptionRoute(t,rank,count,service){
+ const duration=service?.serviceSeconds||12,desks=service?.desks??1,period=Math.max(96,12+Math.max(1,count)*duration+24),phase=((t%period)+period)%period;
+ if(!desks){const x=195-rank*30,u=Math.min(1,phase/8);return {x:65+(x-65)*u,y:466-34*u,state:'Ожидание администратора',service:false};}
+ const start=12+rank*duration,end=start+duration;
+ if(phase<start){const front=Math.max(0,Math.floor((phase-12)/duration)),position=Math.max(0,rank-front),x=195-position*36,y=432,u=Math.min(1,phase/8),e=u*u*(3-2*u);return {x:65+(x-65)*e,y:466+(y-466)*e,state:phase<8?'Прибытие':'Очередь на регистрацию',service:false};}
  if(phase<end)return {x:239,y:394,state:'Регистрация',service:true};
- if(phase<end+9){const u=(phase-end)/9;return {x:239+141*u,y:394+59*u,state:'К номеру',service:false}}
- if(phase<84)return {x:380,y:453,state:'После заселения',service:false};
- const u=(phase-84)/12;return {x:380-315*u,y:453+13*u,state:'Из холла',service:false};
+ if(phase<end+9){const u=(phase-end)/9;return {x:239+141*u,y:394+59*u,state:'К номеру',service:false};}
+ if(phase<period-12)return {x:380,y:453,state:'После заселения',service:false};
+ const u=(phase-(period-12))/12;return {x:380-315*u,y:453+13*u,state:'Из холла',service:false};
 }
 const routinePaths={
  arrival:[[0,56,467,'Приезд'],[5,56,467,'Приезд'],[13,232,392,'К входу'],[18,232,392,'У входа'],[27,424,467,'Отъезд'],[32,424,467,'Отъезд'],[44,56,467,'На улице']],
@@ -765,7 +762,7 @@ function frame(t,p,goal,action=null){
  if(car)car.position.set(-3.74-Math.max(0,1-(performance.now()-j.arrived)/1460)*10,0,2.48);
  for(let i=0;i<traffic.length;i++){const pos=trafficRoute(t,i,traffic.length);traffic[i].position.set(pos.x,0,pos.z)}
  for(let i=1;i<actors.length;i++){
-  const npc=actors[i],queued=npc.role==='receptionguest'&&npc.partyRank>=0,route=queued?receptionRoute(t,npc.partyRank,npc.partyCount):npc.role==='receptionist'&&actors.some(v=>v.role==='receptionguest')?{x:i===1?290:332,y:389,state:'Работа на стойке'}:routine(t+(npc.routeOffset??(i-1)*11.3),npc.role)||patrol(t,i,indoor,j.id);
+  const npc=actors[i],queued=npc.role==='receptionguest'&&npc.partyRank>=0,route=queued?receptionRoute(t,npc.partyRank,npc.partyCount,j.load?.service):npc.role==='receptionist'&&actors.some(v=>v.role==='receptionguest')?{x:i===1?290:332,y:389,state:'Работа на стойке'}:routine(t+(npc.routeOffset??(i-1)*11.3),npc.role)||patrol(t,i,indoor,j.id);
   if(j.id==='room')continue;
   const lane=queued?(npc.kind==='child'?29:0):j.load&&!ex?(npc.kind==='parent'||npc.kind==='child'?(npc.laneY||0):((i-1)%3-1)*12):0;
   const side=queued?0:(npc.laneX||0);

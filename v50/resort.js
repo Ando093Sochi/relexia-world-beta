@@ -337,6 +337,7 @@ function interior(){
  box(0,2.84,-3.91,5.7,5.632,.32,wood,'wood');for(let i=-9;i<=9;i++)box(i*.295,2.84,-3.71,.061,5.55,.06,oak)
  sign(0,3.69,-3.586,4.563,.804,ex==='office'?j.office.toUpperCase():j.name.toUpperCase(),dark)
  desk(ex==='office'?-2.42:0,-1.948,4.13,wood);pot(-2.842,-2.21,0,1.316);pot(2.79,-2.44,0,1.361)
+ if(j.hotel==='ritsa'&&j.id==='lobby'&&!ex)sign(0,2.53,-3.56,4.32,.42,'ЗАЕЗД 14:00 · ВЫЕЗД 12:00','#3f4950','#fff4da')
  if(!neutralRitsa){box(-3.969,.012,-.38,3.92,.023,2.91,'#516c81','woven');box(-3.969,.029,-.38,3.64,.013,2.68,'#b68c60');box(-3.969,.039,-.38,3.53,.014,2.56,'#446075','woven')}
  if(ex!=='office'){tube(-4.946,.43,-.637,.137,.798,gold);tube(-4.946,.842,-.637,1.04,.071,oak);pot(-4.946,-.637,.88,.428)}
  
@@ -346,7 +347,7 @@ function interior(){
  for(let i of [-1,1]){tube(i*1.888,5.321,-1.78,.036,1.51,gold);ball(i*1.888,4.529,-1.78,.61,.61,.61,light)}
  }
 }
-function person(look,staff=false,guest=false){
+function person(look,staff=false,guest=false,role=''){
  const r=group(),[skin,hair,coat,cut]=look,legs=[],arms=[]
  ball(0,1.017,0,.62,.833,.43,coat);ball(0,1.194,0,.731,.395,.446,coat)
  tube(0,1.37,0,.261,.243,skin);ball(0,1.653,0,.666,.688,.633,skin)
@@ -369,7 +370,25 @@ function person(look,staff=false,guest=false){
  ball(.029*i,-.168,0,.215,.452,.239,coat,.168*i);ball(.076*i,-.437,0,.166,.34,.181,skin);flush(b,true)}
  if(guest){const bag=group();bag.parent=r;box(.65,.39,-.12,.43,.70,.34,'#c28b45');box(.65,.75,-.12,.25,.045,.10,dark);for(const q of [-1,1]){box(.65+q*.10,.87,-.12,.04,.22,.04,dark);ball(.65+q*.145,.065,-.12,.13,.13,.13,dark)}flush(bag,true)}
  disk(0,0,1.62,.874,r)
- let a={r,legs,arms,heading:0,previous:null,phase:0,staff};actors.push(a);return a
+ if(role==='housekeeping'){
+  const trolley=group();trolley.parent=r;
+  box(0,.37,-.91,.73,.11,.88,'#657780','metal');
+  for(const x of [-.30,.30])for(const z of [-1.22,-.60])ball(x,.13,z,.19,.19,.19,dark);
+  for(const x of [-.30,.30])box(x,.71,-.91,.045,.66,.80,'#8e999c','metal');
+  box(0,.94,-.91,.70,.08,.77,'#8e999c','metal');
+  for(let n=0;n<3;n++)box(-.13,.49+n*.14,-.91,.36,.125,.51,white,'woven');
+  box(.24,.63,-.92,.21,.45,.54,'#426e7d');
+  box(0,1.12,-.54,.76,.045,.045,'#657780','metal');
+  flush(trolley,true)
+ }
+ let statusPlane=null,statusTexture=null;
+ if(role){
+  const m=paint('npc-'+role,384,96,(ctx,w,h)=>{ctx.clearRect(0,0,w,h)},.34);
+  statusTexture=m.diffuseTexture;
+  statusPlane=plane(0,2.48,0,1.76,.44,m,0,r);
+  statusPlane.billboardMode=B.Mesh.BILLBOARDMODE_ALL;statusPlane.setEnabled(false);
+ }
+ let a={r,legs,arms,heading:0,previous:null,phase:0,staff,role,statusPlane,statusTexture,status:''};actors.push(a);return a
 }
 const X=x=>(x-240)/38,Z=y=>(y-410)/31
 function turnToward(current,target,dt){
@@ -398,6 +417,49 @@ function patrol(t,i,inside,scene){
  const range=inside?(i===1?125:98):188;
  const center=inside&&i===2?260:240;
  return {x:center+range*(-1+2*ease(u)-2*ease(v)),y:scene==='hall'?(i===1?463:409):i===1?464:411};
+}
+// Ambient hotel routines never mutate room inventory, bookings or payroll.
+function hotelRoster(scene,night,extra){
+ if(extra||!['street','lobby','hall'].includes(scene))return null;
+ if(scene==='street')return night?[{role:'security',staff:true}]:[{role:'arrival',staff:false},{role:'porter',staff:true}];
+ if(scene==='lobby')return night?[{role:'returning',staff:false},{role:'nightdesk',staff:true}]:[{role:'receptionguest',staff:false},{role:'receptionist',staff:true}];
+ return night?[{role:'security',staff:true}]:[{role:'resident',staff:false},{role:'housekeeping',staff:true}];
+}
+const routinePaths={
+ arrival:[[0,56,467,'Приезд'],[5,56,467,'Приезд'],[13,232,392,'К входу'],[18,232,392,'У входа'],[27,424,467,'Отъезд'],[32,424,467,'Отъезд'],[44,56,467,'На улице']],
+ porter:[[0,340,417,'У входа'],[5,340,417,'Помощь гостям'],[14,149,438,'С багажом'],[20,149,438,'Ожидание'],[30,340,417,'К входу']],
+ receptionguest:[[0,80,463,'Прибытие'],[6,80,463,'Ожидание'],[15,239,394,'К стойке'],[22,239,394,'Регистрация'],[32,380,453,'К номеру'],[39,380,453,'Выезд'],[51,80,463,'Из холла']],
+ receptionist:[[0,290,389,'На стойке'],[13,290,389,'На стойке'],[20,333,418,'Помощь гостям'],[25,333,418,'Помощь гостям'],[32,290,389,'На стойке']],
+ returning:[[0,92,461,'Возвращение'],[10,92,461,'Возвращение'],[20,377,454,'К номеру'],[27,377,454,'К номеру'],[42,92,461,'Из холла']],
+ nightdesk:[[0,289,391,'Ночная смена'],[25,289,391,'Ночная смена'],[33,342,424,'Осмотр холла'],[40,289,391,'Ночная смена']],
+ resident:[[0,400,460,'На этаже'],[6,400,460,'На этаже'],[17,96,460,'К номеру'],[26,96,460,'У номера'],[40,400,460,'К лестнице']],
+ housekeeping:[[0,115,412,'Подготовка'],[7,115,412,'Подготовка'],[17,233,412,'Обход номеров'],[26,233,412,'Уборка'],[37,354,412,'Обход номеров'],[46,354,412,'Уборка'],[62,115,412,'К тележке']],
+ security:[[0,91,431,'Ночной обход'],[8,91,431,'Осмотр'],[22,386,431,'Ночной обход'],[30,386,431,'Осмотр'],[45,91,431,'Ночной обход']]
+};
+function routine(t,role){
+ const points=routinePaths[role];if(!points)return null;
+ const period=points[points.length-1][0],phase=((t%period)+period)%period;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i];if(phase>b[0])continue;
+  const n=(phase-a[0])/(b[0]-a[0]),u=n*n*(3-2*n);
+  return {x:a[1]+(b[1]-a[1])*u,y:a[2]+(b[2]-a[2])*u,state:a[1]===b[1]&&a[2]===b[2]?b[3]:b[3]};
+ }
+ return {x:points[0][1],y:points[0][2],state:points[0][3]};
+}
+function statusFor(route,x,y,paused){
+ if(paused)return 'Ожидание';
+ if(Math.hypot(route.x-x,route.y-y)>18)return 'В пути';
+ return route.state||'';
+}
+function npcStatus(npc,label,show){
+ if(!npc.statusPlane)return;
+ npc.statusPlane.setEnabled(show&&!!label);
+ if(npc.status===label||!label)return;
+ npc.status=label;
+ const t=npc.statusTexture,c=t.getContext(),w=384,h=96;
+ c.clearRect(0,0,w,h);c.fillStyle='#182a3be8';c.fillRect(6,8,w-12,h-16);
+ c.strokeStyle=npc.staff?'#c2dfd3':'#f1d9a7';c.lineWidth=3;c.strokeRect(7,9,w-14,h-18);
+ c.fillStyle='#fff9eb';c.font='bold 34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(label,w/2,h/2,w-28);t.update(false);
 }
 function groundPoint(origin,direction){
  if(direction.y>=-.025)return null;
@@ -441,8 +503,14 @@ function rebuild(v){
  flush()
  if(!indoor&&ex!=='project')taxi()
  person(j.look)
- if(!['room'].includes(j.id)&&!['preview','friends'].includes(ex)){
- person(['#dba77d','#513732','#d55944',2],false,j.id==='street'||j.id==='lobby');person(['#a66a50','#34242c',slate,0],true)
+ const roster=hotelRoster(j.id,night,ex);
+ if(roster){
+  for(const {role,staff} of roster){
+   const look=staff?['#a66a50','#34242c',role==='housekeeping'?'#477d83':slate,0]:['#dba77d','#513732','#d55944',2];
+   person(look,staff,['arrival','receptionguest','returning'].includes(role),role)
+  }
+ }else if(!['room'].includes(j.id)&&!['preview','friends'].includes(ex)){
+  person(['#dba77d','#513732','#d55944',2],false,j.id==='street'||j.id==='lobby');person(['#a66a50','#34242c',slate,0],true)
  }
  goalRing=B.MeshBuilder.CreateTorus('destination',{diameter:.67,thickness:.035,tessellation:24},s);
  const ringMat=new B.StandardMaterial('destination',s);ringMat.emissiveColor=C('#ffdd91');ringMat.diffuseColor=C('#ffdd91');ringMat.disableLighting=true;ringMat.alpha=.84;
@@ -483,17 +551,17 @@ function frame(t,p,goal){
  }
  if(car)car.position.set(ex==='city'?((t*3.2)%26)-13:-3.74-Math.max(0,1-(performance.now()-j.arrived)/1460)*10,0,2.48)
  for(let i=1;i<actors.length;i++){
-  const npc=actors[i],route=patrol(t,i,indoor,j.id);
+  const npc=actors[i],route=routine(t,npc.role)||patrol(t,i,indoor,j.id);
   if(j.id==='room')continue;
-  let x=route.x,y=route.y;
+  let x=route.x,y=route.y,paused=false;
   // Stop near the player or an active interaction destination.
   if(npc.previous){const px=npc.previous[0]*38+240,py=npc.previous[1]*31+410;
-   if(Math.hypot(p.x-px,p.y-py)<38||(goal?.fn&&Math.hypot(goal.x-px,goal.y-py)<42)){x=px;y=py}
+   if(Math.hypot(p.x-px,p.y-py)<38||(goal?.fn&&Math.hypot(goal.x-px,goal.y-py)<42)){x=px;y=py;paused=true}
    else{const dx=x-px,dy=y-py,d=Math.hypot(dx,dy),max=dt*54;
     if(d>max&&d>0){x=px+dx*max/d;y=py+dy*max/d}
    }
   }
-  move(npc,X(x),Z(y),dt);contacts.push({x,y,staff:npc.staff})
+  move(npc,X(x),Z(y),dt);npcStatus(npc,statusFor(route,x,y,paused),Math.hypot(p.x-x,p.y-y)<110);contacts.push({x,y,staff:npc.staff,role:npc.role})
  }
  for(let a of dynamic)if(a.name.endsWith('Head')){a.rotation.y=sin(t*.91)*.143;a.rotation.z=cos(t*1.26)*.052}else if(a.name.endsWith('Tail'))a.rotation.y=sin(t*3)*.59;else a.rotation.x=sin(t*1.67)*.082
  // Camera stays still for stable touchscreen targets

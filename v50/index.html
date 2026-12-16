@@ -6248,17 +6248,18 @@ function map50(region){
  const a=el('canvas'),points=[],names=[]
  a.width=820;a.height=302;a.setAttribute('aria-label','Взаимное расположение гостиниц. Север сверху. Нажми метку, чтобы перейти.');rows.append(a)
  const g=a.getContext('2d');g.scale(2,2)
- let xs=list.map(id=>catalog50[id].coords[1]*.735),ys=list.map(id=>-catalog50[id].coords[0]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,d=Math.min(292/(Math.max(...xs)-Math.min(...xs)||.001),89/(Math.max(...ys)-Math.min(...ys)||.001))
+ let xs=list.map(id=>catalog50[id].coords[1]*.735),ys=list.map(id=>-catalog50[id].coords[0]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,d=Math.min(148/(Math.max(...xs)-Math.min(...xs)||.001),89/(Math.max(...ys)-Math.min(...ys)||.001))
  let gradient=g.createLinearGradient(0,0,410,151);gradient.addColorStop(0,'#1b4d60');gradient.addColorStop(1,'#21304c');g.fillStyle=gradient;g.fillRect(0,0,410,151)
  g.strokeStyle='#cbe9fc23';g.lineWidth=.55
  for(let i=0;i<20;i++){g.beginPath();g.moveTo(i*25,0);g.lineTo(i*25,151);g.moveTo(0,i*25);g.lineTo(410,i*25);g.stroke()}
- g.fillStyle='#ffdf97';g.font='600 12px system-ui';g.fillText('↑ С',12,22)
+ g.fillStyle='#ffdf97';g.font='600 14px system-ui';g.fillText('↑ С',12,14)
  list.forEach((id,i)=>{
  let x=205+(xs[i]-cx)*d,y=74+(ys[i]-cy)*d,w=M.econ229Data[id].name
- let tx=Math.min(348,Math.max(58,x)),ty=y-18
- for(let k of [-22,22,-45,45,-67,67,-89,89]){
- if(y+k<13||y+k>138||names.some(([a,b])=>Math.abs(a-tx)<102&&Math.abs(b-(y+k))<28))continue
- ty=y+k;break}
+ let order=list.map((_,n)=>n).sort((a,b)=>xs[a]-xs[b])
+ let left=order.slice(0,Math.ceil(list.length/2)),right=order.slice(left.length)
+ let col=left.includes(i)?left:right
+ col.sort((a,b)=>ys[a]-ys[b])
+ let tx=col===left?61:349,ty=74+(col.indexOf(i)-(col.length-1)/2)*41
  names.push([tx,ty]);points.push({x,y,tx,ty,id});g.beginPath();g.moveTo(x,y);g.lineTo(tx,ty);g.strokeStyle='#ffdf93';g.stroke()
  g.beginPath();g.arc(x,y,4.2,0,Math.PI*2);g.fillStyle='#ffca6e';g.fill()
  g.fillStyle=id===hotel?'#ffde98':'#eaf6ff';g.beginPath();g.roundRect(tx-49,ty-11,98,22,10);g.fill();g.fillStyle='#12263c';g.textAlign='center';g.fillText(w,tx,ty+4,91)

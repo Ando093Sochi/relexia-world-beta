@@ -30,7 +30,7 @@ function resortMap(){
  onMap=true;ui.hidden=false;ui.classList.add('inAtlas');window.RitsaActive=true
  atlas.hidden=false;atlas.replaceChildren()
  const bar=tag(atlas,'div','coastBar')
- tag(bar,'div','coastRegion',pic('location')+'<span>'+data.regionName+'<small>День '+data.day+' · '+(data.night?'Вечер':'Сочи')+'</small></span>')
+ tag(bar,'div','coastRegion',pic('location')+'<span>'+data.regionName+'<small>День '+data.day+' · '+(data.night?'Вечер':data.weather.weatherName)+'</small></span>')
  tag(bar,'div','coastBrand',sigil+'RELEXIA<span>WORLD</span>')
  const wallet=tag(bar,'button','coastWallet',data.cash);wallet.onclick=()=>core('wallet')
  const back=tag(bar,'button','coastBack',pic('back'));back.setAttribute('aria-label','Закрыть карту');back.onclick=returnAtlas
@@ -40,19 +40,21 @@ function resortMap(){
  }
  function local(place){
   if(data.weather.region!=='adler')return core('ride','adler')
-  hideAtlas();room=null;level=1;tour=false;returnSpot=null
+  api.locate();hideAtlas();room=null;level=1;tour=false;returnSpot=null
   zone=place;x=place==='bay'?1.5:9.6;z=place==='bay'?-8:-8.5
   tilt=place==='bay'?.048:-.19;zoom=place==='bay'?4.16:4.65;yaw=face=place==='bay'?-.32:.265
   open()
  }
- pin('peak','Красная Поляна',()=>core('ride','mountain'))
- pin('port','Сочи',()=>core('ride','central'))
- pin('build','Островский',()=>core('project'),'Проект')
+ pin('peak','Красная Поляна',()=>chooseBuilding('imperial'))
+ pin('port','Сочи',()=>chooseBuilding('nairi'))
+ pin('build','Островский',()=>chooseBuilding('ostrovsky'),'Проект · 3D')
  pin('shore','Набережная',()=>local('bay'),'Адлер · 3D')
  pin('hotel','Грейс Рица',()=>local('street'),'Корпус № 2 · 3D')
+ const abroad=tag(atlas,'div','rwAbroad')
+ for(const [name,id] of [['Абхазия','don'],['Небуг','nebug'],['Ереван','forum']])tag(abroad,'button','',name).onclick=()=>chooseBuilding(id)
  const dock=tag(atlas,'div','coastDock')
  for(const [id,title,k] of [['map','Поездки','map'],['bed','19 объектов','atlas'],['jobs','Смена','work'],['phone','Телефон','phone'],['firm','Бизнес','business']]){
-  tag(dock,'button','',pic(id)+'<span>'+title+'</span>').onclick=()=>core(k)
+  tag(dock,'button','',pic(id)+'<span>'+title+'</span>').onclick=()=>k==='atlas'?chooseBuilding('ritsa'):core(k)
  }
  const faces=tag(atlas,'div','coastFaces')
  for(const [id,name] of [['Lexi','Лекси'],['Relex','Релекс']]){
@@ -60,7 +62,7 @@ function resortMap(){
   faceBtn.title='Встретиться в холле · '+name
   faceBtn.onclick=async()=>{
    if(data.weather.region!=='adler')return core('ride','adler')
-   hideAtlas();tour=false;room=null;level=1;returnSpot=null;heroKind='Host'
+   api.locate();hideAtlas();tour=false;room=null;level=1;returnSpot=null;heroKind='Host'
    zone='lobby';x=11.18;z=.42;face=yaw=1.06;zoom=2.55;tilt=.095
    await open();if(drawing&&zone==='lobby')meet(id==='Lexi'?'desk':'wave')
   }

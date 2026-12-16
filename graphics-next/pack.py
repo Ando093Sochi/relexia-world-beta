@@ -24,10 +24,10 @@ sys.dont_write_bytecode=True
 from duo import create
 for cat in (True,False):create(out,cat)
 files=['index.html','lexi.glb','relex.glb']
-for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb sochi.webp next.css software.js')]:
+for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb tailors.jpg regions.webp finishes.webp sochi.webp next.css software.js')]:
  for name in names.split():
   shutil.copyfile(base/name,out/name);files.append(name)
-modules='\n'.join((src/f).read_text() for f in ['coast.js','bay.js'])
+modules='\n'.join((src/f).read_text() for f in ['coast.js','bay.js','portfolio.js'])
 engine=(src/'next.js').read_text()
 assert engine.count('// COAST_MODULE')==1
 (out/'next.js').write_text(engine.replace('// COAST_MODULE',modules))

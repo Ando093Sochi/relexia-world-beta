@@ -122,3 +122,89 @@
  #rn .coastFaces{bottom:19px;left:15px;gap:3px}#rn .coastFaces button{width:46px;height:46px;min-height:44px}#rn .coastFaces span{padding:1px 5px;font-size:10px}
  #rn .coastResume{font-size:0;bottom:14px;min-height:42px}#rn .coastResume:before{content:"Назад";font-size:11px}
 }
+/* RELEXIA · portrait, network and common controls */
+#rn{--rim:#e4ca94;--gold:#ffdf9a;--glass:linear-gradient(145deg,#203f51f5,#12273beb)}
+#rn canvas{background:#19364a}
+#rn.inFolio>:not(canvas):not(.rwFolio):not(#rnLoad){display:none}
+#rn .rwFolio{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0d213c94,transparent 19%,transparent 65%,#0b212e96)}
+#rn .rwFolio :is(button,select){pointer-events:auto}
+#rn .rwTourBar{display:flex;position:absolute;left:var(--in);right:var(--in);top:var(--up);justify-content:space-between;align-items:center}
+#rn .rwTourBar select,#rn .rwFolio button,#rn .rwAbroad button{width:auto;color:#fff4db;min-height:44px;background:var(--glass);border-radius:24px;padding:0 18px;font:600 14px system-ui;border:1px solid #e4ca94bf;box-shadow:0 3px 14px #151c2d40}
+#rn .rwTourBar select{max-width:57vw;cursor:pointer;background-color:#172c3c}
+#rn .rwTourBar option{color:#172c3c;background:#f4f5f2}
+#rn .rwCaption{position:absolute;bottom:var(--pad);left:50%;transform:translateX(-50%);border-radius:24px;padding:18px 26px;width:min(93vw,640px);background:linear-gradient(111deg,#122c3dfc,#12283ad9);backdrop-filter:blur(19px);border:1px solid #e4ca94ad;text-align:center;box-shadow:0 8px 36px #07172550}
+#rn .rwCaption h2{color:#fff7e2;font:normal clamp(27px,2.6vw,41px)/1.07 Georgia,serif;margin:5px 0}
+#rn .rwCaption small,#rn #rnTalk small{font:650 11px/1.3 system-ui;letter-spacing:.16em;color:#e4ca94;text-transform:uppercase;margin:0 0 6px}
+#rn .rwCaption p{font-size:15px;color:#fff;line-height:1.28;margin:0 0 6px}
+#rn .rwCaption .rwFine{color:#c4ebde;font:500 12px/1.33 system-ui}
+#rn .rwSteps{display:flex;gap:8px;justify-content:center;margin-top:14px}
+#rn .rwSteps button.goHotel,#rn #rnTalk button:first-child,#rn #rnDo{background:linear-gradient(145deg,#fff1c8,#e4bd7a);color:#152c3c;border:1px solid #fff3cc;box-shadow:0 3px 0 #805328,0 6px 12px #11213d40}
+#rn .rwFolio .rwPrev,#rn .rwFolio .rwNext,#rn .rwFolio .rwMag{position:absolute;top:43%;width:48px;height:48px;padding:0;font:36px/1 Georgia;pointer-events:auto}
+#rn .rwPrev{left:var(--in)}#rn .rwNext{right:var(--in)}
+#rn .rwFolio .rwMag{font:24px/1 system-ui;top:calc(var(--up) + 60px);right:var(--in)}
+#rn .rwFolio .minusGlass{right:calc(var(--in) + 55px)}
+#rn .rwFolio button:hover,#rn .rwAbroad button:hover{border-color:white;filter:brightness(1.19)}
+#rn .rwAbroad{position:absolute;left:var(--in);top:calc(var(--up) + 76px);display:flex;gap:7px;flex-direction:column;align-items:flex-start}
+#rn .rwAbroad button{font-size:14px;padding:0 16px;min-height:44px}
+#rn #rnTalk{padding:42px var(--in) calc(var(--pad) + 9px);background:linear-gradient(0deg,#0b2132 0%,#0e2338e8 51%,transparent);text-align:center}
+#rn #rnTalk b{display:inline-flex;align-items:center;gap:14px;font:normal clamp(30px,3.2vw,45px)/1.1 Georgia,serif;color:#fff3d4;letter-spacing:.025em}
+#rn #rnTalk b:before,#rn #rnTalk b:after{content:'';height:1px;width:62px;background:linear-gradient(90deg,transparent,#e4ca94)}
+#rn #rnTalk b:after{transform:rotate(180deg)}
+#rn #rnTalk p{color:#fffcf6;font:500 clamp(16px,1.3vw,20px)/1.38 system-ui;text-wrap:balance;text-shadow:0 1px 5px #0e213b}
+#rn #rnTalk small{text-shadow:0 1px 5px #122232,0 0 12px #172c3c}
+#rn #rnTalk button{border:1px solid #ffe7bba1;color:#f8f6f1;background:linear-gradient(135deg,#29516b,#173043);min-height:48px;font-weight:600;letter-spacing:0}
+#rn #rnTalk button:hover{filter:brightness(1.2)}
+#rn .coastBar .coastBrand{font-family:Georgia,serif}
+#rn .coastDock{backdrop-filter:blur(14px);background:linear-gradient(160deg,#254659ef,#122738f0)}
+#rn .coastDock button:hover{background:#c4ebde20}
+#rn .coastDock button:nth-child(2){color:var(--gold)}
+#rn .coastFaces button{background:#172c3c}
+#rn .coastFaces button i{background-image:url('tailors.jpg');background-size:258% auto;background-position:11.5% 13%}
+#rn .coastFaces .Relex i{background-size:221% auto;background-position:95% 0%}
+#isle .scrim .sheet{background:#fbf9f2;border:1px solid #d5b676;box-shadow:0 18px 75px #08172773;padding:0 18px 22px}
+#isle .scrim .sheet .head{margin:0 -18px 17px;padding:14px 18px;background:linear-gradient(120deg,#15384a,#102839);color:#ffe7b9;border-bottom:2px solid #e4ca94}
+#isle .scrim .sheet h2{font:normal 25px/1.11 Georgia,serif;letter-spacing:0}
+#isle .scrim .rows button:not(:disabled):not(.rw43gold):not(.primary):not(.danger){border:1px solid #17395026;background:#fff;box-shadow:0 2px 6px #1937460d;color:#172c3c;border-radius:15px}
+#isle .scrim .rows button.primary{background:#0f6659;color:white}
+#isle .scrim .rows button:hover{filter:brightness(.96)}
+#rw330dialog[open]{background:linear-gradient(180deg,#12273a1a,#11263dc7),url(sochi.webp) 50% 50%/cover!important}
+@media (max-width:780px){
+ #rn .rwAbroad{inset:auto var(--in) calc(177px + var(--pad));flex-direction:row;justify-content:center}
+ #rn .rwAbroad button{font-size:12px;padding:0 12px;min-height:44px}
+ #rn .rwCaption{padding:14px 12px 16px}
+ #rn .rwCaption p{font-size:14px}
+ #rn .rwCaption .rwFine{font-size:11px}
+ #rn .rwSteps button{padding:0 13px;font-size:13px}
+ #rn .rwFolio .rwNext,#rn .rwFolio .rwPrev{top:40%;width:44px;height:44px}
+}
+@media (max-width:630px) and (orientation:portrait){
+ #rn #rnTalk{padding:65px 14px calc(15px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#102738f7 35%,#102738)}
+ #rn #rnTalk div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #rn #rnTalk button{font-size:14px;padding:0 5px}
+ #rn #rnTalk div button:first-child:nth-last-child(3){grid-column:span 2}
+ #rn #rnTalk p{font-size:16px;margin:9px auto 16px}
+ #rn .coastBrand{font-size:22px}
+ #rn .rwPin-peak{top:26%;left:69%}#rn .rwPin-build{top:34%}#rn .rwPin-port{top:41%}#rn .rwPin-shore{top:49%}#rn .rwPin-hotel{top:57%}
+ #rn .rwAbroad{top:61%;bottom:auto}
+ #rn .coastFaces{left:18px;bottom:calc(88px + var(--pad))}
+ #rn .coastRegion small{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:25vw}
+ #rn .coastResume{right:14px;font-size:11px}
+ #rn .coastDock button{padding:2px}
+ #rn .coastDock button:nth-child(2){min-width:21%}
+}
+@media (max-height:680px) and (orientation:portrait){
+ #rn .coastBrand{display:none}#rn .rwPin-peak{top:21%}#rn .rwPin-build{top:29%}#rn .rwPin-port{top:37%}#rn .rwPin-shore{top:45%}#rn .rwPin-hotel{top:53%}
+ #rn .rwAbroad{top:57%}
+ #rn #rnTalk p{font-size:14px;margin:4px auto 8px}
+ #rn #rnTalk button{min-height:44px;font-size:13px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #rn .rwCaption{bottom:8px;width:76%;padding:7px 10px 11px}
+ #rn .rwCaption h2{font-size:20px;margin:3px}
+ #rn .rwCaption p{font-size:12px;margin-bottom:3px}
+ #rn .rwCaption .rwFine{display:none}#rn .rwSteps{margin-top:5px}
+ #rn .rwAbroad{left:10px;top:64px;right:auto;flex-direction:column}
+ #rn .rwAbroad button{padding:0 8px;font-size:11px;min-height:34px}
+ #rn #rnTalk{padding:12px var(--in) 12px 10%;background:linear-gradient(90deg,transparent,#102738eb 20%)}
+ #rn #rnTalk button{font-size:12px;min-height:44px}
+}

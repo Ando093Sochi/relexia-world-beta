@@ -4,7 +4,7 @@ window.RitsaNext=function(api){
 const ui=document.createElement('section')
 ui.id='rn';ui.hidden=true
 const glyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
-ui.innerHTML='<canvas tabindex="0" aria-label="Грейс Рица · 3D"></canvas><header><div class="glass place"><i>R</i><div><b>Грейс Рица</b><small></small></div></div><button id="rnCash"></button><button class="round" id="rnOpt" aria-label="Настройки и управление">'+glyph('M3 6H14M18 6H21M3 12H6M10 12H21M3 18H14M18 18H21M15 4V8H18V4ZM6 10V14H9V10ZM15 16V20H18V16Z')+'</button><button class="round" id="rnExit" aria-label="Вернуться в основной мир">'+glyph('M6 6L18 18M6 18L18 6')+'</button></header><div class="glass tip"></div><div class="stick"><b></b></div><div class="note3">Игровая реконструкция · корпус № 2</div><button id="rnDo" hidden></button><footer></footer><div class="shade" hidden><article></article></div><div id="rnLoad">RELEXIA<span>Готовим корпус № 2…</span><button>Вернуться в игру</button></div>'
+ui.innerHTML='<canvas tabindex="0" aria-label="Грейс Рица · 3D"></canvas><header><div class="glass place"><i>R</i><div><b>Грейс Рица</b><small></small></div></div><button id="rnCash"></button><button class="round" id="rnOpt" aria-label="Настройки и управление">'+glyph('M3 6H14M18 6H21M3 12H6M10 12H21M3 18H14M18 18H21M15 4V8H18V4ZM6 10V14H9V10ZM15 16V20H18V16Z')+'</button><button class="round" id="rnExit" aria-label="Вернуться в основной мир">'+glyph('M6 6L18 18M6 18L18 6')+'</button></header><div class="glass tip"></div><div class="stick"><b></b></div><div class="note3">Игровая реконструкция · корпус № 2</div><button id="rnDo" hidden></button><footer></footer><div class="shade" hidden><article></article></div><div id="rnLoad">RELEXIA<span>Готовим локацию…</span><button>Вернуться в игру</button></div>'
 document.body.append(ui)
 const $=q=>ui.querySelector(q),canvas=$('canvas'),shade=$('.shade'),card=$('article'),stick=$('.stick'),doIt=$('#rnDo')
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),{PI:P,sin,cos,hypot}=Math
@@ -116,7 +116,7 @@ function routes(){
     popup(r.id+' · '+r.type)
     anchor('p','БТИ № '+r.bti+' · комната '+r.living.toLocaleString('ru')+' м², санузел '+r.bath.toLocaleString('ru')+' м². '+r.label+'.')
     choice('Дойти до двери',()=>begin(r),true)
-    choice('Осмотреть макет',()=>{resume();if(tour)backRoom();tour=true;returnSpot=[x,z,yaw,zone,level,room,returnSpot];room=r;level=r.floor;lamp=true;tv=false;change('room',.81,1.67,.88)})
+    choice('Осмотреть макет',()=>{resume();if(tour)backRoom();tour=true;returnSpot=[x,z,yaw,zone,level,room,returnSpot];room=r;level=r.floor;lamp=true;tv=false;change('room',.81,1.67,room.category==='deluxe'?1.306:.88)})
     choice('Назад',routes)
    },r.mine)
    choice('Назад',routes)
@@ -172,7 +172,8 @@ function meet(mode){
  const title=document.createElement('b'),line=document.createElement('p'),row=document.createElement('div')
  title.textContent=lexi?'Лекси':'Релекс'
  line.textContent=lexi?(data.key?'Ключ от '+data.key+' у тебя. Показать дорогу?':data.available?'Добро пожаловать! На сегодня есть свободные номера. Посмотрим варианты?':'Сегодня всё занято. Могу показать, как выглядят номера, без заселения.'):(data.team?'Готов к смене? Заглянем в журнал и выберем задачу.':'Привет! Я Релекс. Хочешь узнать, как устроена работа в отеле?')
- speech.append(title,line,row)
+ const where=document.createElement('small');where.textContent=lexi?'ГРЕЙС РИЦА   /   РЕСЕПШЕН':'ГРЕЙС РИЦА   /   КОМАНДА'
+ speech.append(where,title,line,row)
  function answer(text,fn){
   const b=document.createElement('button');b.textContent=text
   b.onclick=()=>{closeTalk();fn()};row.append(b)
@@ -193,11 +194,11 @@ function meet(mode){
 function portrait(){
  const {X,Z,r}=talking,lexi=r===guides.Lexi
  const aspect=canvas.clientWidth/canvas.clientHeight,vertical=aspect<.91,short=canvas.clientHeight<520&&aspect>1.3
- const az=lexi?.26:1.04,d=vertical?1.26:1.05
- const eye=lexi?1.58:1.65
+ const az=lexi?.24:1.05,d=vertical?1.58:1.38
+ const eye=lexi?1.61:1.705
  cam.position.set(X-d*sin(az),eye+.02,Z-d*cos(az))
- cam.fov=vertical?Math.max(1.13,Math.min(1.67,.67/aspect)):short?1.17:1.015
- cam.rotation.set(short?.073:vertical?.194:.081,az+(short?.375:0),0)
+ cam.fov=vertical?Math.max(.93,Math.min(1.48,.517/aspect)):short?1.07:.83
+ cam.rotation.set(short?.062:vertical?.205:.09,az+(short?.32:0),0)
 }
 
 function settings(){if(shift)return endShift();cancelRoute();
@@ -210,7 +211,7 @@ function settings(){if(shift)return endShift();cancelRoute();
  choice('Продолжить',resume,true)
 }
 function reset(){keys.clear();if(!task)auto=null;thumb=drag=null;dx=dz=0;stick.firstChild.style.transform='none'}
-function leave(){if(onMap)hideAtlas();if(talking)closeTalk();if(shift)return endShift();cancelRoute();reset();ui.hidden=true;window.RitsaActive=false;shade.hidden=true;drawing=false;stamp=0}
+function leave(){if(gallery)stopPreview();if(onMap)hideAtlas();if(talking)closeTalk();if(shift)return endShift();cancelRoute();reset();ui.hidden=true;window.RitsaActive=false;shade.hidden=true;drawing=false;stamp=0}
 function core(name,id){
  if(shift)return endShift()
  leave();api.interact(name,id)
@@ -236,19 +237,37 @@ addEventListener('resize',size)
 function show(){ui.hidden=false;window.RitsaActive=true;canvas.focus();size();drawing=loaded;$('#rnLoad').hidden=loaded}
 async function open(){
  data=api.data();show()
- if(loaded){if(room?.id!==data.key&&room){tour=false;level=1;room=null;zone='lobby';x=12;z=.7;yaw=0}build();return}
+ if(loaded){if(!gallery&&room?.id!==data.key&&room){tour=false;level=1;room=null;zone='lobby';x=12;z=.7;yaw=0}build();return}
  if(loading)return
  loading=true
  try{
  if(!window.BABYLON||!window.BABYLON.GLTFFileLoader)await new Promise((ok,no)=>{const end=Date.now()+22000;function check(){if(window.BABYLON?.GLTFFileLoader)return ok();if(Date.now()>end)return no(Error('Babylon.js не загрузился'));setTimeout(check,80)}check()})
  B=BABYLON
- await coastReady
+ await Promise.all([coastReady,extraReady])
  try{engine=new B.Engine(canvas,true,{stencil:true,preserveDrawingBuffer:false},false)}
  catch{engine=new B.NullEngine({renderWidth:1024,renderHeight:720,textureSize:512,deterministicLockstep:false,lockstepMaxSteps:1});cpu=true}
  sc=new B.Scene(engine);sc.skipPointerMovePicking=true;sc.autoClear=true
- cam=new B.FreeCamera('Camera',vec(0,2,0),sc);cam.minZ=.036;cam.maxZ=110
+ cam=new B.FreeCamera('Camera',vec(0,2,0),sc);cam.minZ=.036;cam.maxZ=210
  if(cpu)cpu=RitsaSoftware(canvas,B,sc,cam)
- const imports=await Promise.all(['host.glb','lexi.glb','relex.glb'].map(n=>B.SceneLoader.ImportMeshAsync('','./',n,sc)))
+ // Decode the embedded JPEG once for the canvas renderer, which has no GPU textures.
+ let atlasPixels
+ async function model(n){
+  if(!cpu||n==='host.glb')return B.SceneLoader.ImportMeshAsync('','./',n,sc)
+  const raw=await (await fetch(n)).arrayBuffer()
+  if(n==='lexi.glb'){
+   const length=new DataView(raw).getUint32(12,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,20,length)))
+   const bytes=meta.bufferViews[meta.images[0].bufferView],offset=28+length+bytes.byteOffset
+   const blobURL=URL.createObjectURL(new Blob([raw.slice(offset,offset+bytes.byteLength)],{type:'image/jpeg'}))
+   try{
+    const img=new Image();img.src=blobURL;await img.decode()
+    const c=document.createElement('canvas'),g=c.getContext('2d')
+    const w=c.width=img.width,h=c.height=img.height
+    g.drawImage(img,0,0);atlasPixels={w,h,d:g.getImageData(0,0,w,h).data}
+   }finally{URL.revokeObjectURL(blobURL)}
+  }
+  return B.SceneLoader.ImportMeshAsync('','',new Uint8Array(raw),sc,undefined,'.glb')
+ }
+ const imports=await Promise.all(['host.glb','lexi.glb','relex.glb'].map(model))
  function rig(root,nodes,skin){
   root.rotationQuaternion=null;const joints={}
   for(let n of nodes){let a=n.name.replace(/^Lexi|^Relex/,'');joints[a]={n,q:(n.rotationQuaternion||B.Quaternion.FromEulerVector(n.rotation)).clone()}}
@@ -257,6 +276,17 @@ async function open(){
  avatar=rig(imports[0].meshes[0],imports[0].transformNodes,true)
  for(const [i,name] of [[1,'Lexi'],[2,'Relex']]){
   const imp=imports[i]
+  const mat=imp.meshes[1].material
+  mat.rwPixels=atlasPixels
+  if(!cpu){
+   // A dim diffuse fill preserves the painted fur in shadow.
+   mat.ambientColor=rgb('fff1e0')
+   mat.directIntensity=.93
+   mat.environmentIntensity=.58
+   const fill=new B.HemisphericLight('portrait fill '+name,vec(0,.35,-.65),sc)
+   fill.groundColor=rgb('e1cddb');fill.diffuse=rgb('ffefe1');fill.intensity=.74
+   fill.includedOnlyMeshes=imp.meshes.slice(1)
+  }
   guides[name]=rig(imp.meshes[0],imp.transformNodes,false)
  }
  for(let a of sc.materials){if(a.albedoColor){a.metallic=0;a.roughness=.76}}
@@ -284,7 +314,12 @@ function material(id){
   for(let i=0;i<d.length;i+=4){let n=scale*(rand()-.5);for(let j=0;j<3;j++)d[i+j]+=n}
   c.putImageData(a,0,0)
  }
- if(id==='shadow'||id==='glow'){
+ if(finishSheet.naturalWidth&&['wood','door','sunwall','weave','wool','panes'].includes(id)){
+  swatch(c,finishSheet,({wood:0,door:0,sunwall:1,weave:2,wool:2,panes:3})[id])
+  if(id==='door'||id==='wood')fill(id==='door'?'#210f0eb3':'#3e120959')
+  if(id==='sunwall')fill('#fff6de75')
+  if(id==='panes'){m.specularColor=rgb('b0b6be');m.specularPower=64}
+ }else if(id==='shadow'||id==='glow'){
   let g=c.createRadialGradient(256,256,1,256,256,254)
   g.addColorStop(0,id==='shadow'?'#271522a8':'#ffd0838a');g.addColorStop(.53,id==='shadow'?'#24142960':'#ffb35530');g.addColorStop(1,'#381e1300')
   fill(g);t.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;m.disableLighting=true;m.emissiveTexture=t;m.disableDepthWrite=true
@@ -300,9 +335,10 @@ function material(id){
   let g=c.createLinearGradient(0,0,50,510)
   for(let [k,v] of [[0,'#2d4d69'],[.11,'#406992'],[.68,'#86b4cf'],[.94,'#faf0da'],[1,'#7896a3']])g.addColorStop(k,v)
   fill(g);c.fillStyle='#fffbec28';c.beginPath();c.moveTo(40,0);c.lineTo(180,0);c.lineTo(395,512);c.lineTo(270,512);c.fill()
+  if(regionSheet.naturalWidth){c.globalAlpha=.53;swatch(c,regionSheet,0);c.globalAlpha=1}
   c.fillStyle='#0b253863';c.fillRect(0,0,512,24);c.fillRect(0,0,18,512)
  }else if(id==='vista'&&coastImage.naturalWidth){
-  c.drawImage(coastImage,666,0,746,746,0,0,512,512)
+  if(regionSheet.naturalWidth)swatch(c,regionSheet,0);else c.drawImage(coastImage,666,0,746,746,0,0,512,512)
   m.disableLighting=true;m.emissiveTexture=t
  }else if(id==='vista'||id==='sky'||id==='night'){
   let g=c.createLinearGradient(0,0,0,512)
@@ -316,7 +352,7 @@ function material(id){
    for(let j=0;j<4;j++)for(let k=0;k<3;k++){c.fillStyle=id==='night'&&rand()>.4?'#ffe290':'#556670';c.fillRect(p+4+13*k,q+7+j*21,8,13)}}
   if(id==='night')fill('#121938aa')
   m.disableLighting=true;m.emissiveTexture=t
- }else{fill(({rug:'#8a8384',linen:'#fff9f4',wool:'#d89349',road:'#888788',drape:'#35374b',plaster:'#f1e5d6'})[id]||'#ece1cf');noise(id==='rug'?70:id==='plaster'?6:27)}
+ }else{fill(({rug:'#8a8384',linen:'#fff9f4',wool:'#d89349',road:'#827d7b',drape:'#35374b',plaster:'#f1e5d6'})[id]||'#ece1cf');noise(id==='rug'?70:id==='plaster'?6:id==='road'?9:27)}
  t.update();m.diffuseTexture=t;m.backFaceCulling=false;return m
 }
 function put(o,X,Y,Z,m){o.position.set(X,Y,Z);o.material=material(m);world.push(o);return o}
@@ -325,7 +361,7 @@ function ball(X,Y,Z,w,h,d,m){let a=put(B.MeshBuilder.CreateSphere('curve',{segme
 function cyl(X,Y,Z,r,h,m,r2=r){return put(B.MeshBuilder.CreateCylinder('lathe',{height:h,diameterTop:r*2,diameterBottom:r2*2,tessellation:18},sc),X,Y,Z,m)}
 function rod(A,C,r,m){return put(B.MeshBuilder.CreateTube('rail',{path:[vec(...A),vec(...C)],radius:r,tessellation:8,cap:3},sc),0,0,0,m)}
 function block(X,Z,w,d,wall=false){blockers.push({X,Z,w:w/2,d:d/2,wall})}
-function plane(X,Y,Z,w,h,m,rot=0){let a=put(B.MeshBuilder.CreatePlane('panel',{width:w,height:h,sideOrientation:B.Mesh.DOUBLESIDE},sc),X,Y,Z,m);a.rotation.y=rot;return a}
+function plane(X,Y,Z,w,h,m,rot=0){let a=put(B.MeshBuilder.CreatePlane('panel',{width:w,height:h,sideOrientation:cpu?B.Mesh.FRONTSIDE:B.Mesh.DOUBLESIDE},sc),X,Y,Z,m);a.rotation.y=rot;return a}
 function label(t,X,Y,Z,w,h,bg='#302b32',fg='#ffe4a3',rot=0){
  let id='text'+t
  if(!mats[id]){
@@ -361,8 +397,16 @@ function plant(X,Z,y=0,k=1){
 
 
 function street(){
- box(12,-.09,-7,54,.18,25,'road')
+ if(!gallery){box(12,-.12,-7,98,.19,80,'road');pavedWalk(12,0,6)}
  box(12,6.45,3.3,24.5,12.9,6.6,'stone')
+ for(let X of [10.33,14.01]){
+  plane(X,2.29,-.65,1.55,1.51,'glow');light(X,2.2,-.81,.49,2.44)
+ }
+ for(let side of [-1,1]){
+  const X=12.18+side*2.83
+  box(X,1.56,-.11,.1,3.04,.07,'af8a65')
+  for(let i=0;i<3;i++)box(12.18+side*1.41,.11+i*.09,-1.62+i*.15,.15,.022,.072,'!feddab')
+ }
  for(let f=0;f<4;f++){
   for(let i=0;i<5;i++){
    if(f===0&&i===2)continue
@@ -389,7 +433,7 @@ function street(){
    if(!f&&i===2)continue
    box(X,Y,-.07,w+.22,h+.26,.19,'d4bda0')
    box(X,Y,-.175,w+.1,h+.08,.1,ivory)
-   box(X,Y,-.24,w,h,.03,night?'@5d5764':'glass')
+   box(X,Y,-.24,w,h,.03,night?'@5d5764':(i+f*3)%4===1?'panes':'glass')
    box(X,Y,-.28,.075,h,.06,ivory)
    box(X,Y-h/2-.08,-.24,w+.31,.1,.36,'e5d4be')
    if(!f)for(let k=-4;k<=4;k++)box(X+k*.182,Y,-.39,.023,h,.018,ink)
@@ -406,16 +450,16 @@ function street(){
  let a=j/20*2-1,b=a+.1
  for(let Z of [-.26,-1.47])rod([12.18+a*1.7,3.7-a*a*.56,Z],[12.18+b*1.7,3.7-b*b*.56,Z],.06,'432e25')
  box(12.18+(a+.05)*1.7,3.69-(a+.05)**2*.56,-.88,.19,.075,1.25,'624333').rotation.z=-a*.58}
- label('HOTEL',12.18,3.48,-1.55,1.36,.34,'#48332a')
+ label('GRACE   RITSA',12.18,3.46,-1.55,2.21,.39,'#48332a')
  for(let i=0;i<3;i++)box(12.18,.05+i*.1,-.8+i*.145,2.45,.1,1.65-i*.29,trim)
  for(let X of [11,13.36]){rod([X,.92,-1.57],[X,1.17,-.41],.035,ink);for(let z of [-1.57,-.41])cyl(X,.51,z,.026,1.02,ink)}
- for(let i=0;i<7;i++){
+ if(!gallery)for(let i=0;i<7;i++){
   let X=i%2?34:-9,Z=10-i*5,H=6+rand()*9
   box(X,H/2,Z,12,H,6,i%2?'ebd1ab':'beb4aa')
   for(let k=1;k<H/3;k++)for(let j of [-1,1])box(X+(X<0?6:-6),k*3,Z+j*1.5,.1,1.6,1.3,'486076')
  }
- for(let i=0;i<12;i++)ball(-32+i*8,1+rand()*12,39+rand()*9,24,16+rand()*12,24,'709292')
- for(let X of [-2,26])for(let i=0;i<5;i++){cyl(X,2.4,-3*i,.091,5,'855639');for(let k=0;k<6;k++)ball(X+rand()-.5,4+rand(),-3*i+rand(),1.42,2.3,1.42,k%2?'466e48':'375e47')}
+ if(!gallery)for(let i=0;i<12;i++)ball(-32+i*8,1+rand()*12,39+rand()*9,24,16+rand()*12,24,'709292')
+ if(!gallery)for(let X of [-2,26])for(let i=0;i<5;i++){cyl(X,2.4,-3*i,.091,5,'855639');for(let k=0;k<6;k++)ball(X+rand()-.5,4+rand(),-3*i+rand(),1.42,2.3,1.42,k%2?'466e48':'375e47')}
  shadow(12,-.19,30,1.4);shadow(12.18,-.3,6,4)
  mark(12.18,-.9,'Войти в корпус',()=>unlock('entry',()=>change('lobby',11.18,.42,1.06)),2.1)
 }
@@ -505,10 +549,29 @@ function hall(){
   shadow(xs[i],zz,.9,.42)
  })
  if(first){
+  for(const X of [11.78,14.36]){
+   light(X,2.29,1.51,.71,2.69)
+   plane(X,2.42,2.102,2.19,2.68,'glow')
+   box(X,1.56,2.18,.024,3.02,.024,'@cb9752')
+  }
+  for(const X of [12.02,13.89]){
+   cyl(X,2.942,1.24,.011,.59,brass)
+   cyl(X,2.645,1.24,.049,.107,'@d6a461')
+   ball(X,2.507,1.24,.242,.239,.242,'!fff2c7')
+   plane(X,2.52,1.11,1.09,1.09,'glow')
+  }
   box(13,1.63,3.37,3.55,3.3,1.88,'wood')
   box(12.99,1.53,2.392,3.52,3.14,.12,'wood')
   for(let j=0;j<23;j++)box(11.34+j*.15,1.56,2.28,.067,3.16,.116,'76412c')
-  label('GRACE   RITSA',13.02,2.23,2.15,2.25,.37,'#57392b')
+  for(let y of [2.068,2.594])box(13.02,y,2.16,2.19,.015,.028,'@ca9f5d')
+  label('GRACE   RITSA',13.02,2.325,2.15,2.25,.48,'#553420')
+  for(let X of [15.28,16.69]){
+   box(X,1.55,2.416,1.395,3.08,.056,'sunwall')
+   for(let dx of [-.67,.67])box(X+dx,1.55,2.372,.033,3.08,.04,'@a57f49')
+   box(X,.93,2.357,1.41,.071,.089,oak)
+   box(X,1.7,2.351,.99,.762,.058,'@c99751')
+   plane(X,1.7,2.311,.895,.655,X<16?'vista':'glass')
+  }
   box(13,.48,1.71,2.92,.96,.53,'wood')
   for(let i=0;i<30;i++)box(11.59+i*.097,.49,1.43,.04,.91,.057,'69412e')
   box(13,.14,1.405,2.96,.041,.05,'!ffe2a6')
@@ -522,13 +585,13 @@ function hall(){
   box(13.71,1.27,1.68,.56,.337,.034,ink);box(13.71,1.13,1.67,.064,.23,.062,ink)
   box(13.71,1.068,1.675,.31,.033,.18,black)
   cyl(12.71,1.086,1.54,.088,.044,ink);ball(12.71,1.12,1.54,.136,.10,.136,'@e0a648');cyl(12.71,1.173,1.54,.022,.03,brass)
-  plant(11.81,1.63,1.06,.53);shadow(13,1.62,4.3,1.47);block(13,1.91,3.24,1.11)
+  plant(11.81,1.63,1.06,.32);shadow(13,1.62,4.3,1.47);block(13,1.91,3.24,1.11)
   for(let X of [11.84,14.13])lampWall(X,2.26,2.22)
   entrance(12.18,.02,'ВЫХОД',P)
   mark(12.18,0,'На улицу',()=>unlock('ВЫХОД',()=>change('street',12.18,-2.05,P)),.62)
   mark(12.98,1.39,'Ресепшен',()=>meet('desk'),2.36)
   for(let X of [10.47,15.28,16.69]){
-   let m=X===10.47?'643c39':X===15.28?'bd6855':'286864'
+   let m=X===10.47?'643c39':'weave'
    bevel(X,.25,2.014,.85,.39,.73,.11,m);bevel(X,.65,2.237,.85,.61,.201,.085,m)
    for(let j of [-1,1])bevel(X+j*.38,.48,2.017,.125,.4,.71,.05,m)
    shadow(X,1.95,1.5,1.2);block(X,2.1,.93,.91);mark(X,1.8,'Передохнуть',()=>core('relax'),.96)
@@ -552,11 +615,24 @@ function hall(){
 }
 function bedroom(){
  let big=room.category==='deluxe',attic=level===5,w=big?6.68:3.76,d=big?4.6:clamp(room.area/3.18,4.55,5.54),h=attic?2.82:2.93
- let mid=w/2,end=d-1.6
+ let mid=w/2,end=d-1.6,cx=w-1.27
+ for(const side of [-1,1]){
+  const Z=end+side*1.12
+  if(lamp){
+   light(w-.63,1.47,Z,.76,2.35)
+   cyl(w-.36,1.445,Z,.143,.26,'!ffdea4',.184)
+   for(let y of [1.315,1.58])cyl(w-.36,y,Z,y<1.4?.184:.143,.018,brass)
+  }
+ }
+ for(let j=0;j<7;j++)bevel(w-.184,1.095,end-.84+j*.28,.14,1.55,.268,.044,'a58670')
+ for(let j of [-1,1]){
+  box(cx-.27+j*.026,.751,end,.011,.01,1.86,'d9b677')
+  bevel(w-.957,.909,end+j*.407,.247,.346,.467,.091,'weave')
+ }
  box(mid,-.08,d/2,w,.16,d,'rug')
  box(mid,h+.055,d/2,w,.11,d,cream)
  for(let X of [0,w])box(X,h/2,d/2,.12,h,d,'plaster')
- for(let Z of [0,d])box(mid,h/2,Z,w,h,.12,cream)
+ for(let Z of [0,d])box(mid,h/2,Z,w,h,.12,'sunwall')
  if(attic)box(mid,2.57,d-.72,w,.11,1.63,cream).rotation.x=.35
  windowPanel(1.71,d-.08,1.88,attic?.64:1.94,attic?1.57:1.49)
  for(let i=0;i<14;i++){
@@ -572,11 +648,22 @@ function bedroom(){
   rod([w-.15,1.64,Z],[w-.36,1.64,Z],.018,ink);cyl(w-.36,1.58,Z,.04,.13,ink)
   shadow(w-.4,Z,1.24,1.12)
  }
- let cx=w-1.27
+
  shadow(cx,end,4,2.94)
  bevel(w-.21,.79,end,.18,1.24,1.97,.085,'95786b')
  bevel(cx,.258,end,2.13,.41,1.79,.084,'745447')
  bevel(cx,.551,end,2.16,.251,1.83,.112,'linen')
+ if(!shift||!shift.read().done.strip||shift.read().done.bed){
+  bevel(cx+.26,.692,end,.88,.056,1.866,.035,'f9f1e4')
+  bevel(cx+.43,.734,end,.19,.04,1.879,.018,'eee6db')
+ }
+ // Gold piping and a soft fabric crown over the headboard.
+ for(const side of [-1,1]){
+  const z=end+side*.999
+  box(w-.272,1.21,z,.045,1.45,.042,brass)
+  box(w-.232,1.08,z+side*.035,.02,1.77,.018,'!ffe4ac')
+ }
+ box(w-.277,1.92,end,.032,.027,2.046,brass)
  bevel(cx-.64,.667,end,.94,.135,1.896,.067,'wool')
  for(let k of [-1,1])box(cx-.64,.51,end+k*.938,.94,.32,.044,'wool')
  if(!shift||!shift.read().done.strip||shift.read().done.bed){
@@ -589,6 +676,10 @@ function bedroom(){
  plane(.324,1.5,end,1.03,.587,tv?'vista':'17232e',-P/2)
  box(.225,.732,end,.36,.069,1.98,'wood');block(.19,end,.4,2)
  if(big){
+  // A low framed coastal print above the sitting area, out of the walking path.
+  box(4.09,1.73,d-.09,1.78,1.1,.058,'7e5034')
+  box(4.09,1.73,d-.128,1.69,1.01,.024,'f5e5d1')
+  plane(4.09,1.73,d-.144,1.52,.851,'vista')
   bevel(2.07,.26,1.48,1.71,.42,.71,.13,'257572');bevel(2.07,.64,1.19,1.71,.71,.22,.1,'236566')
   block(2.07,1.4,1.73,.86);shadow(2.07,1.4,2.83,1.45)
  }
@@ -615,7 +706,7 @@ function change(to,X,Z,A){
 }
 function enterRoom(r){
  if(api.data().key!==r.id)return core('door',r.id)
- room=r;returnSpot=[x,z,yaw];tv=false;lamp=true;change('room',.81,1.67,.88)
+ room=r;returnSpot=[x,z,yaw];tv=false;lamp=true;change('room',.81,1.67,room.category==='deluxe'?1.306:.88)
 }
 function backRoom(){
  if(tour){tour=false;let [X,Z,A,prev,f,prior,spot]=returnSpot;level=f;room=prior;returnSpot=spot;change(prev,X,Z,A);return}
@@ -638,7 +729,7 @@ function build(){
  for(let o of [...world,...lights,...guestList])o.dispose()
  guestList=[];lights=[];world=[];targets=[];blockers=[];actors=[];seed=242;near=null;doIt.hidden=true;camDist=zoom
  night=data.night;high=quality===2
- const outside=zone==='street'||zone==='bay',wet=['rain','storm'].includes(data.weather.weather)
+ const outside=!!gallery||zone==='street'||zone==='bay',wet=['rain','storm'].includes(data.weather.weather)
  sc.clearColor=B.Color4.FromColor3(rgb(night?'243553':wet?'a9bdcb':'88c2eb'))
  sc.fogMode=outside?B.Scene.FOGMODE_LINEAR:B.Scene.FOGMODE_NONE;sc.fogColor=rgb(night?'353451':'cbe1ea');sc.fogStart=17;sc.fogEnd=66
  skyLight=new B.HemisphericLight('skylight',vec(-.25,1,-.34),sc);skyLight.groundColor=rgb('c5a896')
@@ -646,9 +737,11 @@ function build(){
  sunLight=new B.DirectionalLight('sun',vec(.41,-.98,.51),sc)
  sunLight.diffuse=rgb(night?'95afea':'ffe6c6');sunLight.intensity=night?.31:outside?.92:.48
  lights.push(skyLight,sunLight)
+ if(skyBox){skyBox.dispose();skyBox=null}
  if(bayMotion){bayMotion.dispose();bayMotion=null}
+ if(gallery){buildPreview();return}
  if(zone==='bay'){sc.fogStart=40;sc.fogEnd=109;bayBuild()}
- else if(outside)street()
+ else if(outside){street();skyBox=plane(0,0,0,286,174,scenicBackdrop('adler'));world.pop()}
  else if(zone==='room'){bounds=bedroom();if(shift)equipment()}
  else if(zone==='up'||zone==='down')stairwell()
  else hall()
@@ -717,16 +810,16 @@ function pose(r,t,walk,wave=0,desk=0){
   rot('Root',0,-.041*stride,0)
   rot('Chest',run?.14:.042*walk,.13*stride+.019*breath,.019*sin(clock))
   rot('Head',nod-.025,glance-.071*stride,(cat?.047:-.027)*sin(1.72*clock))
-  rot('Jaw',speech+(cat?.012:.158)+.012*breath)
+  rot('Jaw',speech*(cat?.41:.54)+.009*breath)
   rot('Tail',.15*walk,.38*sin(clock*(cat?2.36:4.7)))
   rot('Brush',.14*sin(clock*2.9),.43*sin(clock*(cat?2.36:4.7)-.84))
   for(let i of [-1,1]){
    const w=i===1?wave:0
-   const scale=(cat?.95:.97)-.911*blink
+   const scale=1-.958*blink
    r.joints['Eye'+i].n.scaling.y=scale
-   r.joints['Iris'+i].n.position.z=-blink*.089
+   r.joints['Iris'+i].n.position.x=.0026*sin(clock*1.95)+.002*glance
    rot('Iris'+i,.015*sin(clock*2),(active?(cat?-.145:.185):0)-.55*glance+.014*Math.tanh(5*sin(clock*1.52)))
-   rot('Brow'+i,0,0,i*(.058*sin(clock*1.9)+speech*.77))
+   rot('Brow'+i,0,0,i*(.036*sin(clock*1.9)+speech*.36))
    rot('Ear'+i,.075*sin(clock*1.5),0,i*(.072+.102*sin(clock*2.45+i)*Math.max(0,cos(clock*1.8))+.09*speech))
    rot('Leg'+i,-stride*i*(run?.78:.51))
    rot('Knee'+i,walk*(run?1.06:.68)*Math.max(0,-i*cos(t)))
@@ -842,6 +935,7 @@ function run(){
  let now=performance.now(),dt=Math.min(cpu?.28:.09,(now-stamp)/1000||.016)
  if(now-stamp<(quality===0?32:15))return
  stamp=now;seconds+=dt
+ if(gallery){viewModel();return}
  if(zone==='bay')bayTick()
  if(opening){
   opening.elapsed+=dt
@@ -889,6 +983,10 @@ function run(){
  cam.position.set(x-sin(yaw)*dist,y+(first?1.54:1.52+Math.min(.77,dist*.245)),z-cos(yaw)*dist)
  cam.rotation.set(tilt+(first?0:.155),yaw,0)
  if(shift){cam.position.set(room.category==='deluxe'?2.97:1.33,2.17,bounds[1]-.48);cam.setTarget(vec(x,.92,z))}
+ if(skyBox){
+  skyBox.position.set(cam.position.x+sin(yaw)*62,17,cam.position.z+cos(yaw)*62)
+  skyBox.rotation.y=yaw
+ }
  if(talking){elapsed+=dt;portrait()}
  for(let a of actors){
   const pos=a.r.root.position
@@ -902,6 +1000,14 @@ function run(){
 function onKey(e){
  if(ui.hidden)return
  e.stopImmediatePropagation()
+ if(gallery){
+  if(e.type==='keydown'&&e.target.tagName!=='SELECT'){
+   if(e.code==='Escape')backToResorts()
+   else if(e.code==='ArrowRight')cycle(1)
+   else if(e.code==='ArrowLeft')cycle(-1)
+  }
+  return
+ }
  if(onMap){if(e.type==='keydown'&&e.code==='Escape')returnAtlas();return}
  if(talking){
   if(e.type==='keydown'&&e.code==='Escape')closeTalk()
@@ -918,9 +1024,15 @@ function onKey(e){
 for(let t of ['keydown','keyup'])window.addEventListener(t,onKey,true)
 window.addEventListener('blur',reset)
 canvas.onpointerdown=e=>{if(talking)return;drag=[e.pointerId,e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{if(drag?.[0]!==e.pointerId)return;yaw+=(e.clientX-drag[1])*.006;tilt=clamp(tilt+(e.clientY-drag[2])*.004,-1,1);drag=[e.pointerId,e.clientX,e.clientY]}
+canvas.onpointermove=e=>{if(drag?.[0]!==e.pointerId)return
+ if(gallery){
+  spin=clamp(spin+(e.clientX-drag[1])*.005,-.69,.69)
+  pitch=clamp(pitch+(e.clientY-drag[2])*.003,-.06,.38)
+  drag=[e.pointerId,e.clientX,e.clientY];return
+ }
+ yaw+=(e.clientX-drag[1])*.006;tilt=clamp(tilt+(e.clientY-drag[2])*.004,-1,1);drag=[e.pointerId,e.clientX,e.clientY]}
 canvas.onpointerup=canvas.onpointercancel=()=>drag=null
-canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom+e.deltaY*.005,0,7)}
+canvas.onwheel=e=>{e.preventDefault();if(gallery){lens=clamp(lens+e.deltaY*.001,.55,1.22);return}zoom=clamp(zoom+e.deltaY*.005,0,7)}
 stick.onpointerdown=e=>{if(task)return;cancelRoute();thumb=e.pointerId;stick.setPointerCapture(thumb);stick.onpointermove(e)}
 stick.onpointermove=e=>{if(thumb!==e.pointerId)return;let r=stick.getBoundingClientRect(),R=r.width*.335;dx=(e.clientX-r.left-r.width/2)/R;dz=(e.clientY-r.top-r.width/2)/R;let n=Math.max(1,hypot(dx,dz));dx/=n;dz/=n;stick.firstChild.style.transform='translate('+dx*R+'px,'+dz*R+'px)'}
 stick.onpointercancel=stick.onpointerup=()=>{dx=dz=0;thumb=null;stick.firstChild.style.transform='none'}

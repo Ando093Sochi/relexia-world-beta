@@ -25,18 +25,6 @@ function bayBuild(){
   for(const a of world.splice(from))a.parent=n
   return n
  }
- function paint(id,w,h,draw){
-  let key='bay'+id+(night?'N':'D')
-  if(mats[key])return mats[key]
-  let m=mats[key]=new B.StandardMaterial(key,sc),t=new B.DynamicTexture(key,{width:w,height:h},sc,true),g=t.getContext()
-  // NullEngine can cap the backing canvas at 512 px. Retain the full image.
-  g.setTransform(g.canvas.width/w,0,0,g.canvas.height/h,0,0)
-  draw(g,w,h)
-  if(night){g.fillStyle='rgba(9,24,57,.67)';g.fillRect(0,0,w,h)}
-  t.update();m.backFaceCulling=false;m.diffuseTexture=t;m.emissiveTexture=t;m.disableLighting=true;m.disableDepthWrite=false;m.fogEnabled=false
-  return m
- }
- function rect(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}
  // All directions share a common horizon colour and cloud height at the seams.
  function backdrop(g,w,h,city){
   const sky=g.createLinearGradient(0,0,0,h)
@@ -46,7 +34,10 @@ function bayBuild(){
   if(!coastImage.naturalWidth)return
   const layer=document.createElement('canvas');layer.width=w;layer.height=h
   const c=layer.getContext('2d')
-  if(city)c.drawImage(coastImage,0,0,1672,368,0,.345*h,w,h*.655)
+  if(city&&regionSheet.naturalWidth){
+   const rw=regionSheet.naturalWidth/2,rh=regionSheet.naturalHeight/2
+   c.drawImage(regionSheet,4,4,rw-8,rh*.73,0,.22*h,w,h*.78)
+  }else if(city)c.drawImage(coastImage,0,0,1672,368,0,.345*h,w,h*.655)
   else c.drawImage(coastImage,0,0,640,87,0,.37*h,w,h*.51)
   c.globalCompositeOperation='destination-in'
   const fade=c.createLinearGradient(0,0,w,0)
@@ -96,46 +87,7 @@ function bayBuild(){
   box(-3.13,.53,z,.18,1.04,.18,foam);box(-3.13,1.066,z,.24,.082,.24,cream)
   for(let f of [.5,1,1.5])box(-3.13,.56,z+f,.034,.78,.034,steel)
  }
- function palm(x,z,H){
-  const base=x<0?-1.08:0
-  cyl(x,base+H/2,z,.129,H,'906144',.225)
-  for(let i=0;i<11;i++)cyl(x,base+H*(.51+i*.044),z,.178,.068,'694833',.194)
-  const Y=H+base
-  const lightMesh=cpu||quality===0
-  for(let i=0;i<(lightMesh?10:16);i++){
-   const a=i*2.4,dx=cos(a),dz=sin(a),L=1.5+rand()*1.37,U=i%3*.39
-   const pt=(t,s)=>vec(x+dx*t*L-s*dz,Y+sin(t*P*.97)*.51+t*U-t*t*.94-Math.abs(s)*.66,z+dz*t*L+s*dx)
-   const pathArray=[]
-   const steps=lightMesh?8:16
-   for(let j=0;j<=steps;j++){
-    const t=j/steps,D=(.021+.247*sin(P*t)**.58)*(j%2?.54:1)
-    pathArray.push([pt(t,-D),pt(t,0),pt(t,D)])
-   }
-   put(B.MeshBuilder.CreateRibbon('frond',{pathArray,sideOrientation:B.Mesh.DOUBLESIDE},sc),0,0,0,['49782a','7b9d36','3d7435','285639'][i%4])
-  }
-  if(x>0)shadow(x,z,3.9,3.8)
- }
- const blooms=paint('hydrangeas',512,256,(g,w,h)=>{
-  // Layer individual petals over leaves. One reusable texture for all planters.
-  for(let i=0;i<200;i++){
-   let x=rand()*w,y=135+rand()*120
-   g.beginPath();g.ellipse(x,y,9+rand()*8,14+rand()*24,rand()*4,0,2*P)
-   g.fillStyle=['#427143','#234e34','#6b9148','#95af5c'][i%4];g.fill()
-  }
-  for(let i=0;i<8;i++){
-   let x=40+60*i,y=100+rand()*69
-   for(let j=0;j<68;j++){
-    const a=rand()*6.28,d=Math.sqrt(rand())*43
-    let u=x+sin(a)*d,v=y+cos(a)*d
-    g.fillStyle=(i%3?['#a12663','#d5467f','#fb85ad','#fcb6cc']:['#c48796','#ffc4ae','#fff5dc','#fffdf9'])[Math.floor((y-v+56)/29)]
-    for(let k=0;k<4;k++){
-     g.beginPath();g.arc(u+4*cos(k*P/2),v+4*sin(k*P/2),4.8,0,2*P);g.fill()
-    }
-    rect(g,'#ffeeb9',u-2,v-2,4,4)
-   }
-  }
- })
- blooms.diffuseTexture.hasAlpha=true;blooms.transparencyMode=B.Material.MATERIAL_ALPHATEST
+ const blooms=flowers()
  for(let z of [-19,-10,-1,8,17,26,36]){
   palm(4.14,z,4.1+rand()*1.96);palm(-4.89,z+2,4.93+rand()*2.2)
   // Low stone flower troughs, outside the through path.
@@ -177,8 +129,12 @@ function bayBuild(){
   box(15,H,z,7.6,.33,9.82,cream)
   box(15,H+.29,z,7.1,.31,9.37,j%2?'b55238':'4a5961')
   for(let i=0;i<stories;i++){
-   for(let k of [-3,0,3])plane(11.44,1.49+i*3.12,z+k,2.31,2.33,windows,P/2)
+   for(let k of [-3,0,3])plane(11.44,1.49+i*3.12,z+k,2.31,2.33,(j+k+i)%3===0?windows:(i+k)%2?'panes':'glass',P/2)
    box(11.27,.14+i*3.12,z,1.28,.2,9.65,cream)
+   if(i>0){
+    box(10.73,1.18+i*3.12,z,.051,.07,9.66,steel)
+    for(let n=0;n<=(cpu?9:24);n++)box(10.73,.69+i*3.12,z-4.77+n*9.54/(cpu?9:24),.036,.96,.045,steel)
+   }
   }
   for(let k=0;k<14;k++)box(10.73,2.68,z-4.39+k*.676,1.84,.133,.68,k%2?'fff1d8':j%2?'256e72':'d67851').rotation.z=.21
  }
@@ -207,4 +163,73 @@ function bayBuild(){
  mark(1,18,'Завершить прогулку',()=>{
   if(!api.data().walked&&api.walk()){data=api.data();api.tone(true,560)}
  },2.3)
+}
+
+// Street materials and planting shared between the coast and the inspection camera.
+ function paint(id,w,h,draw){
+  let key='bay'+id+(night?'N':'D')
+  if(mats[key])return mats[key]
+  let m=mats[key]=new B.StandardMaterial(key,sc),t=new B.DynamicTexture(key,{width:w,height:h},sc,true),g=t.getContext()
+  // NullEngine can cap the backing canvas at 512 px. Retain the full image.
+  g.setTransform(g.canvas.width/w,0,0,g.canvas.height/h,0,0)
+  draw(g,w,h)
+  if(night){g.fillStyle='rgba(9,24,57,.67)';g.fillRect(0,0,w,h)}
+  t.update();m.backFaceCulling=false;m.diffuseTexture=t;m.emissiveTexture=t;m.disableLighting=true;m.disableDepthWrite=false;m.fogEnabled=false
+  return m
+ }
+ function rect(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ function palm(x,z,H){
+  const base=x<0&&!gallery?-1.08:0
+  cyl(x,base+H/2,z,.129,H,'906144',.225)
+  for(let i=0;i<11;i++)cyl(x,base+H*(.51+i*.044),z,.178,.068,'694833',.194)
+  const Y=H+base
+  const lightMesh=cpu||quality===0
+  for(let i=0;i<(lightMesh?10:16);i++){
+   const a=i*2.4,dx=cos(a),dz=sin(a),L=1.5+rand()*1.37,U=i%3*.39
+   const pt=(t,s)=>vec(x+dx*t*L-s*dz,Y+sin(t*P*.97)*.51+t*U-t*t*.94-Math.abs(s)*.66,z+dz*t*L+s*dx)
+   const pathArray=[]
+   const steps=lightMesh?8:16
+   for(let j=0;j<=steps;j++){
+    const t=j/steps,D=(.021+.247*sin(P*t)**.58)*(j%2?.54:1)
+    pathArray.push([pt(t,-D),pt(t,0),pt(t,D)])
+   }
+   put(B.MeshBuilder.CreateRibbon('frond',{pathArray,sideOrientation:B.Mesh.DOUBLESIDE},sc),0,0,0,['49782a','7b9d36','3d7435','285639'][i%4])
+  }
+  if(x>0||gallery){
+   shadow(x,z,3.9,3.8)
+   if(!night){
+    const X=x+H*.45,Z=z+H*.46
+    shadow(X,Z,3.8,3.8,.013)
+    for(let i=0;i<8;i++){
+     let a=i*P/4
+     const f=plane(X+sin(a)*1.17,.014+i*.0004,Z+cos(a)*1.17,.92,3.06,'shadow')
+     f.rotation.x=P/2;f.rotation.y=a
+    }
+   }
+  }
+ }
+
+function flowers(){
+ const blooms=paint('hydrangeas',512,256,(g,w,h)=>{
+  // Layer individual petals over leaves. One reusable texture for all planters.
+  for(let i=0;i<200;i++){
+   let x=rand()*w,y=135+rand()*120
+   g.beginPath();g.ellipse(x,y,9+rand()*8,14+rand()*24,rand()*4,0,2*P)
+   g.fillStyle=['#427143','#234e34','#6b9148','#95af5c'][i%4];g.fill()
+  }
+  for(let i=0;i<8;i++){
+   let x=40+60*i,y=100+rand()*69
+   for(let j=0;j<68;j++){
+    const a=rand()*6.28,d=Math.sqrt(rand())*43
+    let u=x+sin(a)*d,v=y+cos(a)*d
+    g.fillStyle=(i%3?['#a12663','#d5467f','#fb85ad','#fcb6cc']:['#c48796','#ffc4ae','#fff5dc','#fffdf9'])[Math.floor((y-v+56)/29)]
+    for(let k=0;k<4;k++){
+     g.beginPath();g.arc(u+4*cos(k*P/2),v+4*sin(k*P/2),4.8,0,2*P);g.fill()
+    }
+    rect(g,'#ffeeb9',u-2,v-2,4,4)
+   }
+  }
+ })
+ blooms.diffuseTexture.hasAlpha=true;blooms.transparencyMode=B.Material.MATERIAL_ALPHATEST
+ return blooms
 }

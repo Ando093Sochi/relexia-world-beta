@@ -5,14 +5,22 @@ if(window.RitsaNext){
   data(){
    const rooms=M.ritsaRooms251, state=S(), key=stay()?.hotel==='ritsa'?stay().room:null
    const flags=roomDoorSnapshot50(M,state,'ritsa',rooms.map(r=>r.id),key)
-   return {rooms:rooms.map((r,i)=>({...r,...flags[i],type:M.ritsa250[r.category].name})),
+   const sites=Object.entries(catalog50).map(([id,h])=>{
+     const reg=id==='ostrovsky'?'central':M.network269Region(id)
+     return {...h,id,reg,region:M.life349Regions[reg].name,name:id==='ostrovsky'?'Островский':id==='ritsa'?'Грейс Рица':M.econ229Data[id].name}
+    })
+   return {sites,site:M.build289Ost(state),plan:{...plans()},rooms:rooms.map((r,i)=>({...r,...flags[i],type:M.ritsa250[r.category].name})),
     key,regionName:M.life349Regions[today().region].name,walked:state.life349?.exploreDay===state.day,available:M.journey339Rooms(state,"ritsa").length,team:state.journey330?.path==="team",load:worldLoad53(state,'ritsa','lobby'),weather:today(),night,cash:fmt(state.cash),day:state.day}
   },
   interact(name,id){
+   if(name==='visit'){
+    if(!Object.hasOwn(catalog50,id))return
+    const to=id==='ostrovsky'?'central':M.network269Region(id)
+    return to===today().region?visit50(id):trip(to,id)
+   }
    if(name==='atlas')return atlas50()
    if(name==='ride')return today().region===id?nearby():trip(id)
    if(name==='project')return today().region==='central'?visit50('ostrovsky'):trip('central','ostrovsky')
-   if(!localRitsa())return travel()
    if(name==='city')return go('street')
    if(name==='wallet')return $('purse').click()
    if(name==='map')return travel()
@@ -20,6 +28,7 @@ if(window.RitsaNext){
    const fn={desk,work,door,relax,service,business,greet,menu}[name]
    if(fn)fn(id)
   },
+  locate(){if(localRitsa()&&hotel!=='ritsa'){hotel='ritsa';go('lobby')}},
   walk(){
    if(!localRitsa()||S().life349?.exploreDay===S().day)return false
    return event('life349','explore',{kindOf:'walk'})
@@ -29,10 +38,10 @@ if(window.RitsaNext){
  const next=RitsaNext(api)
  function startTour(city=false){
    if(!S().journey330?.path||intro.open||!RW42.isHome())return
-   if(!localRitsa())return travel()
+   if(!localRitsa()&&city!==true)return travel()
    if(extra&&extra!=='preview'){toast('Сначала заверши текущую сцену');return}
-   hotel='ritsa';go('lobby')
-   if(city===true)next.resortMap();else next.open()
+   if(city===true)return next.resortMap()
+   hotel='ritsa';go('lobby');next.open()
  }
  const launch=add('Рица 3D',startTour,'',false,trail)
  launch.id='ritsaLaunch'

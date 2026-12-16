@@ -19,6 +19,14 @@ async function check(name){
  assert.equal(sk.bones.length,26)
  assert(body.getTotalVertices()<15000)
  assert(body.getTotalIndices()/3<23000)
+ const uv=body.getVerticesData('uv')
+ assert.equal(uv.length,2*body.getTotalVertices())
+ assert(uv.every(v=>Number.isFinite(v)&&v>=0&&v<=1),'UV coordinates')
+ const bytes=read(file),length=bytes.readUInt32LE(12)
+ const meta=JSON.parse(bytes.subarray(20,20+length).toString())
+ const tex=meta.bufferViews[meta.images[0].bufferView],offset=28+length+tex.byteOffset
+ assert.equal(meta.materials[0].pbrMetallicRoughness.baseColorTexture.index,0)
+ assert(bytes.subarray(offset,offset+tex.byteLength).equals(read('tailors.jpg')))
  const weights=body.getVerticesData('matricesWeights')
  for(let i=0;i<weights.length;i+=4)assert(Math.abs(weights[i]+weights[i+1]-1)<.001)
  const samples={}

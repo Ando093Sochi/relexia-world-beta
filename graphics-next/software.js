@@ -44,8 +44,9 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
     }
     if(tex){
      let tx=(A*a[3]+D*b[3]+C*c[3])*u,ty=1-(A*a[4]+D*b[4]+C*c[4])*u
+     if(mat.cloth)ty=1-ty
      let m=((Math.min(tex.h-1,Math.max(0,ty*tex.h|0))*tex.w)+Math.min(tex.w-1,Math.max(0,tx*tex.w|0)))*4
-     cr=tex.d[m];cg=tex.d[m+1];cb=tex.d[m+2];opacity=tex.d[m+3]/255
+     cr=tex.d[m]*(mat.cloth?cr/255:1);cg=tex.d[m+1]*(mat.cloth?cg/255:1);cb=tex.d[m+2]*(mat.cloth?cb/255:1);opacity=tex.d[m+3]/255
     }
     if(opacity<.003)continue
     if(lit){
@@ -56,6 +57,7 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
       let g=Math.max(0,1-(dx*dx+dy*dy+dz*dz)*o.inv)
       warm+=g*g*o.i
      }
+     if(mat.cloth){rad=.79+.35*rad;warm=Math.min(.09,warm*.28)}
      cr*=rad+warm;cg*=rad+warm*.8;cb*=rad+warm*.56
     }
     depth[j]=iz
@@ -75,9 +77,9 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
   let wm=o.computeWorldMatrix(true).m,p=o.getVerticesData('position'),n=o.getVerticesData('normal'),uv=o.getVerticesData('uv'),col=o.getVerticesData('color'),ix=o.getIndices()
   if(!n||!p||!ix)return
   const base=m.albedoColor||m.diffuseColor,unlit=m.disableLighting
-  let tex=texture(m.diffuseTexture),color=unlit&&!tex?m.emissiveColor:base
+  let tex=m.rwPixels||texture(m.diffuseTexture),color=unlit&&!tex?m.emissiveColor:base
   let power=m.albedoColor?lin:v=>v
-  let mat={tex,R:255*power(color.r),G:255*power(color.g),Bl:255*power(color.b),lit:!unlit,alpha:!!m.disableDepthWrite}
+  let mat={tex,R:255*power(color.r),G:255*power(color.g),Bl:255*power(color.b),lit:!unlit,cloth:!!m.rwPixels,alpha:!!m.disableDepthWrite}
   const verts=[]
   for(let i=0,k=0;i<p.length;i+=3,k++){
    let x=p[i],y=p[i+1],z=p[i+2]

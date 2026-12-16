@@ -4,6 +4,7 @@ const en=new B.Engine(canvas,antialias,{stencil:false,preserveDrawingBuffer:fals
 const s=new B.Scene(en);s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true
 const cam=new B.FreeCamera('World',V(0,4,13),s),sun=new B.DirectionalLight('Sun',V(-.5,-1,-.38),s),sky=new B.HemisphericLight('Sky',V(.12,1,0),s)
 cam.minZ=.08;cam.maxZ=175;cam.inputs.clear();sun.position=V(7,14,6)
+let maidVisualNodes={};
 let shade,meshes=[],mats={},materials=[],batches={},g,actors=[],car,focus,active=false,dynamic=[],h,j,ex,indoor,night,sceneId,stars,ready=false,hostNodes={},shadowDisk,seed,effect,rendered=false,goalRing=null,lastPlayer=null,lastFrameTime=null
 const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const white='#fff7e6',oak='#986244',dark='#343047',gold='#ecb756',light='#ffdf93',slate='#344661',sea='#197f99',glass='#427492',leaf='#36744a',milk='#f7e6d1'
@@ -307,8 +308,16 @@ function interior(){
  if(h.style==='red')for(let k=0;k<8;k++)for(let r=0;r<3;r++)ball(-3.76+.51*k,1.6+r*.53,-3.56,.74,.7,.21,'#b1a6a2')
  box(-1.95,.433,-1.931,3.85,.803,3.39,wood,'wood')
  box(-1.95,.934,-1.9,3.97,.35,3.5,white,'woven');
- const clean=j.practice?.done||{},stripped=!!j.practice?.full&&clean.strip&&!clean.bed;
- if(!stripped){box(-1.95,1.173,-1.6,4.03,.22,2.9,j.practice?.full&&!clean.bed?'#c6c0b9':'#fffcf6','woven');
+ if(ex==='maid'&&j.practice){
+  maidVisualNode('dirty',-1.95,1.11,-1.9,()=>{
+   box(0,.045,.30,4.03,.18,2.9,'#c6c0b9','woven');
+   for(let i=0;i<5;i++)ball(-1.37+i*.67,.15,.19+sin(i)*.45,.95,.18,.77,'#d0c8bf',.06*i);
+   for(const x of [-.94,.938])ball(x,.28,-1.05,1.70,.57,.94,'#ded8cc');
+  });
+  maidVisualNode('clean',-1.95,1.11,-2.95,()=>box(0,.063,1.35,4.03,.22,2.9,'#fffcf6','woven'));
+  maidVisualNode('runner',-1.95,1.318,-.837,()=>box(0,0,0,4.06,.091,1.038,accent,'woven'));
+  maidVisualNode('pillows',-1.95,1.40,-2.949,()=>{for(const x of [-.94,.938]){ball(x,.093,0,1.815,.688,.994,white,0,-.24);ball(x,.01,.335,1.52,.438,.762,'#f8eadd')}});
+ }else{box(-1.95,1.173,-1.6,4.03,.22,2.9,'#fffcf6','woven');
  box(-1.95,1.318,-.837,4.06,.091,1.038,accent,'woven');for(let x of [-2.89,-1.012]){ball(x,1.493,-2.949,1.815,.688,.994,white,0,-.24);ball(x,1.41,-2.614,1.52,.438,.762,'#f8eadd')}}
  for(let x of [-4.62,.74]){box(x,.63,-2.96,1.11,1.25,1.16,wood,'wood');lamp(x,-3,1.22)}
  box(3.64,2.81,-4,4.084,attic?1.52:4.83,.21,night?slate:'#deecff','window')
@@ -352,13 +361,39 @@ function interior(){
  for(let i of [-1,1]){tube(i*1.888,5.321,-1.78,.036,1.51,gold);ball(i*1.888,4.529,-1.78,.61,.61,.61,light)}
  }
 }
+// Dynamic props are kept separate from static geometry and updated without rebuilding the room.
+function maidVisualNode(key,x,y,z,draw){
+ flush();
+ const node=group();node.position.set(x,y,z);draw();flush(node,true);maidVisualNodes[key]=node;return node;
+}
+function maidVisual51(pr,action,carry){
+ const d=pr?.done||{},k=action?.key,p=Math.max(0,Math.min(1,Number.isFinite(action?.progress)?action.progress:0));
+ const stage=(start,end)=>Math.max(0,Math.min(1,(p-start)/(end-start)));
+ const cleared=(name,i,count)=>d[name]?0:k===name?1-stage(i/count,(i+1)/count):1;
+ const returning=carry==='dirty'||k==='deposit';
+ const dirty=pr?.full&&!d.strip&&!returning?(k==='strip'?1-p:1):0;
+ const clean=!pr?.full||d.bed?1:k==='bed'?stage(.08,.65):0;
+ return {dirty,clean,runner:!pr?.full||d.bed?1:k==='bed'?stage(.62,.85):0,pillows:!pr?.full||d.bed?1:k==='bed'?stage(.8,1):0,dirtyCart:d.strip?1:k==='deposit'?stage(.3,.9):0,trash:Array.from({length:3},(_,i)=>cleared('trash',i,3)),floor:Array.from({length:5},(_,i)=>cleared('floor',i,5)),surfaces:Array.from({length:3},(_,i)=>cleared('surfaces',i,3)),bathroom:Array.from({length:4},(_,i)=>cleared('bathroom',i,4))};
+}
+function updateMaidVisual51(action,carry){
+ const v=maidVisual51(j.practice,action,carry);
+ const set=(name,n,axis='all')=>{
+  const node=maidVisualNodes[name];if(!node)return;
+  node.setEnabled(n>.001);
+  node.scaling.set(1,1,1);
+  if(axis==='z')node.scaling.z=Math.max(.001,n);else node.scaling.setAll(Math.max(.001,n));
+ };
+ set('dirty',v.dirty,'z');set('clean',v.clean,'z');set('runner',v.runner);set('pillows',v.pillows);set('dirtyCart',v.dirtyCart);
+ for(const key of ['trash','floor','surfaces','bathroom'])v[key].forEach((n,i)=>set(key+i,n));
+}
 // Training props are schematic, not a reconstruction of actual bathroom placement.
 function maidPracticeScene(pr){
  const d=pr.done||{},cart=pr.cart||{};
  sign(0,4.66,-3.93,3.68,.37,pr.room+' · '+pr.progress+'/'+pr.total,'#3f4950','#fff4da');
  // Washbasin and towel rack on the right, outside the central walking lane.
  box(5.1,.54,-.58,1.32,1.03,.76,'#c7c1b6');box(5.1,1.11,-.58,1.48,.13,.86,white);
- ball(5.1,1.16,-.58,.85,.10,.46,d.bathroom?'#fdfcf7':'#aebec1');
+ ball(5.1,1.16,-.58,.85,.10,.46,'#fdfcf7');
+ for(let i=0;i<4;i++)maidVisualNode('bathroom'+i,4.82+i*.18,1.218,-.58+sin(i)*.1,()=>ball(0,0,0,.17,.012,.095,'#9b9e8a'));
  tube(5.1,1.30,-.91,.068,.36,'#657780');box(5.1,1.49,-.80,.068,.068,.25,'#657780','metal');
  box(5.1,2.05,-1.07,1.15,1.20,.08,'#7fa4b2','glaze');
  box(5.35,1.22,.19,.80,.045,.045,'#657780','metal');
@@ -371,9 +406,15 @@ function maidPracticeScene(pr){
  box(1.65,.98,1.52,1.20,.08,.82,'#a4b2b4','metal');
  const n=Object.values(cart).reduce((a,b)=>a+b,0);
  for(let i=0;i<Math.min(n,12);i++)box(1.30+(i%3)*.33,.48+Math.floor(i/3)*.12,1.51,.28,.10,.48,i%2?white:'#c7dce0','woven');
- if(!d.trash)for(let i=0;i<3;i++)box(-4.65+i*.23,.035,1.68-i*.12,.17,.05,.16,'#a99d87');
- if(!d.floor)for(let i=0;i<5;i++)box(-.45+i*.26,.023,2.65+i*.07,.21,.012,.17,'#a99b89');
- if(!d.surfaces)box(.74,1.31,-2.82,.35,.035,.28,'#b3a19b');
+ // A separate dirty-linen sack stays on the cart after a completed return.
+ maidVisualNode('dirtyCart',1.65,1.01,1.52,()=>{
+  ball(0,.24,0,.88,.48,.64,'#697d83');box(0,.46,0,.18,.06,.10,'#4e646d');
+  for(let i=0;i<3;i++)ball(-.22+i*.21,.41,0,.27,.15,.33,'#c3bdb3');
+ });
+ for(let i=0;i<3;i++)maidVisualNode('trash'+i,-4.65+i*.23,.035,1.68-i*.12,()=>box(0,0,0,.17,.05,.16,'#a99d87'));
+ for(let i=0;i<5;i++)maidVisualNode('floor'+i,-.45+i*.26,.023,2.30+i*.07,()=>box(0,0,0,.21,.012,.17,'#a99b89'));
+ for(let i=0;i<3;i++)maidVisualNode('surfaces'+i,.49+i*.20,1.31,-2.82,()=>box(0,0,0,.17,.025,.19,'#b3a19b'));
+ updateMaidVisual51(null,null);
 }
 function adminPracticeScene(p){
  const labels={occupied:'ЗАНЯТ',departing:'ВЫЕЗД',ready:'ГОТОВ',dirty:'ГРЯЗНЫЙ',cleaning:'УБОРКА'};
@@ -550,7 +591,7 @@ function resize(){
 function rebuild(v){
  if(shade)shade.dispose();shade=null
  for(let x of meshes)x.dispose();for(let x of materials)x.dispose(false,true)
- meshes=[];materials=[];actors=[];shadowDisk=null;mats={};batches={};seed=371;car=null;goalRing=null;lastPlayer=null;lastFrameTime=null
+ meshes=[];materials=[];actors=[];maidVisualNodes={};shadowDisk=null;mats={};batches={};seed=371;car=null;goalRing=null;lastPlayer=null;lastFrameTime=null
  rendered=false;j=v;ex=v.extra;night=v.night;h=v.h;indoor=!['street'].includes(v.id)&&!['city','kirp','project'].includes(ex)
  let nightOut=night&&!indoor,wet=['rain','storm','snow'].includes(j.weather)
  s.clearColor=indoor?new B.Color4(.19,.132,.115,1):new B.Color4(.41,.69,.8,1)
@@ -601,6 +642,7 @@ function maidPose50(key,progress,carry){
  if(key?.startsWith('load:'))return {...base,leftX:-.25*e,rightX:-.42-.82*e,rightZ:-.24*e,lean:.18*e,dip:.03*e,prop:'linen'};
  switch(key){
   case 'bed':return {...base,leftX:-.92-.43*e+.18*w,rightX:-.92-.43*e-.18*w,leftZ:.24,rightZ:-.24,lean:.31*e,dip:.06*e,prop:'linen'};
+  case 'deposit':return {...base,leftX:-.91+.48*p,rightX:-.91+.48*p,leftZ:.20,rightZ:-.20,lean:.22*e,dip:.03*e,prop:p<.7?'dirty':null};
   case 'strip':return {...base,leftX:-.48-.80*e,rightX:-.48-.80*e,leftZ:.20,rightZ:-.20,lean:.36*e,dip:.07*e,prop:'dirty'};
   case 'towels':return {...base,leftX:-.86-.48*e,rightX:-.86-.48*e,leftZ:.22,rightZ:-.22,lean:.17*e,prop:'towels'};
   case 'floor':return {...base,leftX:-.62+.23*w,rightX:-.37-.27*w,leftZ:.29,rightZ:-.17,lean:.22+.1*e,dip:.03*e,prop:'mop'};
@@ -623,6 +665,7 @@ function frame(t,p,goal,action=null){
  const dt=lastFrameTime===null?1/30:Math.max(0,Math.min(.15,t-lastFrameTime));lastFrameTime=t;lastPlayer=[p.x,p.y];
  move(a,X(p.x),Z(p.y),dt)
  if(ex==='maid'){
+  updateMaidVisual51(action,goal?.carry);
   const pose=maidPose50(action?.key,action?.progress,goal?.carry);
   for(const [name,node] of Object.entries(a.props))node.setEnabled(name===pose.prop);
   if(action){

@@ -578,7 +578,7 @@ function guides(){
  ready=true;if(j)rebuild(j)
  }).catch(e=>console.warn('GLB',e.message))
 }
-function frame(t,p,goal){
+function frame(t,p,goal,action=null){
  if(!j)return []
  let contacts=[],a=actors[0]
  if(!a)return contacts
@@ -588,6 +588,15 @@ function frame(t,p,goal){
  }
  const dt=lastFrameTime===null?1/30:Math.max(0,Math.min(.15,t-lastFrameTime));lastFrameTime=t;lastPlayer=[p.x,p.y];
  move(a,X(p.x),Z(p.y),dt)
+ if(ex==='maid'&&action){
+  const anchors={entry:[-4.4,1.65],bed:[-1.95,-1.6],bath:[5.1,-.58],cart:[1.65,1.52],floor:[0,2.7]};
+  const target=anchors[action.zone]||[0,2.7];
+  a.heading=turnToward(a.heading,Math.atan2(target[0]-X(p.x),target[1]-Z(p.y)),dt);
+  a.r.rotation.y=a.heading;
+  const wave=Math.sin(action.progress*Math.PI*4),reach=Math.sin(Math.PI*action.progress);
+  a.arms.forEach((v,i)=>{v.rotation.x=-.35-reach*.7+(i?1:-1)*wave*.28});
+  a.r.position.y=-.065*reach;
+ }
  if(goalRing){
   const show=!!goal&&Number.isFinite(goal.x)&&Number.isFinite(goal.y)&&ex!=='friends';
   goalRing.setEnabled(show);

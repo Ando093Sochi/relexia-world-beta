@@ -674,13 +674,13 @@ function rebuild(v){
  if(cityLoad){for(let i=0;i<cityLoad.vehicles;i++)traffic.push(taxi(['#ffaa26','#617b9d','#c3c4c6'][i],i===0))}
  else if(!indoor&&ex!=='project')car=taxi()
  person(j.look,ex==='maid',false,'',ex==='maid')
- const roster=cityLoad?Array.from({length:cityLoad.guests},()=>({role:'resident',staff:false})):hotelRoster(j.id,night,ex,j.load);
+ const zone=j.serviceZone,roster=zone?[...zone.staff.map((role,i)=>({role,staff:true,guestId:null,served:true,slot:i})),...zone.guests.map((a,i)=>({role:zone.guestRole,staff:false,guestId:a.n,served:a.served,slot:i}))]:cityLoad?Array.from({length:cityLoad.guests},()=>({role:'resident',staff:false})):hotelRoster(j.id,night,ex,j.load);
  if(roster){
   const traits=seasonalTraits(roster,cityLoad?.crowd||j.load?.crowd,j.id),partyKeys=[...new Set(traits.filter(v=>v.role==='receptionguest').map(v=>v.routeOffset))];
-  for(const [i,{role,staff,kind,routeOffset,laneX,laneY}] of traits.entries()){
+  for(const [i,{role,staff,kind,routeOffset,laneX,laneY,guestId,served,slot}] of traits.entries()){
    const colors=(cityLoad?.crowd||j.load?.crowd)==='ski'?['#355580','#bb6747','#485e67','#9b5875']:(cityLoad?.crowd||j.load?.crowd)==='summer'?['#d55944','#d1aa55','#42a2a3','#7c85b1']:['#d55944','#5d7791','#9d8053','#63856d'];
    const look=staff?['#a66a50','#34242c',role==='housekeeping'?'#477d83':slate,0]:[['#dba77d','#a66a50','#efc5a6'][i%3],['#513732','#302b29','#98724e'][i%3],colors[i%colors.length],i%4];
-   const npc=person(look,staff,['arrival','receptionguest','returning'].includes(role),role,false,kind);Object.assign(npc,{routeOffset,laneX,laneY,kind,partyRank:partyKeys.indexOf(routeOffset),partyCount:partyKeys.length});
+   const npc=person(look,staff,['arrival','receptionguest','returning'].includes(role),role,false,kind);Object.assign(npc,{routeOffset,laneX,laneY,kind,guestId,served,slot,partyRank:partyKeys.indexOf(routeOffset),partyCount:partyKeys.length});
   }
  }else if(!['room'].includes(j.id)&&!['preview','friends','maid','admin'].includes(ex)){
   person(['#dba77d','#513732','#d55944',2],false,j.id==='street'||j.id==='lobby');person(['#a66a50','#34242c',slate,0],true)
@@ -727,6 +727,18 @@ function maidPose50(key,progress,carry){
   default:return base;
  }
 }
+function zoneRoute540(t,n,staff,role,served,slot){
+ const phase=((t+(n%13)*1.3)%32+32)%32;
+ if(staff){
+  const x=slot%2?340:104;
+  return {x:x+Math.sin(phase*Math.PI/16)*18,y:384+Math.sin(phase*Math.PI/8)*8,state:role==='cook'?'Приготовление заказов':role==='waiter'?'Обслуживание столов':role==='poolstaff'?'Контроль бассейна':'Подготовка процедур'};
+ }
+ if(!served)return {x:75+(slot%5)*38,y:445+(slot%2)*30,state:'Ожидание услуги'};
+ const x=[100,240,380,155,325][slot%5],y=slot<3?385:422;
+ if(phase<6){const u=phase/6;return {x:75+(x-75)*u,y:470+(y-470)*u,state:'К месту обслуживания'};}
+ if(phase<26)return {x,y,state:role==='diner'?'За столом':role==='swimmer'?'Отдых у бассейна':'SPA · процедура'};
+ const u=(phase-26)/6;return {x:x+(380-x)*u,y:y+(472-y)*u,state:'Завершение визита'};
+}
 function frame(t,p,goal,action=null){
  if(!j)return []
  let contacts=[],a=actors[0]
@@ -762,10 +774,10 @@ function frame(t,p,goal,action=null){
  if(car)car.position.set(-3.74-Math.max(0,1-(performance.now()-j.arrived)/1460)*10,0,2.48);
  for(let i=0;i<traffic.length;i++){const pos=trafficRoute(t,i,traffic.length);traffic[i].position.set(pos.x,0,pos.z)}
  for(let i=1;i<actors.length;i++){
-  const npc=actors[i],queued=npc.role==='receptionguest'&&npc.partyRank>=0,route=queued?receptionRoute(t,npc.partyRank,npc.partyCount,j.load?.service):npc.role==='receptionist'&&actors.some(v=>v.role==='receptionguest')?{x:i===1?290:332,y:389,state:'Работа на стойке'}:routine(t+(npc.routeOffset??(i-1)*11.3),npc.role)||patrol(t,i,indoor,j.id);
+  const npc=actors[i],queued=npc.role==='receptionguest'&&npc.partyRank>=0,route=j.serviceZone?zoneRoute540(t,npc.guestId??npc.slot??0,npc.staff,npc.role,npc.served,npc.slot??0):queued?receptionRoute(t,npc.partyRank,npc.partyCount,j.load?.service):npc.role==='receptionist'&&actors.some(v=>v.role==='receptionguest')?{x:i===1?290:332,y:389,state:'Работа на стойке'}:routine(t+(npc.routeOffset??(i-1)*11.3),npc.role)||patrol(t,i,indoor,j.id);
   if(j.id==='room')continue;
   const lane=queued?(npc.kind==='child'?29:0):j.load&&!ex?(npc.kind==='parent'||npc.kind==='child'?(npc.laneY||0):((i-1)%3-1)*12):0;
-  const side=queued?0:(npc.laneX||0);
+  const side=queued||j.serviceZone?0:(npc.laneX||0);
   let x=route.x+side,y=Math.min(480,route.y+lane),paused=false;
   // Stop near the player or an active interaction destination.
   if(npc.previous){const px=npc.previous[0]*38+240,py=npc.previous[1]*31+410;
@@ -774,13 +786,13 @@ function frame(t,p,goal,action=null){
     if(d>max&&d>0){x=px+dx*max/d;y=py+dy*max/d}
    }
   }
-  if(cityLoad||j.load&&!ex){
+  if(cityLoad||j.serviceZone||j.load&&!ex){
    const previous=npc.previous?{x:npc.previous[0]*38+240,y:npc.previous[1]*31+410}:null;
    const others=contacts.concat(actors.slice(i+1).filter(v=>v.previous).map(v=>({x:v.previous[0]*38+240,y:v.previous[1]*31+410})));
    const next=crowdStep({x,y},previous,others,dt,i);x=next.x;y=next.y;paused=paused||next.waiting;
   }
   const state=statusFor({...route,x:route.x+side,y:Math.min(480,route.y+lane)},x,y,paused);
-  move(npc,X(x),Z(y),dt);npcStatus(npc,npc.kind==='child'?'С семьёй':npc.role==='security'&&!night&&j.load?.open===false?'Охрана закрытого отеля':state,Math.hypot(p.x-x,p.y-y)<110);contacts.push({x,y,staff:npc.staff,role:npc.role,state})
+  move(npc,X(x),Z(y),dt);npcStatus(npc,npc.kind==='child'?'С семьёй':npc.role==='security'&&!night&&j.load?.open===false?'Охрана закрытого отеля':state,Math.hypot(p.x-x,p.y-y)<110);contacts.push({x,y,staff:npc.staff,role:npc.role,state,guestId:npc.guestId})
  }
  for(let a of dynamic)if(a.name.endsWith('Head')){a.rotation.y=sin(t*.91)*.143;a.rotation.z=cos(t*1.26)*.052}else if(a.name.endsWith('Tail'))a.rotation.y=sin(t*3)*.59;else a.rotation.x=sin(t*1.67)*.082
  // Camera stays still for stable touchscreen targets

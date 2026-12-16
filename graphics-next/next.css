@@ -38,3 +38,87 @@
 #rn .tip{max-width:calc(100vw - 172px)}
 #rn .place small{max-width:34vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:720px),(max-height:490px){#rn #rnRoute{top:calc(var(--up) + 62px);min-height:36px;font-size:12px;padding:0 10px}#rn .tip{max-width:calc(100vw - 136px)}}
+#rn.inTalk>:not(canvas):not(#rnTalk):not(#rnLoad){display:none}
+#rn #rnTalk{position:absolute;inset:auto 0 0;padding:72px var(--in) calc(var(--pad) + 10px);background:linear-gradient(transparent,rgba(8,27,42,.86) 39%,#0b2132);text-align:center;pointer-events:none}
+#rnTalk b{font:600 25px Georgia,serif;color:#ffe4ae;text-shadow:0 2px 6px #172c3c}
+#rnTalk p{color:#fff;font:500 clamp(15px,1.45vw,19px)/1.4 system-ui;margin:8px auto 20px;max-width:620px}
+#rnTalk div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#rn #rnTalk button{pointer-events:auto;background:#254457;border:1px solid #c4ebde44;box-shadow:none;padding:0 19px}
+#rn #rnTalk button:first-child{background:#e4ca94;color:#172c3c}
+#rn #rnTalk button:hover{background:#c4ebde;color:#172c3c}
+#rn #rnTalk button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(max-width:600px){#rn #rnTalk button{padding:0 9px;min-height:43px;font-size:13px}#rnTalk p{margin:6px auto 13px}}
+@media(max-height:520px) and (min-aspect-ratio:13/10){
+#rn #rnTalk{left:auto;width:52%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:12px var(--in) 12px 9%;background:linear-gradient(90deg,transparent,#0b2132e6 20%)}
+#rn #rnTalk button{font-size:13px;padding:0 10px;min-height:38px}
+#rn #rnTalk p{font-size:14px;margin:6px auto 12px}}
+/* RELEXIA · resort map and enamel controls */
+#rn{--rim:#ffdb91;--glass:linear-gradient(180deg,#324864f5,#192943f5);--gold:#ffdf9a}
+#rn.inAtlas>:not(#rnAtlas){display:none}
+#rn #rnAtlas{position:absolute;inset:0;display:block;overflow:hidden;padding:0;margin:0;width:100%;height:100%;background:linear-gradient(180deg,#13294994,transparent 23%,transparent 73%,#1021399e),url(sochi.webp) 50% 50%/cover no-repeat,#346c8c;border:0;border-radius:0}
+#rn #rnAtlas:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 29% 21% at 50% 0%,#13263bed,transparent);pointer-events:none}
+#rn #rnAtlas:after{content:"";position:absolute;inset:6px;border:1px solid #ffe4ab99;border-radius:24px;pointer-events:none}
+#rn .coastBar{position:absolute;left:var(--in);right:var(--in);top:var(--up);display:flex;align-items:center;gap:10px}
+#rn .coastBrand{position:absolute;top:-7px;left:50%;transform:translateX(-50%);text-align:center;letter-spacing:.17em;font:500 clamp(23px,3vw,42px)/1.04 system-ui;letter-spacing:.17em;text-shadow:0 2px 6px #15243b;color:white;pointer-events:none}
+#rn .coastBrand svg{display:block;width:1.75em;height:.54em;margin:auto auto .11em}
+#rn .coastBrand span{display:flex;align-items:center;gap:10px;font:600 .35em/1.8 system-ui;color:#ffe1a0;letter-spacing:.65em}
+#rn .coastBrand span:before,#rn .coastBrand span:after{content:"";flex:1;height:1px;background:#ffe3a2}
+#rn .coastRegion,#rn .coastWallet,#rn .coastBack,#rn .coastDock,#rn .coastPin,#rn .coastResume,#rn header button,#rn .place,#rn #rnRoute,#rn footer button,#rn #rnTalk button{border:1.5px solid #f6daa2;box-shadow:inset 0 1px 3px #ffffff31,0 3px 8px #0e223c55,0 1px 0 #755733;border-radius:26px}
+#rn .coastRegion{display:flex;align-items:center;gap:9px;padding:8px 18px;font:600 16px/1.1 system-ui;background:var(--glass);margin-right:auto;max-width:31vw}
+#rn .coastRegion small,#rn .coastPin small{color:#ffe8b7;letter-spacing:.35px;font:500 11px/1.25 system-ui}
+#rn #rnAtlas .coastBack{padding:0;width:45px;min-height:45px}
+#rn .coastWallet{font-size:15px;color:#ffe2a8}
+#rn .coastPin{position:absolute;transform:translate(-50%,-100%);gap:10px;text-align:left;padding:9px 18px;background:linear-gradient(#3c5470fa,#192840fa);font-size:clamp(14px,1.3vw,19px);white-space:nowrap;min-height:44px}
+#rn .coastPin:after{content:"";position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);border-top:10px solid #ffdc92;border-left:7px solid transparent;border-right:7px solid transparent;filter:drop-shadow(0 2px 1px #06141f88)}
+#rn .coastPin:before{content:"";position:absolute;top:calc(100% + 17px);left:50%;width:9px;height:9px;border-radius:50%;background:#fff5cb;box-shadow:0 0 0 4px #f6b54899,0 0 0 9px #ffdb8155,0 0 14px #ffee98;transform:translateX(-50%)}
+#rn #rnAtlas .coastPin:hover,#rn #rnAtlas .coastPin:focus-visible,#rn #rnAtlas .rwPin-hotel{background:linear-gradient(#fff2c2,#efbd67);color:#182c44;border-color:#fff7d6}
+#rn #rnAtlas .coastPin:is(:hover,:focus-visible,.rwPin-hotel) :is(small,svg){color:#6b461b}
+#rn #rnAtlas .coastPin:active{transform:translate(-50%,-100%) scale(.97)}
+#rn .rwPin-peak{left:77%;top:20%}#rn .rwPin-port{left:67%;top:42%}#rn .rwPin-build{left:34%;top:35%}#rn .rwPin-shore{left:28%;top:60%}#rn .rwPin-hotel{left:78%;top:71%}
+#rn .coastDock{display:flex;position:absolute;bottom:calc(10px + var(--pad));left:50%;transform:translateX(-50%);background:var(--glass);padding:7px 10px}
+#rn .coastDock button{width:clamp(87px,8.2vw,121px);background:none;box-shadow:none;border:0;border-radius:15px;flex-direction:column;gap:5px;font-weight:500;min-height:63px;font-size:13px;padding:4px;white-space:nowrap}
+#rn .coastDock button:hover{background:#ffffff20}
+#rn .coastDock svg{width:26px;height:26px}
+#rn .coastFaces{position:absolute;bottom:calc(14px + var(--pad));left:calc(11px + var(--in));display:flex;gap:13px}
+#rn .coastFaces button{position:relative;width:76px;height:76px;border:2px solid var(--rim);border-radius:50%;box-shadow:0 4px 10px #0c193985;padding:0}
+#rn .coastFaces button i{border-radius:50%;width:100%;height:100%;background:url(art.webp) 42.3% 44.6%/872.73% auto}
+#rn .coastFaces .Relex i{background-position:54.5% 42.1%}
+#rn .coastFaces span{position:absolute;bottom:-6px;background:#1a293e;color:#ffe5a7;border:1px solid #efcc86;font-size:12px;padding:3px 12px;border-radius:20px}
+#rn .coastResume{position:absolute;right:var(--in);bottom:calc(24px + var(--pad));color:#ffe3a7}
+#rn .glass.tip{border-color:#e4ca9499;border-radius:20px}
+#rn #rnDo{border-radius:25px}#rn #rnTalk button{border:1px solid #e4ca94aa}
+#rn .stick{border-color:#ffdf9a99}
+#rw330dialog[open]{background:linear-gradient(180deg,#0b203722,#102139c9),url(sochi.webp) center/cover}
+#rw330dialog .arrival{background:radial-gradient(ellipse,#0c213bad,transparent 74%)}
+@media(max-width:980px){
+ #rn .coastFaces{bottom:calc(110px + var(--pad));left:var(--in)}
+ #rn .coastFaces button{width:60px;height:60px}
+ #rn .coastResume{bottom:calc(112px + var(--pad));font-size:12px}
+ #rn .coastPin{padding:8px 12px;font-size:14px}
+}
+@media(max-width:630px){
+ #rn .coastBrand{top:60px;font-size:25px}
+ #rn .coastRegion{max-width:42vw;padding:7px 11px;font-size:13px}
+ #rn .coastWallet{font-size:12px;padding:0 9px;min-height:42px}
+ #rn .coastPin{font-size:13px;gap:5px;padding:7px 10px;min-height:39px}
+ #rn .coastPin small{font-size:10px}
+ #rn .coastPin svg{width:17px}
+ #rn .coastDock{width:94%;padding:5px 2px;justify-content:space-evenly}
+ #rn .coastDock button{width:auto;min-width:16%;font-size:10px;min-height:54px}
+ #rn .coastFaces{bottom:calc(92px + var(--pad));gap:7px}
+ #rn .coastResume{bottom:calc(96px + var(--pad));padding:0 10px}
+ #rn .rwPin-peak{top:29%;left:69%}#rn .rwPin-build{left:26%;top:40%}#rn .rwPin-port{left:74%;top:49%}#rn .rwPin-shore{left:26%;top:60%}#rn .rwPin-hotel{left:74%;top:68%}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #rn .coastBar{top:9px}#rn .coastBrand{top:0;font-size:19px}
+ #rn .coastRegion{padding:4px 12px;font-size:13px}
+ #rn .coastWallet,#rn #rnAtlas .coastBack{min-height:35px;font-size:12px}
+ #rn .coastPin{min-height:31px;font-size:12px;padding:5px 9px;gap:5px}
+ #rn .coastPin svg{width:17px;height:17px}#rn .coastPin small{display:none}
+ #rn .rwPin-peak{left:73%;top:32%}#rn .rwPin-build{left:29%;top:32%}#rn .rwPin-port{top:51%;left:61%}#rn .rwPin-shore{top:60%;left:24%}#rn .rwPin-hotel{top:68%;left:79%}
+ #rn .coastDock{bottom:10px;padding:2px 5px}
+ #rn .coastDock button{min-height:42px;width:62px;font-size:9px;gap:2px}
+ #rn .coastDock svg{height:17px;width:17px}
+ #rn .coastFaces{bottom:19px;left:15px;gap:3px}#rn .coastFaces button{width:46px;height:46px;min-height:44px}#rn .coastFaces span{padding:1px 5px;font-size:10px}
+ #rn .coastResume{font-size:0;bottom:14px;min-height:42px}#rn .coastResume:before{content:"Назад";font-size:11px}
+}

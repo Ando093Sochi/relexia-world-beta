@@ -37,11 +37,17 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
     let A=p*ia,D=q*ib,C=(1-p-q)*ic,iz=A+D+C,j=y*W+x
     if(iz<=depth[j])continue
     let u=1/iz,rad=1,cr=R,cg=G,cb=Bl,opacity=1
+    if(a.length>6){
+     cr=255*(A*a[6]+D*b[6]+C*c[6])*u
+     cg=255*(A*a[7]+D*b[7]+C*c[7])*u
+     cb=255*(A*a[8]+D*b[8]+C*c[8])*u
+    }
     if(tex){
      let tx=(A*a[3]+D*b[3]+C*c[3])*u,ty=1-(A*a[4]+D*b[4]+C*c[4])*u
      let m=((Math.min(tex.h-1,Math.max(0,ty*tex.h|0))*tex.w)+Math.min(tex.w-1,Math.max(0,tx*tex.w|0)))*4
      cr=tex.d[m];cg=tex.d[m+1];cb=tex.d[m+2];opacity=tex.d[m+3]/255
     }
+    if(opacity<.003)continue
     if(lit){
      rad=(A*a[5]+D*b[5]+C*c[5])*u
      let warm=0
@@ -78,6 +84,7 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
    let v=view(x*wm[0]+y*wm[4]+z*wm[8]+wm[12],x*wm[1]+y*wm[5]+z*wm[9]+wm[13],x*wm[2]+y*wm[6]+z*wm[10]+wm[14])
    x=n[i];y=n[i+1];z=n[i+2]
    let nx=x*wm[0]+y*wm[4]+z*wm[8],ny=x*wm[1]+y*wm[5]+z*wm[9],nz=x*wm[2]+y*wm[6]+z*wm[10]
+   if(col){const d=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);nx*=d;ny*=d;nz*=d}
    let sun=Math.max(0,-nx*.38+ny*.77-nz*.49)
    v.push(uv?uv[k*2]:0,uv?uv[k*2+1]:0,.75*scene.lights[0].intensity+ny*.081+sun*.47*scene.lights[1].intensity)
    if(col){let j=k*(col.length*3/p.length);v.push(lin(col[j]),lin(col[j+1]),lin(col[j+2]))}
@@ -86,7 +93,7 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
   for(let i=0;i<ix.length;i+=3){
    let a=verts[ix[i]],b=verts[ix[i+1]],c=verts[ix[i+2]]
    if(a[2]<minZ&&b[2]<minZ&&c[2]<minZ)continue
-   if(col){mat.R=a[6]*255;mat.G=a[7]*255;mat.Bl=a[8]*255}
+   
    tri(a,b,c,mat)
   }
  }
@@ -101,9 +108,15 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
   }
   depth.fill(0)
   points=scene.lights.slice(2).map(o=>{let [x,y,z]=view(o.position.x,o.position.y,o.position.z);return {x,y,z,inv:1/o.range**2,i:o.intensity*.236}})
-  scene.incrementRenderId()
-  for(let s of scene.skeletons)for(let bone of s.bones){let node=bone.getTransformNode();if(node){bone.position=node.position;bone.rotationQuaternion=node.rotationQuaternion;bone.scaling=node.scaling}}
+  // Babylon 7.54.3 deduplicates CPU skinning by scene frame, not by render id.
+  // This fallback owns the draw loop and never calls Scene.render().
+  window.RitsaSkinFrame(scene)
   for(let alpha of [false,true])for(let o of scene.meshes)if(!!o.material?.disableDepthWrite===alpha)mesh(o)
   ctx.putImageData(img,0,0)
  }
+}
+
+window.RitsaSkinFrame=scene=>{
+ scene._frameId++
+ scene.incrementRenderId()
 }

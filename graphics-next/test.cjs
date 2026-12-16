@@ -79,3 +79,20 @@ for(room of rooms){
 console.log(walks,'staff movements in 27 rooms')
 `
 vm.runInNewContext(pre+test+roomTest,{rooms,assert,console})
+const baySource=read('bay.js')
+const routeTest=section(baySource,'function bayInside','function bayTick')
+vm.runInNewContext(pre+test+routeTest+`
+level=1;change('bay',1.5,-8,-.32)
+for(let z of [-19,-10,-1,8,17,26,36]){
+ block(3.92,z+1,1,3.4); block(-2.89,z+4,.29,.29);block(3.54,z+4,.63,2.14)
+}
+assert(!inside(-3.3,1));assert(!inside(3.54,3))
+auto=[[1,z],[1,18]];aim=-1.24
+for(let i=0;i<1300&&auto;i++)advance(.033,()=>0)
+assert(!auto&&hypot(x-1,z-18)<.05)
+`,{rooms,assert,console})
+const walk={t:'life349',kind:'explore',day:state.day,kindOf:'walk'}
+const balance=state.cash
+event(walk)
+assert.equal(state.cash,balance);assert.equal(state.life349.exploreDay,state.day);assert.throws(()=>M.replay([...events,walk]))
+console.log('Adler walk, obstacles, balance, repeat blocked OK')

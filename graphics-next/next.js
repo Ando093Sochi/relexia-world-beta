@@ -153,8 +153,52 @@ function nextStop(){
 }
 function cancelRoute(){auto=null;routing=false;aim=null}
 let routeBtn=document.createElement('button')
-routeBtn.id='rnRoute';routeBtn.innerHTML=api.icons('key')+'Маршрут';routeBtn.onclick=()=>{if(shift)return endShift();cancelRoute();routes()}
+routeBtn.id='rnRoute';routeBtn.innerHTML=api.icons('key')+'Маршрут';routeBtn.onclick=()=>{if(shift)return endShift();cancelRoute();if(zone==='bay')return resortMap();routes()}
 $('.tip').after(routeBtn)
+
+// Display live information only. All transactions and job rules stay in 54.9.
+let talking=null,elapsed=0
+const speech=document.createElement('div')
+speech.id='rnTalk';speech.hidden=true;speech.setAttribute('role','dialog');speech.setAttribute('aria-label','Разговор в холле');ui.append(speech)
+function closeTalk(){
+ talking=null;speech.hidden=true;ui.classList.remove('inTalk');size();reset();canvas.focus()
+}
+function meet(mode){
+ const person=actors.find(a=>a.mode===mode)
+ if(!person||person.r===avatar)return core(mode==='desk'?'desk':'greet')
+ reset();cancelRoute();data=api.data();talking=person;elapsed=0
+ ui.classList.add('inTalk');speech.hidden=false;speech.replaceChildren()
+ const lexi=person.r===guides.Lexi
+ const title=document.createElement('b'),line=document.createElement('p'),row=document.createElement('div')
+ title.textContent=lexi?'Лекси':'Релекс'
+ line.textContent=lexi?(data.key?'Ключ от '+data.key+' у тебя. Показать дорогу?':data.available?'Добро пожаловать! На сегодня есть свободные номера. Посмотрим варианты?':'Сегодня всё занято. Могу показать, как выглядят номера, без заселения.'):(data.team?'Готов к смене? Заглянем в журнал и выберем задачу.':'Привет! Я Релекс. Хочешь узнать, как устроена работа в отеле?')
+ speech.append(title,line,row)
+ function answer(text,fn){
+  const b=document.createElement('button');b.textContent=text
+  b.onclick=()=>{closeTalk();fn()};row.append(b)
+ }
+ if(lexi){
+  if(data.key)answer('К номеру',()=>begin(data.rooms.find(r=>r.id===data.key)))
+  else if(!data.available)answer('Осмотреть номера',routes)
+  answer('Ресепшен',()=>core('desk'))
+ }else{
+  answer('Открыть смены',()=>core('work'))
+  answer(data.team?'Поручения':'Знакомство',()=>core('greet'))
+ }
+ const other=actors.find(a=>a.mode===(lexi?'wave':'desk'))
+ if(other&&other.r!==avatar)answer(lexi?'К Релексу':'К Лекси',()=>meet(other.mode))
+ answer('Назад',()=>{})
+ canvas.focus()
+}
+function portrait(){
+ const {X,Z,r}=talking,lexi=r===guides.Lexi
+ const aspect=canvas.clientWidth/canvas.clientHeight,vertical=aspect<.91,short=canvas.clientHeight<520&&aspect>1.3
+ const az=lexi?.26:1.04,d=vertical?1.26:1.05
+ const eye=lexi?1.58:1.65
+ cam.position.set(X-d*sin(az),eye+.02,Z-d*cos(az))
+ cam.fov=vertical?Math.max(1.13,Math.min(1.67,.67/aspect)):short?1.17:1.015
+ cam.rotation.set(short?.073:vertical?.194:.081,az+(short?.375:0),0)
+}
 
 function settings(){if(shift)return endShift();cancelRoute();
  popup('Графика и управление');anchor('p',cpu?'Программный 3D · WebGL недоступен':'Аппаратный 3D · WebGL')
@@ -166,7 +210,7 @@ function settings(){if(shift)return endShift();cancelRoute();
  choice('Продолжить',resume,true)
 }
 function reset(){keys.clear();if(!task)auto=null;thumb=drag=null;dx=dz=0;stick.firstChild.style.transform='none'}
-function leave(){if(shift)return endShift();cancelRoute();reset();ui.hidden=true;window.RitsaActive=false;shade.hidden=true;drawing=false;stamp=0}
+function leave(){if(onMap)hideAtlas();if(talking)closeTalk();if(shift)return endShift();cancelRoute();reset();ui.hidden=true;window.RitsaActive=false;shade.hidden=true;drawing=false;stamp=0}
 function core(name,id){
  if(shift)return endShift()
  leave();api.interact(name,id)
@@ -185,7 +229,7 @@ function core(name,id){
 }
 $('#rnExit').onclick=$('#rnLoad button').onclick=leave;$('#rnOpt').onclick=settings;$('#rnCash').onclick=()=>core('wallet')
 for(const [id,title,k] of [['map','Карта','map'],['jobs','Смена','work'],['phone','Телефон','phone'],['firm','Бизнес','business']]){
- let b=document.createElement('button');b.innerHTML=api.icons(id)+'<span>'+title+'</span>';b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>core(k);$('footer').append(b)
+ let b=document.createElement('button');b.innerHTML=api.icons(id)+'<span>'+title+'</span>';b.title=title;b.setAttribute('aria-label',title);b.onclick=k==='map'?resortMap:()=>core(k);$('footer').append(b)
 }
 function size(){if(!engine)return;cam.fov=innerWidth<innerHeight?1.38:1.04;if(cpu)return;engine.setHardwareScalingLevel(Math.max([1.62,1.16,.85][quality],Math.sqrt(innerWidth*innerHeight/[460000,940000,1970000][quality])));engine.resize();cam.fov=innerWidth<innerHeight?1.38:1.04}
 addEventListener('resize',size)
@@ -198,22 +242,22 @@ async function open(){
  try{
  if(!window.BABYLON||!window.BABYLON.GLTFFileLoader)await new Promise((ok,no)=>{const end=Date.now()+22000;function check(){if(window.BABYLON?.GLTFFileLoader)return ok();if(Date.now()>end)return no(Error('Babylon.js не загрузился'));setTimeout(check,80)}check()})
  B=BABYLON
+ await coastReady
  try{engine=new B.Engine(canvas,true,{stencil:true,preserveDrawingBuffer:false},false)}
  catch{engine=new B.NullEngine({renderWidth:1024,renderHeight:720,textureSize:512,deterministicLockstep:false,lockstepMaxSteps:1});cpu=true}
  sc=new B.Scene(engine);sc.skipPointerMovePicking=true;sc.autoClear=true
  cam=new B.FreeCamera('Camera',vec(0,2,0),sc);cam.minZ=.036;cam.maxZ=110
  if(cpu)cpu=RitsaSoftware(canvas,B,sc,cam)
- const imports=await Promise.all(['host.glb','guides.glb'].map(n=>B.SceneLoader.ImportMeshAsync('','./',n,sc)))
+ const imports=await Promise.all(['host.glb','lexi.glb','relex.glb'].map(n=>B.SceneLoader.ImportMeshAsync('','./',n,sc)))
  function rig(root,nodes,skin){
   root.rotationQuaternion=null;const joints={}
   for(let n of nodes){let a=n.name.replace(/^Lexi|^Relex/,'');joints[a]={n,q:(n.rotationQuaternion||B.Quaternion.FromEulerVector(n.rotation)).clone()}}
   return {root,joints,skin}
  }
  avatar=rig(imports[0].meshes[0],imports[0].transformNodes,true)
- let imp=imports[1]
- for(const name of ['Lexi','Relex']){
-  let r=imp.transformNodes.find(n=>n.name===name)
-  r.setParent(null);r.scaling.set(1,1,1);guides[name]=rig(r,r.getChildMeshes(),false)
+ for(const [i,name] of [[1,'Lexi'],[2,'Relex']]){
+  const imp=imports[i]
+  guides[name]=rig(imp.meshes[0],imp.transformNodes,false)
  }
  for(let a of sc.materials){if(a.albedoColor){a.metallic=0;a.roughness=.76}}
  loaded=true;loading=false
@@ -257,6 +301,9 @@ function material(id){
   for(let [k,v] of [[0,'#2d4d69'],[.11,'#406992'],[.68,'#86b4cf'],[.94,'#faf0da'],[1,'#7896a3']])g.addColorStop(k,v)
   fill(g);c.fillStyle='#fffbec28';c.beginPath();c.moveTo(40,0);c.lineTo(180,0);c.lineTo(395,512);c.lineTo(270,512);c.fill()
   c.fillStyle='#0b253863';c.fillRect(0,0,512,24);c.fillRect(0,0,18,512)
+ }else if(id==='vista'&&coastImage.naturalWidth){
+  c.drawImage(coastImage,666,0,746,746,0,0,512,512)
+  m.disableLighting=true;m.emissiveTexture=t
  }else if(id==='vista'||id==='sky'||id==='night'){
   let g=c.createLinearGradient(0,0,0,512)
   g.addColorStop(0,id==='night'?'#17233b':'#468acf');g.addColorStop(.59,id==='night'?'#976986':'#ffecd3');g.addColorStop(1,'#ffd9a7');fill(g)
@@ -466,6 +513,11 @@ function hall(){
   for(let i=0;i<30;i++)box(11.59+i*.097,.49,1.43,.04,.91,.057,'69412e')
   box(13,.14,1.405,2.96,.041,.05,'!ffe2a6')
   bevel(13,1,1.71,3.05,.106,.69,.041,'452e27')
+  bevel(12.37,1.066,1.821,.374,.022,.248,.01,ink)
+  for(let i of [-1,1]){
+   box(12.37+.089*i,1.082,1.821,.173,.013,.234,ivory)
+   for(let j=0;j<6;j++)box(12.37+.089*i,1.09,1.75+j*.023,.122,.001,.002,'b5c5c7')
+  }
   box(13,.932,1.394,2.99,.034,.052,'@edbd77')
   box(13.71,1.27,1.68,.56,.337,.034,ink);box(13.71,1.13,1.67,.064,.23,.062,ink)
   box(13.71,1.068,1.675,.31,.033,.18,black)
@@ -474,7 +526,7 @@ function hall(){
   for(let X of [11.84,14.13])lampWall(X,2.26,2.22)
   entrance(12.18,.02,'ВЫХОД',P)
   mark(12.18,0,'На улицу',()=>unlock('ВЫХОД',()=>change('street',12.18,-2.05,P)),.62)
-  mark(12.98,1.39,'Ресепшен',()=>core('desk'),2.36)
+  mark(12.98,1.39,'Ресепшен',()=>meet('desk'),2.36)
   for(let X of [10.47,15.28,16.69]){
    let m=X===10.47?'643c39':X===15.28?'bd6855':'286864'
    bevel(X,.25,2.014,.85,.39,.73,.11,m);bevel(X,.65,2.237,.85,.61,.201,.085,m)
@@ -586,7 +638,7 @@ function build(){
  for(let o of [...world,...lights,...guestList])o.dispose()
  guestList=[];lights=[];world=[];targets=[];blockers=[];actors=[];seed=242;near=null;doIt.hidden=true;camDist=zoom
  night=data.night;high=quality===2
- const outside=zone==='street',wet=['rain','storm'].includes(data.weather.weather)
+ const outside=zone==='street'||zone==='bay',wet=['rain','storm'].includes(data.weather.weather)
  sc.clearColor=B.Color4.FromColor3(rgb(night?'243553':wet?'a9bdcb':'88c2eb'))
  sc.fogMode=outside?B.Scene.FOGMODE_LINEAR:B.Scene.FOGMODE_NONE;sc.fogColor=rgb(night?'353451':'cbe1ea');sc.fogStart=17;sc.fogEnd=66
  skyLight=new B.HemisphericLight('skylight',vec(-.25,1,-.34),sc);skyLight.groundColor=rgb('c5a896')
@@ -594,7 +646,9 @@ function build(){
  sunLight=new B.DirectionalLight('sun',vec(.41,-.98,.51),sc)
  sunLight.diffuse=rgb(night?'95afea':'ffe6c6');sunLight.intensity=night?.31:outside?.92:.48
  lights.push(skyLight,sunLight)
- if(outside)street()
+ if(bayMotion){bayMotion.dispose();bayMotion=null}
+ if(zone==='bay'){sc.fogStart=40;sc.fogEnd=109;bayBuild()}
+ else if(outside)street()
  else if(zone==='room'){bounds=bedroom();if(shift)equipment()}
  else if(zone==='up'||zone==='down')stairwell()
  else hall()
@@ -603,7 +657,7 @@ function build(){
  for(let r of [avatar,guides.Lexi,guides.Relex])r.root.setEnabled(r===playerRig)
  if(!baseShadow){baseShadow=plane(x,.012,z,1.18,.79,'shadow');baseShadow.rotation.x=P/2;world.pop()}
  function npc(r,X,Z,A,mode){
-  r.root.setEnabled(true);r.root.position.set(X,0,Z);r.root.rotation.y=A
+  r.root.setEnabled(true);r.root.position.set(X,0,Z);r.root.rotation.y=A-P
   actors.push({r,X,Z,A,mode});shadow(X,Z,.99,.67)
  }
  if(['lobby','hall'].includes(zone)&&level===1){
@@ -611,15 +665,15 @@ function build(){
   npc(deskRig,12.5,2.095,P,'desk')
   let other=[avatar,guides.Lexi,guides.Relex].find(v=>v!==playerRig&&v!==deskRig)
   npc(other,14.95,1.22,-1.98,'wave')
-  mark(14.98,1.1,'Поговорить',()=>core('greet'),1.06)
+  mark(14.98,1.1,'Поговорить',()=>meet('wave'),1.26)
  }
- if(!outside&&['hall','lobby'].includes(zone)){
+ if(zone==='bay'||(!outside&&['hall','lobby'].includes(zone))){
   const count=Math.min(cpu?1:quality+1,data.load.guests)
   for(let i=0;i<count;i++){
    let c=avatar.root.clone('guest'+i,null,false)
    for(let m of c.getChildMeshes()){
     if(m.material?.name==='105955'||m.material?.name==='1b2b41'){
-     let name=['9d6546','4e5971','548382'][i]
+     let name=m.material.name==='1b2b41'?'303f59':['d85646','4878a9','239294'][i]
      m.material=material(name)
     }
    }
@@ -634,7 +688,11 @@ function build(){
   for(let m of world)if(!['glow','shadow'].includes(m.material?.name))m.receiveShadows=true
   for(let a of [playerRig,...actors.filter(a=>a.mode!=='guest').map(a=>a.r)])for(let m of a.root.getChildMeshes())shadows.addShadowCaster(m,false)
  }
- const title=outside?'Адлер · корпус № 2':room?(tour?'Осмотр · ':'')+room.id+' · '+room.type:zone==='up'||zone==='down'?'Лестница · '+level+' этаж':level===1?'Холл · 1 этаж':(level===5?'Мансарда':'Коридор')+' · '+level+' этаж'
+ canvas.setAttribute('aria-label',zone==='bay'?'Набережная Адлера · 3D':'Грейс Рица · 3D')
+ $('.place b').textContent=zone==='bay'?'Адлер':'Грейс Рица'
+ $('.note3').textContent=zone==='bay'?'Игровая реконструкция · побережье':'Игровая реконструкция · корпус № 2'
+ if(!shift)routeBtn.innerHTML=zone==='bay'?api.icons('map')+'Курорты':api.icons('key')+'Маршрут'
+ const title=zone==='bay'?'Приморская набережная':outside?'Адлер · корпус № 2':room?(tour?'Осмотр · ':'')+room.id+' · '+room.type:zone==='up'||zone==='down'?'Лестница · '+level+' этаж':level===1?'Холл · 1 этаж':(level===5?'Мансарда':'Коридор')+' · '+level+' этаж'
  $('.place small').textContent=title;$('#rnCash').textContent=data.cash
 }
 function pose(r,t,walk,wave=0,desk=0){
@@ -650,12 +708,37 @@ function pose(r,t,walk,wave=0,desk=0){
    rot('lower'+k,.16+.28*walk+desk*.83,0,w*(-1.05+.28*sin(seconds*9)))
   }
  }else{
-  rot('Head',.048*bob,.18*sin(seconds*.9),.041*sin(seconds*1.7))
-  rot('Tail',0,.33*sin(seconds*4))
-  for(let i of [-1,1]){rot('Leg'+i,s*.51*i);rot('Arm'+i,-s*.39*i-.66*desk-.14,0,i*(.08+(i===1?wave*(1.9+.3*sin(seconds*9)):0)))}
+  const cat=r===guides.Lexi,active=talking?.r===r,clock=seconds+(cat?0:1.72)
+  const blink=Math.exp(-Math.pow(((clock+1.3)%3.91-2.06)/.077,2))
+  const breath=sin(clock*2.35),stride=walk*sin(t),run=walk>.85&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||hypot(dx,dz)>.95)
+  const speech=active&&elapsed<4.2?Math.max(0,sin(elapsed*13.4)+.24*sin(elapsed*24))*.16:0
+  const glance=active?.043*sin(2*clock):.086*sin(clock*.78)
+  const nod=active?.055*sin(4*clock):.034*breath
+  rot('Root',0,-.041*stride,0)
+  rot('Chest',run?.14:.042*walk,.13*stride+.019*breath,.019*sin(clock))
+  rot('Head',nod-.025,glance-.071*stride,(cat?.047:-.027)*sin(1.72*clock))
+  rot('Jaw',speech+(cat?.012:.158)+.012*breath)
+  rot('Tail',.15*walk,.38*sin(clock*(cat?2.36:4.7)))
+  rot('Brush',.14*sin(clock*2.9),.43*sin(clock*(cat?2.36:4.7)-.84))
+  for(let i of [-1,1]){
+   const w=i===1?wave:0
+   const scale=(cat?.95:.97)-.911*blink
+   r.joints['Eye'+i].n.scaling.y=scale
+   r.joints['Iris'+i].n.position.z=-blink*.089
+   rot('Iris'+i,.015*sin(clock*2),(active?(cat?-.145:.185):0)-.55*glance+.014*Math.tanh(5*sin(clock*1.52)))
+   rot('Brow'+i,0,0,i*(.058*sin(clock*1.9)+speech*.77))
+   rot('Ear'+i,.075*sin(clock*1.5),0,i*(.072+.102*sin(clock*2.45+i)*Math.max(0,cos(clock*1.8))+.09*speech))
+   rot('Leg'+i,-stride*i*(run?.78:.51))
+   rot('Knee'+i,walk*(run?1.06:.68)*Math.max(0,-i*cos(t)))
+   rot('Foot'+i,-.32*walk*Math.max(0,-i*cos(t)))
+   rot('Arm'+i,-.058+stride*i*.44-.19*desk-w*.22,0,i*(.086+w*1.24+.018*breath))
+   rot('Elbow'+i,-.16-walk*.35-desk*1.38-w*.65,0,i*(.07-desk*.46+w*(1.15+.18*sin(8*seconds))))
+   rot('Wrist'+i,-.12+desk*.23,0,i*w*.46*sin(clock*9))
+  }
  }
 }
 function inside(X,Z,margin=.225,camera=false){
+ if(zone==='bay')return bayInside(X,Z,margin,camera)
  if(zone==='street')return X>.1&&X<24&&Z<-.61-margin&&Z>-17
  if(zone==='room'){if(shift&&X>1.47&&X<2.31&&Z<.76)return false;if(X<margin+.06||Z<margin+.06||X>bounds[0]-margin-.06||Z>bounds[1]-margin-.06)return false}
  else if(zone==='up'||zone==='down'){
@@ -696,12 +779,17 @@ function hints(){
   let score=d-.48*dot
   if(d<a.range&&score<best&&(dot>-.4||d<.54)){best=score;near=a}
  }
- let hint=outside?'Подойди к входу · W или джойстик':flight?(stage?'Развернись на площадке и пройди обратно':'Иди до площадки, затем развернись'):room?'Подойди к кровати, телевизору или двери':key?'Ключ '+key+'  ·  этаж '+key[1]:(level===1?'Подойди к Лекси за ключом':'Этаж '+level+'  ·  выбери свободный номер')
+ let hint=outside?'Подойди к входу · W или джойстик':flight?(stage?'Развернись на площадке и пройди обратно':'Иди до площадки, затем развернись'):room?'Подойди к кровати, телевизору или двери':key?'Ключ '+key+'  ·  этаж '+key[1]:(level===1?'Подойди к стойке за ключом':'Этаж '+level+'  ·  выбери свободный номер')
+ if(zone==='bay'){
+  hint=data.walked?'Прогулка засчитана · Адлер':'Пройди до смотровой площадки · '+Math.ceil(hypot(x-1,z-18))+' м'
+  if(data.walked&&near?.title==='Завершить прогулку')near=null
+ }
  if(near?.title.startsWith('Номер ')){let r=data.rooms.find(r=>r.id.endsWith(near.title.slice(-3)));if(r)hint=r.type+' · '+r.label}
  if(tour)hint='Осмотр · без заселения';if(routing)hint='Идём · '+(goalRoom.id||'ресепшен')
  if(shift){let a=shift.read();hint='Уборка '+a.plan.room+' · '+a.progress+' / '+a.total;near={title:task?task.label+'…':shift.next()?.label||'Вернуться в журнал'}}
  const tip=$('.tip');if(tip.textContent!==hint)tip.textContent=hint
  let text=opening?'Открываем…':routing?'Остановиться':near?.title|| (flight?'Пройти марш':outside?'К входу':room?'К двери':key&&+key[1]===level?'К номеру':level===1&&!key?'К стойке':'К лестнице')
+ if(zone==='bay')text=auto?'Остановиться':near?.title||(data.walked?'Карта курорта':'К площадке')
  if(doIt.dataset.t!==text){doIt.dataset.t=text;doIt.innerHTML='<kbd>E</kbd>'+text}
  doIt.hidden=false
 }
@@ -711,6 +799,10 @@ function act(){
  if(routing){cancelRoute();return}
  if(near){near.act();return}
  if(auto){cancelRoute();return}
+ if(zone==='bay'){
+  if(data.walked)return resortMap()
+  auto=[[1,z],[1,18]];aim=-1.24;return
+ }
  if(zone==='street'){auto=[[12.18,-2]];aim=0}
  else if(zone==='up'||zone==='down'){
   let a=zone==='up'?2.02:.68,b=2.7-a
@@ -750,6 +842,7 @@ function run(){
  let now=performance.now(),dt=Math.min(cpu?.28:.09,(now-stamp)/1000||.016)
  if(now-stamp<(quality===0?32:15))return
  stamp=now;seconds+=dt
+ if(zone==='bay')bayTick()
  if(opening){
   opening.elapsed+=dt
   const p=clamp(opening.elapsed/.57,0,1)
@@ -767,9 +860,23 @@ function run(){
   if(a.mode==='guest'){
    const t=seconds*.48+2*a.i,xx=7.42+2.86*sin(t)
    a.r.root.position.set(xx,.017*Math.abs(sin(8*t)),.54+a.i*.24)
+   if(zone==='bay'){
+    const T=seconds*.096+1.91*a.i,Z=5+16*sin(T)
+    a.r.root.position.set(a.i%2?-.12:2.39,.018*Math.abs(sin(7*seconds)),Z)
+    a.sh.position.set(a.r.root.position.x,.013,Z);a.r.root.rotation.y=cos(T)>0?P:0
+    continue
+   }
    a.sh.position.set(xx,.013,.54+a.i*.24)
    a.r.root.rotation.y=cos(t)>0?-P/2:P/2
-  }else pose(a.r,0,0,a.mode==='wave'&&seconds%6<1.9?.9:0,a.mode==='desk'?.66+sin(seconds*4)*.11:0)
+  }else{
+   const desk=a.mode==='desk',active=talking===a
+   const az=active?(desk?.095:1.238):Math.atan2(a.X-x,a.Z-z)
+   const theta=clamp(az,desk?-.82:.52,desk?.82:1.64)
+   const r=a.r.root
+   r.rotation.y+=Math.atan2(sin(theta-r.rotation.y),cos(theta-r.rotation.y))*Math.min(1,dt*6.8)
+   const greet=active?elapsed:seconds%8
+   pose(a.r,0,0,!desk&&greet<2.34?Math.min(1,greet*3,(2.34-greet)*3):0,desk?.96+.05*sin(seconds*4):0)
+  }
  }
  if(shadows)sunLight.position.set(x-4,9+y,z-5)
  let target=zoom
@@ -777,18 +884,29 @@ function run(){
  camDist=Math.min(target,camDist+dt*5)
  if(shift){yaw=P;tilt=.135;camDist=2.24}
  let first=camDist<1.47
- player.setEnabled(!first)
+ player.setEnabled(!first&&!talking);baseShadow.setEnabled(!first&&!talking)
  let dist=first?0:camDist
  cam.position.set(x-sin(yaw)*dist,y+(first?1.54:1.52+Math.min(.77,dist*.245)),z-cos(yaw)*dist)
  cam.rotation.set(tilt+(first?0:.155),yaw,0)
  if(shift){cam.position.set(room.category==='deluxe'?2.97:1.33,2.17,bounds[1]-.48);cam.setTarget(vec(x,.92,z))}
- for(let a of actors){let pos=a.r.root.position;a.r.root.setEnabled(hypot(cam.position.x-pos.x,cam.position.z-pos.z)>.65)}
- hints();if(cpu)cpu(quality,walk>.1||!!auto||!!drag);else sc.render()
+ if(talking){elapsed+=dt;portrait()}
+ for(let a of actors){
+  const pos=a.r.root.position
+  a.r.root.setEnabled(talking?talking===a:hypot(cam.position.x-pos.x,cam.position.z-pos.z)>.65)
+  if(a.sh)a.sh.setEnabled(!talking)
+ }
+ if(!talking)hints()
+ if(cpu)cpu(quality,walk>.1||!!auto||!!drag);else sc.render()
  }catch(e){fail(e)}
 }
 function onKey(e){
  if(ui.hidden)return
  e.stopImmediatePropagation()
+ if(onMap){if(e.type==='keydown'&&e.code==='Escape')returnAtlas();return}
+ if(talking){
+  if(e.type==='keydown'&&e.code==='Escape')closeTalk()
+  return
+ }
  if(e.type==='keyup'){keys.delete(e.code);return}
  if(e.code==='Escape'){if(shade.hidden)leave();else resume();return}
  if(!shade.hidden||task)return
@@ -799,12 +917,13 @@ function onKey(e){
 }
 for(let t of ['keydown','keyup'])window.addEventListener(t,onKey,true)
 window.addEventListener('blur',reset)
-canvas.onpointerdown=e=>{drag=[e.pointerId,e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
+canvas.onpointerdown=e=>{if(talking)return;drag=[e.pointerId,e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{if(drag?.[0]!==e.pointerId)return;yaw+=(e.clientX-drag[1])*.006;tilt=clamp(tilt+(e.clientY-drag[2])*.004,-1,1);drag=[e.pointerId,e.clientX,e.clientY]}
 canvas.onpointerup=canvas.onpointercancel=()=>drag=null
 canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom+e.deltaY*.005,0,7)}
 stick.onpointerdown=e=>{if(task)return;cancelRoute();thumb=e.pointerId;stick.setPointerCapture(thumb);stick.onpointermove(e)}
 stick.onpointermove=e=>{if(thumb!==e.pointerId)return;let r=stick.getBoundingClientRect(),R=r.width*.335;dx=(e.clientX-r.left-r.width/2)/R;dz=(e.clientY-r.top-r.width/2)/R;let n=Math.max(1,hypot(dx,dz));dx/=n;dz/=n;stick.firstChild.style.transform='translate('+dx*R+'px,'+dz*R+'px)'}
 stick.onpointercancel=stick.onpointerup=()=>{dx=dz=0;thumb=null;stick.firstChild.style.transform='none'}
-return {open}
+// COAST_MODULE
+return {open,resortMap}
 }

@@ -1,0 +1,43 @@
+// Run from the repository root with: node graphics-next/test-duo.cjs dist-graphics
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict')
+const dir=path.resolve(process.argv[2]||'dist-graphics')
+const read=name=>fs.readFileSync(path.join(dir,name))
+const B=require(path.join(dir,'babylon.js'))
+new Function('module','exports','require',read('loaders.js').toString())({},{},name=>{assert.equal(name,'babylonjs');return B})
+const source=read('next.js').toString()
+const cut=(a,b)=>{let i=source.indexOf(a),j=source.indexOf(b,i);assert(i>=0&&j>i);return source.slice(i,j)}
+const engine=new B.NullEngine(),sc=new B.Scene(engine),guides={}
+const ctx={window:{},B,guides,sin:Math.sin,cos:Math.cos,hypot:Math.hypot,keys:new Set(),dx:0,dz:0,seconds:0,elapsed:0,talking:null}
+vm.runInNewContext(read('software.js').toString(),ctx)
+vm.runInNewContext(cut('function rig(root',' avatar=rig(')+cut('function pose(','function inside('),ctx)
+async function check(name){
+ const file=name.toLowerCase()+'.glb'
+ assert(read('sw.js').includes(file))
+ const imp=await B.SceneLoader.ImportMeshAsync('','',new Uint8Array(read(file)),sc,undefined,'.glb')
+ const g=guides[name]=ctx.rig(imp.meshes[0],imp.transformNodes,false)
+ const sk=imp.skeletons[0],body=imp.meshes[1]
+ assert.equal(sk.bones.length,26)
+ assert(body.getTotalVertices()<15000)
+ assert(body.getTotalIndices()/3<23000)
+ const weights=body.getVerticesData('matricesWeights')
+ for(let i=0;i<weights.length;i+=4)assert(Math.abs(weights[i]+weights[i+1]-1)<.001)
+ const samples={}
+ for(const mode of ['idle','walk','run','talk','wave','desk','blink']){
+  ctx.seconds=mode==='blink'?(name==='Lexi'?.76:2.95):.37
+  ctx.elapsed=.124
+  ctx.talking=mode==='talk'?{r:g}:null
+  ctx.keys=mode==='run'?new Set(['ShiftLeft']):new Set()
+  ctx.pose(g,.97,+(['walk','run'].includes(mode)),+(mode==='wave'),+(mode==='desk'))
+  ctx.window.RitsaSkinFrame(sc)
+  sk.prepare();body.applySkeleton(sk)
+  const p=body.getVerticesData('position')
+  assert(p.every(v=>Number.isFinite(v)&&Math.abs(v)<2.25),name+' '+mode)
+  samples[mode]=Float32Array.from(p)
+ }
+ for(const [a,b] of [['walk','run'],['idle','talk'],['idle','desk'],['idle','blink'],['idle','wave']]){
+  assert(samples[a].some((v,i)=>Math.abs(samples[b][i]-v)>.001),a+' / '+b)
+ }
+ assert(g.joints.Eye1.n.scaling.y<.1)
+ console.log(name,body.getTotalVertices(),'vertices, 26 joints, 7 skinning poses OK')
+}
+check('Lexi').then(()=>check('Relex')).finally(()=>engine.dispose()).catch(e=>{console.error(e.message,e.stack.slice(0,480));process.exitCode=1})

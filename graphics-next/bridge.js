@@ -6,9 +6,12 @@ if(window.RitsaNext){
    const rooms=M.ritsaRooms251, state=S(), key=stay()?.hotel==='ritsa'?stay().room:null
    const flags=roomDoorSnapshot50(M,state,'ritsa',rooms.map(r=>r.id),key)
    return {rooms:rooms.map((r,i)=>({...r,...flags[i],type:M.ritsa250[r.category].name})),
-    key,load:worldLoad53(state,'ritsa','lobby'),weather:today(),night,cash:fmt(state.cash),day:state.day}
+    key,regionName:M.life349Regions[today().region].name,walked:state.life349?.exploreDay===state.day,available:M.journey339Rooms(state,"ritsa").length,team:state.journey330?.path==="team",load:worldLoad53(state,'ritsa','lobby'),weather:today(),night,cash:fmt(state.cash),day:state.day}
   },
   interact(name,id){
+   if(name==='atlas')return atlas50()
+   if(name==='ride')return today().region===id?nearby():trip(id)
+   if(name==='project')return today().region==='central'?visit50('ostrovsky'):trip('central','ostrovsky')
    if(!localRitsa())return travel()
    if(name==='city')return go('street')
    if(name==='wallet')return $('purse').click()
@@ -17,19 +20,25 @@ if(window.RitsaNext){
    const fn={desk,work,door,relax,service,business,greet,menu}[name]
    if(fn)fn(id)
   },
+  walk(){
+   if(!localRitsa()||S().life349?.exploreDay===S().day)return false
+   return event('life349','explore',{kindOf:'walk'})
+  },
   tone:sound,icons:icon
  }
  const next=RitsaNext(api)
- function startTour(){
+ function startTour(city=false){
    if(!S().journey330?.path||intro.open||!RW42.isHome())return
    if(!localRitsa())return travel()
    if(extra&&extra!=='preview'){toast('Сначала заверши текущую сцену');return}
    hotel='ritsa';go('lobby')
-   next.open()
+   if(city===true)next.resortMap();else next.open()
  }
  const launch=add('Рица 3D',startTour,'',false,trail)
  launch.id='ritsaLaunch'
+ const rwCoastButton=add('Сочи',()=>startTour(true),'',false,trail)
+ rwCoastButton.id='coastLaunch'
  RELEXIA50.register({id:'ritsa-next',label:'Грейс Рица · прогулка 3D',open:startTour})
- intro.addEventListener('close',()=>setTimeout(()=>{if(localRitsa())startTour()},120))
- if(S().journey330?.path&&localRitsa()&&ritsa()&&!intro.open)setTimeout(startTour,60)
+ intro.addEventListener('close',()=>setTimeout(()=>{if(localRitsa())startTour(true)},120))
+ if(S().journey330?.path&&localRitsa()&&ritsa()&&!intro.open)setTimeout(()=>startTour(true),60)
 }

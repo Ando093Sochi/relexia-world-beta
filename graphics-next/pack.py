@@ -20,10 +20,18 @@ patch(cta,cta+'\n'+(src/'housekeeping.js').read_text())
 patch('СОЧИ　✦　СЕЗОН 1　·　50.0','АДЛЕР　✦　ГРЕЙС РИЦА　·　3D')
 patch('if(prefs.quality!==\'2D\')setTimeout(load50,300)',"if(!window.RitsaNext && prefs.quality!=='2D')setTimeout(load50,300)")
 (out/'index.html').write_text(s)
-files=['index.html']
-for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb next.js next.css software.js')]:
+sys.dont_write_bytecode=True
+from duo import create
+for cat in (True,False):create(out,cat)
+files=['index.html','lexi.glb','relex.glb']
+for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb sochi.webp next.css software.js')]:
  for name in names.split():
   shutil.copyfile(base/name,out/name);files.append(name)
+modules='\n'.join((src/f).read_text() for f in ['coast.js','bay.js'])
+engine=(src/'next.js').read_text()
+assert engine.count('// COAST_MODULE')==1
+(out/'next.js').write_text(engine.replace('// COAST_MODULE',modules))
+files.append('next.js')
 key=hashlib.sha256(b''.join((out/n).read_bytes() for n in files)).hexdigest()[:14]
 sw=(game/'sw.js').read_text().split('self.addEventListener',1)[1]
 (out/'sw.js').write_text("const cache='rw-graphics-"+key+"', items="+str(['./']+['./'+n for n in files])+";\nself.addEventListener"+sw.replace("relexia-world50-","rw-graphics-"))

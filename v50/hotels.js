@@ -66,7 +66,7 @@ window.RW50Hotels={
   "wall": "#f9eee1",
   "trim": "#597c88",
   "cloth": "#926344",
-  "zones": "rpsnh",
+  "zones": "rpsh",
   "detail": "Стеклянный эркер с белыми поясами",
   "url": "https://grace-hotels.ru/about-hotel-el-paraiso",
   "coords": [
@@ -171,7 +171,7 @@ window.RW50Hotels={
   "wall": "#c69d84",
   "trim": "#65483e",
   "cloth": "#9d705e",
-  "zones": "isn",
+  "zones": "in",
   "detail": "Условная городская застройка Еревана",
   "url": "https://ru.grace-hotels.am/about-forum/",
   "coords": [

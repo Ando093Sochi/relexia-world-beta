@@ -6082,8 +6082,8 @@ choices.forEach((b,i)=>{let guest=b.dataset.choice==='guest';b.innerHTML=icon(gu
 root.innerHTML='<canvas id="coast" tabindex="0" aria-label="Перемещение касанием, стрелками или WASD. Клавиша E для действия"></canvas><div id="spots"></div><div class="hud"><button id="face" aria-label="Внешность"><canvas width="104" height="112"></canvas></button><button id="when"></button><button id="purse"></button></div><div id="notice43" hidden>Автозапись остановлена. Сохрани копию в меню.</div><div class="note"></div><button class="hint" id="guide"></button><div class="dock"></div><div class="pop" hidden role="status"></div><div class="scrim" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="head"><h2 id="sheetTitle"></h2><button aria-label="Закрыть" id="cancel43">×</button></div><div class="rows"></div></div></div>'
 const canvas=$('coast'),panel=root.querySelector('.scrim'),rows=root.querySelector('.rows'),pop=root.querySelector('.pop'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let prefs={look:[0,0,0,3],audio:true},scene='street',hotel='ritsa',floor=1,night=false,atDay=0,player={x:170,y:442,dir:1,step:0},goal=null,spots=[],keys=new Set(),drag=null,st=0,ac,timer,disposed=false,prev,mainAction,anim=0,frame=0,lastActive=false,base=el('canvas'),vw,vh,scale,dx,dy,D,backDirty=true,entrance=0;
-try{let v=JSON.parse(localStorage.getItem('rw43-look'));if(v?.look?.length===4&&Array.isArray(v.look)&&v.look.every((n,i)=>Number.isInteger(n)&&n>=0&&n<[4,4,6,4][i]))prefs={look:v.look,audio:v.audio!==false}}catch{}
-function remember(){try{localStorage.setItem('rw43-look',JSON.stringify(prefs))}catch{}}
+try{let v=JSON.parse(localStorage.getItem('rw50-look')||localStorage.getItem('rw43-look'));if(v?.look?.length===4&&Array.isArray(v.look)&&v.look.every((n,i)=>Number.isInteger(n)&&n>=0&&n<[4,4,6,4][i]))prefs={look:v.look,audio:v.audio!==false,quality:['2D','low','high','auto'].includes(v.quality)?v.quality:'auto',plans:[0,1,2].includes(v.plans?.tone)?{tone:v.plans.tone,wellness:v.plans.wellness===1?1:0,dining:v.plans.dining===1?1:0}:null}}catch{}
+function remember(){try{localStorage.setItem('rw50-look',JSON.stringify(prefs))}catch{}}
 function sound(ok=false,hz=440){if(!prefs.audio)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume();(ok?[1,1.25,1.5,2]:[1]).forEach((m,i)=>{let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='sine';o.frequency.value=hz*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.055,t+.016);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.34)})}catch{}}
 function toast(msg){pop.hidden=false;pop.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>pop.hidden=true,3200)}
 function close(){panel.hidden=true;pop.hidden=true;keys.clear();goal=null;drag=null;canvas.focus({preventScroll:true})}
@@ -6094,6 +6094,7 @@ function add(label,fn,cls='',disabled=false,target=rows){let b=el('button',cls);
 function select(items,change){let a=el('select');for(let [id,name]of items)a.append(new Option(name,id));a.onchange=()=>change(a.value);rows.append(a);return a}
 function act(e){let before=S().cash;let ok=B.act(e);if(!ok){toast('Действие недоступно. Проверь условия и баланс.');return false}RW330.refresh();let diff=S().cash-before;sync();if(diff!==0)toast((diff>0?'+':'')+fmt(diff));sound(diff>0,diff<0?294:440);return true}
 const event=(t,kind,v={})=>act({t,kind,day:S().day,...v}),hname=()=>hotel==='ritsa'?'Грейс Рица':M.econ229Data[hotel].name,paid=()=>stay()?.hotel===hotel&&stay()?.room,ritsa=()=>hotel==='ritsa',category=room=>ritsa()?M.ritsaRoom251(room)?.category:null,roomFloor=()=>ritsa()?M.ritsaRoom251(stay()?.room)?.floor||1:1,done=()=>S().career.day===S().day&&S().career.shifts>0,guideId=()=>team()?'relex':'lexi';
+if(!prefs.quality)prefs.quality='auto'
 const catalog50=window.RW50Hotels;
 const areas50={r:'Ресторан',p:'Бассейн',i:'Крытый бассейн',t:'Бассейны на крыше',n:'Сауна',b:'Баня',s:'СПА',h:'Хаммам',c:'Кафе',d:'Столовая',office:'Отдел продаж',laundry:'Прачечная Grace',kirp:'Кирпичная · у суда',project:'Островский',design:'Шоурум проекта',city:'Прогулка',preview:'Осмотр номера',friends:'Лекси и Релекс'}
 let extra='',preview='',returnTo='street',view50=null,loading=false,failed=false,zoom=false,mode50='3D',dirty50=true,last50='',moduleList=[];
@@ -6114,7 +6115,7 @@ function browse50(){
  let list=M.guest309AllRooms(hotel);sheet('Номерной фонд',hname()+' · '+list.length+' игровых номеров. Осмотр без заселения. '+(ritsa()?'Категории и этажи по реестру корпуса 2.':'Обстановка по мотивам фото. Привязка оформления к номеру условная.'))
  let a=select(list.map(x=>[x,x+(category(x)?' · '+M.ritsa250[category(x)].name:'')]),()=>{})
  add('Посмотреть в 3D',()=>{preview=a.value;open50('preview','lobby')},'rw43gold')
- add('Оформить проживание',desk)
+ add('Оформить проживание',desk);let url=catalog50[hotel].url;if(url){let link=el('a');link.textContent='Сравнить с фотографиями на сайте Grace ↗';link.rel='noopener noreferrer';link.href=url;link.target='_blank';rows.append(link)}
 }
 function sales50(){if(!team()||done())return work();let r=M.careerRole('sales');if(S().career.role===r.id||act({t:'hire43',role:r.id}))sales445Shift(r,office()?.id)}
 function laundry50(){if(!team()||done())return work();let r=M.careerRole('houseman');if(S().career.role===r.id||act({t:'hire43',role:r.id}))laundry443Shift(r)}
@@ -6174,34 +6175,52 @@ function load50(){
  view50=RW50Scene(layer);dirty50=true;backDirty=true;loading=false})().catch(err=>{loading=false;failed=true;console.error('World50',err);opt.textContent='2D'})
 }
 function setTrail(){
- trail.hidden=extra==='friends'
- roam.textContent=scene==='street'?'Город':scene==='lobby'?'В отеле':scene==='zone'?'Назад':'В холл'
- roam.onclick=scene==='street'?()=>open50('city','street'):scene==='lobby'?showZones:scene==='zone'?back50:()=>go('lobby')
+ trail.hidden=false
+ roam.textContent=scene==='street'?'Город':scene==='lobby'?'Осмотр':scene==='zone'?'Назад':'В холл'
+ roam.onclick=scene==='street'?()=>open50('city','street'):scene==='lobby'?browse50:scene==='zone'?back50:()=>go('lobby')
  mag.textContent=zoom?'−':'＋';opt.textContent=prefs.quality==='2D'||failed?'2D':view50?'3D':'3D…'
 }
 function pins50(){
  const clampX=(x,b)=>clamp(x,b.offsetWidth*.5+4,vw-b.offsetWidth*.5-5)
- let bottom=vh-(vw>=560&&vh<=490?14:vh<=700?157:187)
+ let bottom=vh-(vw>=560&&vh<=490?14:vh<=700?171:215)
  let rects=[]
  for(let a of spots){
  let [x,y]=view50.project((a.x-240)/38,['host','desk','stairs','door','crane','deal','staff','down','mentor'].includes(a.id)?2.63:a.id.startsWith('room')?2.36:a.y>450?.03:1.75,(a.y-410)/31)
  if(extra==='friends'){x=a.id==='mentor'?vw*.31:a.id==='jobs'?vw*.7:vw*.5;y=bottom-(a.id==='out'?0:46)}
  x=clampX(x,a.b);y=clamp(y,Math.min(149,bottom-45),bottom)
- let w=a.b.offsetWidth;for(let i=0;i<5&&rects.some(([u,v,k])=>Math.abs(x-u)<(w+k)/2+3&&Math.abs(y-v)<39);i++)y=y+44<=bottom?y+44:y-88
+ if(a.id==='door')y-=24; if(a.id==='stairs'&&scene==='hall')y+=68
+ if(a.id==='zones')y+=45
+ if(a.id==='sofa')y-=43
+ if(a.id==='desk')y-=26
+ if(a.id==='bed'||a.id==='inspect')y-=37
+ if(a.id==='host'&&scene==='lobby')y-=17
+ if(vh<491&&vw>=560)x=Math.min(vw-94-a.b.offsetWidth*.5,x)
+ const w=a.b.offsetWidth;let target=y
+ for(let diff of [0,45,-45,90,-90,135,-135,180,-180,225,-225]){
+ let yp=target+diff
+ if(yp>bottom||yp<85||rects.some(([u,v,k])=>Math.abs(x-u)<(w+k)/2+3&&Math.abs(yp-v)<41))continue
+ y=yp;break
+ }
  rects.push([x,y,w]);a.b.style.left=x+'px';a.b.style.top=y+'px'
  }
 }
 function draw50(time){
+ step50(time)
  if(prefs.quality!=='2D'&&!failed&&!view50)load50()
- if(!view50||failed||prefs.quality==='2D'){layer.hidden=true;return false}
+ if(!view50||failed||prefs.quality==='2D'){layer.hidden=true;setTrail();return false}
  try{
  layer.hidden=false
  if(dirty50||backDirty){
  let v={id:scene,hotel,h:catalog50[special()?'ostrovsky':hotel],extra,region:today().region,name:hname(),category:category(extra==='preview'?preview:paid()),night,weather:today().weather,doors:doors(),doorX,team:team(),office:office()?.name,look:[skins[prefs.look[0]],hair[prefs.look[1]],shirts[prefs.look[2]],prefs.look[3]],zoom,quality:prefs.quality,plan:plans(),ost:M.build289Ost(S()),arrived:entrance}
- view50.rebuild(v);dirty50=false;backDirty=false;setTrail()
+ let key=JSON.stringify(v)
+ if(key!==last50){view50.rebuild(v);last50=key}else view50.resize()
+ dirty50=false;backDirty=false;setTrail()
  }
  contacts=view50.frame(reduced?1:time/1000,player,goal)
  c=canvas.getContext('2d');c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,vw,vh)
+ let v=c.createRadialGradient(vw*.45,vh*.43,vw*.28,vw*.5,vh*.47,Math.max(vw*.76,vh*.71))
+ v.addColorStop(0,'#1c203000');v.addColorStop(1,'#11112388');c.fillStyle=v;c.fillRect(0,0,vw,vh)
+ if(!night&&extra!=='friends'){let a=c.createRadialGradient(vw*.9,vh*.15,0,vw*.9,vh*.15,vw*.62);a.addColorStop(0,'#ffdea566');a.addColorStop(1,'#ffffe600');c.fillStyle=a;c.fillRect(0,0,vw,vh)}
  if(extra!=='friends'){
  let [x,y]=view50.project((player.x-240)/38,2.41,(player.y-410)/31)
  y+=3*sin(time/310);path([x,y,x-9,y-14,x+9,y-14],dark50);path([x,y-3,x-5,y-12,x+5,y-12],'#ffd875')
@@ -6214,10 +6233,45 @@ const dark50='#193245'
 function touch50(e){
  for(let a of contacts){let [x,y]=view50.project((a.x-240)/38,1.22,(a.y-410)/31);if(Math.abs(x-e.clientX)<20&&Math.abs(y-e.clientY)<41)return walk(a.x,a.y,()=>chat(a.staff))}
  let [x,y]=view50.ground(e.clientX,e.clientY)
+ for(let a of spots){
+ if(!['door','desk','host','stairs','bed','tv','taxi','wash','stack','sofa','deal','book','inspect','down','crane'].includes(a.id)&&!a.id.startsWith('room'))continue
+ let [px,py]=view50.project((a.x-240)/38,1.15,(a.y-410)/31)
+ if(Math.abs(e.clientX-px)<(a.id.startsWith('room')?19:31)&&Math.abs(e.clientY-py)<36){a.b.click();return}
+ }
  walk(x,y)
 }
 if(prefs.quality!=='2D')setTimeout(load50,300)
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})
+function map50(region){
+ const list=Object.keys(M.econ229Data).filter(id=>M.network269Region(id)===region&&catalog50[id]?.coords)
+ if(list.length<2)return
+ const a=el('canvas'),points=[],names=[]
+ a.width=820;a.height=302;a.setAttribute('aria-label','Взаимное расположение гостиниц. Север сверху. Нажми метку, чтобы перейти.');rows.append(a)
+ const g=a.getContext('2d');g.scale(2,2)
+ let xs=list.map(id=>catalog50[id].coords[1]*.735),ys=list.map(id=>-catalog50[id].coords[0]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,d=Math.min(292/(Math.max(...xs)-Math.min(...xs)||.001),89/(Math.max(...ys)-Math.min(...ys)||.001))
+ let gradient=g.createLinearGradient(0,0,410,151);gradient.addColorStop(0,'#1b4d60');gradient.addColorStop(1,'#21304c');g.fillStyle=gradient;g.fillRect(0,0,410,151)
+ g.strokeStyle='#cbe9fc23';g.lineWidth=.55
+ for(let i=0;i<20;i++){g.beginPath();g.moveTo(i*25,0);g.lineTo(i*25,151);g.moveTo(0,i*25);g.lineTo(410,i*25);g.stroke()}
+ g.fillStyle='#ffdf97';g.font='600 12px system-ui';g.fillText('↑ С',12,22)
+ list.forEach((id,i)=>{
+ let x=205+(xs[i]-cx)*d,y=74+(ys[i]-cy)*d,w=M.econ229Data[id].name
+ let tx=Math.min(348,Math.max(58,x)),ty=y-18
+ for(let k of [-22,22,-45,45,-67,67,-89,89]){
+ if(y+k<13||y+k>138||names.some(([a,b])=>Math.abs(a-tx)<102&&Math.abs(b-(y+k))<28))continue
+ ty=y+k;break}
+ names.push([tx,ty]);points.push({x,y,tx,ty,id});g.beginPath();g.moveTo(x,y);g.lineTo(tx,ty);g.strokeStyle='#ffdf93';g.stroke()
+ g.beginPath();g.arc(x,y,4.2,0,Math.PI*2);g.fillStyle='#ffca6e';g.fill()
+ g.fillStyle=id===hotel?'#ffde98':'#eaf6ff';g.beginPath();g.roundRect(tx-49,ty-11,98,22,10);g.fill();g.fillStyle='#12263c';g.textAlign='center';g.fillText(w,tx,ty+4,91)
+ })
+ a.onclick=e=>{let b=a.getBoundingClientRect(),x=(e.clientX-b.left)*410/b.width,y=(e.clientY-b.top)*151/b.height,p=points.find(p=>Math.abs(p.tx-x)<49&&Math.abs(p.ty-y)<14);if(p)visit50(p.id)}
+}
+let lastFX=0
+function step50(t){
+ if(!ac||ac.state!=='running'||!prefs.audio||!player.step||t-lastFX<273||!panel.hidden)return
+ lastFX=t
+ let o=ac.createOscillator(),v=ac.createGain(),now=ac.currentTime
+ o.type='triangle';o.frequency.setValueAtTime(scene==='street'?165:122,now);o.frequency.exponentialRampToValueAtTime(61,now+.071);v.gain.setValueAtTime(.034,now);v.gain.exponentialRampToValueAtTime(.0001,now+.088);o.connect(v);v.connect(ac.destination);o.start();o.stop(now+.092)
+}
 
 function resetScene(){hotel=stay()?.hotel||Object.keys(M.econ229Data).find(id=>M.network269Region(id)===today().region)||'ritsa';atDay=S().day;night=false;go('street')}
 function go(id,n=1,keep=false){close();if(!keep)extra='';zoom=false;if(id!==scene)sound(false,id==='room'?523:330);scene=id;floor=n;player.x=id==='hall'?415:id==='room'?260:180;player.y=id==='hall'?394:id==='room'?437:428;player.step=0;entrance=performance.now();sync()}
@@ -6313,14 +6367,14 @@ function draw(time){
  if(goal){ellipse(goal.x,goal.y,15+sin(t*6)*3,6,'#ffde8499');ellipse(goal.x,goal.y,6,3,'#fff')}
  actors.push({y:1000,draw:()=>{human(player.x,player.y,1,prefs.look,player.step,player.dir);let x=player.x,y=player.y-103+sin(t*4)*2;path([x,y,x-9,y-12,x+9,y-12],'#163c44');path([x,y-3,x-6,y-11,x+6,y-11],'#ffe490')}})
  actors.sort((a,b)=>a.y-b.y).forEach(o=>o.draw())
- }let w=today().weather;if((scene==='street'||['city','kirp','project'].includes(extra))&&['rain','snow','storm'].includes(w)){c.setTransform(D,0,0,D,0,0);let snow=w==='snow';for(let i=0;i<(w==='storm'?185:91);i++){let y=(rand(i+8)*vh+t*(snow?51:470))%vh,x=rand(i)*vw+sin(i+3*t)*6;if(snow)ellipse(x,y,2,2,'#fffd');else path([x,y,x-4,y+12],'#d2edff9a',1.6)}}
+ }let t=reduced?10:time/1000,w=today().weather;if((scene==='street'||['city','kirp','project'].includes(extra))&&['rain','snow','storm'].includes(w)){c.setTransform(D,0,0,D,0,0);let snow=w==='snow';for(let i=0;i<(w==='storm'?185:91);i++){let y=(rand(i+8)*vh+t*(snow?51:470))%vh,x=rand(i)*vw+sin(i+3*t)*6;if(snow)ellipse(x,y,2,2,'#fffd');else path([x,y,x-4,y+12],'#d2edff9a',1.6)}}
  if(drag?.moved){c.setTransform(D,0,0,D,0,0);ellipse(drag.x,drag.y,36,36,'#10374666');ellipse(drag.x+drag.vx*26,drag.y+drag.vy*26,16,16,'#ffdf95')}
 }
 function tick(time){
  requestAnimationFrame(tick);if(document.hidden||!RW42.isHome()||intro.open){lastActive=false;return}
  if(!lastActive){lastActive=true;sample=0;sampleFrames=0;resize();sync()}
- let dt=Math.min(.24,(time-st)/1000);if(time-st<30&&frame)return;st=time;
- if(scene==='room'&&frame&&!backDirty&&!goal&&!drag&&!keys.size&&!player.step&&panel.hidden&&time-entrance>400){sampleFrames=sample=renderFps=0;return}
+ let dt=Math.min(.24,(time-st)/1000);if(time-st<(prefs.quality==='low'?46:31)&&frame)return;st=time;
+ if((scene==='room'||extra==='preview')&&(layer.hidden||view50?.settled)&&frame&&!backDirty&&!goal&&!drag&&!keys.size&&!player.step&&panel.hidden&&time-entrance>400){sampleFrames=sample=renderFps=0;return}
  if(!panel.hidden&&frame&&!backDirty){sample=0;sampleFrames=0;return}
  let vx=0,vy=0,dist=1000;
  if(panel.hidden){
@@ -6594,7 +6648,7 @@ for(let t of p.tickets){let r=a.records[t.id],z=el('section');z.className='rw441
 if(!a.praise)button('Передать благодарность команде','praise');if(!a.ready)button('Закрыть смену: проверить все задачи','audit');else{let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift447',day,role:'manager',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика управляющего · +'+fmt(S().cash-before)+' · качество '+a.average+'/5 · учебная смета '+fmt(a.cost));if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.manager447='submit';let q=M.ops448ShiftQuote(S(),hotel,'manager',trace);if(q?.ready){let real=add('Сдать как рабочую смену своего отеля · расходы '+fmt(q.total),()=>{if(!valid())return work();if(act({t:'shift448',day,role:'manager',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Рабочая смена закрыта','Зарплата начислена. В конце суток гостиница оплатит работу и решения: '+fmt(q.total)+'. Коммунальный долг оплачивается отдельно. Изменение рейтинга '+(q.ratingDelta>=0?'+':'')+(q.ratingDelta/100).toFixed(2)+'.');add('Следующий день',endDay,'primary');add('Финансы эксплуатации',operations448)}else work()},'primary');real.dataset.ops448Submit='1';}}add('Сбросить учебную смену',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;}render();}
 
 function endDay(){let t=today();sheet('День '+S().day+' · '+t.weatherName,t.cal.date+'.'+String(t.cal.month).padStart(2,'0')+'.'+t.cal.year+' · '+(t.event?.name||'Обычный день')+'. Закрытие суток завершит проживание и проведёт расчёты предприятий и банка.');add('Завершить сутки',()=>{let before=S().cash;close();if(act({t:'day'})){let n=S().cash-before;toast('День '+S().day+' · '+(n>0?'+':'')+fmt(n))}},'rw43gold');add(night?'Показать день':'Показать ночь',()=>{night=!night;close();sync()});add('Прогноз и события',()=>{portal('home');$('rw389dialog').querySelector('[data-phone=app-news]')?.click()})}
-function nearby(){let region=today().region;sheet(M.life349Regions[region].name,'Выбери отель для прогулки. Вне «Рицы» здания и комнаты показаны условно.');for(let [id,a]of Object.entries(M.econ229Data))if(M.network269Region(id)===region)add(a.name+' · свободно '+M.journey339Rooms(S(),id).length,()=>{hotel=id;go('street')},hotel===id?'rw43gold':'');if(region==='central')add('Островский · проект',()=>visit50('ostrovsky'));if(region==='adler')add('Прачечная Grace · Кирпичная',()=>open50('kirp','street'),'rw43gold');add('Другой регион',travel)}
+function nearby(){let region=today().region;sheet(M.life349Regions[region].name,'Нажми название отеля. Расположение меток по данным Grace, внешний вид и помещения стилизованы.');map50(region);for(let [id,a]of Object.entries(M.econ229Data))if(M.network269Region(id)===region)add(a.name+' · свободно '+M.journey339Rooms(S(),id).length,()=>{hotel=id;go('street')},hotel===id?'rw43gold':'');if(region==='central')add('Островский · проект',()=>visit50('ostrovsky'));if(region==='adler')add('Прачечная Grace · Кирпичная',()=>open50('kirp','street'),'rw43gold');add('Другой регион',travel)}
 function travel(){
  let s=S(),reg=M.life349Regions,x=today().region;
  sheet('Путешествия','Сейчас ты здесь · '+reg[x].name+'. За сутки можно сменить регион один раз, до оплаты жилья.')

@@ -1,4 +1,4 @@
-const cache='relexia-world50-09';
+const cache='relexia-world50-10';
 const items=['./','./index.html','./manifest.webmanifest','./art.webp','./guides.glb','./icon-192.png','./icon-512.png','./babylon.js','./loaders.js','./hotels.js','./resort.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(items))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('relexia-world50-')&&k!==cache)await caches.delete(k);await self.clients.claim()})()));

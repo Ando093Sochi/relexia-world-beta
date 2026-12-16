@@ -6048,7 +6048,7 @@ function arch(left,right,room=false,hall=false,night=false,category='standard',d
  for(let i=-7;i<9;i++){let x=i*150+12;ellipse(x,44,19,6,'#fffcdd');path([x-17,45,x+17,45,x+77,309,x-77,309],grad(45,'#fff7bd70',308,'#fff9d511'))}
  for(let i=0;i<6;i++){let x=510+i*170;pane(x,116,94,134,night);pane(385-x,116,94,134,night);pot(x+26,331,.86);pot(440-x,331,.8)}
  if(hall){
- doors.forEach((v,i)=>{let x=doorX(i,doors.length);rect(x-33,152,66,158,'#efddc9');rect(x-30,156,60,154,'#403434');rect(x-26,161,52,148,v.mine?'#196b67':'#50484a');rect(x-20,167,40,130,'#ffffff0d',2);rect(x+13,241,7,16,'#392b2b');rect(x+7,245,13,4,'#f6cf84');rect(x-23,187,46,25,v.mine?'#ffcd68':'#ffedd2',5);label(v.id,x,205,15,'#2f3744')})
+ doors.forEach((v,i)=>{let x=doorX(i,doors.length);rect(x-33,152,66,158,'#efddc9');rect(x-30,156,60,154,'#403434');rect(x-26,161,52,148,v.mine?'#196b67':'#50484a');rect(x-20,167,40,130,'#ffffff0d',2);rect(x+13,241,7,16,'#392b2b');rect(x+7,245,13,4,'#f6cf84');rect(x-23,187,46,25,v.mine?'#ffcd68':'#ffedd2',5);label(v.id,x,205,15,'#2f3744');if(v.label){rect(x-25,216,50,17,v.color||'#747d87',3);label(v.status==='mine'?'КЛЮЧ':v.status==='free'?'СВОБ.':v.status==='booked'?'БРОНЬ':v.status==='occupied'?'ЗАНЯТ':'Н/Д',x,228,10,'#fff')}})
  for(let i=-6;i<6;i++){let x=i*140+40;path([x,310,x+74,310,x+162,580,x+46,580],'#ffebbf33')}
  }else if(!room){
  for(let j=0;j<17;j++)rect(150+j*11,76,8,223,'#926144')
@@ -6277,7 +6277,30 @@ function step50(t){
 function resetScene(){hotel=stay()?.hotel||Object.keys(M.econ229Data).find(id=>M.network269Region(id)===today().region)||'ritsa';atDay=S().day;night=false;go('street')}
 function go(id,n=1,keep=false){close();if(!keep)extra='';zoom=false;if(id!==scene)sound(false,id==='room'?523:330);scene=id;floor=n;player.x=id==='hall'?415:id==='room'?260:180;player.y=id==='hall'?394:id==='room'?437:428;player.step=0;entrance=performance.now();sync()}
 function portal(tab){close();RW42.leave();if(tab==='save'||tab==='all'||tab==='story'||tab==='map')document.querySelector('[data-rw42="'+tab+'"]').click();else if(['registry','hotel','live','scene','guest','bank229','build'].includes(tab))RW229.open(hotel,tab==='bank229'?'bank':tab);else{RW42.show();document.querySelector('[data-rw42="'+tab+'"]').click()}}
-function doors(){return (ritsa()?M.ritsaRooms251.filter(r=>r.floor===floor).slice().reverse().map(r=>r.id):[paid()].filter(Boolean)).map(id=>({id,mine:paid()===id}))}
+const roomDoorLabels50=Object.freeze({mine:'Твой ключ',free:'Свободен',booked:'Бронь',occupied:'Занят',unavailable:'Недоступен'});
+const roomDoorColors50=Object.freeze({mine:'#d5b04e',free:'#2d8965',booked:'#aa7534',occupied:'#a55255',unavailable:'#747d87'});
+function roomDoorSnapshot50(model,s,id,ids,own){
+ const free=new Set(model.journey339Rooms(s,id));
+ const ledger=s.guest309?.hotels?.[id]&&model.guest309Eligible(s,id);
+ const active=new Map();
+ if(ledger)for(const b of s.guest309.bookings||[]){
+  if(b.hotel!==id||!['booked','inhouse'].includes(b.status)||b.from>s.day||b.to<=s.day)continue;
+  const previous=active.get(b.room);
+  if(previous!=='occupied')active.set(b.room,b.status==='inhouse'?'occupied':'booked');
+ }
+ return ids.map(id=>{
+  const mine=id===own;
+  const status=mine?'mine':active.get(id)||(free.has(id)?'free':'unavailable');
+  return {id,mine,status,label:roomDoorLabels50[status],color:roomDoorColors50[status]};
+ });
+}
+function doors(){
+ const own=paid();
+ const ids=ritsa()?M.ritsaRooms251.filter(r=>r.floor===floor).slice().reverse().map(r=>r.id):[own].filter(Boolean);
+ if(!ids.length)return [];
+ if(scene!=='hall')return ids.map(id=>({id,mine:id===own}));
+ return roomDoorSnapshot50(M,S(),hotel,ids,own);
+}
 function pin(id,title,x,y,fn,ty,tx=x,hot=false){let b=add(title,()=>walk(x,y,fn),'pin'+(hot?' hot':''),false,$('spots'));b.dataset.spot=id;let spot={id,title,x,y,tx,ty,fn,b};spots.push(spot);if(hot)mainAction=()=>walk(x,y,fn);return spot}
 function sync(){
  if(!S().journey330?.path)return;
@@ -6304,7 +6327,7 @@ function sync(){
  tip=first?(m?.ready?'У Лекси есть поручение':'Встреть гостей на рабочей смене'):p?'Поднимись на этаж '+f+' · '+p:M.life349Night(S())?'Проживание уже оплачено':'Выбери номер на ресепшене'
  npc=first?'relex':'lexi'
  }else if(scene==='hall'){
- let list=doors();list.forEach((d,i)=>{let x=doorX(i,list.length);pin('room'+i,d.id,x,332,()=>door(d.id),152,x,d.mine)})
+ let list=doors();list.forEach((d,i)=>{let x=doorX(i,list.length);let q=pin('room'+i,d.id,x,332,()=>door(d.id),152,x,d.mine);if(d.label){q.b.title=d.id+' · '+d.label;q.b.setAttribute('aria-label',d.id+' · '+d.label)}})
  pin('stairs','Лестница',400,455,stairs,464,400,!list.some(d=>d.mine))
  pin('back','В холл',67,455,()=>go('lobby'),464,72)
  tip=p?(f===floor?'Открой дверь '+p:'Твой номер на этаже '+f):'Для заселения вернись к стойке'
@@ -6408,7 +6431,7 @@ function survey(){
  sheet(q.name,q.task);q.options.forEach((v,answer)=>add(v,()=>{if(event('grace199','answer',{answer,hotel:dest,zone})){sheet('Проверка пройдена','Можно заключать игровые сделки в «Рице», пока ты здесь.');add('К апартаментам',property,'rw43gold')}else toast('Проверь ответ и оставшееся время.')},'',x.minutes+10>1440))
 }
 
-function desk(){
+function desk(preferredRoom=null){
  let s=S(),p=paid(),v=stay(),available=M.journey339Rooms(s,hotel)
  sheet('Ресепшен',hname()+' · '+fmt(s.cash))
  if(p){para('Сегодня оплачено проживание в '+p+'. Ключ у тебя.');add('Пройти на этаж '+roomFloor(),()=>go('hall',roomFloor()),'rw43gold');add('Услуги в номере',service)}
@@ -6417,13 +6440,26 @@ function desk(){
  else{
  let title=id=>id+(category(id)?' · '+M.ritsa250[category(id)].name:'')
  let a=select(available.map(id=>[id,title(id)]),update),info=para(''),b=add('Забронировать',()=>{let room=a.value,q=M.journey339Quote(S(),hotel,room);sheet('Ключ от номера',title(room)+' · '+hname()+'. Оплата за одни игровые сутки.');add('Заселиться за '+fmt(q),()=>{if(event('journey339','roomStay',{room,hotel})){sheet('Ты в отеле',room+' · этаж '+roomFloor()+'. Списано '+fmt(q)+'. В кошельке '+fmt(S().cash)+'.');add('Подойти к лестнице',()=>{close();$('spots').querySelector('[data-spot=stairs]').click()},'rw43gold');add('Остаться в холле',close)}},'rw43gold');add('Выбрать другой номер',desk)},'primary')
- function update(){let q=M.journey339Quote(S(),hotel,a.value),r=ritsa()&&M.ritsaRoom251(a.value);info.textContent=(r?'Этаж '+r.floor+' · около '+r.area.toLocaleString('ru-RU')+' м² · ':'')+'Свободно '+available.length+'. Цена по тарифу отеля.';b.disabled=q===null||q>S().cash;b.textContent=(b.disabled?'Недостаточно RC · ':'Забронировать · ')+fmt(q)}
+ function update(){let q=M.journey339Quote(S(),hotel,a.value),r=ritsa()&&M.ritsaRoom251(a.value);info.textContent=(r?'Этаж '+r.floor+' · около '+r.area.toLocaleString('ru-RU')+' м² · ':'')+'Свободно '+available.length+'. Цена по тарифу отеля.';b.disabled=q===null||q>S().cash;b.textContent=q===null?'Номер недоступен':(b.disabled?'Недостаточно RC · ':'Забронировать · ')+fmt(q)}
+ if(typeof preferredRoom==='string'&&available.includes(preferredRoom))a.value=preferredRoom;
  update()
  }
  add('Работа на стойке',work);add('Бизнес и недвижимость',business)
 }
 function stairs(){sheet('Лестница',ritsa()?'Корпус 2 · 27 номеров. Лестница справа, комнаты идут в один ряд. План в игре условный.':'Условный коридор. Нумерацию и план уточняем.');if(ritsa())for(let n=1;n<=5;n++){let mine=paid()&&n===roomFloor();add('Этаж '+n+'　'+(mine?'Ключ '+paid():'В'+n+'01 – В'+n+(n===1?'03':'06')),()=>go('hall',n),mine?'rw43gold':'')}else if(paid())add('К номеру '+paid(),()=>go('hall'),'rw43gold');add('Назад в холл',()=>go('lobby'))}
-function door(id){if(id===paid()){sound(true,330);go('room',floor);return}sheet('Дверь '+id,(category(id)?M.ritsa250[category(id)].name+'. ':'')+'Для входа нужен ключ. '+(paid()?'Твой номер '+paid()+'.':'Заселись у стойки.'));if(paid())add('К своей двери',()=>go('hall',roomFloor()),'rw43gold');add('Вернуться на ресепшен',()=>go('lobby'))}
+function door(id){
+ if(id===paid()){sound(true,330);go('room',floor);return}
+ const s=S(),d=roomDoorSnapshot50(M,s,hotel,[id],paid())[0],r=ritsa()&&M.ritsaRoom251(id);
+ const q=d.status==='free'?M.journey339Quote(s,hotel,id):null;
+ sheet('Номер '+id,(r?M.ritsa250[r.category].name+' · '+r.area.toLocaleString('ru-RU')+' м² · ':'')+d.label+'. Для входа нужен ключ.');
+ if(q!==null){
+  para('Тариф за игровые сутки: '+fmt(q));
+  if(!M.life349Night(s))add('Забронировать этот номер',()=>desk(id),'rw43gold',q>s.cash);
+  else para('На эти сутки размещение уже оплачено.');
+ }else if(d.status==='unavailable')para('Сейчас ядро игры не предлагает этот номер для бронирования.');
+ if(paid())add('К своей двери',()=>go('hall',roomFloor()),'rw43gold');
+ add('Вернуться на ресепшен',()=>go('lobby'))
+}
 function service(){if(!paid())return desk();sheet('Услуги · '+paid(),'Заказы оплачиваются из игрового кошелька.');for(let service of M.journey339Offers(S(),hotel)){let a=M.journey339Services[service],used=stay().services.includes(service);add(a.name+' · '+(used?'заказано':fmt(a.price)),()=>{if(event('journey339','service',{service})){close();toast('Заказ принят · −'+fmt(a.price))}},'',used||S().cash<a.price)}}
 function relax(){let s=S(),x=M.personal399State(s);sheet('Передохнуть',s.personal399?'Энергия '+x.energy+' · настроение '+x.mood+' · сытость '+x.food:'Можно включить личный распорядок. Тогда отдых восстановит силы, а в конце дня изменятся потребности.');if(!s.personal399)add('Включить распорядок',()=>{if(event('personal399','start'))relax()},'primary');else for(let id of ['rest','snack','meal']){let a=M.personal399Activities[id],used=M.personal399Used(s,a.slot);add(a.name+(used?' · уже сегодня':a.cost?' · '+fmt(a.cost):' · бесплатно'),()=>{if(event('personal399','activity',{id})){if(id==='rest'){night=true;backDirty=true}relax()}},id==='rest'?'rw43gold':'',used||s.cash<a.cost)}
  add('Образование и спорт',()=>portal('personal'));add('Завершить день',endDay)

@@ -268,10 +268,11 @@ function interior(){
  for(let x of [-4,0,4])for(let z of [-3,.5])tube(x,5.932,z,.46,.086,light)
  }
  if(j.id==='hall'){
- j.doors.forEach(({id,mine},i)=>{let x=(j.doorX(i,j.doors.length)-240)/38
+ j.doors.forEach(({id,mine,status,label,color},i)=>{let x=(j.doorX(i,j.doors.length)-240)/38
  box(x,1.68,-4,1.67,3.41,.2,wood,'wood');box(x,1.615,-3.85,1.45,3.23,.16,mine?'#a56438':'#4c3531','wood')
  for(let r of [-1,1])box(x+r*.564,1.58,-3.75,.026,2.77,.04,gold)
  sign(x,2.28,-3.737,1.056,.349,id,mine?'#0c735e':'#433029')
+ if(status&&label){sign(x,1.91,-3.733,1.20,.32,label,color||'#747d87','#ffffff');box(x+.49,1.70,-3.60,.10,.10,.055,color||'#747d87','lamp')}
  ball(x+.488,1.47,-3.61,.142,.156,.143,gold);box(x,3.84,-4,.64,.18,.2,light,'lamp')
  });if(neutralRitsa){const floor=ritsaFloor(j.doors);if(floor!==null)ritsaStairs(floor)}else for(let z of [-1.6,-1.48,.9,1.02])box(0,.01,z,14,.01,.042,'#d7b885')
  }else if(room){

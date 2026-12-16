@@ -1,0 +1,28 @@
+"""Generate an isolated edition, leaving v50 intact. python graphics-next/pack.py OUT"""
+from pathlib import Path
+import shutil,sys,hashlib
+src=Path(__file__).resolve().parent
+game=src.parent/'v50'
+out=Path(sys.argv[1]).resolve()
+assert out!=game and game not in out.parents and out!=src and out!=src.parent
+out.mkdir(parents=True,exist_ok=True)
+s=(game/'index.html').read_text()
+def patch(a,b):
+ global s
+ assert s.count(a)==1,a
+ s=s.replace(a,b)
+patch('<script src="hotels.js"></script>','<script src="hotels.js"></script><link rel="stylesheet" href="next.css"><script src="babylon.js"></script><script src="loaders.js"></script><script src="resort.js"></script><script src="software.js"></script><script src="next.js"></script>')
+patch('/* 44.0 local gameplay candidate: no service worker registration. */',(src/'bridge.js').read_text())
+patch('requestAnimationFrame(tick);if(document.hidden||!RW42.isHome()||intro.open)', 'requestAnimationFrame(tick);if(window.RitsaActive||document.hidden||!RW42.isHome()||intro.open)')
+patch("addEventListener('keydown',e=>{if(!RW42.isHome()||intro.open", "addEventListener('keydown',e=>{if(window.RitsaActive||!RW42.isHome()||intro.open")
+patch('СОЧИ　✦　СЕЗОН 1　·　50.0','АДЛЕР　✦　ГРЕЙС РИЦА　·　3D')
+patch('if(prefs.quality!==\'2D\')setTimeout(load50,300)',"if(!window.RitsaNext && prefs.quality!=='2D')setTimeout(load50,300)")
+(out/'index.html').write_text(s)
+files=['index.html']
+for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb next.js next.css software.js')]:
+ for name in names.split():
+  shutil.copyfile(base/name,out/name);files.append(name)
+key=hashlib.sha256(b''.join((out/n).read_bytes() for n in files)).hexdigest()[:14]
+sw=(game/'sw.js').read_text().split('self.addEventListener',1)[1]
+(out/'sw.js').write_text("const cache='rw-graphics-"+key+"', items="+str(['./']+['./'+n for n in files])+";\nself.addEventListener"+sw.replace("relexia-world50-","rw-graphics-"))
+print(key)

@@ -1,0 +1,35 @@
+// Only in the generated distribution. Read live state, invoke the existing game UI.
+if(window.RitsaNext){
+ const localRitsa=()=>today().region===M.network269Region('ritsa')
+ const api={
+  data(){
+   const rooms=M.ritsaRooms251, state=S(), key=stay()?.hotel==='ritsa'?stay().room:null
+   const flags=roomDoorSnapshot50(M,state,'ritsa',rooms.map(r=>r.id),key)
+   return {rooms:rooms.map((r,i)=>({...r,...flags[i],type:M.ritsa250[r.category].name})),
+    key,load:worldLoad53(state,'ritsa','lobby'),weather:today(),night,cash:fmt(state.cash),day:state.day}
+  },
+  interact(name,id){
+   if(!localRitsa())return travel()
+   if(name==='city')return go('street')
+   if(name==='wallet')return $('purse').click()
+   if(name==='map')return travel()
+   if(name==='phone')return portal('home')
+   const fn={desk,work,door,relax,service,business,greet,menu}[name]
+   if(fn)fn(id)
+  },
+  tone:sound,icons:icon
+ }
+ const next=RitsaNext(api)
+ function startTour(){
+   if(!S().journey330?.path||intro.open||!RW42.isHome())return
+   if(!localRitsa())return travel()
+   if(extra&&extra!=='preview'){toast('Сначала заверши текущую сцену');return}
+   hotel='ritsa';go('lobby')
+   next.open()
+ }
+ const launch=add('Рица 3D',startTour,'',false,trail)
+ launch.id='ritsaLaunch'
+ RELEXIA50.register({id:'ritsa-next',label:'Грейс Рица · прогулка 3D',open:startTour})
+ intro.addEventListener('close',()=>setTimeout(()=>{if(localRitsa())startTour()},120))
+ if(S().journey330?.path&&localRitsa()&&ritsa()&&!intro.open)setTimeout(startTour,60)
+}

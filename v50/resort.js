@@ -519,11 +519,14 @@ function patrol(t,i,inside,scene){
  return {x:center+range*(-1+2*ease(u)-2*ease(v)),y:scene==='hall'?(i===1?463:409):i===1?464:411};
 }
 // Ambient hotel routines never mutate room inventory, bookings or payroll.
-function hotelRoster(scene,night,extra){
+function hotelRoster(scene,night,extra,load){
  if(extra||!['street','lobby','hall'].includes(scene))return null;
- if(scene==='street')return night?[{role:'security',staff:true}]:[{role:'arrival',staff:false},{role:'porter',staff:true}];
- if(scene==='lobby')return night?[{role:'returning',staff:false},{role:'nightdesk',staff:true}]:[{role:'receptionguest',staff:false},{role:'receptionist',staff:true}];
- return night?[{role:'security',staff:true}]:[{role:'resident',staff:false},{role:'housekeeping',staff:true}];
+ const staffRole=scene==='street'?(night||!load?.open?'security':'porter'):scene==='lobby'?(night?'nightdesk':'receptionist'):(night?'security':'housekeeping');
+ const guestRole=scene==='street'?'arrival':scene==='lobby'?(night?'returning':'receptionguest'):'resident';
+ const result=[];
+ for(let i=0;i<(load?.staff??1);i++)result.push({role:staffRole,staff:true});
+ for(let i=0;i<(load?.guests??1);i++)result.push({role:guestRole,staff:false});
+ return result;
 }
 const routinePaths={
  arrival:[[0,56,467,'Приезд'],[5,56,467,'Приезд'],[13,232,392,'К входу'],[18,232,392,'У входа'],[27,424,467,'Отъезд'],[32,424,467,'Отъезд'],[44,56,467,'На улице']],
@@ -603,10 +606,11 @@ function rebuild(v){
  flush()
  if(!indoor&&ex!=='project')taxi()
  person(j.look,ex==='maid',false,'',ex==='maid')
- const roster=hotelRoster(j.id,night,ex);
+ const roster=hotelRoster(j.id,night,ex,j.load);
  if(roster){
-  for(const {role,staff} of roster){
-   const look=staff?['#a66a50','#34242c',role==='housekeeping'?'#477d83':slate,0]:['#dba77d','#513732','#d55944',2];
+  for(const [i,{role,staff}] of roster.entries()){
+   const colors=j.load?.crowd==='ski'?['#355580','#bb6747','#485e67','#9b5875']:j.load?.crowd==='summer'?['#d55944','#d1aa55','#42a2a3','#7c85b1']:['#d55944','#5d7791','#9d8053','#63856d'];
+   const look=staff?['#a66a50','#34242c',role==='housekeeping'?'#477d83':slate,0]:[['#dba77d','#a66a50','#efc5a6'][i%3],['#513732','#302b29','#98724e'][i%3],colors[i%colors.length],i%4];
    person(look,staff,['arrival','receptionguest','returning'].includes(role),role)
   }
  }else if(!['room'].includes(j.id)&&!['preview','friends','maid','admin'].includes(ex)){
@@ -688,9 +692,9 @@ function frame(t,p,goal,action=null){
  }
  if(car)car.position.set(ex==='city'?((t*3.2)%26)-13:-3.74-Math.max(0,1-(performance.now()-j.arrived)/1460)*10,0,2.48)
  for(let i=1;i<actors.length;i++){
-  const npc=actors[i],route=routine(t,npc.role)||patrol(t,i,indoor,j.id);
+  const npc=actors[i],route=routine(t+(i-1)*11.3,npc.role)||patrol(t,i,indoor,j.id);
   if(j.id==='room')continue;
-  let x=route.x,y=route.y,paused=false;
+  let x=route.x,y=route.y+(j.load&&!ex?((i-1)%3-1)*12:0),paused=false;
   // Stop near the player or an active interaction destination.
   if(npc.previous){const px=npc.previous[0]*38+240,py=npc.previous[1]*31+410;
    if(Math.hypot(p.x-px,p.y-py)<38||(goal?.fn&&Math.hypot(goal.x-px,goal.y-py)<42)){x=px;y=py;paused=true}

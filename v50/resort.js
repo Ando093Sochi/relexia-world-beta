@@ -234,7 +234,7 @@ function ritsaFloor(doors){
 function ritsaStairs(floor){
  // Schematic staircase on the right, matching the existing interactive staircase marker.
  const x=5.56,z=.18,w=1.27,n=11,rise=.225,run=.235;
- for(let i=0;i<n;i++)box(x,(i+.5)*rise,z-i*run,w,(i+1)*rise,run+.035,'#aaa5a1');
+ for(let i=0;i<n;i++)box(x,(i+1)*rise/2,z-i*run,w,(i+1)*rise,run+.035,'#aaa5a1');
  for(let i=0;i<n;i+=2)box(x-w*.46,(i+1)*rise+.49,z-i*run,.048,.98,.048,'#686d72','metal');
  const length=Math.hypot((n-1)*rise,(n-1)*run);
  box(x-w*.46,(n+1)*rise/2+.98,z-(n-1)*run/2,.085,.085,length,'#686d72','metal',0,0,Math.atan2((n-1)*rise,(n-1)*run));

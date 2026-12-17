@@ -42,7 +42,7 @@ async function run(){
      // Re-open the room from its original spawn to exercise the new guided route too.
      await page.locator('#rnRoute').click()
      await page.getByRole('button',{name:/^3 этаж/}).click()
-     await page.getByRole('button',{name:/^В304\\s/}).click()
+     await page.getByRole('button',{name:/^В304\s/}).click()
      await page.getByRole('button',{name:'Осмотреть макет',exact:true}).click()
      await wait('room','В304')
     }

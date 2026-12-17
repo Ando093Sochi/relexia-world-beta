@@ -479,7 +479,10 @@ function material(id){
   if(a.naturalWidth)c.drawImage(a,0,0,512,512)
   if(id==='ritsaBathStone'){c.strokeStyle='#242425';c.lineWidth=2;c.strokeRect(1,1,510,510);m.specularColor=rgb('555456');m.specularPower=40}
   if(id==='ritsaTVStone'){m.specularColor=rgb('4e4e50');m.specularPower=48}
- }else if(id==='ritsaRoomCarpet'){fill('#59585a');noise(55)}
+ }else if(id==='roomCurtainModern'||id==='roomCurtainWarm'){
+   fill(id==='roomCurtainModern'?'#514c51':'#785a48');noise(13)
+   for(let j=0;j<512;j+=3){c.fillStyle=j%2?'#ffffff0d':'#17151b12';c.fillRect(0,j,512,1)}
+  }else if(id==='ritsaRoomCarpet'){fill('#59585a');noise(55)}
  else if(id==='ritsaRoomMustard'){fill('#b69a60');noise(5)}
  else if(/^ritsaArt[0-2]$/.test(id)){
   const a=ritsaArt[Number(id.at(-1))];fill('#b2a794');if(a?.naturalWidth)c.drawImage(a,0,0,512,512)
@@ -514,10 +517,13 @@ function material(id){
   fill(g);c.fillStyle='#fffbec28';c.beginPath();c.moveTo(40,0);c.lineTo(180,0);c.lineTo(395,512);c.lineTo(270,512);c.fill()
   if(regionSheet.naturalWidth){c.globalAlpha=.53;swatch(c,regionSheet,0);c.globalAlpha=1}
   c.fillStyle='#0b253863';c.fillRect(0,0,512,24);c.fillRect(0,0,18,512)
+ }else if(id==='roomVista'&&(regionSheet.naturalWidth||coastImage.naturalWidth)){
+   if(regionSheet.naturalWidth)swatch(c,regionSheet,0);else c.drawImage(coastImage,666,0,746,746,0,0,512,512)
+   fill('#29394638');m.disableLighting=true;m.emissiveTexture=t
  }else if(id==='vista'&&coastImage.naturalWidth){
   if(regionSheet.naturalWidth)swatch(c,regionSheet,0);else c.drawImage(coastImage,666,0,746,746,0,0,512,512)
   m.disableLighting=true;m.emissiveTexture=t
- }else if(id==='vista'||id==='sky'||id==='night'){
+ }else if(id==='vista'||id==='roomVista'||id==='sky'||id==='night'){
   let g=c.createLinearGradient(0,0,0,512)
   g.addColorStop(0,id==='night'?'#17233b':'#468acf');g.addColorStop(.59,id==='night'?'#976986':'#ffecd3');g.addColorStop(1,'#ffd9a7');fill(g)
   for(let k=0;k<4;k++){
@@ -528,6 +534,7 @@ function material(id){
   for(let i=0;i<48;i++){let p=rand()*512,q=282+rand()*174;c.fillStyle=rand()>.5?'#dbc6ac':'#f3e7d5';c.fillRect(p,q,44,150);c.fillStyle='#885c50';c.fillRect(p-3,q-6,50,8)
    for(let j=0;j<4;j++)for(let k=0;k<3;k++){c.fillStyle=id==='night'&&rand()>.4?'#ffe290':'#556670';c.fillRect(p+4+13*k,q+7+j*21,8,13)}}
   if(id==='night')fill('#121938aa')
+   if(id==='roomVista')fill('#29394638')
   m.disableLighting=true;m.emissiveTexture=t
  }else if(id==='rug'&&finishSheet.naturalWidth){
   swatch(c,finishSheet,2);fill('#473e38a8')
@@ -618,7 +625,7 @@ function street(){
 function windowPanel(X,Z,w,h,Y,rot=0){
  const place=(dx,y,dz,width,H,D,m)=>box(X+dx*cos(rot)+dz*sin(rot),y,Z-dx*sin(rot)+dz*cos(rot),width,H,D,m,rot)
  place(0,Y,0,w+.18,h+.17,.13,'fff5e3')
- plane(X-.085*sin(rot),Y,Z-.085*cos(rot),w,h,night?'night':zone==='salon'?scenicBackdrop(district.reg,Math.round((Z-1.73)/2.96),rot<0):'vista',rot)
+ plane(X-.085*sin(rot),Y,Z-.085*cos(rot),w,h,night?'night':zone==='salon'?scenicBackdrop(district.reg,Math.round((Z-1.73)/2.96),rot<0):zone==='room'?'roomVista':'vista',rot)
  for(let x of [-.49,0,.49])place(w*x,Y,-.115,.047,h,.061,ivory)
  place(0,Y-h/2,-.12,w+.27,.075,.28,ivory)
 }
@@ -749,7 +756,7 @@ function hall(){
 }
 function bedroom(){
  let big=room.category==='deluxe',attic=level===5,w=big?6.68:3.76,d=big?4.6:clamp(room.area/3.18,4.55,5.54),h=attic?2.82:2.93
- const modern=big||room.category==='pc',wood='ritsaRoomWood',wall=modern?'plaster':'ritsaRoomMustard',drape=modern?'34313b':'674139'
+ const modern=big||room.category==='pc',wood='ritsaRoomWood',wall=modern?'plaster':'ritsaRoomMustard',drape=modern?'roomCurtainModern':'roomCurtainWarm'
  let mid=w/2,end=d-1.6,cx=w-1.27
  for(const side of [-1,1]){
   const Z=end+side*1.12
@@ -770,9 +777,18 @@ function bedroom(){
  for(let Z of [0,d])box(mid,h/2,Z,w,h,.12,wall)
  if(attic)box(mid,2.57,d-.72,w,.11,1.63,cream).rotation.x=.35
  windowPanel(1.71,d-.08,1.88,attic?.64:1.94,attic?1.57:1.49)
- for(let i=0;i<14;i++){
-  let X=i<7?.19+i*.116:2.62+(i-7)*.116
-  cyl(X,1.32,d-.23+sin(i*3)*.06,.083,attic?1.65:2.57,drape)
+ // Two continuous cloth panels, with vertical pleats and a softly uneven lower hem.
+ for(const left of [true,false]){
+  const rows=[],start=left?.19:2.62,top=attic?2.12:h-.16,bottom=attic?.48:.12
+  for(let j=0;j<=5;j++){
+   const row=[],v=j/5
+   for(let i=0;i<=28;i++){
+    const u=i/28,fold=sin(u*P*10)
+    row.push(vec(start+.72*u,bottom+(top-bottom)*v+.018*fold*(1-v),d-.23+.045*fold*(1.12-.25*v)))
+   }
+   rows.push(row)
+  }
+  put(B.MeshBuilder.CreateRibbon('roomCurtain',{pathArray:rows,sideOrientation:B.Mesh.DOUBLESIDE},sc),0,0,0,drape)
  }
  for(let i=0;i<2;i++){
   let Z=end+(i?1.12:-1.12)
@@ -825,8 +841,8 @@ function bedroom(){
  if(!tour)mark(cx-.98,end,'Отдохнуть',()=>core('relax'),1.3)
  mark(w-.79,end-1.21,lamp?'Погасить бра':'Включить бра',()=>{lamp=!lamp;build()},1.17)
  if(!tour)mark(.23,end-.91,'Услуги номера',()=>core('service'),.84)
- light(1.47,2.3,d-.56,night?.13:1.22,5,'fff6eb')
- if(lamp)for(let Z of [end-1.1,end+1.1])light(w-.65,1.33,Z,1.3,2.66)
+ light(1.47,2.3,d-.56,night?.10:.86,4.6,'fff6eb')
+ // Each physical bedside lamp already has its own point light above.
  return [w,d]
 }
 // The bath is entered only from the authorized bedroom (or the explicit non-paying model tour).
@@ -926,9 +942,9 @@ function build(){
  sc.clearColor=B.Color4.FromColor3(rgb(night?'243553':wet?'a9bdcb':'88c2eb'))
  sc.fogMode=outside?B.Scene.FOGMODE_LINEAR:B.Scene.FOGMODE_NONE;sc.fogColor=rgb(night?'353451':'cbe1ea');sc.fogStart=17;sc.fogEnd=66
  skyLight=new B.HemisphericLight('skylight',vec(-.25,1,-.34),sc);skyLight.groundColor=rgb('c5a896')
- skyLight.intensity=zone==='bath'?(bathLamp?.29:.045):night?.48:outside?.84:.74
+ skyLight.intensity=zone==='bath'?(bathLamp?.29:.045):zone==='room'?(night?.19:.54):night?.48:outside?.84:.74
  sunLight=new B.DirectionalLight('sun',vec(.41,-.98,.51),sc)
- sunLight.diffuse=rgb(night?'95afea':'ffe6c6');sunLight.intensity=zone==='bath'?0:night?.31:outside?.92:.48
+ sunLight.diffuse=rgb(night?'95afea':'ffe6c6');sunLight.intensity=zone==='bath'?0:zone==='room'?(night?.035:.22):night?.31:outside?.92:.48
  lights.push(skyLight,sunLight)
  if(skyBox){skyBox.dispose();skyBox=null}
  if(bayMotion){bayMotion.dispose();bayMotion=null}

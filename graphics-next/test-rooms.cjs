@@ -4,6 +4,8 @@ function checkRooms(source,core,vm,assert){
  const section=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert(i>=0&&j>i,a);return s.slice(i,j)}
  assert(source.includes("zone==='bath'?(bathLamp?.29:.045)"),'Bath ambient light follows switch')
  assert(source.includes("sunLight.intensity=zone==='bath'?0:"),'No direct sunlight in windowless bathroom')
+ assert(source.includes("zone==='room'?'roomVista':'vista'"),'Bedroom window has its own muted exterior material')
+ assert(source.includes("fill('#29394638')"),'Bedroom view is toned down without modifying the world panorama')
  const M=vm.runInNewContext(section(core,'const RW39=(()=>','</script>')+';RW39',{window:{}})
  const shape=section(source,'function bedroom(){','let bounds=')+section(source,'function inside(','function foot()')+section(source,'function block(','function plane')+section(source,'function mark(','function lampWall')+section(source,'function move(','function stairsDone()')
  const pre=`
@@ -21,6 +23,9 @@ function checkRooms(source,core,vm,assert){
   bounds=bedroom()
   assert(log.some(a=>a[0]==='bevel'&&a.includes('ritsaRoomThrow')),room.id+' throw texture')
   assert(log.some(a=>a[0]==='box'&&a.includes('ritsaRoomWood')),room.id+' wood texture')
+  const drapes=log.filter(a=>a[0]==='ribbon'&&a[1]==='roomCurtain')
+  assert.equal(drapes.length,2,room.id+' two continuous curtain panels')
+  for(const a of drapes){const rows=a[2].pathArray;assert(rows.length>=4&&rows[0].length>=20,room.id+' textile folds');assert(rows.at(-1)[0][1]>rows[0][0][1],room.id+' vertical fabric');assert(new Set(rows[0].map(p=>p[2])).size>8,room.id+' folds are not flat')}
   const target=targets.find(a=>a.title==='В санузел');assert(target,room.id+' bathroom entrance')
   // Reproduce the browser's entry position, using the same collision and motion functions.
   x=.81;z=1.67

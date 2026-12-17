@@ -159,7 +159,60 @@ $('.tip').after(routeBtn)
 // Display live information only. All transactions and job rules stay in 54.9.
 // Relex-Meshy6Lite, Meshy AI, CC BY 4.0. See meshy/CREDIT.md.
 let headTest=null
-function relexHeadFile(mode){return mode==='meshy'?'mesh-head-painted.glb':mode==='meshy-clay'?'mesh-head.glb':null}
+function relexHeadFile(mode){return mode==='meshy'?'mesh-head-expressive.glb':mode==='meshy-painted'?'mesh-head-painted.glb':mode==='meshy-clay'?'mesh-head.glb':null}
+function buildRelexHeadMotion(positions,normals){
+ const base=new Float32Array(positions),normal=new Float32Array(normals),len=base.length;
+ if(len!==9162*3||normal.length!==len||!base.every(Number.isFinite)||!normal.every(Number.isFinite))throw Error('Unexpected Meshy head data');
+ const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+ const close=new Float32Array(len),open=new Float32Array(len),blink=new Float32Array(len),round=new Float32Array(len),nc=new Float32Array(len),no=new Float32Array(len),nb=new Float32Array(len);
+ let jawVertices=0,eyeVertices=0;
+ for(let i=0;i<len;i+=3){
+  const x=base[i],y=base[i+1],z=base[i+2],ax=Math.abs(x);
+  // Jaw is a smooth deformation of the existing lower mouth, anchored at the cheeks and neck.
+  const w=(1-sm(-.027,.007,y))*sm(.145,.245,z)*sm(-.114,-.078,y)*(1-.77*sm(.103,.178,ax));
+  if(w>.02)jawVertices++;
+  for(const [delta,dn,angle] of [[close,nc,-.205],[open,no,.082]]){
+   const t=angle*w,c=Math.cos(t),s=Math.sin(t),dy=y-.005,dz=z-.12;
+   delta[i+1]=dy*c-dz*s-dy;delta[i+2]=dy*s+dz*c-dz;
+   dn[i+1]=normal[i+1]*c-normal[i+2]*s-normal[i+1];dn[i+2]=normal[i+1]*s+normal[i+2]*c-normal[i+2];
+  }
+  // Eye compression is local to the sculpted eye bowls, not a scale of the whole head.
+  const eye=Math.hypot((ax-.062)/.049,(y-.149)/.045),eyew=(1-sm(.50,1.10,eye))*sm(.095,.135,z)*(1-sm(.184,.207,z));
+  if(eyew>.02)eyeVertices++;
+  blink[i+1]=-(y-.149)*.82*eyew;blink[i+2]=-.0045*eyew;
+  nb[i+1]=normal[i+1]*.16*eyew;nb[i+2]=-normal[i+2]*.08*eyew;
+  const lip=sm(.21,.30,z)*(1-sm(.038,.073,Math.abs(y+.014)))*sm(.028,.065,ax)*(1-sm(.086,.145,ax));
+  round[i]=-x*.075*lip;round[i+2]=.008*lip;
+ }
+ if(jawVertices<100||eyeVertices<100)throw Error('Meshy landmark masks are empty');
+ const out=new Float32Array(len),outN=new Float32Array(len);
+ function frame(voice=0,lids=0,vowel=0,enabled=true){
+  if(!enabled){out.set(base);outN.set(normal);return {positions:out,normals:outN}}
+  const v=clamp(Number.isFinite(voice)?voice:0),b=clamp(Number.isFinite(lids)?lids:0),r=clamp(Number.isFinite(vowel)?vowel:0)*v,c=(1-v)*.93,o=v*.96;
+  for(let i=0;i<len;i+=3){
+   for(let j=0;j<3;j++){const k=i+j;out[k]=base[k]+c*close[k]+o*open[k]+b*blink[k]+r*round[k];outN[k]=normal[k]+c*nc[k]+o*no[k]+b*nb[k]}
+   const norm=Math.hypot(outN[i],outN[i+1],outN[i+2]);if(norm>1e-8){outN[i]/=norm;outN[i+1]/=norm;outN[i+2]/=norm}
+  }
+  return {positions:out,normals:outN}
+ }
+ return {frame,base,normal,stats:{jawVertices,eyeVertices}};
+}
+function makeRelexHeadMotion(mesh){
+ const motion=buildRelexHeadMotion(mesh.getVerticesData('position'),mesh.getVerticesData('normal'));
+ // Mark both buffers updatable once. The same geometry drives WebGL and the CPU renderer.
+ mesh.setVerticesData('position',motion.base.slice(),true);
+ mesh.setVerticesData('normal',motion.normal.slice(),true);
+ let enabled=false,prev=null;
+ function apply(v,b,r,active){
+  const state=[v,b,r,active];
+  if(prev&&prev[3]===active&&Math.max(...state.slice(0,3).map((n,i)=>Math.abs(n-prev[i])))<.006)return;
+  const frame=motion.frame(v,b,r,active);
+  mesh.updateVerticesData('position',frame.positions,false,false);
+  mesh.updateVerticesData('normal',frame.normals,false,false);
+  prev=state;
+ }
+ return {stats:motion.stats,setActive(value){enabled=!!value;prev=null;apply(0,0,0,enabled)},pose(v,b,r,talking){if(enabled&&talking)apply(v,b,r,true)}};
+}
 async function prepareHeadTest(body,rig){
  const file=relexHeadFile(new URLSearchParams(location.search).get('relex'))
  if(!file)return
@@ -170,16 +223,32 @@ async function prepareHeadTest(body,rig){
   if(!facial.has(joints[4*all[i]]))torso.push(all[i],all[i+1],all[i+2])
  }
  if(!torso.length||torso.length===all.length)throw Error('Unexpected Relex skin')
- const imp=await B.SceneLoader.ImportMeshAsync('','./',file,sc)
+ let imp,raw
+ if(cpu&&file==='mesh-head-expressive.glb'){
+  const response=await fetch(file);if(!response.ok)throw Error('Meshy head download '+response.status)
+  raw=await response.arrayBuffer()
+  imp=await B.SceneLoader.ImportMeshAsync('','',new Uint8Array(raw),sc,undefined,'.glb')
+ }else imp=await B.SceneLoader.ImportMeshAsync('','./',file,sc)
  const head=imp.meshes[1]
  head.parent=rig.joints.Head.n
  head.setEnabled(false);head.isPickable=false
- if(file==='mesh-head-painted.glb'&&!cpu){const fill=sc.lights.find(l=>l.name==='portrait fill Relex');if(fill)fill.includedOnlyMeshes.push(head);head.material.directIntensity=.93;head.material.environmentIntensity=.58}
+ if(file!=='mesh-head.glb'&&!cpu){const fill=sc.lights.find(l=>l.name==='portrait fill Relex');if(fill)fill.includedOnlyMeshes.push(head);head.material.directIntensity=.93;head.material.environmentIntensity=.58}
+ if(file==='mesh-head-expressive.glb'){
+  rig.meshyMotion=makeRelexHeadMotion(head)
+  // CPU fallback samples the same embedded albedo; normal and roughness maps require WebGL.
+  if(raw)try{
+   const n=new DataView(raw).getUint32(12,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,20,n))),v=meta.bufferViews[meta.images[0].bufferView],offset=28+n+(v.byteOffset||0)
+   const url=URL.createObjectURL(new Blob([raw.slice(offset,offset+v.byteLength)],{type:'image/png'}))
+   try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas'),g=c.getContext('2d');const w=c.width=img.width,h=c.height=img.height;g.drawImage(img,0,0);head.material.rwPixels={w,h,d:g.getImageData(0,0,w,h).data}}
+   finally{URL.revokeObjectURL(url)}
+  }catch(e){console.warn('Meshy CPU texture unavailable; using vertex pigment',e)}
+ }
  imp.meshes[0].dispose()
  const cut=new Uint16Array(torso)
  headTest=enabled=>{
   body.setIndices(enabled?cut:all)
   head.setEnabled(enabled)
+  rig.meshyMotion?.setActive(enabled)
  }
 }
 let talking=null,elapsed=0
@@ -847,6 +916,7 @@ function pose(r,t,walk,wave=0,desk=0){
    voice=Math.max(voice,pulse*amp);round=Math.max(round,pulse*shape)
   }
   const speech=.17*voice
+  r.meshyMotion?.pose(voice,blink,round,active)
   const listen=active?Math.min(1,Math.max(0,(elapsed-(r.cues?.at(-1)?.[0]??4)) * 2.8)):0
   if(r.morph){
    r.morph.getTarget(0).influence=.41+.28*wave+.15*breath

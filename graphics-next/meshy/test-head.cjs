@@ -21,6 +21,6 @@ for(const k of ['eye','nose','mouth','ear'])assert(regenerated.counts[k]>30,k);
 const next=fs.readFileSync(path.join(__dirname,'../next.js'),'utf8'),pack=fs.readFileSync(path.join(__dirname,'../pack.py'),'utf8');
 const selector=next.match(/function relexHeadFile\(mode\)\{[^\n]+\}/);
 assert(selector,'selector');const select=Function(selector[0]+';return relexHeadFile')();
-assert.equal(select(null),null);assert.equal(select('other'),null);assert.equal(select('meshy'),'mesh-head-painted.glb');assert.equal(select('meshy-clay'),'mesh-head.glb');
-assert(pack.includes("'mesh-head.glb','mesh-head-painted.glb','CREDIT.md'"));
+assert.equal(select(null),null);assert.equal(select('other'),null);assert.equal(select('meshy'),'mesh-head-expressive.glb');assert.equal(select('meshy-painted'),'mesh-head-painted.glb');assert.equal(select('meshy-clay'),'mesh-head.glb');
+assert(pack.includes("'mesh-head.glb','mesh-head-painted.glb','mesh-head-expressive.glb','CREDIT.md'"));
 console.log('Meshy painted: original geometry, color, UV, PNG, attribution, deterministic output and opt-in modes OK');

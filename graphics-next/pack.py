@@ -22,7 +22,7 @@ patch('if(prefs.quality!==\'2D\')setTimeout(load50,300)',"if(!window.RitsaNext &
 (out/'index.html').write_text(s)
 sys.dont_write_bytecode=True
 # Optional A/B asset stays outside the production precache.
-for name in ['mesh-head.glb','mesh-head-painted.glb','CREDIT.md']:
+for name in ['mesh-head.glb','mesh-head-painted.glb','mesh-head-expressive.glb','CREDIT.md']:
  shutil.copyfile(src/'meshy'/name,out/name)
 files=['index.html']
 for mesh in sorted((src/'assets').glob('*.glb')):

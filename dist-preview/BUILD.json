@@ -1,0 +1,210 @@
+{
+  "edition": "Ritsa photo preview",
+  "sourceCommit": "866b0726f66aaad60c4123394e3208b89dc2d060",
+  "buildMethod": "Pack-equivalent isolated snapshot; cache keyed by immutable source commit",
+  "inlineScriptsParsed": 40,
+  "precached": [
+    "index.html",
+    "casual2_male.glb",
+    "casual3_female.glb",
+    "chef_female.glb",
+    "hotelkit.glb",
+    "lexi.glb",
+    "lounge.glb",
+    "marina.glb",
+    "old_classy_male.glb",
+    "quarter0.glb",
+    "quarter1.glb",
+    "quarter2.glb",
+    "quarter3.glb",
+    "relex.glb",
+    "ritsa-photo.glb",
+    "skyline.glb",
+    "suit_female.glb",
+    "suit_male.glb",
+    "worker_male.glb",
+    "art.webp",
+    "guides.glb",
+    "hotels.js",
+    "resort.js",
+    "babylon.js",
+    "loaders.js",
+    "icon-192.png",
+    "icon-512.png",
+    "manifest.webmanifest",
+    "host.glb",
+    "tailors.jpg",
+    "regions.webp",
+    "finishes.webp",
+    "sochi.webp",
+    "next.css",
+    "software.js",
+    "next.js"
+  ],
+  "assets": [
+    {
+      "path": "casual2_male.glb",
+      "sha": "3d03af1233766a07d356861377fc3ec632455894"
+    },
+    {
+      "path": "casual3_female.glb",
+      "sha": "4f857694660df28ebb81d9db0f90d67987354ea1"
+    },
+    {
+      "path": "chef_female.glb",
+      "sha": "69dc71440fa99815bb6ac1dae0b59022275314b6"
+    },
+    {
+      "path": "hotelkit.glb",
+      "sha": "2ba2f9407650fb7f7c76eb0f6706a246f1bd1780"
+    },
+    {
+      "path": "lexi.glb",
+      "sha": "3dd3c578c0b3953eeb7b92b4ab503aed38162656"
+    },
+    {
+      "path": "lounge.glb",
+      "sha": "b69d4408edae5f45fe86229d4d5d3183402e6d79"
+    },
+    {
+      "path": "marina.glb",
+      "sha": "e0878b1f168aea101dfe212aeb749db4f5835821"
+    },
+    {
+      "path": "old_classy_male.glb",
+      "sha": "d856f9b6d7d7805bcbd6980ed9bf4fd1fc44507b"
+    },
+    {
+      "path": "quarter0.glb",
+      "sha": "7b84c4f96302a1ba5bb37c7e7ae359a499eb1664"
+    },
+    {
+      "path": "quarter1.glb",
+      "sha": "4a170b320156b35131659a98320f929bca7ddae7"
+    },
+    {
+      "path": "quarter2.glb",
+      "sha": "750dc6ca265661a422f9c27f98a21dce5ebe7cbd"
+    },
+    {
+      "path": "quarter3.glb",
+      "sha": "9c21de9073ed25fccb10ceca392e4dee519c269c"
+    },
+    {
+      "path": "relex.glb",
+      "sha": "a6eafe36833647d5578cf9eb7d292611a15ff36a"
+    },
+    {
+      "path": "ritsa-photo.glb",
+      "sha": "f7202c1cac3ccd187e458975ec2334d1873328b4"
+    },
+    {
+      "path": "skyline.glb",
+      "sha": "90bbf6f367a18193eafa50d0078ac69d24d47bdd"
+    },
+    {
+      "path": "suit_female.glb",
+      "sha": "fc0f4fe8c173cb7abe67358717f40c0e0bfb003e"
+    },
+    {
+      "path": "suit_male.glb",
+      "sha": "8ea2a9995a70ea85f7a2ad39738c0b6e7c7add48"
+    },
+    {
+      "path": "worker_male.glb",
+      "sha": "5cfdf80d230e299b52db1da32bc91df11571f603"
+    },
+    {
+      "path": "art.webp",
+      "sha": "6a524ac63512dffc7ee1d3a956dbaa28dc359f03"
+    },
+    {
+      "path": "guides.glb",
+      "sha": "04613c9ced81f0e363656fab0560112f2087c7e1"
+    },
+    {
+      "path": "hotels.js",
+      "sha": "3ee248e09f6729ca47c660582245c7f51c410e87"
+    },
+    {
+      "path": "resort.js",
+      "sha": "ada1b4cad5dc6ef87b43dc040bf3dbbfedee4545"
+    },
+    {
+      "path": "babylon.js",
+      "sha": "8ea5c1a5f9409ef3eb608d27be45ae0302b6a3f2"
+    },
+    {
+      "path": "loaders.js",
+      "sha": "adb4c6ed256f1a248d06624efc8a02f0da968f6c"
+    },
+    {
+      "path": "icon-192.png",
+      "sha": "9a805c67853d018ce3ee367b1a9f9e90b0c21f56"
+    },
+    {
+      "path": "icon-512.png",
+      "sha": "7aa19b232a7170b804c1b4fb524a4e5dcbd65300"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "sha": "c0cb1e088bd32385ac928d2206a4088761eb2b51"
+    },
+    {
+      "path": "host.glb",
+      "sha": "1f755a8a13222ff3c63c826b86017b86278c4222"
+    },
+    {
+      "path": "tailors.jpg",
+      "sha": "2282c8ac6e29454e51ba713beec50e790f32c1a0"
+    },
+    {
+      "path": "regions.webp",
+      "sha": "938b534abfee9fed9a121554dd171fae58eb8f69"
+    },
+    {
+      "path": "finishes.webp",
+      "sha": "7c892748b3a179e62356b58ab41dc2fd61ec6e18"
+    },
+    {
+      "path": "sochi.webp",
+      "sha": "75c6b3dbc1020b0b29c8f6637d8dcdb49045391d"
+    },
+    {
+      "path": "next.css",
+      "sha": "1c37d28972e5932f3b9bd2d0ddff561e2f45b44b"
+    },
+    {
+      "path": "software.js",
+      "sha": "6aadf46b2144d78641b8f2a86e3cd1772101b8da"
+    },
+    {
+      "path": "mesh-head.glb",
+      "sha": "4ecabfa2fbc0fec81eab8f31a45ae4a52edf149b"
+    },
+    {
+      "path": "mesh-head-painted.glb",
+      "sha": "7f0fe5b42a516edd822b336e0644e486e9da9738"
+    },
+    {
+      "path": "mesh-head-expressive.glb",
+      "sha": "c7987f6d9e57e3817eda974c036d381210e12767"
+    },
+    {
+      "path": "CREDIT.md",
+      "sha": "c5cf400df93be884aaec2676a80fd973ca52d205"
+    },
+    {
+      "path": "LICENSE-Babylon.txt",
+      "sha": "7853ac1b7b32819fb9b2182d65649e3f7d488566"
+    },
+    {
+      "path": "sources.json",
+      "sha": "674c83268b8fe3708aa53a9dbbdefe39bbea7f13"
+    }
+  ],
+  "limitations": [
+    "Not deployed to live hosting",
+    "Visual browser test not yet performed"
+  ]
+}

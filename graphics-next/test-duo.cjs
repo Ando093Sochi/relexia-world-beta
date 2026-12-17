@@ -17,7 +17,7 @@ async function check(name){
  const g=guides[name]=ctx.rig(imp.meshes[0],imp.transformNodes,false)
  const sk=imp.skeletons[0],body=imp.meshes[1]
  assert.equal(sk.bones.length,26)
- assert.equal(g.morph.numTargets,3)
+ assert.equal(g.morph.numTargets,6)
  assert(body.getTotalVertices()<15000)
  assert(body.getTotalIndices()/3<23000)
  const uv=body.getVerticesData('uv')
@@ -30,6 +30,18 @@ async function check(name){
  assert(bytes.subarray(offset,offset+tex.byteLength).equals(read('tailors.jpg')))
  const weights=body.getVerticesData('matricesWeights')
  for(let i=0;i<weights.length;i+=4)assert(Math.abs(weights[i]+weights[i+1]-1)<.001)
+ // Exercise each shape independently and detect drift when an expression is cleared.
+ const neutral=body.setPositionsForCPUSkinning().slice()
+ for(let n=0;n<6;n++){
+  const shape=g.morph.getTarget(n)
+  shape.influence=1
+  ctx.window.RitsaExpressions(body)
+  assert(body.setPositionsForCPUSkinning().some((v,i)=>Math.abs(v-neutral[i])>.001),shape.name)
+  shape.influence=0
+  ctx.window.RitsaExpressions(body)
+  assert.deepEqual(body.setPositionsForCPUSkinning(),neutral)
+ }
+ console.log(name,'6 expressions, neutral reset OK')
  const samples={}
  for(const mode of ['idle','walk','run','talk','wave','desk','blink']){
   ctx.seconds=mode==='blink'?(name==='Lexi'?.76:2.95):.37
@@ -39,7 +51,7 @@ async function check(name){
   ctx.pose(g,.97,+(['walk','run'].includes(mode)),+(mode==='wave'),+(mode==='desk'))
   if(mode==='talk')assert(g.morph.getTarget(2).influence>.1)
   ctx.window.RitsaSkinFrame(sc)
-  sk.prepare();body.applySkeleton(sk)
+  ctx.window.RitsaExpressions(body);sk.prepare();body.applySkeleton(sk)
   const p=body.getVerticesData('position')
   assert(p.every(v=>Number.isFinite(v)&&Math.abs(v)<2.25),name+' '+mode)
   samples[mode]=Float32Array.from(p)

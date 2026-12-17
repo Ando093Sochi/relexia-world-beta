@@ -218,3 +218,18 @@
  #rn .place{min-width:0}
  #rn .rwFolio .rwPrev,#rn .rwFolio .rwNext{width:42px}
 }
+
+/* Split dialogue stays clear of the face in horizontal viewports. */
+@media(min-aspect-ratio:13/10){
+ #rn #rnTalk:not([hidden]){inset:0 0 0 auto;width:52%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;text-align:left;padding:14px max(5vw,var(--in)) 14px 12vw;background:linear-gradient(90deg,transparent,#102738e8 27%,#102738fa)}
+ #rn #rnTalk small{align-self:flex-start;letter-spacing:2px;color:#c4ebde}
+ #rn #rnTalk b{font-size:clamp(28px,4.2vw,68px);font-weight:500;line-height:1.2}
+ #rn #rnTalk p{margin:12px 0 28px;max-width:28em;line-height:1.5}
+ #rn #rnTalk div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ #rn #rnTalk button{padding:0 6px;border-radius:16px;min-height:48px}
+}
+@media(min-aspect-ratio:13/10) and (max-height:520px){
+ #rn #rnTalk p{font-size:14px;margin:6px 0 12px}
+ #rn #rnTalk button{min-height:38px}
+ #rn #rnTalk div{gap:5px}
+}

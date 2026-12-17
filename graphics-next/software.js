@@ -80,7 +80,7 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
    if(Z+r<minZ||Math.abs(X)>r+(Z+r)*.5*W/f||Math.abs(Y)>r+(Z+r)*.5*H/f)return
   }
   const m=o.material
-  if(o.skeleton){o.skeleton.prepare();o.applySkeleton(o.skeleton)}
+  if(o.skeleton){window.RitsaExpressions(o);o.skeleton.prepare();o.applySkeleton(o.skeleton)}
   let wm=o.computeWorldMatrix(true).m,p=o.getVerticesData('position'),n=o.getVerticesData('normal'),uv=o.getVerticesData('uv'),col=o.getVerticesData('color'),ix=o.getIndices()
   if(!n||!p||!ix)return
   const base=m.albedoColor||m.diffuseColor,unlit=m.disableLighting
@@ -106,11 +106,21 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
    tri(a,b,c,mat)
   }
  }
- return (quality,moving)=>{
+ let blurCanvas,blurCtx,still
+ return (quality,moving,portrait,time)=>{
   let scale=Math.min(1,(moving?[350,460,590]:[520,760,1060])[quality]/Math.max(canvas.clientWidth,canvas.clientHeight))
   let w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale))
   if(W!==w||H!==h){canvas.width=W=w;canvas.height=H=h;img=ctx.createImageData(W,H);fb=img.data;depth=new Float32Array(W*H)}
   f=.5*H/Math.tan(cam.fov*.5);eye=cam.position;sy=Math.sin(cam.rotation.y);cy=Math.cos(cam.rotation.y);sp=Math.sin(cam.rotation.x);cp=Math.cos(cam.rotation.x)
+  const hero=portrait?new Set(portrait.getChildMeshes()):null
+  window.RitsaSkinFrame(scene)
+  if(still&&still.root===portrait&&time>still.time&&W===still.w&&H===still.h&&cam.fov===still.fov){
+   fb.set(still.color);depth.set(still.z)
+   for(const body of hero)mesh(body)
+   ctx.putImageData(img,0,0)
+   return
+  }
+  still=null
   for(let y=0;y<H;y++){
    let j=y*W*4,b=scene.clearColor
    for(let i=j;i<j+W*4;i+=4){fb[i]=b.r*218+60*y/H;fb[i+1]=b.g*230+42*y/H;fb[i+2]=b.b*256;fb[i+3]=255}
@@ -119,8 +129,22 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
   points=scene.lights.slice(2).map(o=>{let [x,y,z]=view(o.position.x,o.position.y,o.position.z);return {x,y,z,inv:1/o.range**2,i:o.intensity*.236}})
   // Babylon 7.54.3 deduplicates CPU skinning by scene frame, not by render id.
   // This fallback owns the draw loop and never calls Scene.render().
-  window.RitsaSkinFrame(scene)
-  for(let alpha of [false,true])for(let o of scene.meshes)if(!!o.material?.disableDepthWrite===alpha)mesh(o)
+
+  for(let alpha of [false,true])for(let o of scene.meshes)if(!hero?.has(o)&&!!o.material?.disableDepthWrite===alpha)mesh(o)
+  if(hero){
+   // Blur only the surroundings. Keep per-pixel depth for counters and props.
+   if(!blurCanvas||blurCanvas.width!==W||blurCanvas.height!==H){
+    blurCanvas=document.createElement('canvas');blurCanvas.width=W;blurCanvas.height=H
+    blurCtx=blurCanvas.getContext('2d',{alpha:false})
+   }
+   blurCtx.putImageData(img,0,0)
+   ctx.save();ctx.filter='blur('+Math.max(1.6,H*.005)+'px)'
+   ctx.drawImage(blurCanvas,-5,-5,W+10,H+10);ctx.restore()
+   const color=ctx.getImageData(0,0,W,H).data
+   still={root:portrait,w:W,h:H,fov:cam.fov,time,color,z:depth.slice()}
+   fb.set(color)
+   for(const body of hero)mesh(body)
+  }
   ctx.putImageData(img,0,0)
  }
 }
@@ -128,4 +152,29 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
 window.RitsaSkinFrame=scene=>{
  scene._frameId++
  scene.incrementRenderId()
+}
+
+// Babylon CPU skinning starts from its bind positions each frame.
+// Apply sparse position deltas first, without accumulating previous expressions.
+const rwFaces=new WeakMap()
+window.RitsaExpressions=body=>{
+ const manager=body.morphTargetManager
+ if(!manager)return
+ let face=rwFaces.get(body)
+ if(!face){
+  const pos=body.setPositionsForCPUSkinning(),base=pos.slice(),targets=[]
+  for(let i=0;i<manager.numTargets;i++){
+   const target=manager.getTarget(i),p=target.getPositions(),index=[],delta=[]
+   if(!p)continue
+   for(let j=0;j<p.length;j++)if(Math.abs(p[j]-base[j])>1e-6){
+    index.push(j);delta.push(p[j]-base[j])
+   }
+   targets.push({target,index,delta})
+  }
+  face={pos,base,targets};rwFaces.set(body,face)
+ }
+ const {pos,base,targets}=face
+ pos.set(base)
+ for(const {target,index,delta} of targets)if(target.influence)
+  for(let j=0;j<index.length;j++)pos[index[j]]+=target.influence*delta[j]
 }

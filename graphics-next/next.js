@@ -173,6 +173,8 @@ function meet(mode){
  title.textContent=lexi?'Лекси':'Релекс'
  line.textContent=lexi?(data.key?'Ключ от '+data.key+' у тебя. Показать дорогу?':data.available?'Добро пожаловать! На сегодня есть свободные номера. Посмотрим варианты?':'Сегодня всё занято. Могу показать, как выглядят номера, без заселения.'):(data.team?'Готов к смене? Заглянем в журнал и выберем задачу.':'Привет! Я Релекс. Хочешь узнать, как устроена работа в отеле?')
  const where=document.createElement('small');where.textContent=lexi?'ГРЕЙС РИЦА   /   РЕСЕПШЕН':'ГРЕЙС РИЦА   /   КОМАНДА'
+ // One movement per vowel, with rests for punctuation and lip rounding.
+ person.r.cues=dialogueCues(line.textContent)
  speech.append(where,title,line,row)
  function answer(text,fn){
   const b=document.createElement('button');b.textContent=text
@@ -191,14 +193,25 @@ function meet(mode){
  answer('Назад',()=>{})
  canvas.focus()
 }
+function dialogueCues(text){
+ let t=.13
+ const cues=[]
+ for(const ch of text.toLowerCase()){
+  if('аоуыэяёюие'.includes(ch)){
+   cues.push([t,'оуюё'.includes(ch)?1:0,'ая'.includes(ch)?1:.72])
+   t+=.115
+  }else t+=/[.!?]/.test(ch)?.26:ch===','?.15:ch===' '?.058:.036
+ }
+ return cues
+}
 function portrait(){
  const {X,Z,r}=talking,lexi=r===guides.Lexi
- const aspect=canvas.clientWidth/canvas.clientHeight,vertical=aspect<.91,short=canvas.clientHeight<520&&aspect>1.3
- const az=lexi?.24:1.05,d=vertical?1.58:1.38
+ const aspect=canvas.clientWidth/canvas.clientHeight,vertical=aspect<.91,short=aspect>=1.3
+ const az=lexi?.184:1.128,d=vertical?1.46:1.31
  const eye=lexi?1.591:1.677
  cam.position.set(X-d*sin(az),eye+.02,Z-d*cos(az))
- cam.fov=vertical?Math.max(.93,Math.min(1.48,.517/aspect)):short?1.07:.83
- cam.rotation.set(short?.062:vertical?.205:.09,az+(short?.32:0),0)
+ cam.fov=vertical?Math.max(.93,Math.min(1.48,.517/aspect)):short?.89:.82
+ cam.rotation.set(short?.104:vertical?.188:.115,az+(short?Math.atan(.174*aspect):0),0)
 }
 
 function settings(){if(shift)return endShift();cancelRoute();
@@ -770,17 +783,29 @@ function pose(r,t,walk,wave=0,desk=0){
   const cat=r===guides.Lexi,active=talking?.r===r,clock=seconds+(cat?0:1.72)
   const blink=Math.exp(-Math.pow(((clock+1.3)%3.91-2.06)/.077,2))
   const breath=sin(clock*2.35),stride=walk*sin(t),run=walk>.85&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||hypot(dx,dz)>.95)
-  const speech=active&&elapsed<4.2?Math.max(0,sin(elapsed*13.4)+.24*sin(elapsed*24))*.16:0
-  if(r.morph&&!cpu){
+  let voice=0,round=0
+  if(active)for(const [time,shape,amp] of r.cues||[[.12,0,1]]){
+   const delta=elapsed-time
+   if(Math.abs(delta)>.19)continue
+   const pulse=Math.exp(-((delta/.065)**2))
+   voice=Math.max(voice,pulse*amp);round=Math.max(round,pulse*shape)
+  }
+  const speech=.17*voice
+  const listen=active?Math.min(1,Math.max(0,(elapsed-(r.cues?.at(-1)?.[0]??4)) * 2.8)):0
+  if(r.morph){
    r.morph.getTarget(0).influence=.41+.28*wave+.15*breath
    r.morph.getTarget(1).influence=(active?.43:.13)*(1+sin(clock*2.06))
    r.morph.getTarget(2).influence=4.83*speech
+   r.morph.getTarget(3).influence=.84*round
+   r.morph.getTarget(4).influence=active?.54+.24*breath:.29+.35*wave
+   r.morph.getTarget(5).influence=listen*(.67+.22*breath)
   }
   const glance=active?.043*sin(2*clock):.086*sin(clock*.78)
-  const nod=active?.055*sin(4*clock):.034*breath
+  const nod=active?.033*sin(4*clock)+.043*voice-.038*listen:.034*breath
   rot('Root',0,-.041*stride,0)
-  rot('Chest',run?.14:.042*walk,.13*stride+.019*breath,.019*sin(clock))
-  rot('Head',nod-.025,glance-.071*stride,(cat?.047:-.027)*sin(1.72*clock))
+  const bow=active&&elapsed<1.38?(cat?.055:.115)*sin(Math.PI*elapsed/1.38)**2:0
+  rot('Chest',bow+(run?.14:.042*walk),.13*stride+.019*breath,.019*sin(clock))
+  rot('Head',nod-.025+.5*bow,glance-.071*stride,(cat?.047:-.027)*sin(1.72*clock)+listen*(cat?.075:-.062))
   rot('Jaw',speech*(cat?.41:.54)+.009*breath)
   rot('Tail',.15*walk,.38*sin(clock*(cat?2.36:4.7)))
   rot('Brush',.14*sin(clock*2.9),.43*sin(clock*(cat?2.36:4.7)-.84))
@@ -789,7 +814,7 @@ function pose(r,t,walk,wave=0,desk=0){
    const scale=1-.958*blink
    r.joints['Eye'+i].n.scaling.y=scale
    r.joints['Iris'+i].n.position.x=.0026*sin(clock*1.95)+.002*glance
-   rot('Iris'+i,.015*sin(clock*2),(active?(cat?-.145:.185):0)-.55*glance+.014*Math.tanh(5*sin(clock*1.52)))
+   rot('Iris'+i,.015*sin(clock*2),(active?(cat?-.087:.108):0)-.55*glance+.014*Math.tanh(5*sin(clock*1.52)))
    rot('Brow'+i,0,0,i*(.036*sin(clock*1.9)+speech*.36))
    rot('Ear'+i,.075*sin(clock*1.5),0,i*(.072+.102*sin(clock*2.45+i)*Math.max(0,cos(clock*1.8))+.09*speech))
    rot('Leg'+i,-stride*i*(run?.78:.51))
@@ -971,7 +996,7 @@ function run(){
    const theta=clamp(az,desk?-.82:.52,desk?.82:1.64)
    const r=a.r.root
    r.rotation.y+=Math.atan2(sin(theta-r.rotation.y),cos(theta-r.rotation.y))*Math.min(1,dt*6.8)
-   const greet=active?elapsed:seconds%8
+   const greet=active?Infinity:seconds%8
    if(a.r.clips)runClip(a.r,'Idle',seconds)
    else pose(a.r,0,0,!desk&&greet<2.34?Math.min(1,greet*3,(2.34-greet)*3):0,desk?.96+.05*sin(seconds*4):0)
   }
@@ -998,7 +1023,7 @@ function run(){
   if(a.sh)a.sh.setEnabled(!talking)
  }
  if(!talking)hints()
- if(cpu)cpu(quality,walk>.1||!!auto||!!drag);else sc.render()
+ if(cpu)cpu(quality,walk>.1||!!auto||!!drag,talking?.r.root,elapsed);else sc.render()
  }catch(e){fail(e)}
 }
 function onKey(e){

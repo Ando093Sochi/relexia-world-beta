@@ -543,11 +543,25 @@ function plant(X,Z,y=0,k=1){
 }
 
 
+// The photo asset changes the render only. The existing route and journal stay authoritative.
+function ritsaPhotoReady(){
+ return bank.has('hotel_ritsa_photo')&&bank.has('ritsa_photo_door')
+}
+function placeRitsaPhoto(){
+ if(!ritsaPhotoReady())return false
+ placeGLB('hotel_ritsa_photo',12,0,0)
+ const door=placeGLB('ritsa_photo_door',11.159,0,-.02)
+ // build() disposes hinges separately from the placed static assets.
+ placed.pop()
+ hinges.set('entry',door)
+ return true
+}
 function street(){
  if(!gallery){
   box(12,-.12,-7,98,.19,80,'road');pavedWalk(12,0,6)
   avenue(data.sites.find(h=>h.id==='ritsa'),12,true)
  }
+ if(!placeRitsaPhoto()){
  placeGLB('hotel_ritsa',12,0,0)
  for(let X of [10.33,14.01]){
   plane(X,2.29,-.65,1.55,1.51,'glow');light(X,2.2,-.81,.49,2.44)
@@ -556,7 +570,8 @@ function street(){
  for(let X of [11.73,12.63]){for(let Y of [1,2.13]){box(X,Y,-.42,.78,.95,.07,'513634');box(X,Y,-.46,.63,.79,.055,'422f2c')}cyl(X+(X<12?.32:-.32),1.3,-.56,.028,.38,'@d8ac5c')}
  hinge('entry',11.24,-.39,start)
  label('GRACE   RITSA',12.18,3.46,-1.55,2.21,.39,'#48332a')
- shadow(12,-.19,30,1.4);shadow(12.18,-.3,6,4)
+ }
+ shadow(12,-.19,ritsaPhotoReady()?17:30,1.4);shadow(12.18,-.3,6,4)
  mark(12.18,-.9,'Войти в корпус',()=>unlock('entry',()=>change('lobby',11.18,.42,1.06)),2.1)
 }
 function windowPanel(X,Z,w,h,Y,rot=0){

@@ -104,7 +104,7 @@ function buildPreview(){
  canvas.setAttribute('aria-label',h.name+' · осмотр фасада')
  sc.fogStart=105;sc.fogEnd=175
  const ost=h.id==='ostrovsky',build=data.site,planned=ost&&(comparePlan||build?.opened)
- const id=planned?'future':h.id,{width:W,height:H,entry}=properties[id]
+ const id=planned?'future':h.id,{width:W,height:H,entry}=id==='ritsa'&&ritsaPhotoReady()?{...properties[id],width:14.5,height:15.25}:properties[id]
  const wood=h.reg==='mountain'||id==='glamping',slate='374452',mid=12
  const span=planned?3*W+5:W
  gallery.frame=[mid,H*.49,2.4,span+1.6,H+1.3]

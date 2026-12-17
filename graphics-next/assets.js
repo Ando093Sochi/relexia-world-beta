@@ -33,7 +33,7 @@ function fetchPack(file){
   const raw=await response.arrayBuffer()
   const result=await B.SceneLoader.ImportMeshAsync('','',new Uint8Array(raw),sc,undefined,'.glb')
   result.meshes[0].setEnabled(false)
-  if(cpu&&(file==='marina'||file==='lounge'||file.startsWith('quarter')))await baseMaps(raw,result.meshes)
+  if(cpu&&(file==='marina'||file==='lounge'||file==='ritsa-photo'||file.startsWith('quarter')))await baseMaps(raw,result.meshes)
   for(const src of result.meshes){
    if(!src.getTotalVertices())continue
    const key=src.name.replace(/_primitive\d+$/,'')
@@ -74,7 +74,9 @@ function crowdIds(){
 }
 function scenePacks(){
  const id=gallery?.id||(['district','salon'].includes(zone)&&district?.id)||'ritsa'
- return Promise.all([...crowdIds().map(loadPerson),...[...new Set(['marina','hotelkit','lounge','skyline','quarter3',properties[id].file])].map(fetchPack)])
+ return Promise.all([...crowdIds().map(loadPerson),...[...new Set(['marina','hotelkit','lounge','skyline','quarter3',properties[id].file])].map(fetchPack),
+  // Optional: a failed photo pack must not prevent entering the original scene.
+  fetchPack('ritsa-photo').catch(e=>{console.warn('Ritsa photo facade unavailable; using legacy facade',e)})])
 }
 function placeGLB(key,X,Y,Z,s=1,yaw=0,sy=s,sz=s){
  const meshes=bank.get(key)

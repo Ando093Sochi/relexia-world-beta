@@ -1,0 +1,50 @@
+name: Ritsa preview verification
+on:
+  push:
+    branches: [graphics-next]
+    paths:
+      - 'graphics-next/**'
+      - '.github/workflows/ritsa-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Assemble isolated distribution
+        run: python3 graphics-next/pack.py dist-ci
+      - name: Regression tests
+        run: |
+          node graphics-next/test.cjs
+          node graphics-next/test-photo.cjs
+          node graphics-next/test-hall.cjs
+          node graphics-next/test-rooms.cjs
+          node graphics-next/test-duo.cjs dist-ci
+          node graphics-next/test-staff.cjs dist-ci
+          node graphics-next/test-portfolio.cjs dist-ci
+      - name: Chromium desktop and mobile viewport
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          python3 -m http.server 8090 --bind 127.0.0.1 --directory dist-ci >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8090/ -o /dev/null && break; sleep 1; done
+          node graphics-next/test-browser.cjs dist-ci preview-check
+      - name: Upload preview and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ritsa-preview
+          path: |
+            dist-ci/
+            preview-check/
+          retention-days: 7
+          if-no-files-found: warn

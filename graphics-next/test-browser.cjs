@@ -1,0 +1,51 @@
+// Browser verification of the generated distribution, using a fresh guest save.
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const dist=path.resolve(process.argv[2]||'dist-ci'),url=process.env.RW_URL||'http://127.0.0.1:8090/'
+const out=path.resolve(process.argv[3]||'preview-check');fs.mkdirSync(out,{recursive:true})
+async function run(){
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+ try{
+  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+   const context=await browser.newContext({viewport,serviceWorkers:'block'})
+   const page=await context.newPage(),errors=[]
+   page.on('pageerror',e=>errors.push(e.message))
+   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+   // A read-only position probe for the test, not present in the shipped code.
+   const source=fs.readFileSync(path.join(dist,'next.js'),'utf8'),anchor='return {open:ritsaEntry,resortMap}'
+   assert.equal(source.split(anchor).length,2)
+   await page.route('**/next.js',r=>r.fulfill({contentType:'application/javascript',body:source.replace(anchor,"window.__rwPreviewState=()=>({loaded,drawing,zone,x,z,yaw,room:room?.id,near:near?.title,cpu:!!cpu});\n"+anchor)}))
+   const shot=async label=>{await page.screenshot({path:path.join(out,viewport.width+'-'+label+'.png')})}
+   const state=()=>page.evaluate(()=>window.__rwPreviewState?.())
+   const wait=async (zone,room)=>{await page.waitForFunction(({zone,room})=>{const s=window.__rwPreviewState?.();return s?.loaded&&s.drawing&&s.zone===zone&&(!room||s.room===room)},{zone,room},{timeout:90000});await page.waitForTimeout(600)}
+   try{
+    await page.goto(url,{waitUntil:'load',timeout:60000})
+    const guest=page.locator('#rw330dialog[open] [data-choice=guest]')
+    await guest.waitFor({timeout:45000});await guest.click()
+    await page.locator('#rnAtlas:not([hidden]) .rwPin-hotel').click({timeout:45000})
+    await wait('street');await shot('facade')
+    assert((await state()).loaded)
+    await page.locator('#rnRoute').click()
+    await page.getByRole('button',{name:/^Администратор · этаж 1/}).click()
+    await wait('lobby');await page.waitForTimeout(1800);await shot('hall')
+    await page.locator('#rnRoute').click()
+    await page.getByRole('button',{name:/^3 этаж/}).click()
+    await page.getByRole('button',{name:/^В304\s/}).click()
+    await page.getByRole('button',{name:'Осмотреть макет',exact:true}).click()
+    await wait('room','В304');await shot('room')
+    // Walk sideways towards the bathroom, with the real input handler.
+    for(let i=0;i<32&&(await state()).near!=='В санузел';i++){
+     await page.keyboard.down('KeyD');await page.waitForTimeout(130);await page.keyboard.up('KeyD');await page.waitForTimeout(100)
+     const s=await state();if(s.z<.48&&s.near!=='В санузел'){await page.keyboard.down('KeyW');await page.waitForTimeout(160);await page.keyboard.up('KeyW')}
+    }
+    assert.equal((await state()).near,'В санузел','Bathroom action must be reachable through movement')
+    await page.keyboard.press('KeyE');await wait('bath','В304');await shot('bath')
+    assert.equal((await state()).room,'В304')
+    assert.equal(errors.length,0,errors.join('\n'))
+    console.log('PASS',viewport.width,JSON.stringify(await state()))
+   }catch(e){await shot('failure').catch(()=>{});console.error(JSON.stringify({state:await state().catch(()=>null),errors}));throw e}
+   finally{await context.close()}
+  }
+ }finally{await browser.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1})

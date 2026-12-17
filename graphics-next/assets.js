@@ -218,10 +218,49 @@ function salonBuild(){
  deskX=side*(wide?1.26:.85)
  const D=deskX
  const wood4=['wood','door','oak'][i%3]
- for(let row=0;row<3;row++)for(let col=-1;col<=1;col++)
-  box(col*3.67,-.068,1.55+row*3.1,3.672,.135,3.105,i%3?'loungeFloor':'wood')
+ const parquet=paint('parquet'+i,1536,1280,(g,w,h)=>{
+  // Local coordinates in metres, origin at the outer doors.
+  g.scale(w/11,h/9.3);g.translate(5.5,0)
+  const oak=finishSheet.naturalWidth/2,grain=finishSheet.naturalHeight/2
+  g.fillStyle='#422e29';g.fillRect(-5.5,0,11,9.3)
+  for(let j=0;j<44;j++)for(let k=-1;k<7;k++){
+   const x=-5.5+k*1.91+(j%3)*.637,y=j*.215
+   g.save();g.translate(x,y+.211);g.rotate(-Math.PI/2)
+   if(oak)g.drawImage(finishSheet,oak*(.01+.7*(((k+3)*17+j*11)%10)/10),grain*.04,oak*.21,grain*.9,0,0,.211,1.906)
+   g.fillStyle=['#7b6252a9','#433532b3','#9e8164be'][i%3];g.fillRect(0,0,.211,1.906)
+   g.fillStyle='rgba(255,235,209,'+(.074+.026*((j*19+5*k+17)%7))+')';g.fillRect(0,0,.211,1.906)
+   g.restore()
+  }
+  function edge(x,z,W,H,color,d){
+   g.strokeStyle=color;g.lineWidth=d;g.strokeRect(x,z,W,H)
+  }
+  edge(-5.15,.42,10.3,8.43,'#322229',.105)
+  edge(-5.15,.42,10.3,8.43,'#d7ad72',.02)
+  const shade=g.createRadialGradient(0,4.6,.7,0,4.6,6)
+  shade.addColorStop(0,'#2d161400');shade.addColorStop(1,'#291923a8')
+  g.fillStyle=shade;g.fillRect(-5.5,0,11,9.3)
+  // Window reveals and mullions break the light into six strips.
+  if(!night){
+   g.save();g.transform(1,-.28,0,1,0,1.5)
+   const light=g.createLinearGradient(5.45,0,-1.45,0)
+   light.addColorStop(0,'#ffe9b838');light.addColorStop(.24,'#ffdea695');light.addColorStop(1,'#ffeabc00')
+   g.fillStyle=light
+   for(const z of [1.73,4.67,7.65])for(const offset of [-1.17,.045])g.fillRect(-1.45,z+offset,6.45,1.12)
+   g.restore()
+  }
+  for(const x of [D-1.6,D+1.6]){
+   const glow=g.createRadialGradient(x,6.6,0,x,6.6,1.63)
+   glow.addColorStop(0,'#ffc177ad');glow.addColorStop(1,'#ffbe6600')
+   g.fillStyle=glow;g.fillRect(x-1.7,4.9,3.4,3.4)
+  }
+ })
+ plane(0,0,4.65,11,9.3,parquet).rotation.x=P/2
  box(0,3.94,4.6,11,.13,9.3,cream)
  for(const s of [-1,1]){
+  for(let z of [.38,3.18,6.16,8.99]){
+   box(5.14*s,1.84,z,.48,3.54,.21,'curtain7',Math.PI/2)
+   shadow(5.02*s,z,1.23,.92)
+  }
   box(5.5*s,1.95,4.6,.15,3.9,9.4,paint4)
   box(5.35*s,3.62,4.6,.39,.39,9.4,trim4)
   box(5.15*s,3.38,4.6,.063,.043,9.4,'!ffdda4')
@@ -240,19 +279,24 @@ function salonBuild(){
  placeGLB('doorway_front',0,0,.15,3.58,P,2.68,2.4)
  label('ВЫХОД',0,2.9,.26,1.53,.39,'#204849','#f9deb5',P)
  box(0,1.975,9.2,11,3.95,.12,'door')
- for(let j=-20;j<=20;j++)box(j*.26,1.93,9.04,.179,3.86,.13,i%3?'wood':trim4)
- box(D,2.14,8.88,5.05,2.79,.23,'wood')
+ for(let j=-20;j<=20;j++)box(j*.26,1.93,9.04,.179,3.86,.13,i%3?'wood':'door')
+ box(D,2.14,8.88,5.05,2.79,.23,'door')
+ for(const y of [.79,3.46])box(D,y,8.73,4.89,.036,.042,'@dba65b')
+ for(const s of [-1,1]){
+  plane(D+1.99*s,2.05,8.71,2.07,2.72,'glow')
+  shadow(D+1.74*s,6.67,1.5,1.41)
+ }
  for(let j of [-1,1]){
   box(D+2.44*j,2.14,8.73,.038,2.64,.04,brass)
   box(D+2.6*j,2.14,8.73,.058,2.74,.06,'!ffcf88')
   lampWall(D+j*1.99,2.05,8.51)
  }
- label(h.name.toUpperCase(),D,2.62,8.72,3.39,.58,'#50342a')
- label('R E L E X I A',D,2.12,8.72,1.64,.23,'#50342a')
+ label(h.name.toUpperCase(),D,2.62,8.72,3.39,.58,'clear')
+ label('R E L E X I A',D,2.12,8.72,1.64,.23,'clear')
  box(D,.515,7.06,3.87,.99,.81,'door')
  box(D,.081,8.07,2.77,.16,1.3,'wood')
  block(D,8.07,2.77,1.3)
- for(let j=-14;j<=14;j++)box(D+j*.132,.55,6.628,.117,.94,.068,i%2?'wood':'oak')
+ for(let j=-14;j<=14;j++)box(D+j*.132,.55,6.628,.117,.94,.068,i%2?'wood':'door')
  for(const y of [.15,.98])box(D,y,6.561,3.93,.038,.061,'!ffc572')
  bevel(D,1.04,7.06,4.08,.129,.97,.053,'wood')
  block(D,7.06,4.1,1.09,true);shadow(D,7.05,5.9,2.14)
@@ -275,6 +319,18 @@ function salonBuild(){
   block(side*4.19,2.38,1.65,1.88)
  }
  const L=-3.64*side,az=side*P/2
+ const fabric=paint('salonRug'+i,512,768,(g,w,h)=>{
+  swatch(g,finishSheet,2,w,h)
+  g.fillStyle=['#14365496','#69373591','#134f4c88'][i%3];g.fillRect(0,0,w,h)
+  g.strokeStyle='#e3c18d'
+  for(const edge of [8,17,40,46]){
+   g.lineWidth=edge===17?5:1.75;g.strokeRect(edge,edge,w-2*edge,h-2*edge)
+  }
+  for(let j=30;j<w-16;j+=14)for(const y of [30,h-30]){
+   g.save();g.translate(j,y);g.rotate(Math.PI/4);g.strokeRect(-3,-3,6,6);g.restore()
+  }
+ })
+ plane(L,.004,4.66,3.03,4.97,fabric).rotation.x=P/2
  placeGLB('sofa_02',L-side*.82,0,4.66,1.15,-az)
  placeGLB('coffee_table_round_01',L+side*.58,0,4.66,.94)
  placeGLB('plant_small1',L+side*.58,.463,4.66,1.91)
@@ -284,6 +340,9 @@ function salonBuild(){
   block(L+side*.47,z,1.05,1.1,true);shadow(L+side*.47,z,1.5,1.67)
  }
  placeGLB('lamp_round_floor',-L-side*.35,0,4.39,2.44)
+ shadow(-L-side*.35,4.39,1.32,1.02)
+ shadow(-L-side*.29,5.2,1.76,1.37)
+ shadow(L+side*.58,4.66,1.65,1.64)
  placeGLB('side_table_01',-L-side*.29,0,5.2,1.16)
  block(-L-side*.35,4.81,.94,1.89)
  if(salonLamp){light(-L-side*.35,1.71,4.39,1.56,4.87);plane(-L-side*.35,1.71,4.24,2.04,2.04,'glow')}

@@ -333,7 +333,13 @@ function material(id){
   for(let i=0;i<d.length;i+=4){let n=scale*(rand()-.5);for(let j=0;j<3;j++)d[i+j]+=n}
   c.putImageData(a,0,0)
  }
- if(id==='loungeFloor'){
+ if(id==='curtain7'){
+  let g=c.createLinearGradient(0,0,512,0)
+  for(let i=0;i<5;i++){
+   for(const [p,v] of [[0,'#614330'],[.24,'#ae8662'],[.53,'#edc99a'],[.81,'#ba9177']])g.addColorStop((i+p)/5,v)
+  }
+  g.addColorStop(1,'#614330');fill(g);noise(7)
+ }else if(id==='loungeFloor'){
   if(finishSheet.naturalWidth)swatch(c,finishSheet,2)
   fill('#59453234')
  }else if(finishSheet.naturalWidth&&['wood','door','sunwall','weave','wool','panes'].includes(id)){
@@ -349,7 +355,18 @@ function material(id){
   let dark=id==='door';fill(dark?'#463735':'#995937')
   for(let i=0;i<550;i++){let p=rand()*512;c.strokeStyle=rand()<.5?'#260c0620':'#ffcd870f';c.lineWidth=rand()*4;c.beginPath();c.moveTo(p,0);c.bezierCurveTo(p+rand()*12,180,p-7,270,p+4,512);c.stroke()}
   noise(12)
- }else if(id==='tile'||id==='stone'){
+ }else if(id==='tile'){
+  fill('#796457')
+  for(let i=0;i<32;i++)for(let j=0;j<5;j++){
+   c.fillStyle=['#d7be9f','#e3c9aa','#d9c1a8','#dec8b3'][(i*3+j*5)%4];c.fillRect(16*i+.24,102.4*j+1.35,15.52,99.7)
+  }
+  for(const side of [0,1]){
+   const edge=c.createLinearGradient(0,512*side,0,side?324:188)
+   edge.addColorStop(0,'#40281d99');edge.addColorStop(1,'#51311d00');fill(edge)
+   c.fillStyle='#79563d';c.fillRect(0,side?467:36,512,8)
+  }
+  noise(5);m.specularColor=rgb('564337')
+ }else if(id==='stone'){
   let wall=id==='stone',w=wall?24:16,h=wall?24:85;fill(wall?'#c5ad93':'#968570')
   for(let i=0;i<512;i+=w)for(let j=0;j<512;j+=h){c.fillStyle=wall?['#ecdec8','#f1e2cf','#e9d8c0'][Math.floor(rand()*3)]:((Math.round(i/w)+Math.round(j/h))%2?'#b39d8b':'#ded1b1');c.fillRect(i+1,j+1,w-1,h-1)}
   noise(wall?9:6);m.specularColor=rgb('544d46')
@@ -374,6 +391,9 @@ function material(id){
    for(let j=0;j<4;j++)for(let k=0;k<3;k++){c.fillStyle=id==='night'&&rand()>.4?'#ffe290':'#556670';c.fillRect(p+4+13*k,q+7+j*21,8,13)}}
   if(id==='night')fill('#121938aa')
   m.disableLighting=true;m.emissiveTexture=t
+ }else if(id==='rug'&&finishSheet.naturalWidth){
+  swatch(c,finishSheet,2);fill('#473e38a8')
+  for(const y of [18,26,486,494]){c.fillStyle='#d2b37f';c.fillRect(0,y,512,2)}
  }else{fill(({rug:'#8a8384',linen:'#fff9f4',wool:'#d89349',road:'#827d7b',drape:'#35374b',plaster:'#f1e5d6'})[id]||'#ece1cf');noise(id==='rug'?70:id==='plaster'?6:id==='road'?9:27)}
  t.update();m.diffuseTexture=t;m.backFaceCulling=false;return m
 }
@@ -388,8 +408,16 @@ function label(t,X,Y,Z,w,h,bg='#302b32',fg='#ffe4a3',rot=0){
  let id='text'+t+bg+fg
  if(!mats[id]){
  let tex=new B.DynamicTexture(id,{width:512,height:Math.round(512*h/w)},sc,true),c=tex.getContext(),H=tex.getSize().height
- c.fillStyle=bg;c.fillRect(0,0,512,H);c.fillStyle=fg;c.font='600 '+Math.min(H*.72,770/t.length)+'px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(t,256,H*.53,483)
- const m=mats[id]=new B.StandardMaterial(id,sc);m.diffuseTexture=tex;m.emissiveTexture=tex;m.emissiveColor=rgb('625e57');m.specularColor=rgb('171111');tex.update()}
+ if(bg==='clear'){
+  c.clearRect(0,0,512,H);c.shadowColor='#210d05';c.shadowOffsetY=2;c.shadowBlur=0
+  const gilt=c.createLinearGradient(0,0,0,H)
+  for(const [k,v] of [[0,'#deb270'],[.47,'#fff6ce'],[.54,'#ffd583'],[1,'#b67e3e']])gilt.addColorStop(k,v)
+  c.fillStyle=gilt;tex.hasAlpha=true
+ }else{c.fillStyle=bg;c.fillRect(0,0,512,H);c.fillStyle=fg}
+ c.font='600 '+Math.min(H*.72,770/t.length)+'px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(t,256,H*.53,483)
+ const m=mats[id]=new B.StandardMaterial(id,sc);m.diffuseTexture=tex;m.emissiveTexture=tex;m.emissiveColor=rgb('625e57');m.specularColor=rgb('171111')
+ if(bg==='clear'){m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST;m.alphaCutOff=.36;m.disableLighting=true}
+ tex.update()}
  return plane(X,Y,Z,w,h,mats[id],rot)
 }
 function shadow(X,Z,w,d,Y=.009){let a=plane(X,Y,Z,w,d,'shadow');a.rotation.x=P/2}
@@ -437,7 +465,7 @@ function street(){
 function windowPanel(X,Z,w,h,Y,rot=0){
  const place=(dx,y,dz,width,H,D,m)=>box(X+dx*cos(rot)+dz*sin(rot),y,Z-dx*sin(rot)+dz*cos(rot),width,H,D,m,rot)
  place(0,Y,0,w+.18,h+.17,.13,'fff5e3')
- plane(X-.085*sin(rot),Y,Z-.085*cos(rot),w,h,night?'night':zone==='salon'?scenicBackdrop(district.reg):'vista',rot)
+ plane(X-.085*sin(rot),Y,Z-.085*cos(rot),w,h,night?'night':zone==='salon'?scenicBackdrop(district.reg,Math.round((Z-1.73)/2.96),rot<0):'vista',rot)
  for(let x of [-.49,0,.49])place(w*x,Y,-.115,.047,h,.061,ivory)
  place(0,Y-h/2,-.12,w+.27,.075,.28,ivory)
 }

@@ -82,12 +82,16 @@ function viewModel(){
  if(cpu)cpu(quality,!!drag);else sc.render()
 }
 let skyBox
-function scenicBackdrop(reg){
- const i=regionIndex(reg),id='far'+i+night
+function scenicBackdrop(reg,panel=-1,reverse=false){
+ const i=regionIndex(reg),id='far'+i+night+panel+reverse
  if(!mats[id]){
   const mat=mats[id]=new B.StandardMaterial(id,sc)
   const t=new B.DynamicTexture(id,{width:1024,height:1024},sc,false),g=t.getContext()
-  swatch(g,regionSheet,i,g.canvas.width,g.canvas.height)
+  if(panel<0)swatch(g,regionSheet,i,g.canvas.width,g.canvas.height)
+  else if(regionSheet.naturalWidth){
+   const w=regionSheet.naturalWidth/2,h=regionSheet.naturalHeight/2
+   g.drawImage(regionSheet,(i%2)*w+(.025+.325*(reverse?2-panel:panel))*w,(i>>1)*h+.26*h,.294*w,.48*h,0,0,g.canvas.width,g.canvas.height)
+  }
   if(night){g.fillStyle='#14294e99';g.fillRect(0,0,1024,1024)}
   t.update();mat.diffuseTexture=t;mat.emissiveTexture=t;mat.disableLighting=true;mat.fogEnabled=false;mat.backFaceCulling=false
  }
@@ -146,6 +150,14 @@ function buildPreview(){
  const blooms=flowers(),r=gallery.frame[3]*.49
  for(let side of [-1,1]){
   const X=mid+side*(r+.32)
+  // Surrounding street frontage stands outside the surveyed property.
+  if(!planned&&!wood&&h.reg!=='armenia'){
+   for(let j=0;j<2;j++){
+    const bx=mid+side*(r+10.55+j*10.8)
+    placeGLB(blocks4[(j+(side>0?1:4))%6],bx,0,6.7,10,0,j?8.7:7.8,9.9)
+    shadow(bx,1.46,12,4.5)
+   }
+  }
   if(!wood&&h.reg!=='armenia')placeGLB('tree_palm_detailed_tall',X,0,-1,4.65+side*.4,side)
   for(let k=0;k<5;k++){
    let Z=k*3.6+1,x0=X+side*(.66+sin(k)*1.1)
@@ -169,8 +181,8 @@ function buildPreview(){
   }
  }
  if(!wood){
-  placeGLB('sedan_sports',mid-5,0,-8.46,1.31,-P/2)
-  placeGLB('van',mid+7,0,-11.89,1.24,P/2)
+  roadCar('sedan_sports',mid-5,-8.46,-P/2)
+  roadCar('van',mid+7,-11.89,P/2)
  }
  batch()
  bounce(mid,-4)

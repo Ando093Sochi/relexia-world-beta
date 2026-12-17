@@ -86,7 +86,7 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
   const base=m.albedoColor||m.diffuseColor,unlit=m.disableLighting
   let tex=m.rwPixels||texture(m.diffuseTexture),color=unlit&&!tex?m.emissiveColor:base
   let power=m.albedoColor?lin:v=>v
-  let mat={tex,cutout:m.name==='Fronds',R:255*power(color.r),G:255*power(color.g),Bl:255*power(color.b),lit:!unlit,cloth:!!m.rwPixels,alpha:!!m.disableDepthWrite}
+  let mat={tex,cutout:m.name==='Fronds'||m.transparencyMode===B.Material.MATERIAL_ALPHATEST,R:255*power(color.r),G:255*power(color.g),Bl:255*power(color.b),lit:!unlit,cloth:!!m.rwPixels,alpha:!!m.disableDepthWrite}
   const verts=[]
   for(let i=0,k=0;i<p.length;i+=3,k++){
    let x=p[i],y=p[i+1],z=p[i+2]

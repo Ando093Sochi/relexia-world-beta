@@ -865,10 +865,14 @@ function bathroom(){
  rod([1.18,1.06,wet],[1.30,1.06,wet],.029,dark)
  rod([1.24,1.04,wet],[1.24,.61,wet-.06],.010,dark)
  rod([.05,2.35,d*.72],[1.32,2.35,d*.72],.016,'@909396')
- for(let i=0;i<12;i++){
-  const X=.11+i*(bathCurtain?.09:.022)
-  cyl(X,1.35,d*.72+sin(i*2.7)*.026,.028,1.98,'8d8987')
+ // One continuous surface, folded into pleats when drawn to the side.
+ const curtainSpan=bathCurtain?1.18:.25,paths=[]
+ for(const Y of [.34,1.36,2.32]){
+  const path=[]
+  for(let i=0;i<=48;i++)path.push(vec(.08+curtainSpan*i/48,Y,d*.72+sin(i*P/3)*.035))
+  paths.push(path)
  }
+ put(B.MeshBuilder.CreateRibbon('showerCurtain',{pathArray:paths,sideOrientation:B.Mesh.DOUBLESIDE},sc),0,0,0,'8d8987')
  entrance(.69,.06,'В НОМЕР',P,'ritsaDoor')
  mark(.69,.12,'В номер',backBath,.78)
  mark(.28,.22,bathLamp?'Выключить свет':'Включить свет',()=>{bathLamp=!bathLamp;build()},.68)
@@ -914,9 +918,9 @@ function build(){
  sc.clearColor=B.Color4.FromColor3(rgb(night?'243553':wet?'a9bdcb':'88c2eb'))
  sc.fogMode=outside?B.Scene.FOGMODE_LINEAR:B.Scene.FOGMODE_NONE;sc.fogColor=rgb(night?'353451':'cbe1ea');sc.fogStart=17;sc.fogEnd=66
  skyLight=new B.HemisphericLight('skylight',vec(-.25,1,-.34),sc);skyLight.groundColor=rgb('c5a896')
- skyLight.intensity=night?.48:outside?.84:.74
+ skyLight.intensity=zone==='bath'?(bathLamp?.29:.045):night?.48:outside?.84:.74
  sunLight=new B.DirectionalLight('sun',vec(.41,-.98,.51),sc)
- sunLight.diffuse=rgb(night?'95afea':'ffe6c6');sunLight.intensity=night?.31:outside?.92:.48
+ sunLight.diffuse=rgb(night?'95afea':'ffe6c6');sunLight.intensity=zone==='bath'?0:night?.31:outside?.92:.48
  lights.push(skyLight,sunLight)
  if(skyBox){skyBox.dispose();skyBox=null}
  if(bayMotion){bayMotion.dispose();bayMotion=null}

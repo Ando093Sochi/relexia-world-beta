@@ -2,12 +2,14 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const read=p=>fs.readFileSync(path.join(__dirname,p),'utf8')
 function checkRooms(source,core,vm,assert){
  const section=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert(i>=0&&j>i,a);return s.slice(i,j)}
+ assert(source.includes("zone==='bath'?(bathLamp?.29:.045)"),'Bath ambient light follows switch')
+ assert(source.includes("sunLight.intensity=zone==='bath'?0:"),'No direct sunlight in windowless bathroom')
  const M=vm.runInNewContext(section(core,'const RW39=(()=>','</script>')+';RW39',{window:{}})
  const shape=section(source,'function bedroom(){','let bounds=')+section(source,'function inside(','function foot()')+section(source,'function block(','function plane')+section(source,'function mark(','function lampWall')
  const pre=`
  const log=[],P=Math.PI,{sin,cos,hypot}=Math,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),dummy=()=>({rotation:{},scaling:{set(){}},position:{set(){}}})
  const box=(...a)=>{log.push(['box',...a]);return dummy()},plane=(...a)=>{log.push(['plane',...a]);return dummy()},bevel=(...a)=>{log.push(['bevel',...a]);return dummy()}
- const vec=(...a)=>a,sc={},B={Mesh:{DOUBLESIDE:2,NO_CAP:0},MeshBuilder:{CreateLathe:(n,o)=>{log.push(['lathe',n,o]);return dummy()}}},put=o=>o
+ const vec=(...a)=>a,sc={},B={Mesh:{DOUBLESIDE:2,NO_CAP:0},MeshBuilder:{CreateLathe:(n,o)=>{log.push(['lathe',n,o]);return dummy()},CreateRibbon:(n,o)=>{log.push(['ribbon',n,o]);return dummy()}}},put=o=>o
  const [cyl,plant,entrance,windowPanel,lampWall,light,ball,rod,placeGLB,shadow]=Array(10).fill(dummy)
  let shift=null,night=false,lamp=true,tv=false,tour=true,bathLamp=true,bathCurtain=false,bathReturn=null,room,level,x,z,yaw=0,zone='room',bounds,blockers=[],targets=[],data={key:null},ink='ink',ivory='ivory',brass='brass',cream='cream',trim='trim',oak='oak',black='black'
  const api={data:()=>data},change=(to,X,Z,A)=>{zone=to;x=X;z=Z;yaw=A;blockers=[];targets=[];bounds=to==='bath'?bathroom():bedroom()},build=()=>{blockers=[];targets=[];bounds=zone==='bath'?bathroom():bedroom()},core=()=>{throw Error('preview must not charge or invoke core')},unlock=(n,f)=>f()
@@ -28,7 +30,12 @@ function checkRooms(source,core,vm,assert){
   assert(log.some(a=>a[0]==='box'&&a.includes('ritsaBathStone')),room.id+' dark stone')
   for(let Z=.28;Z<bounds[1]-.23;Z+=.04)assert(inside(.69,Z),room.id+' clear centre '+Z)
   targets.find(a=>a.title==='Выключить свет').act();assert(targets.some(a=>a.title==='Включить свет'))
+  const before=log.filter(a=>a[0]==='ribbon'&&a[1]==='showerCurtain').at(-1);assert(before,'One continuous fabric mesh')
+  const span=o=>o[2].pathArray[0].at(-1)[0]-o[2].pathArray[0][0][0]
+  assert(span(before)<.30)
   targets.find(a=>a.title==='Закрыть шторку').act();assert(targets.some(a=>a.title==='Открыть шторку'))
+  const after=log.filter(a=>a[0]==='ribbon'&&a[1]==='showerCurtain').at(-1)
+  assert(span(after)>1.1,'Closed curtain covers the wet zone')
   targets.find(a=>a.title==='В номер').act();assert.equal(zone,'room');assert(Math.abs(x-target.X)<1e-8&&Math.abs(z-target.Z)<1e-8);assert(inside(x,z))
   count++
  }

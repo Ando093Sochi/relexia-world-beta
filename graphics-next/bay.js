@@ -15,7 +15,7 @@ function bayTick(){
   node.position.set(x0+.47*sin(t*.4),-1.68+.064*sin(t*2.35),z0+2.6*sin(.34*t))
   node.rotation.set(.02*sin(t*1.7),.28*sin(t*.34),.043*cos(t*2.4))
  }
- for(const [i,n] of traffic.entries())n.position.z=((seconds*(i?5.8:4.7)+37*i+25)%93)-42
+ for(const [i,n] of traffic.entries())n.position.z=4+(i%2?-1:1)*((seconds*(i%2?5.8:4.7)+23*i+25)%88-44)
 }
 function bayBuild(){
  const blue='235575',sand='edd2a6',foam='fff9ed',steel='223f52'
@@ -31,7 +31,7 @@ function bayBuild(){
   const c=layer.getContext('2d')
   if(city&&regionSheet.naturalWidth){
    const rw=regionSheet.naturalWidth/2,rh=regionSheet.naturalHeight/2
-   c.drawImage(regionSheet,4,4,rw-8,rh*.73,0,.22*h,w,h*.78)
+   c.drawImage(regionSheet,4,4,rw-8,rh*.56,0,.22*h,w,h*.73)
   }else if(city)c.drawImage(coastImage,0,0,1672,368,0,.345*h,w,h*.655)
   else c.drawImage(coastImage,0,0,640,87,0,.37*h,w,h*.51)
   c.globalCompositeOperation='destination-in'
@@ -43,6 +43,10 @@ function bayBuild(){
   m.addColorStop(.74,'#fffe');m.addColorStop(city?1:.88,'#fff0')
   rect(c,m,0,0,w,h)
   g.drawImage(layer,0,0)
+  const haze=g.createLinearGradient(0,.82*h,0,h)
+  haze.addColorStop(0,'#ffe9d100');haze.addColorStop(.71,'#ffe0bd96')
+  haze.addColorStop(.72,'#90bfdc');haze.addColorStop(1,'#5892bd')
+  rect(g,haze,0,.82*h,w,.18*h)
  }
  const horizon=paint('horizon',2048,1024,(g,w,h)=>backdrop(g,w,h,true))
  const coastSky=paint('sky',1024,512,(g,w,h)=>backdrop(g,w,h,false))
@@ -59,6 +63,11 @@ function bayBuild(){
    rect(g,rand()>.42?'#99ecee54':'#003f683d',x,y,1+rand()*11,rand()*3)
   }
   for(let i=0;i<1450;i++)rect(g,'#ffffffaa',rand()*w,rand()*h,rand()*6,1.3)
+  for(const [x,y] of [[0,0],[0,h]]){
+   const wash=g.createLinearGradient(x,y,x,y?y-260:260)
+   wash.addColorStop(0,'#5892bd');wash.addColorStop(1,'#5892bd00')
+   rect(g,wash,0,0,w,h)
+  }
  })
  const water=plane(-38,-1.23,4,66,119,sea);water.rotation.x=P/2
  box(-5.84,-1.4,6,5.75,.71,112,sand)
@@ -85,6 +94,8 @@ function bayBuild(){
  const blooms=flowers()
  for(let z of [-19,-10,-1,8,17,26,36]){
   placeGLB('tree_palm_detailed_tall',4.14,0,z,3.64+rand(),z);placeGLB('tree_palm_bend',-4.89,-1,z+2,4.06+rand(),z)
+  shadow(3.04,z+.7,3.5,4.8)
+  shadow(-4.89,z+2,5.6,4.5,-1.03)
   // Low stone flower troughs, outside the through path.
   box(4.04,.24,z+1,.78,.51,3.3,'ceac8b')
   box(4.04,.53,z+1,.86,.09,3.37,cream)
@@ -115,7 +126,14 @@ function bayBuild(){
   if(j%2===0)placeGLB(j%4?'building_l':'building_m',31,0,z,10,P/2,8.2,10)
  }
  for(let i=0;i<3;i++)sails.push({node:placeGLB(i===1?'boat_speed_a':'boat_sail_a',0,0,0,1.35),x0:-15-i*7,z0:13-11*i,k:i*2.36})
- for(let i=0;i<2;i++)traffic.push(placeGLB(i?'sedan_sports':'taxi',6.04,0,0,1.26,P))
+ for(const [i,key] of ['taxi','sedan_sports','van','suv_luxury'].entries())
+  traffic.push(roadCar(key,i%2?8.57:6.04,0,i%2?0:P))
+ for(const end of [-1,1]){
+  const z=4+end*50
+  box(3.9,-.36,z,14,.68,11,'cdb79b')
+  placeGLB(end>0?'building_g':'building_d',5,0,z+end*3,11,end>0?0:P,8,9)
+  for(let i=0;i<4;i++)placeGLB('tree_palm_bend',-2+i*3.65,0,z-end*4,4.6-.42*(i%2),i)
+ }
  mark(1,18,'Завершить прогулку',()=>{
   if(!api.data().walked&&api.walk()){data=api.data();api.tone(true,560)}
  },2.3)

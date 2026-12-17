@@ -48,7 +48,8 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
      let m=((Math.min(tex.h-1,Math.max(0,ty*tex.h|0))*tex.w)+Math.min(tex.w-1,Math.max(0,tx*tex.w|0)))*4
      cr=tex.d[m]*(mat.cloth?cr/255:1);cg=tex.d[m+1]*(mat.cloth?cg/255:1);cb=tex.d[m+2]*(mat.cloth?cb/255:1);opacity=tex.d[m+3]/255
     }
-    if(opacity<.003)continue
+    if(opacity<(mat.cutout?.39:.003))continue
+    if(mat.cutout)opacity=1
     if(lit){
      rad=(A*a[5]+D*b[5]+C*c[5])*u
      let warm=0
@@ -85,7 +86,7 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
   const base=m.albedoColor||m.diffuseColor,unlit=m.disableLighting
   let tex=m.rwPixels||texture(m.diffuseTexture),color=unlit&&!tex?m.emissiveColor:base
   let power=m.albedoColor?lin:v=>v
-  let mat={tex,R:255*power(color.r),G:255*power(color.g),Bl:255*power(color.b),lit:!unlit,cloth:!!m.rwPixels,alpha:!!m.disableDepthWrite}
+  let mat={tex,cutout:m.name==='Fronds',R:255*power(color.r),G:255*power(color.g),Bl:255*power(color.b),lit:!unlit,cloth:!!m.rwPixels,alpha:!!m.disableDepthWrite}
   const verts=[]
   for(let i=0,k=0;i<p.length;i+=3,k++){
    let x=p[i],y=p[i+1],z=p[i+2]

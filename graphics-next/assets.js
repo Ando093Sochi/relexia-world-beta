@@ -33,7 +33,7 @@ function fetchPack(file){
   const raw=await response.arrayBuffer()
   const result=await B.SceneLoader.ImportMeshAsync('','',new Uint8Array(raw),sc,undefined,'.glb')
   result.meshes[0].setEnabled(false)
-  if(cpu&&(file==='lounge'||file.startsWith('quarter')))await baseMaps(raw,result.meshes)
+  if(cpu&&(file==='marina'||file==='lounge'||file.startsWith('quarter')))await baseMaps(raw,result.meshes)
   for(const src of result.meshes){
    if(!src.getTotalVertices())continue
    const key=src.name.replace(/_primitive\d+$/,'')
@@ -105,6 +105,14 @@ function bounce(X,Z){
  sc.environmentTexture=probe.cubeTexture
 }
 const blocks4=['building_a','building_g','building_d','building_h','building_b','building_type_k']
+function roadCar(key,x,z,yaw){
+ const node=placeGLB(key,x,0,z,1.18,yaw,key==='suv_luxury'?.92:1.04,1.55)
+ const patch=plane(0,.009,0,2.1,3.55,'shadow')
+ world.pop()
+ patch.rotation.x=P/2
+ patch.parent=node
+ return node
+}
 function avenue(h,C,streetOnly=false){
  const stone=h.reg==='mountain'||h.reg==='armenia'
  const A=data.sites.findIndex(t=>t.id===h.id),idx=Math.max(0,A)
@@ -133,7 +141,7 @@ function avenue(h,C,streetOnly=false){
  }
  for(const [i,n] of ['taxi','van','sedan_sports','suv_luxury'].entries()){
   const sign=i%2?-1:1
-  districtCars.push({node:placeGLB(n,C+15*i,0,sign===1?-8.9:-12.25,1.17,sign*P/2),C,sign})
+  districtCars.push({node:roadCar(n,C+15*i,sign===1?-8.9:-12.25,sign*P/2),C,sign})
  }
 }
 function cityTick(){

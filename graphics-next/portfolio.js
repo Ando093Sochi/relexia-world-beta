@@ -33,9 +33,12 @@ function chooseBuilding(id,plan=false){
  tag(legend,'p','',ost?(status+(plan?' · '+['Орех','Белый дуб','Графит'][design.tone]+' · '+(design.wellness?'Бани':'SPA')+' · '+(design.dining?'Пивной зал':'Ресторан'):' · каменное покрытие')):detail)
  tag(legend,'div','rwFine','Условная реконструкция · вращайте и приближайте')
  const buttons=tag(legend,'div','rwSteps')
+ if(key!=='ritsa'&&!plan&&!(ost&&state))tag(buttons,'button','',ost?'Улица':'Осмотр 3D').onclick=walkAround
  if(ost)tag(buttons,'button','',plan?'Текущее состояние':'Показать проект').onclick=()=>chooseBuilding(key,!plan)
  const go=tag(buttons,'button','goHotel',data.weather.region!==reg?'Выбрать транспорт':ost?'К стройке':key==='ritsa'?'К входу':'Посетить отель')
  go.onclick=()=>{
+  if(loading)return
+  if(!ost&&key!=='ritsa'&&data.weather.region===reg){api.interact('visit',key);return walkAround()}
   stopPreview()
   if(key==='ritsa'&&data.weather.region==='adler'){api.locate();room=null;level=1;tour=false;returnSpot=null;zone='street';x=9.6;z=-8.5;tilt=-.19;zoom=4.65;yaw=face=.265;open()}
   else core('visit',key)
@@ -97,90 +100,29 @@ function buildPreview(){
  canvas.setAttribute('aria-label',h.name+' · осмотр фасада')
  sc.fogStart=105;sc.fogEnd=175
  const ost=h.id==='ostrovsky',build=data.site,planned=ost&&(comparePlan||build?.opened)
- const compact=h.style==='cabins',count=ost?(planned?3:1):compact?3:1
- const levels=ost?(planned?3:5):h.levels,cols=ost&&planned?4:h.bays
- const W=cols*(compact?1.76:2.86),H=levels*3.13,span=(W+1.6)*count
- const accent=ost&&planned?['795135','cfb88b','494556'][data.plan.tone]:h.trim.slice(1)
- const wall=ost&&!planned?'d6c6ae':h.wall.slice(1),slate='374452'
- const style=h.style,wood=compact||style==='alpine',deck=['round','bay','red','curve','deck','eaves'].includes(style)
- const gable=wood||['bay','eaves','stone'].includes(style)
- const mid=12
- const ritsa=h.id==='ritsa'
- gallery.frame=[mid,ritsa?7.45:H*.49,1.8,ritsa?27:span+2,ritsa?16:H+(gable?3:1.6)]
+ const id=planned?'future':h.id,{width:W,height:H,entry}=properties[id]
+ const wood=h.reg==='mountain'||id==='glamping',slate='374452',mid=12
+ const span=planned?3*W+5:W
+ gallery.frame=[mid,H*.49,2.4,span+1.6,H+1.3]
  skyBox=plane(0,0,0,396,146,scenicBackdrop(h.reg));world.pop()
- box(mid,-.22,1,206,.4,194,'road')
- pavedWalk(mid,0,7)
- if(ritsa)street()
+ box(mid,-.12,-6,165,.19,110,'road');pavedWalk(mid,0,10)
+ if(id==='ritsa')street()
  else{
-
-  for(let i=0;i<count;i++){
-   const C=mid+(i-(count-1)/2)*(W+1.6),Z=i===1?0:count>1?2:0
-   box(C,H/2,Z+4,W,H,8,compact?'wood':wall)
-   box(C,.36,Z+3.99,W+.21,.72,8.24,accent)
-   box(C,H+.15,Z+4,W+.63,.31,8.52,accent)
-   box(C,H-.17,Z+4,W+.36,.21,8.45,cream)
-   if(gable){
-    for(let side of [-1,1])box(C,H+1,Z+4+side*2.35,W+.96,.27,5.3,accent).rotation.x=.33*side
-    box(C,H+.53,Z+4,W,1.14,3.8,wall)
-   }
+  for(const j of (planned?[-1,0,1]:[0])){
+   const X=mid+j*(W+2)
+   placeGLB('hotel_'+id,X,0,0)
    if(planned){
-    // Project signage changes with the original 54.9 design settings.
-    const sign=[data.plan.dining?'ПИВНОЙ ЗАЛ':'РЕСТОРАН','ОСТРОВСКИЙ',data.plan.wellness?'БАНИ':'SPA'][i]
-    label(sign,C,H+.587,Z-.09,5.21,.84,'#263941')
-    for(let side of [-1,1])box(C+side*2.35,H+.27,Z+.16,.095,.64,.41,slate)
-   }
-   for(let f=0;f<levels;f++){
-    const Y=f*3.13
-    box(C,Y+.14,Z+4,W+.12,.23,8.24,style==='red'?accent:'f9e9cf')
-    for(let j=0;j<cols;j++){
-     let X=C+(j-(cols-1)/2)*(W/cols)
-     const centre=Math.abs(X-C)<1.6
-     if(f===0&&centre)continue
-     const curved=centre&&['round','bay','glass','curve'].includes(style)
-     const BZ=Z-(curved?1.05:0)
-     if(curved)box(X,Y+1.56,BZ+.58,2.85,3.12,1.12,wall)
-     const wid=compact?1.29:style==='mirror'||style==='glass'?2.74:2.12
-     box(X,Y+1.58,BZ-.068,wid+.15,2.34,.14,accent)
-     plane(X,Y+1.58,BZ-.15,wid,2.19,((f+j)%4===1||style==='mirror')?'glass':'panes')
-     box(X,Y+.44,BZ-.224,wid+.29,.11,.4,ivory)
-     box(X+.03,Y+2.78,BZ-.22,wid+.25,.13,.31,accent)
-     // Recessed reveals and a small sun shade keep the glazing distinct from the wall.
-     for(const edge of [-1,1])box(X+edge*(wid*.5+.022),Y+1.58,BZ-.214,.058,2.24,.146,slate)
-     box(X,Y+2.615,BZ-.176,wid,.116,.039,'534942')
-     if(!compact&&style!=='mirror')box(X,Y+1.6,BZ-.19,.06,2.16,.045,slate)
-     if(style==='arch'||style==='crown'||style==='stone'){
-      for(let k=0;k<8;k++){
-       const a=P*(k+.5)/8
-       box(X+cos(a)*1.13,Y+2.35+sin(a)*.59,BZ-.21,.47,.12,.19,'ffefce').rotation.z=Math.atan2(.59*cos(a),-1.13*sin(a))
-      }
-     }
-     if(f&&deck){
-      box(X,Y+.2,BZ-.62,2.85,.19,1.53,style==='red'?accent:ivory)
-      for(let y of [.29,1.17])box(X,Y+y,BZ-1.33,2.85,.055,.05,slate)
-      for(let k=-4;k<=4;k++)box(X+k*.317,Y+.73,BZ-1.33,.038,.9,.038,slate)
-     }
-    }
-    for(let side of [-1,1])for(let q=0;q<3;q++)plane(C+side*(W/2+.024),Y+1.65,Z+1.44+q*2.57,1.6,2.01,q%2?'panes':'glass',-P/2*side)
-   }
-   for(let j=0;j<=cols;j++){
-    const X=C+(j-cols/2)*(W/cols)
-    if(Math.abs(X-C)<1.1)continue
-    box(X,H/2,Z-.13,wood?.28:.16,H,.32,wood||style==='stripe'||style==='mirror'?accent:cream)
-   }
-   for(let k of [-1,1]){
-    box(C+k*1.52,1.37,Z-.3,.2,2.73,.65,accent)
-    plane(C+k*.72,1.36,Z-.24,1.33,2.55,'panes')
-    cyl(C+k*.17,1.33,Z-.39,.034,.71,brass)
-    lampWall(C+k*1.6,2.12,Z-.56)
-   }
-   box(C,2.86,Z-.85,4.59,.23,2.29,accent)
-   box(C,2.736,Z-1.97,4.53,.036,.05,'!ffdda1')
-   if(!compact)label(h.name.toUpperCase(),C,2.93,Z-2.025,3.49,.46,'#273b43')
-   for(let k=0;k<3;k++)box(C,.045+k*.087,Z-.99+.15*k,4.44-.14*k,.09,2.11-.27*k,'eadac5')
-   shadow(C,Z-.47,W*1.56,6.6)
-   shadow(C,Z-.27,6.7,4.4,.015)
+    const t=j<0?(data.plan.wellness?'БАНИ':'SPA'):j?(data.plan.dining?'ПИВНОЙ ЗАЛ':'РЕСТОРАН'):'ОСТРОВСКИЙ'
+    label(t,X,2.69,-1.02,3.54,.59,['#795135','#867453','#494556'][data.plan.tone])
+   }else sign4(h,X,entry)
+   shadow(X,-.11,W*1.41,4.7)
   }
   if(ost&&build&&!comparePlan&&!build.opened){
+   if(typeof cast!=='undefined'&&cast.has('worker_male')){
+    const worker=cast.get('worker_male')
+    worker.root.setEnabled(true);worker.root.position.set(mid-3.1,0,-2.61);worker.root.rotation.y=-.67
+    runClip(worker,'PickUp',.68)
+   }
    // Construction scaffolding only appears after the core starts the calendar.
    const stage=Math.min(5,Math.max(0,build.stage))
    for(let j=0;j<=stage;j++)for(let k=0;k<5;k++){
@@ -204,7 +146,7 @@ function buildPreview(){
  const blooms=flowers(),r=gallery.frame[3]*.49
  for(let side of [-1,1]){
   const X=mid+side*(r+.32)
-  if(!wood&&h.reg!=='armenia')palm(X,-1,7.3+side*.77)
+  if(!wood&&h.reg!=='armenia')placeGLB('tree_palm_detailed_tall',X,0,-1,4.65+side*.4,side)
   for(let k=0;k<5;k++){
    let Z=k*3.6+1,x0=X+side*(.66+sin(k)*1.1)
    const hh=(5.4+rand()*3.24)*(wood?1.28:1)
@@ -226,7 +168,12 @@ function buildPreview(){
    shadow(x0,Z,3.24,2.13)
   }
  }
+ if(!wood){
+  placeGLB('sedan_sports',mid-5,0,-8.46,1.31,-P/2)
+  placeGLB('van',mid+7,0,-11.89,1.24,P/2)
+ }
  batch()
+ bounce(mid,-4)
 }
 function pavedWalk(cx,z,radius){
  const blocks=paint('cutstone',512,512,(g,w,h)=>{

@@ -153,7 +153,7 @@ function nextStop(){
 }
 function cancelRoute(){auto=null;routing=false;aim=null}
 let routeBtn=document.createElement('button')
-routeBtn.id='rnRoute';routeBtn.innerHTML=api.icons('key')+'Маршрут';routeBtn.onclick=()=>{if(shift)return endShift();cancelRoute();if(zone==='bay')return resortMap();routes()}
+routeBtn.id='rnRoute';routeBtn.innerHTML=api.icons('key')+'Маршрут';routeBtn.onclick=()=>{if(shift)return endShift();cancelRoute();if(zone==='district')return districtRoute(true);if(['bay','salon'].includes(zone))return resortMap();routes()}
 $('.tip').after(routeBtn)
 
 // Display live information only. All transactions and job rules stay in 54.9.
@@ -195,7 +195,7 @@ function portrait(){
  const {X,Z,r}=talking,lexi=r===guides.Lexi
  const aspect=canvas.clientWidth/canvas.clientHeight,vertical=aspect<.91,short=canvas.clientHeight<520&&aspect>1.3
  const az=lexi?.24:1.05,d=vertical?1.58:1.38
- const eye=lexi?1.61:1.705
+ const eye=lexi?1.591:1.677
  cam.position.set(X-d*sin(az),eye+.02,Z-d*cos(az))
  cam.fov=vertical?Math.max(.93,Math.min(1.48,.517/aspect)):short?1.07:.83
  cam.rotation.set(short?.062:vertical?.205:.09,az+(short?.32:0),0)
@@ -207,7 +207,7 @@ function settings(){if(shift)return endShift();cancelRoute();
  for(let [i,t] of ['Низкая','Средняя','Высокая'].entries())choice(t,()=>{quality=i;size();build();resume()},quality===i)
  choice('Камера · '+(zoom<1?'от глаз':'за спиной'),()=>{zoom=zoom<1?3.2:0;resume()})
  choice('Герой · '+({Host:'Сотрудник',Lexi:'Лекси',Relex:'Релекс'})[heroKind],()=>{heroKind=({Host:'Lexi',Lexi:'Relex',Relex:'Host'})[heroKind];build();resume()})
- anchor('p','Габариты и расположение помещений взяты из планов БТИ. Стойка, расстановка мебели, часть отделки и размеры проходов в игре условны. Выбор героя меняет только вид.')
+ anchor('p',zone==='bay'?'Участок побережья Адлера воссоздан условно.':zone==='district'||zone==='salon'?'Улица и холл показаны условно. Заселение и поездки проходят по правилам игры.':'Габариты и расположение помещений взяты из планов БТИ. Стойка, расстановка мебели, часть отделки и размеры проходов в игре условны. Выбор героя меняет только вид.')
  choice('Продолжить',resume,true)
 }
 function reset(){keys.clear();if(!task)auto=null;thumb=drag=null;dx=dz=0;stick.firstChild.style.transform='none'}
@@ -215,7 +215,7 @@ function leave(){if(gallery)stopPreview();if(onMap)hideAtlas();if(talking)closeT
 function core(name,id){
  if(shift)return endShift()
  leave();api.interact(name,id)
- if(['desk','door','relax','service','greet'].includes(name)){
+ if(['reception4','desk','door','relax','service','greet'].includes(name)){
  const panel=document.querySelector('#isle .scrim')
  if(!panel||panel.hidden)return
  const ob=new MutationObserver(()=>{if(!panel.hidden)return;ob.disconnect()
@@ -237,7 +237,12 @@ addEventListener('resize',size)
 function show(){ui.hidden=false;window.RitsaActive=true;canvas.focus();size();drawing=loaded;$('#rnLoad').hidden=loaded}
 async function open(){
  data=api.data();show()
- if(loaded){if(!gallery&&room?.id!==data.key&&room){tour=false;level=1;room=null;zone='lobby';x=12;z=.7;yaw=0}build();return}
+ if(loaded){
+  if(gallery&&(!bank.has('hotel_'+gallery.id)||crowdIds().some(n=>!cast.has(n)))){
+   loading=true;drawing=false;$('#rnLoad').hidden=false
+   try{await scenePacks();loading=false;if(ui.hidden)return;show()}catch(e){return fail(e)}
+  }
+  if(!gallery&&room?.id!==data.key&&room){tour=false;level=1;room=null;zone='lobby';x=12;z=.7;yaw=0}build();return}
  if(loading)return
  loading=true
  try{
@@ -271,7 +276,7 @@ async function open(){
  function rig(root,nodes,skin){
   root.rotationQuaternion=null;const joints={}
   for(let n of nodes){let a=n.name.replace(/^Lexi|^Relex/,'');joints[a]={n,q:(n.rotationQuaternion||B.Quaternion.FromEulerVector(n.rotation)).clone()}}
-  return {root,joints,skin}
+  return {root,joints,skin,morph:root.getChildMeshes().find(m=>m.morphTargetManager)?.morphTargetManager}
  }
  avatar=rig(imports[0].meshes[0],imports[0].transformNodes,true)
  for(const [i,name] of [[1,'Lexi'],[2,'Relex']]){
@@ -290,6 +295,7 @@ async function open(){
   guides[name]=rig(imp.meshes[0],imp.transformNodes,false)
  }
  for(let a of sc.materials){if(a.albedoColor){a.metallic=0;a.roughness=.76}}
+ await scenePacks()
  loaded=true;loading=false
  if(!ui.hidden){show();build()}
  if(cpu){function loop(){requestAnimationFrame(loop);run()}loop()}else engine.runRenderLoop(run)
@@ -314,7 +320,10 @@ function material(id){
   for(let i=0;i<d.length;i+=4){let n=scale*(rand()-.5);for(let j=0;j<3;j++)d[i+j]+=n}
   c.putImageData(a,0,0)
  }
- if(finishSheet.naturalWidth&&['wood','door','sunwall','weave','wool','panes'].includes(id)){
+ if(id==='loungeFloor'){
+  if(finishSheet.naturalWidth)swatch(c,finishSheet,2)
+  fill('#59453234')
+ }else if(finishSheet.naturalWidth&&['wood','door','sunwall','weave','wool','panes'].includes(id)){
   swatch(c,finishSheet,({wood:0,door:0,sunwall:1,weave:2,wool:2,panes:3})[id])
   if(id==='door'||id==='wood')fill(id==='door'?'#210f0eb3':'#3e120959')
   if(id==='sunwall')fill('#fff6de75')
@@ -363,7 +372,7 @@ function rod(A,C,r,m){return put(B.MeshBuilder.CreateTube('rail',{path:[vec(...A
 function block(X,Z,w,d,wall=false){blockers.push({X,Z,w:w/2,d:d/2,wall})}
 function plane(X,Y,Z,w,h,m,rot=0){let a=put(B.MeshBuilder.CreatePlane('panel',{width:w,height:h,sideOrientation:cpu?B.Mesh.FRONTSIDE:B.Mesh.DOUBLESIDE},sc),X,Y,Z,m);a.rotation.y=rot;return a}
 function label(t,X,Y,Z,w,h,bg='#302b32',fg='#ffe4a3',rot=0){
- let id='text'+t
+ let id='text'+t+bg+fg
  if(!mats[id]){
  let tex=new B.DynamicTexture(id,{width:512,height:Math.round(512*h/w)},sc,true),c=tex.getContext(),H=tex.getSize().height
  c.fillStyle=bg;c.fillRect(0,0,512,H);c.fillStyle=fg;c.font='600 '+Math.min(H*.72,770/t.length)+'px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(t,256,H*.53,483)
@@ -397,76 +406,25 @@ function plant(X,Z,y=0,k=1){
 
 
 function street(){
- if(!gallery){box(12,-.12,-7,98,.19,80,'road');pavedWalk(12,0,6)}
- box(12,6.45,3.3,24.5,12.9,6.6,'stone')
+ if(!gallery){
+  box(12,-.12,-7,98,.19,80,'road');pavedWalk(12,0,6)
+  avenue(data.sites.find(h=>h.id==='ritsa'),12,true)
+ }
+ placeGLB('hotel_ritsa',12,0,0)
  for(let X of [10.33,14.01]){
   plane(X,2.29,-.65,1.55,1.51,'glow');light(X,2.2,-.81,.49,2.44)
  }
- for(let side of [-1,1]){
-  const X=12.18+side*2.83
-  box(X,1.56,-.11,.1,3.04,.07,'af8a65')
-  for(let i=0;i<3;i++)box(12.18+side*1.41,.11+i*.09,-1.62+i*.15,.15,.022,.072,'!feddab')
- }
- for(let f=0;f<4;f++){
-  for(let i=0;i<5;i++){
-   if(f===0&&i===2)continue
-   let X=1.98+5.1*i,Y=1.8+3.1*f
-   box(X+.075,Y-.082,-.021,2.28,2.32,.036,'b59e85')
-  }
- }
- for(let x of [-.21,24.19])for(let i=0;i<32;i++)box(x,.2+i*.4,-.08,.35,.386,.16,'e0ceb4')
- for(let x of [10.33,14.01]){
-  box(x,2.02,-.16,.11,.32,.12,ink)
-  rod([x,2.09,-.21],[x,2.43,-.5],.034,ink)
-  cyl(x,2.29,-.5,.143,.311,'!ffdda2',.111)
-  cyl(x,2.5,-.5,.04,.143,ink,.192)
-  cyl(x,2.12,-.5,.14,.035,ink,.117)
-  for(let dx of [-.106,.106])box(x+dx,2.288,-.58,.018,.35,.021,ink)
- }
- 
- for(let f=0;f<=4;f++){
-  box(12,3.14*f+.26,-.04,24.67,.17,.21,'cfb89e')
-  box(12,3.14*f+.19,-.12,24.67,.054,.15,'ad9278')
-  let n=f===4?15:5
-  for(let i=0;i<n;i++){
-   let X=f===4?1.08+i*1.56:1.98+5.1*i,Y=f===4?13.52:1.8+3.1*f,w=f===4?1.41:1.86,h=f===4?.76:1.93
-   if(!f&&i===2)continue
-   box(X,Y,-.07,w+.22,h+.26,.19,'d4bda0')
-   box(X,Y,-.175,w+.1,h+.08,.1,ivory)
-   box(X,Y,-.24,w,h,.03,night?'@5d5764':(i+f*3)%4===1?'panes':'glass')
-   box(X,Y,-.28,.075,h,.06,ivory)
-   box(X,Y-h/2-.08,-.24,w+.31,.1,.36,'e5d4be')
-   if(!f)for(let k=-4;k<=4;k++)box(X+k*.182,Y,-.39,.023,h,.018,ink)
-  }
- }
- box(12,13.43,3.3,24.5,1.14,6.6,trim)
- for(let s of [-1,1])box(12,14.57,3.3+s*1.9,25.25,.25,4.14,'443c3a').rotation.x=.255*s
- box(12,14,-.38,25.4,.15,.15,ink)
- for(let X of [0,24]){cyl(X,6.93,-.33,.069,14,'aca296');for(let i=0;i<6;i++)box(X,1+i*2.35,-.29,.22,.07,.28,ink)}
- box(12.18,1.51,-.17,2.1,2.94,.27,oak);box(12.18,1.47,-.322,1.87,2.69,.035,'302926');let start=world.length;box(12.18,1.47,-.383,1.87,2.69,.13,'door')
+ let start=world.length;box(12.18,1.47,-.383,1.87,2.69,.13,'door')
  for(let X of [11.73,12.63]){for(let Y of [1,2.13]){box(X,Y,-.42,.78,.95,.07,'513634');box(X,Y,-.46,.63,.79,.055,'422f2c')}cyl(X+(X<12?.32:-.32),1.3,-.56,.028,.38,'@d8ac5c')}
  hinge('entry',11.24,-.39,start)
- for(let j=0;j<20;j++){
- let a=j/20*2-1,b=a+.1
- for(let Z of [-.26,-1.47])rod([12.18+a*1.7,3.7-a*a*.56,Z],[12.18+b*1.7,3.7-b*b*.56,Z],.06,'432e25')
- box(12.18+(a+.05)*1.7,3.69-(a+.05)**2*.56,-.88,.19,.075,1.25,'624333').rotation.z=-a*.58}
  label('GRACE   RITSA',12.18,3.46,-1.55,2.21,.39,'#48332a')
- for(let i=0;i<3;i++)box(12.18,.05+i*.1,-.8+i*.145,2.45,.1,1.65-i*.29,trim)
- for(let X of [11,13.36]){rod([X,.92,-1.57],[X,1.17,-.41],.035,ink);for(let z of [-1.57,-.41])cyl(X,.51,z,.026,1.02,ink)}
- if(!gallery)for(let i=0;i<7;i++){
-  let X=i%2?34:-9,Z=10-i*5,H=6+rand()*9
-  box(X,H/2,Z,12,H,6,i%2?'ebd1ab':'beb4aa')
-  for(let k=1;k<H/3;k++)for(let j of [-1,1])box(X+(X<0?6:-6),k*3,Z+j*1.5,.1,1.6,1.3,'486076')
- }
- if(!gallery)for(let i=0;i<12;i++)ball(-32+i*8,1+rand()*12,39+rand()*9,24,16+rand()*12,24,'709292')
- if(!gallery)for(let X of [-2,26])for(let i=0;i<5;i++){cyl(X,2.4,-3*i,.091,5,'855639');for(let k=0;k<6;k++)ball(X+rand()-.5,4+rand(),-3*i+rand(),1.42,2.3,1.42,k%2?'466e48':'375e47')}
  shadow(12,-.19,30,1.4);shadow(12.18,-.3,6,4)
  mark(12.18,-.9,'Войти в корпус',()=>unlock('entry',()=>change('lobby',11.18,.42,1.06)),2.1)
 }
 function windowPanel(X,Z,w,h,Y,rot=0){
  const place=(dx,y,dz,width,H,D,m)=>box(X+dx*cos(rot)+dz*sin(rot),y,Z-dx*sin(rot)+dz*cos(rot),width,H,D,m,rot)
  place(0,Y,0,w+.18,h+.17,.13,'fff5e3')
- plane(X-.085*sin(rot),Y,Z-.085*cos(rot),w,h,night?'night':'vista',rot)
+ plane(X-.085*sin(rot),Y,Z-.085*cos(rot),w,h,night?'night':zone==='salon'?scenicBackdrop(district.reg):'vista',rot)
  for(let x of [-.49,0,.49])place(w*x,Y,-.115,.047,h,.061,ivory)
  place(0,Y-h/2,-.12,w+.27,.075,.28,ivory)
 }
@@ -591,9 +549,7 @@ function hall(){
   mark(12.18,0,'На улицу',()=>unlock('ВЫХОД',()=>change('street',12.18,-2.05,P)),.62)
   mark(12.98,1.39,'Ресепшен',()=>meet('desk'),2.36)
   for(let X of [10.47,15.28,16.69]){
-   let m=X===10.47?'643c39':'weave'
-   bevel(X,.25,2.014,.85,.39,.73,.11,m);bevel(X,.65,2.237,.85,.61,.201,.085,m)
-   for(let j of [-1,1])bevel(X+j*.38,.48,2.017,.125,.4,.71,.05,m)
+   placeGLB('modern_arm_chair_01',X,0,2.01,.92,0,.91,.84)
    shadow(X,1.95,1.5,1.2);block(X,2.1,.93,.91);mark(X,1.8,'Передохнуть',()=>core('relax'),.96)
    box(X,1.7,2.43,.94,.71,.067,oak);plane(X,1.7,2.387,.84,.61,'vista')
   }
@@ -642,8 +598,7 @@ function bedroom(){
  for(let i=0;i<2;i++){
   let Z=end+(i?1.12:-1.12)
   box(w-.1,1.4,Z,.104,2.8,.72,'wood')
-  box(w-.364,.276,Z,.5,.5,.48,'wood')
-  box(w-.63,.398,Z,.04,.19,.48,oak)
+  placeGLB('classicnightstand_01',w-.389,0,Z,.84,P/2,.84,1)
   if(lamp){ball(w-.36,1.433,Z,.121,.16,.12,'!ffebbc');plane(w-.426,1.4,Z,1.34,1.34,'glow',P/2)}
   rod([w-.15,1.64,Z],[w-.36,1.64,Z],.018,ink);cyl(w-.36,1.58,Z,.04,.13,ink)
   shadow(w-.4,Z,1.24,1.12)
@@ -680,7 +635,7 @@ function bedroom(){
   box(4.09,1.73,d-.09,1.78,1.1,.058,'7e5034')
   box(4.09,1.73,d-.128,1.69,1.01,.024,'f5e5d1')
   plane(4.09,1.73,d-.144,1.52,.851,'vista')
-  bevel(2.07,.26,1.48,1.71,.42,.71,.13,'257572');bevel(2.07,.64,1.19,1.71,.71,.22,.1,'236566')
+  placeGLB('sofa_02',2.07,0,1.44,.95,P)
   block(2.07,1.4,1.73,.86);shadow(2.07,1.4,2.83,1.45)
  }
  // Bath footprint comes from the room ledger. Closed until its fixtures are surveyed.
@@ -699,9 +654,9 @@ function bedroom(){
 }
 
 
-let bounds=[0,0],playerRig,baseShadow,returnSpot,shadows,skyLight,sunLight,stage=0,frameTime=0,guestList=[]
+let bounds=[0,0],playerRig,baseShadow,returnSpot,shadows,skyLight,sunLight,stage=0,frameTime=0
 function change(to,X,Z,A){
- zone=to;x=X;z=Z;face=yaw=A;tilt=to==='street'?-.16:to==='room'?.14:.095;zoom=to==='street'?4.4:2.55
+ zone=to;x=X;z=Z;face=yaw=A;tilt=to==='salon'?.04:to==='district'?-.17:to==='street'?-.16:to==='room'?.14:.095;zoom=to==='street'?4.4:2.55
  reset();stage=0;api.tone(false,370);build()
 }
 function enterRoom(r){
@@ -724,12 +679,13 @@ function batch(){
 }
 function build(){
  if(!loaded)return
+ clearAssets()
  for(let a of hinges.values())a.dispose();hinges.clear();opening=null
  if(shadows)shadows.dispose();shadows=null
- for(let o of [...world,...lights,...guestList])o.dispose()
- guestList=[];lights=[];world=[];targets=[];blockers=[];actors=[];seed=242;near=null;doIt.hidden=true;camDist=zoom
+ for(let o of [...world,...lights])o.dispose()
+ lights=[];world=[];targets=[];blockers=[];actors=[];seed=242;near=null;doIt.hidden=true;camDist=zoom
  night=data.night;high=quality===2
- const outside=!!gallery||zone==='street'||zone==='bay',wet=['rain','storm'].includes(data.weather.weather)
+ const outside=!!gallery||zone==='district'||zone==='street'||zone==='bay',wet=['rain','storm'].includes(data.weather.weather)
  sc.clearColor=B.Color4.FromColor3(rgb(night?'243553':wet?'a9bdcb':'88c2eb'))
  sc.fogMode=outside?B.Scene.FOGMODE_LINEAR:B.Scene.FOGMODE_NONE;sc.fogColor=rgb(night?'353451':'cbe1ea');sc.fogStart=17;sc.fogEnd=66
  skyLight=new B.HemisphericLight('skylight',vec(-.25,1,-.34),sc);skyLight.groundColor=rgb('c5a896')
@@ -740,18 +696,26 @@ function build(){
  if(skyBox){skyBox.dispose();skyBox=null}
  if(bayMotion){bayMotion.dispose();bayMotion=null}
  if(gallery){buildPreview();return}
- if(zone==='bay'){sc.fogStart=40;sc.fogEnd=109;bayBuild()}
+ if(zone==='district'){sc.fogStart=37;sc.fogEnd=90;districtBuild()}
+ else if(zone==='salon')salonBuild()
+ else if(zone==='bay'){sc.fogStart=40;sc.fogEnd=109;bayBuild()}
  else if(outside){street();skyBox=plane(0,0,0,286,174,scenicBackdrop('adler'));world.pop()}
  else if(zone==='room'){bounds=bedroom();if(shift)equipment()}
  else if(zone==='up'||zone==='down')stairwell()
  else hall()
  batch()
+ bounce(x,z)
  playerRig=heroKind==='Host'?avatar:guides[heroKind]
  for(let r of [avatar,guides.Lexi,guides.Relex])r.root.setEnabled(r===playerRig)
  if(!baseShadow){baseShadow=plane(x,.012,z,1.18,.79,'shadow');baseShadow.rotation.x=P/2;world.pop()}
  function npc(r,X,Z,A,mode){
   r.root.setEnabled(true);r.root.position.set(X,0,Z);r.root.rotation.y=A-P
   actors.push({r,X,Z,A,mode});shadow(X,Z,.99,.67)
+ }
+ if(zone==='salon'){
+  const i=data.sites.findIndex(t=>t.id===district.id)
+  const attendant=i%3===1?(playerRig===guides.Lexi?guides.Relex:guides.Lexi):cast.get(staffIds[i%2])
+  npc(attendant,deskX,7.86,P,'desk');attendant.root.position.y=attendant.clips?.16:.076
  }
  if(['lobby','hall'].includes(zone)&&level===1){
   let deskRig=playerRig===guides.Lexi?avatar:guides.Lexi
@@ -760,25 +724,20 @@ function build(){
   npc(other,14.95,1.22,-1.98,'wave')
   mark(14.98,1.1,'Поговорить',()=>meet('wave'),1.26)
  }
- if(zone==='bay'||(!outside&&['hall','lobby'].includes(zone))){
-  const count=Math.min(cpu?1:quality+1,data.load.guests)
+ if(zone==='district'||zone==='bay'||(!outside&&['hall','lobby'].includes(zone))){
+  const count=Math.min(cpu?1:quality+1,zone==='district'?(district.id==='ostrovsky'?0:api.occupancy(district.id)):data.load.guests)
   for(let i=0;i<count;i++){
-   let c=avatar.root.clone('guest'+i,null,false)
-   for(let m of c.getChildMeshes()){
-    if(m.material?.name==='105955'||m.material?.name==='1b2b41'){
-     let name=m.material.name==='1b2b41'?'303f59':['d85646','4878a9','239294'][i]
-     m.material=material(name)
-    }
-   }
-   c.setEnabled(true);c.scaling.scaleInPlace(.89+i*.035);guestList.push(c)
+   const person=cast.get(visitorIds[(i+(zone==='district'?data.sites.findIndex(b=>b.id===district.id):0))%visitorIds.length])
+   person.root.setEnabled(true)
    let sh=plane(0,.01,0,1.05,.68,'shadow');sh.rotation.x=P/2
-   actors.push({r:{root:c,joints:{},skin:true},mode:'guest',i,sh})
+   actors.push({r:person,mode:'guest',i,sh})
   }
  }
  if(high&&!cpu){
   sunLight.position.set(x-4,9,z-5);sunLight.autoCalcShadowZBounds=true;sunLight.shadowFrustumSize=outside?23:9
   shadows=new B.ShadowGenerator(1024,sunLight);shadows.usePercentageCloserFiltering=true;shadows.filteringQuality=B.ShadowGenerator.QUALITY_LOW;shadows.bias=.0008;shadows.normalBias=.023;shadows.setDarkness(.38)
   for(let m of world)if(!['glow','shadow'].includes(m.material?.name))m.receiveShadows=true
+  for(const p of placed)if(hypot(p.position.x-x,p.position.z-z)<18)for(const m of p.getChildMeshes())shadows.addShadowCaster(m,false)
   for(let a of [playerRig,...actors.filter(a=>a.mode!=='guest').map(a=>a.r)])for(let m of a.root.getChildMeshes())shadows.addShadowCaster(m,false)
  }
  canvas.setAttribute('aria-label',zone==='bay'?'Набережная Адлера · 3D':'Грейс Рица · 3D')
@@ -787,6 +746,13 @@ function build(){
  if(!shift)routeBtn.innerHTML=zone==='bay'?api.icons('map')+'Курорты':api.icons('key')+'Маршрут'
  const title=zone==='bay'?'Приморская набережная':outside?'Адлер · корпус № 2':room?(tour?'Осмотр · ':'')+room.id+' · '+room.type:zone==='up'||zone==='down'?'Лестница · '+level+' этаж':level===1?'Холл · 1 этаж':(level===5?'Мансарда':'Коридор')+' · '+level+' этаж'
  $('.place small').textContent=title;$('#rnCash').textContent=data.cash
+ if(zone==='salon'||zone==='district'){
+  canvas.setAttribute('aria-label',district.name+' · 3D')
+  $('.place b').textContent=district.name
+  $('.place small').textContent=district.region+' · '+(zone==='salon'?'Холл':'Улица')
+  $('.note3').textContent='Осмотр · условная реконструкция'
+  routeBtn.innerHTML=api.icons('map')+(zone==='district'?'Обойти квартал':'Курорты')
+ }
 }
 function pose(r,t,walk,wave=0,desk=0){
  function rot(k,X,Y=0,Z=0){let a=r.joints[k];if(a)a.n.rotationQuaternion=a.q.multiply(B.Quaternion.RotationYawPitchRoll(Y,X,Z))}
@@ -805,6 +771,11 @@ function pose(r,t,walk,wave=0,desk=0){
   const blink=Math.exp(-Math.pow(((clock+1.3)%3.91-2.06)/.077,2))
   const breath=sin(clock*2.35),stride=walk*sin(t),run=walk>.85&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||hypot(dx,dz)>.95)
   const speech=active&&elapsed<4.2?Math.max(0,sin(elapsed*13.4)+.24*sin(elapsed*24))*.16:0
+  if(r.morph&&!cpu){
+   r.morph.getTarget(0).influence=.41+.28*wave+.15*breath
+   r.morph.getTarget(1).influence=(active?.43:.13)*(1+sin(clock*2.06))
+   r.morph.getTarget(2).influence=4.83*speech
+  }
   const glance=active?.043*sin(2*clock):.086*sin(clock*.78)
   const nod=active?.055*sin(4*clock):.034*breath
   rot('Root',0,-.041*stride,0)
@@ -831,6 +802,17 @@ function pose(r,t,walk,wave=0,desk=0){
  }
 }
 function inside(X,Z,margin=.225,camera=false){
+ if(zone==='district'||zone==='salon'){
+  if(zone==='district'){
+   const ax=Math.abs(X),edge=properties[district.id].width*.5
+   const front=ax<38-margin&&Z< -1-margin&&Z>(camera?-14:-6.95)+margin
+   const lane=ax>edge+.86+margin&&ax<edge+3.33-margin&&Z> -2&&Z<13-margin
+   const back=ax<edge+3.33-margin&&Z>10.26+margin&&Z<13.93-margin
+   if(!front&&!lane&&!back)return false
+  }
+  if(zone==='salon'&&(Math.abs(X)>5.11-margin||Z<.14+margin||Z>8.85-margin))return false
+  return !blockers.some(b=>(!camera||b.wall)&&Math.abs(b.X-X)<b.w+margin&&Math.abs(b.Z-Z)<b.d+margin)
+ }
  if(zone==='bay')return bayInside(X,Z,margin,camera)
  if(zone==='street')return X>.1&&X<24&&Z<-.61-margin&&Z>-17
  if(zone==='room'){if(shift&&X>1.47&&X<2.31&&Z<.76)return false;if(X<margin+.06||Z<margin+.06||X>bounds[0]-margin-.06||Z>bounds[1]-margin-.06)return false}
@@ -880,9 +862,12 @@ function hints(){
  if(near?.title.startsWith('Номер ')){let r=data.rooms.find(r=>r.id.endsWith(near.title.slice(-3)));if(r)hint=r.type+' · '+r.label}
  if(tour)hint='Осмотр · без заселения';if(routing)hint='Идём · '+(goalRoom.id||'ресепшен')
  if(shift){let a=shift.read();hint='Уборка '+a.plan.room+' · '+a.progress+' / '+a.total;near={title:task?task.label+'…':shift.next()?.label||'Вернуться в журнал'}}
+ if(zone==='district')hint=z>-.95?'Переулок · осмотр':'Вход · '+Math.ceil(hypot(x,z+1))+' м  /  Осмотр'
+ if(zone==='salon')hint='Холл · подойди к стойке или торшеру'
  const tip=$('.tip');if(tip.textContent!==hint)tip.textContent=hint
  let text=opening?'Открываем…':routing?'Остановиться':near?.title|| (flight?'Пройти марш':outside?'К входу':room?'К двери':key&&+key[1]===level?'К номеру':level===1&&!key?'К стойке':'К лестнице')
  if(zone==='bay')text=auto?'Остановиться':near?.title||(data.walked?'Карта курорта':'К площадке')
+ if(zone==='district'||zone==='salon')text=auto?'Остановиться':near?.title||(zone==='district'?'К входу':'К стойке')
  if(doIt.dataset.t!==text){doIt.dataset.t=text;doIt.innerHTML='<kbd>E</kbd>'+text}
  doIt.hidden=false
 }
@@ -890,11 +875,20 @@ function act(){
  if(!drawing||!shade.hidden||opening)return
  if(shift)return shiftAction()
  if(routing){cancelRoute();return}
+ if((zone==='district'||zone==='salon')&&auto){cancelRoute();return}
  if(near){near.act();return}
  if(auto){cancelRoute();return}
  if(zone==='bay'){
   if(data.walked)return resortMap()
   auto=[[1,z],[1,18]];aim=-1.24;return
+ }
+ if(zone==='district')return districtRoute()
+ if(zone==='salon'){
+  const side=Math.sign(deskX)
+  if(z>6.15&&Math.abs(x-deskX)<2.33){auto=[[deskX-side*2.52,z],[deskX-side*2.52,5.25],[deskX,5.25]]}
+  else if(Math.abs(x)>2.17&&z>5.99)auto=[[x,5.96],[0,5.96],[0,5.25],[deskX,5.25]]
+  else auto=[[0,z],[0,5.25],[deskX,5.25]]
+  aim=0;return
  }
  if(zone==='street'){auto=[[12.18,-2]];aim=0}
  else if(zone==='up'||zone==='down'){
@@ -924,6 +918,7 @@ function advance(dt,key){
  const n=Math.max(1,hypot(vx,vz)),X=x,Z=z
  move(vx*speed*dt/n,vz*speed*dt/n)
  let distance=hypot(X-x,Z-z),walk=Math.min(1,distance/(dt*1.88))
+ if(auto&&distance<.00001&&n>0&&(vx||vz)&&dt>.01&&['salon','district'].includes(zone))cancelRoute()
  if(walk>.02){let a=Math.atan2(vx,vz)-face;face+=Math.atan2(sin(a),cos(a))*Math.min(1,dt*14)}
  phase+=distance*4.85
  stairsDone()
@@ -937,6 +932,7 @@ function run(){
  stamp=now;seconds+=dt
  if(gallery){viewModel();return}
  if(zone==='bay')bayTick()
+ if(districtCars.length)cityTick()
  if(opening){
   opening.elapsed+=dt
   const p=clamp(opening.elapsed/.57,0,1)
@@ -952,6 +948,13 @@ function run(){
  baseShadow.position.set(x,y+.023,z)
  for(let a of actors){
   if(a.mode==='guest'){
+   runClip(a.r,'Walk',seconds*1.35+.43*a.i)
+   if(zone==='district'){
+    const T=seconds*.072+a.i*2.7,X=19*sin(T),Z=-3.37-.58*a.i
+    a.r.root.position.set(X,.016*Math.abs(sin(7*seconds)),Z)
+    a.sh.position.set(X,.013,Z);a.r.root.rotation.y=cos(T)>0?-P/2:P/2
+    continue
+   }
    const t=seconds*.48+2*a.i,xx=7.42+2.86*sin(t)
    a.r.root.position.set(xx,.017*Math.abs(sin(8*t)),.54+a.i*.24)
    if(zone==='bay'){
@@ -969,7 +972,8 @@ function run(){
    const r=a.r.root
    r.rotation.y+=Math.atan2(sin(theta-r.rotation.y),cos(theta-r.rotation.y))*Math.min(1,dt*6.8)
    const greet=active?elapsed:seconds%8
-   pose(a.r,0,0,!desk&&greet<2.34?Math.min(1,greet*3,(2.34-greet)*3):0,desk?.96+.05*sin(seconds*4):0)
+   if(a.r.clips)runClip(a.r,'Idle',seconds)
+   else pose(a.r,0,0,!desk&&greet<2.34?Math.min(1,greet*3,(2.34-greet)*3):0,desk?.96+.05*sin(seconds*4):0)
   }
  }
  if(shadows)sunLight.position.set(x-4,9+y,z-5)
@@ -1037,5 +1041,11 @@ stick.onpointerdown=e=>{if(task)return;cancelRoute();thumb=e.pointerId;stick.set
 stick.onpointermove=e=>{if(thumb!==e.pointerId)return;let r=stick.getBoundingClientRect(),R=r.width*.335;dx=(e.clientX-r.left-r.width/2)/R;dz=(e.clientY-r.top-r.width/2)/R;let n=Math.max(1,hypot(dx,dz));dx/=n;dz/=n;stick.firstChild.style.transform='translate('+dx*R+'px,'+dz*R+'px)'}
 stick.onpointercancel=stick.onpointerup=()=>{dx=dz=0;thumb=null;stick.firstChild.style.transform='none'}
 // COAST_MODULE
-return {open,resortMap}
+function ritsaEntry(){
+ if(['district','salon'].includes(zone)){
+  zone='street';x=9.6;z=-8.5;face=yaw=.265;tilt=-.19;zoom=4.65;level=1;room=null;tour=false
+ }
+ return open()
+}
+return {open:ritsaEntry,resortMap}
 }

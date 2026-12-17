@@ -208,3 +208,13 @@
  #rn #rnTalk{padding:12px var(--in) 12px 10%;background:linear-gradient(90deg,transparent,#102738eb 20%)}
  #rn #rnTalk button{font-size:12px;min-height:44px}
 }
+
+#rn #rnLoad{z-index:10}
+#rn .rwSteps{flex-wrap:wrap}
+#rn .place b{display:block;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:560px){
+ #rn .place b{max-width:32vw}
+ #rn .rwSteps button{padding:0 10px;min-height:44px}
+ #rn .place{min-width:0}
+ #rn .rwFolio .rwPrev,#rn .rwFolio .rwNext{width:42px}
+}

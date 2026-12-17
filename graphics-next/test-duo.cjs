@@ -7,7 +7,7 @@ new Function('module','exports','require',read('loaders.js').toString())({},{},n
 const source=read('next.js').toString()
 const cut=(a,b)=>{let i=source.indexOf(a),j=source.indexOf(b,i);assert(i>=0&&j>i);return source.slice(i,j)}
 const engine=new B.NullEngine(),sc=new B.Scene(engine),guides={}
-const ctx={window:{},B,guides,sin:Math.sin,cos:Math.cos,hypot:Math.hypot,keys:new Set(),dx:0,dz:0,seconds:0,elapsed:0,talking:null}
+const ctx={cpu:false,window:{},B,guides,sin:Math.sin,cos:Math.cos,hypot:Math.hypot,keys:new Set(),dx:0,dz:0,seconds:0,elapsed:0,talking:null}
 vm.runInNewContext(read('software.js').toString(),ctx)
 vm.runInNewContext(cut('function rig(root',' avatar=rig(')+cut('function pose(','function inside('),ctx)
 async function check(name){
@@ -17,6 +17,7 @@ async function check(name){
  const g=guides[name]=ctx.rig(imp.meshes[0],imp.transformNodes,false)
  const sk=imp.skeletons[0],body=imp.meshes[1]
  assert.equal(sk.bones.length,26)
+ assert.equal(g.morph.numTargets,3)
  assert(body.getTotalVertices()<15000)
  assert(body.getTotalIndices()/3<23000)
  const uv=body.getVerticesData('uv')
@@ -36,6 +37,7 @@ async function check(name){
   ctx.talking=mode==='talk'?{r:g}:null
   ctx.keys=mode==='run'?new Set(['ShiftLeft']):new Set()
   ctx.pose(g,.97,+(['walk','run'].includes(mode)),+(mode==='wave'),+(mode==='desk'))
+  if(mode==='talk')assert(g.morph.getTarget(2).influence>.1)
   ctx.window.RitsaSkinFrame(sc)
   sk.prepare();body.applySkeleton(sk)
   const p=body.getVerticesData('position')

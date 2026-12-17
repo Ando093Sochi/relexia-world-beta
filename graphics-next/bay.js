@@ -12,7 +12,7 @@ function bayInside(X,Z,margin,camera){
 function bayTick(){
  for(const {node,x0,z0,k} of sails){
   const t=seconds*.48+k
-  node.position.set(x0+.47*sin(t*.4),-1.11+.084*sin(t*2.35),z0+2.6*sin(.34*t))
+  node.position.set(x0+.47*sin(t*.4),-1.68+.064*sin(t*2.35),z0+2.6*sin(.34*t))
   node.rotation.set(.02*sin(t*1.7),.28*sin(t*.34),.043*cos(t*2.4))
  }
  for(const [i,n] of traffic.entries())n.position.z=((seconds*(i?5.8:4.7)+37*i+25)%93)-42
@@ -20,11 +20,6 @@ function bayTick(){
 function bayBuild(){
  const blue='235575',sand='edd2a6',foam='fff9ed',steel='223f52'
  bayMotion=new B.TransformNode('marina',sc);sails=[];traffic=[]
- const moveGroup=(from,name)=>{
-  const n=new B.TransformNode(name,sc);n.parent=bayMotion
-  for(const a of world.splice(from))a.parent=n
-  return n
- }
  // All directions share a common horizon colour and cloud height at the seams.
  function backdrop(g,w,h,city){
   const sky=g.createLinearGradient(0,0,0,h)
@@ -89,7 +84,7 @@ function bayBuild(){
  }
  const blooms=flowers()
  for(let z of [-19,-10,-1,8,17,26,36]){
-  palm(4.14,z,4.1+rand()*1.96);palm(-4.89,z+2,4.93+rand()*2.2)
+  placeGLB('tree_palm_detailed_tall',4.14,0,z,3.64+rand(),z);placeGLB('tree_palm_bend',-4.89,-1,z+2,4.06+rand(),z)
   // Low stone flower troughs, outside the through path.
   box(4.04,.24,z+1,.78,.51,3.3,'ceac8b')
   box(4.04,.53,z+1,.86,.09,3.37,cream)
@@ -108,58 +103,19 @@ function bayBuild(){
   if(night)plane(-2.87,3.22,z+3.94,2,2,'glow')
   block(-2.89,z+4,.29,.29)
   let bz=z+4
-  for(let k=0;k<4;k++){
-   box(3.3+.117*k,.486,bz,.104,.067,2.1,'9e5e3a')
-   if(k<3)box(3.77,.67+k*.115,bz,.072,.097,2.1,'985b3e')
-  }
-  for(let a of [-.79,.79])box(3.54,.236,bz+a,.43,.46,.085,steel)
+  placeGLB('painted_wooden_bench',3.54,0,bz,1.52,P/2,1.08,1.16)
   shadow(3.51,bz,1.35,2.93);block(3.54,bz,.63,2.14)
   cyl(-5.93,.01,z+5.8,.032,2.13,oak)
   cyl(-5.93,1.27,z+5.8,.04,.5,z>0?'ef8056':'26788a',1.33)
   cyl(-5.93,1.15,z+5.8,.53,.2,'fff2d6',1.03)
  }
- const windows=paint('windows',512,512,(g,w,h)=>{
-  const grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#436f91');grad.addColorStop(.64,'#94c2d2');grad.addColorStop(1,'#ffe7bd');rect(g,grad,0,0,w,h)
-  for(let i=0;i<5;i++)rect(g,'#f1e2d5',i*126,0,8,h)
-  rect(g,'#354658',0,328,w,11);for(let i=0;i<22;i++)rect(g,'#3f505b',i*24,328,4,184)
- })
  for(let j=0;j<9;j++){
-  const z=-30+j*10,stories=[4,5,3,5,4,3,5,4,3][j],H=stories*3.1
-  box(15,H/2,z,7,H,9.43,['ead9bf','e5c4aa','f9e3be'][j%3])
-  box(15,H,z,7.6,.33,9.82,cream)
-  box(15,H+.29,z,7.1,.31,9.37,j%2?'b55238':'4a5961')
-  for(let i=0;i<stories;i++){
-   for(let k of [-3,0,3])plane(11.44,1.49+i*3.12,z+k,2.31,2.33,(j+k+i)%3===0?windows:(i+k)%2?'panes':'glass',P/2)
-   box(11.27,.14+i*3.12,z,1.28,.2,9.65,cream)
-   if(i>0){
-    box(10.73,1.18+i*3.12,z,.051,.07,9.66,steel)
-    for(let n=0;n<=(cpu?9:24);n++)box(10.73,.69+i*3.12,z-4.77+n*9.54/(cpu?9:24),.036,.96,.045,steel)
-   }
-  }
-  for(let k=0;k<14;k++)box(10.73,2.68,z-4.39+k*.676,1.84,.133,.68,k%2?'fff1d8':j%2?'256e72':'d67851').rotation.z=.21
+  const z=-30+j*10
+  placeGLB(blocks4[j%6],16,0,z,9.86,P/2,10+j%3,10)
+  if(j%2===0)placeGLB(j%4?'building_l':'building_m',31,0,z,10,P/2,8.2,10)
  }
- // Sailing yachts and street traffic are independent of the static render batches.
- for(let i=0;i<3;i++){
-  const n=world.length
-  box(0,.15,0,1.48,.61,4.1,cream)
-  box(0,.21,0,1.52,.118,4.16,blue)
-  cyl(0,3.05,0,.033,5.73,foam)
-  for(let s of [-1,1]){
-   const pathArray=[[vec(0,.93,.12*s),vec(.04,.94,1.93*s)],[vec(0,5.8,.12*s),vec(.07,1.94,1.53*s)]]
-   put(B.MeshBuilder.CreateRibbon('sail',{pathArray,sideOrientation:B.Mesh.DOUBLESIDE},sc),0,0,0,s===1?foam:i===1?'f8ad61':'e9ebee')
-  }
-  sails.push({node:moveGroup(n,'sloop'),x0:-15-i*7,z0:13-11*i,k:i*2.36})
- }
- for(let i=0;i<2;i++){
-  let first=world.length
-  box(0,.46,0,1.68,.56,3.92,i?'2c7296':'fcd065')
-  box(0,.994,-.14,1.54,.66,2.28,'314761');box(0,1.344,-.14,1.55,.069,2.26,cream)
-  for(let side of [-1,1]){
-   box(side*.59,.49,1.983,.34,.15,.063,'!fff6d5')
-   for(let k of [-1,1])cyl(side*.79,.317,k*1.23,.32,.23,ink).rotation.z=P/2
-  }
-  let car=moveGroup(first,'cab');car.position.x=6.04;traffic.push(car)
- }
+ for(let i=0;i<3;i++)sails.push({node:placeGLB(i===1?'boat_speed_a':'boat_sail_a',0,0,0,1.35),x0:-15-i*7,z0:13-11*i,k:i*2.36})
+ for(let i=0;i<2;i++)traffic.push(placeGLB(i?'sedan_sports':'taxi',6.04,0,0,1.26,P))
  mark(1,18,'Завершить прогулку',()=>{
   if(!api.data().walked&&api.walk()){data=api.data();api.tone(true,560)}
  },2.3)
@@ -178,37 +134,6 @@ function bayBuild(){
   return m
  }
  function rect(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}
- function palm(x,z,H){
-  const base=x<0&&!gallery?-1.08:0
-  cyl(x,base+H/2,z,.129,H,'906144',.225)
-  for(let i=0;i<11;i++)cyl(x,base+H*(.51+i*.044),z,.178,.068,'694833',.194)
-  const Y=H+base
-  const lightMesh=cpu||quality===0
-  for(let i=0;i<(lightMesh?10:16);i++){
-   const a=i*2.4,dx=cos(a),dz=sin(a),L=1.5+rand()*1.37,U=i%3*.39
-   const pt=(t,s)=>vec(x+dx*t*L-s*dz,Y+sin(t*P*.97)*.51+t*U-t*t*.94-Math.abs(s)*.66,z+dz*t*L+s*dx)
-   const pathArray=[]
-   const steps=lightMesh?8:16
-   for(let j=0;j<=steps;j++){
-    const t=j/steps,D=(.021+.247*sin(P*t)**.58)*(j%2?.54:1)
-    pathArray.push([pt(t,-D),pt(t,0),pt(t,D)])
-   }
-   put(B.MeshBuilder.CreateRibbon('frond',{pathArray,sideOrientation:B.Mesh.DOUBLESIDE},sc),0,0,0,['49782a','7b9d36','3d7435','285639'][i%4])
-  }
-  if(x>0||gallery){
-   shadow(x,z,3.9,3.8)
-   if(!night){
-    const X=x+H*.45,Z=z+H*.46
-    shadow(X,Z,3.8,3.8,.013)
-    for(let i=0;i<8;i++){
-     let a=i*P/4
-     const f=plane(X+sin(a)*1.17,.014+i*.0004,Z+cos(a)*1.17,.92,3.06,'shadow')
-     f.rotation.x=P/2;f.rotation.y=a
-    }
-   }
-  }
- }
-
 function flowers(){
  const blooms=paint('hydrangeas',512,256,(g,w,h)=>{
   // Layer individual petals over leaves. One reusable texture for all planters.

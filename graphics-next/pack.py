@@ -21,13 +21,13 @@ patch('СОЧИ　✦　СЕЗОН 1　·　50.0','АДЛЕР　✦　ГРЕЙС
 patch('if(prefs.quality!==\'2D\')setTimeout(load50,300)',"if(!window.RitsaNext && prefs.quality!=='2D')setTimeout(load50,300)")
 (out/'index.html').write_text(s)
 sys.dont_write_bytecode=True
-from duo import create
-for cat in (True,False):create(out,cat)
-files=['index.html','lexi.glb','relex.glb']
+files=['index.html']
+for mesh in sorted((src/'assets').glob('*.glb')):
+ shutil.copyfile(mesh,out/mesh.name);files.append(mesh.name)
 for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb tailors.jpg regions.webp finishes.webp sochi.webp next.css software.js')]:
  for name in names.split():
   shutil.copyfile(base/name,out/name);files.append(name)
-modules='\n'.join((src/f).read_text() for f in ['coast.js','bay.js','portfolio.js'])
+modules='const properties='+(src/'assets'/'estates.json').read_text()+';\n'+'\n'.join((src/f).read_text() for f in ['assets.js','coast.js','bay.js','portfolio.js'])
 engine=(src/'next.js').read_text()
 assert engine.count('// COAST_MODULE')==1
 (out/'next.js').write_text(engine.replace('// COAST_MODULE',modules))

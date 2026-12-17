@@ -1,0 +1,162 @@
+{
+ "global": {
+  "width": 25.689999999999998,
+  "height": 16.13,
+  "depth": 8.2,
+  "entry": 0.91,
+  "floors": 5,
+  "file": "quarter0"
+ },
+ "lazur": {
+  "width": 22.02,
+  "height": 16.13,
+  "depth": 8.2,
+  "entry": 0.4,
+  "floors": 5,
+  "file": "quarter0"
+ },
+ "cruise": {
+  "width": 25.689999999999998,
+  "height": 16.13,
+  "depth": 8.2,
+  "entry": 0.1,
+  "floors": 5,
+  "file": "quarter0"
+ },
+ "paraiso": {
+  "width": 18.35,
+  "height": 22.33,
+  "depth": 8.2,
+  "entry": 0,
+  "floors": 7,
+  "file": "quarter0"
+ },
+ "edem": {
+  "width": 18.35,
+  "height": 13.030000000000001,
+  "depth": 8.2,
+  "entry": 0,
+  "floors": 4,
+  "file": "quarter0"
+ },
+ "arli": {
+  "width": 22.02,
+  "height": 16.13,
+  "depth": 8.2,
+  "entry": 0,
+  "floors": 5,
+  "file": "quarter1"
+ },
+ "amalia": {
+  "width": 22.02,
+  "height": 19.23,
+  "depth": 8.2,
+  "entry": 0,
+  "floors": 6,
+  "file": "quarter1"
+ },
+ "nairi": {
+  "width": 18.35,
+  "height": 13.030000000000001,
+  "depth": 8.2,
+  "entry": 0.39,
+  "floors": 4,
+  "file": "quarter1"
+ },
+ "imperial": {
+  "width": 22.02,
+  "height": 16.13,
+  "depth": 8.2,
+  "entry": 0.8,
+  "floors": 5,
+  "file": "quarter1"
+ },
+ "nebug": {
+  "width": 25.689999999999998,
+  "height": 16.13,
+  "depth": 8.2,
+  "entry": 0,
+  "floors": 5,
+  "file": "quarter1"
+ },
+ "forum": {
+  "width": 18.35,
+  "height": 13.030000000000001,
+  "depth": 8.2,
+  "entry": 0.43,
+  "floors": 4,
+  "file": "quarter2"
+ },
+ "aqua": {
+  "width": 18.35,
+  "height": 16.13,
+  "depth": 8.2,
+  "entry": 0.88,
+  "floors": 5,
+  "file": "quarter2"
+ },
+ "blacksea": {
+  "width": 22.02,
+  "height": 13.030000000000001,
+  "depth": 8.2,
+  "entry": 0.7,
+  "floors": 4,
+  "file": "quarter2"
+ },
+ "breeze": {
+  "width": 22.02,
+  "height": 9.930000000000001,
+  "depth": 8.2,
+  "entry": 0.4,
+  "floors": 3,
+  "file": "quarter2"
+ },
+ "glamping": {
+  "width": 19,
+  "height": 3.73,
+  "depth": 8.2,
+  "entry": 0,
+  "floors": 1,
+  "file": "quarter2"
+ },
+ "don": {
+  "width": 18.35,
+  "height": 13.030000000000001,
+  "depth": 8.2,
+  "entry": 0.25,
+  "floors": 4,
+  "file": "quarter3"
+ },
+ "faors": {
+  "width": 11.01,
+  "height": 16.13,
+  "depth": 8.2,
+  "entry": 0.48,
+  "floors": 5,
+  "file": "quarter3"
+ },
+ "ostrovsky": {
+  "width": 25.689999999999998,
+  "height": 16.13,
+  "depth": 8.2,
+  "entry": 0.62,
+  "floors": 5,
+  "file": "quarter3"
+ },
+ "future": {
+  "width": 14.68,
+  "height": 9.930000000000001,
+  "depth": 8.2,
+  "entry": 0,
+  "floors": 3,
+  "file": "quarter3"
+ },
+ "ritsa": {
+  "width": 25.3,
+  "height": 15.3,
+  "depth": 6.6,
+  "entry": 0,
+  "floors": 5,
+  "file": "quarter3"
+ }
+}

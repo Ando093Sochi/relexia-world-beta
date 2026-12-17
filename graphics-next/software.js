@@ -72,6 +72,12 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
  }
  function mesh(o){
   if(!o.isEnabled()||!o.isVisible||!o.material||!o.getTotalVertices())return
+  if(o.name.startsWith('GLB/')){
+   o.computeWorldMatrix(true)
+   const {centerWorld:c,radiusWorld:r}=o.getBoundingInfo().boundingSphere
+   const [X,Y,Z]=view(c.x,c.y,c.z)
+   if(Z+r<minZ||Math.abs(X)>r+(Z+r)*.5*W/f||Math.abs(Y)>r+(Z+r)*.5*H/f)return
+  }
   const m=o.material
   if(o.skeleton){o.skeleton.prepare();o.applySkeleton(o.skeleton)}
   let wm=o.computeWorldMatrix(true).m,p=o.getVerticesData('position'),n=o.getVerticesData('normal'),uv=o.getVerticesData('uv'),col=o.getVerticesData('color'),ix=o.getIndices()

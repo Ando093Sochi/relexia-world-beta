@@ -27,7 +27,7 @@ const model=section(source,'function inside(','function hints()')
 const test=section(source,'function follow()','let routeBtn')+geom+model+
 section(source,'function advance(','function run()')+section(source,'function block(','function plane')+section(source,'function mark(','function lampWall')
 const pre=`
-const data={rooms},P=Math.PI,{hypot,sin,cos}=Math,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),dummy=()=>({rotation:{}}),[box,bevel,shadow,cyl,plant,entrance,plane,windowPanel,lampWall,label,light,ball]=Array(12).fill(dummy)
+const data={rooms},P=Math.PI,{hypot,sin,cos}=Math,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),dummy=()=>({rotation:{}}),placeGLB=dummy,[box,bevel,shadow,cyl,plant,entrance,plane,windowPanel,lampWall,label,light,ball]=Array(12).fill(dummy)
 let shift=null,ink,ivory,brass,cream,trim,oak,black,api,core,level,zone,x,z,yaw,face,phase=0,auto,aim,goalRoom,routing,blockers,targets,stage,keys=new Set(),dx=0,dz=0
 function change(to,X,Z,A){zone=to;x=X;z=Z;yaw=face=A;auto=null;targets=[];blockers=[];stage=0;if(to==='lobby'||to==='hall')hall()}
 `

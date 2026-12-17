@@ -12,7 +12,14 @@ if(window.RitsaNext){
    return {sites,site:M.build289Ost(state),plan:{...plans()},rooms:rooms.map((r,i)=>({...r,...flags[i],type:M.ritsa250[r.category].name})),
     key,regionName:M.life349Regions[today().region].name,walked:state.life349?.exploreDay===state.day,available:M.journey339Rooms(state,"ritsa").length,team:state.journey330?.path==="team",load:worldLoad53(state,'ritsa','lobby'),weather:today(),night,cash:fmt(state.cash),day:state.day}
   },
+  occupancy(id){return worldLoad53(S(),id,'lobby').guests},
   interact(name,id){
+   if(name==='reception4'){
+    if(!Object.hasOwn(catalog50,id)||id==='ostrovsky')return
+    const to=M.network269Region(id)
+    if(to!==today().region)return trip(to,id)
+    hotel=id;go('lobby');return desk()
+   }
    if(name==='visit'){
     if(!Object.hasOwn(catalog50,id))return
     const to=id==='ostrovsky'?'central':M.network269Region(id)

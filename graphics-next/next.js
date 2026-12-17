@@ -159,8 +159,10 @@ $('.tip').after(routeBtn)
 // Display live information only. All transactions and job rules stay in 54.9.
 // Relex-Meshy6Lite, Meshy AI, CC BY 4.0. See meshy/CREDIT.md.
 let headTest=null
+function relexHeadFile(mode){return mode==='meshy'?'mesh-head-painted.glb':mode==='meshy-clay'?'mesh-head.glb':null}
 async function prepareHeadTest(body,rig){
- if(new URLSearchParams(location.search).get('relex')!=='meshy')return
+ const file=relexHeadFile(new URLSearchParams(location.search).get('relex'))
+ if(!file)return
  const joints=body.getVerticesData('matricesIndices'),all=body.getIndices().slice()
  const facial=new Set(body.skeleton.bones.filter(b=>/^(Head|Jaw|Ear|Eye|Iris|Brow)/.test(b.name)).map(b=>b.getIndex()))
  const torso=[]
@@ -168,10 +170,11 @@ async function prepareHeadTest(body,rig){
   if(!facial.has(joints[4*all[i]]))torso.push(all[i],all[i+1],all[i+2])
  }
  if(!torso.length||torso.length===all.length)throw Error('Unexpected Relex skin')
- const imp=await B.SceneLoader.ImportMeshAsync('','./','mesh-head.glb',sc)
+ const imp=await B.SceneLoader.ImportMeshAsync('','./',file,sc)
  const head=imp.meshes[1]
  head.parent=rig.joints.Head.n
  head.setEnabled(false);head.isPickable=false
+ if(file==='mesh-head-painted.glb'&&!cpu){const fill=sc.lights.find(l=>l.name==='portrait fill Relex');if(fill)fill.includedOnlyMeshes.push(head);head.material.directIntensity=.93;head.material.environmentIntensity=.58}
  imp.meshes[0].dispose()
  const cut=new Uint16Array(torso)
  headTest=enabled=>{

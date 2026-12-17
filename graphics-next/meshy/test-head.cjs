@@ -1,0 +1,26 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {paintGLB}=require('./paint-head.cjs');
+const read=n=>new Uint8Array(fs.readFileSync(path.join(__dirname,n)));
+const raw=read('mesh-head.glb'),final=read('mesh-head-painted.glb');
+const parse=b=>{const d=new DataView(b.buffer,b.byteOffset,b.byteLength),n=d.getUint32(12,true);assert.equal(d.getUint32(0,true),0x46546c67);assert.equal(d.getUint32(8,true),b.length);return {g:JSON.parse(String.fromCharCode(...b.slice(20,20+n))),bin:b.slice(28+n)}};
+const a=parse(raw),b=parse(final);
+const ap=a.g.meshes[0].primitives[0],bp=b.g.meshes[0].primitives[0];
+function data(x,i){const v=x.g.bufferViews[x.g.accessors[i].bufferView];return x.bin.slice(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)}
+for(const k of ['POSITION','NORMAL'])assert.deepEqual(data(a,ap.attributes[k]),data(b,bp.attributes[k]),k);
+assert.deepEqual(data(a,ap.indices),data(b,bp.indices),'original triangles');
+assert.notDeepEqual(data(a,ap.attributes.COLOR_0),data(b,bp.attributes.COLOR_0));
+assert.equal(b.g.meshes[0].primitives.length,1);
+assert.equal(b.g.accessors[bp.attributes.TEXCOORD_0].count,9162);
+const uv=data(b,bp.attributes.TEXCOORD_0);for(const v of new Float32Array(uv.buffer))assert(v>=0&&v<=1&&Number.isFinite(v));
+assert.equal(b.g.materials[0].pbrMetallicRoughness.baseColorTexture.index,0);
+const pngView=b.g.bufferViews[b.g.images[0].bufferView];assert.deepEqual(Array.from(b.bin.slice(pngView.byteOffset,pngView.byteOffset+8)),[137,80,78,71,13,10,26,10]);
+assert(b.g.asset.copyright.includes('CC BY 4.0'));
+const regenerated=paintGLB(raw);assert.deepEqual(regenerated.bytes,final);
+for(const k of ['eye','nose','mouth','ear'])assert(regenerated.counts[k]>30,k);
+const next=fs.readFileSync(path.join(__dirname,'../next.js'),'utf8'),pack=fs.readFileSync(path.join(__dirname,'../pack.py'),'utf8');
+const selector=next.match(/function relexHeadFile\(mode\)\{[^\n]+\}/);
+assert(selector,'selector');const select=Function(selector[0]+';return relexHeadFile')();
+assert.equal(select(null),null);assert.equal(select('other'),null);assert.equal(select('meshy'),'mesh-head-painted.glb');assert.equal(select('meshy-clay'),'mesh-head.glb');
+assert(pack.includes("'mesh-head.glb','mesh-head-painted.glb','CREDIT.md'"));
+console.log('Meshy painted: original geometry, color, UV, PNG, attribution, deterministic output and opt-in modes OK');

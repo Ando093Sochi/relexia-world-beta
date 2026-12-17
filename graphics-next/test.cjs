@@ -40,7 +40,7 @@ for(let dt of [.016,.033,.09,.28]){
   for(let i=0;i<4000&&routing;i++)advance(dt,()=>0)
   assert(!routing,JSON.stringify({r,dt,level,zone,x,z,auto}))
   assert.equal(level,r.floor||1)
-  let a=targets.find(a=>r==='desk'?a.title==='Ресепшен':a.title.endsWith(r.id.slice(1)))
+  let a=targets.find(a=>r==='desk'?a.title==='Администратор':a.title.endsWith(r.id.slice(1)))
   assert(a&&hypot(x-a.X,z-a.Z)<a.range,JSON.stringify({r,x,z,a}))
   count++
  }

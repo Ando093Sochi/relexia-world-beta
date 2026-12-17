@@ -78,7 +78,8 @@ function scenePacks(){
   // Optional: a failed photo pack must not prevent entering the original scene.
   fetchPack('ritsa-photo').catch(e=>{console.warn('Ritsa photo facade unavailable; using legacy facade',e)})])
 }
-function placeGLB(key,X,Y,Z,s=1,yaw=0,sy=s,sz=s){
+const ritsaTinted=new Map()
+function placeGLB(key,X,Y,Z,s=1,yaw=0,sy=s,sz=s,tints=null){
  const meshes=bank.get(key)
  if(!meshes)throw Error('Нет модели '+key)
  const pivot=new B.TransformNode('Scene/'+key,sc)
@@ -86,6 +87,13 @@ function placeGLB(key,X,Y,Z,s=1,yaw=0,sy=s,sz=s){
  for(const src of meshes){
   const copy=src.clone('GLB/'+key,pivot,true)
   copy.rotationQuaternion=null;copy.position.setAll(0);copy.rotation.setAll(0);copy.scaling.setAll(1)
+  if(tints&&Object.hasOwn(tints,src.material.name)){
+   const [color,roughness]=tints[src.material.name],k=src.material.name+'-'+color+'-'+roughness
+   if(!ritsaTinted.has(k)){
+    const mat=src.material.clone(k);mat.albedoColor=rgb(color);mat.albedoTexture=null;mat.rwPixels=null;mat.roughness=roughness;mat.metallic=0;ritsaTinted.set(k,mat)
+   }
+   copy.material=ritsaTinted.get(k)
+  }
   copy.receiveShadows=true;copy.isPickable=false;copy.setEnabled(true)
  }
  placed.push(pivot)

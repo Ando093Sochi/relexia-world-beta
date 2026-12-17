@@ -14,7 +14,7 @@ async function run(){
    // A read-only position probe for the test, not present in the shipped code.
    const source=fs.readFileSync(path.join(dist,'next.js'),'utf8'),anchor='return {open:ritsaEntry,resortMap}'
    assert.equal(source.split(anchor).length,2)
-   await page.route('**/next.js',r=>r.fulfill({contentType:'application/javascript',body:source.replace(anchor,"window.__rwPreviewState=()=>({loaded,drawing,zone,x,z,yaw,room:room?.id,near:near?.title,cpu:!!cpu});\n"+anchor)}))
+   await page.route('**/next.js',r=>r.fulfill({contentType:'application/javascript',body:source.replace(anchor,"window.__rwPreviewState=()=>({loaded,drawing,zone,x,z,yaw,room:room?.id,near:near?.title,auto:!!auto,cpu:!!cpu});\n"+anchor)}))
    const shot=async label=>{await page.screenshot({path:path.join(out,viewport.width+'-'+label+'.png')})}
    const state=()=>page.evaluate(()=>window.__rwPreviewState?.())
    const wait=async (zone,room)=>{await page.waitForFunction(({zone,room})=>{const s=window.__rwPreviewState?.();return s?.loaded&&s.drawing&&s.zone===zone&&(!room||s.room===room)},{zone,room},{timeout:90000});await page.waitForTimeout(600)}
@@ -33,13 +33,25 @@ async function run(){
     await page.getByRole('button',{name:/^В304\s/}).click()
     await page.getByRole('button',{name:'Осмотреть макет',exact:true}).click()
     await wait('room','В304');await shot('room')
-    // Walk sideways towards the bathroom, with the real input handler.
-    for(let i=0;i<32&&(await state()).near!=='В санузел';i++){
-     await page.keyboard.down('KeyD');await page.waitForTimeout(130);await page.keyboard.up('KeyD');await page.waitForTimeout(100)
-     const s=await state();if(s.z<.48&&s.near!=='В санузел'){await page.keyboard.down('KeyW');await page.waitForTimeout(160);await page.keyboard.up('KeyW')}
+    // Hold a real key until movement is observed. Brief wall-clock taps can miss
+    // every rendered frame on a software-rendering CI runner.
+    if(viewport.width===1280){
+     await page.keyboard.down('KeyD')
+     try{await page.waitForFunction(()=>window.__rwPreviewState?.().near==='В санузел',null,{timeout:90000})}
+     finally{await page.keyboard.up('KeyD')}
+     // Re-open the room from its original spawn to exercise the new guided route too.
+     await page.locator('#rnRoute').click()
+     await page.getByRole('button',{name:/^3 этаж/}).click()
+     await page.getByRole('button',{name:/^В304\\s/}).click()
+     await page.getByRole('button',{name:'Осмотреть макет',exact:true}).click()
+     await wait('room','В304')
     }
+    await page.locator('#rnRoute').click()
+    await page.getByRole('button',{name:'К санузлу',exact:true}).click()
+    await page.waitForFunction(()=>{const s=window.__rwPreviewState?.();return s?.near==='В санузел'&&!s.auto},null,{timeout:90000})
+    await shot('bath-entrance')
     assert.equal((await state()).near,'В санузел','Bathroom action must be reachable through movement')
-    await page.keyboard.press('KeyE');await wait('bath','В304');await shot('bath')
+    await page.getByRole('button',{name:/В санузел/}).click();await wait('bath','В304');await shot('bath')
     assert.equal((await state()).room,'В304')
     assert.equal(errors.length,0,errors.join('\n'))
     console.log('PASS',viewport.width,JSON.stringify(await state()))

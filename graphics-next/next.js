@@ -111,6 +111,14 @@ function animateTask(dt){
 let tour=false,goalRoom=null,routing=false
 function routes(){
  popup('Корпус № 2')
+ if(zone==='room'&&!shift){
+  const target=targets.find(a=>a.title==='В санузел')
+  if(target)choice('К санузлу',()=>{
+   const p=roomPath(target.X,target.Z)
+   if(!p){popup('Маршрут недоступен');anchor('p','Отойди от мебели и попробуй снова.');choice('Продолжить',resume);return}
+   resume();auto=p;aim=P/2
+  },true)
+ }
  anchor('p','Выбери этаж для пешего маршрута. Осмотр показывает макет номера без заселения, оплаты и доступа к услугам.')
  choice('Администратор · этаж 1',()=>begin('desk'),true)
  for(let i=1;i<=5;i++){
@@ -1068,6 +1076,25 @@ function inside(X,Z,margin=.225,camera=false){
  }
  return !blockers.some(b=>(!camera||b.wall)&&Math.abs(b.X-X)<b.w+margin&&Math.abs(b.Z-Z)<b.d+margin)
 }
+// A collision-safe walking route using the same clearance as manual movement.
+function roomPath(X,Z){
+ if(!inside(x,z)||!inside(X,Z))return null
+ const clear=(a,b)=>{const n=Math.max(1,Math.ceil(hypot(b[0]-a[0],b[1]-a[1])/.025));for(let i=1;i<=n;i++)if(!inside(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true}
+ const start=[x,z],end=[X,Z];if(clear(start,end))return [end]
+ const step=.10,q=[{i:0,j:0,p:start,parent:null}],seen=new Set(['0,0']);let found=null
+ for(let k=0;k<q.length&&!found;k++){
+  const a=q[k];if(clear(a.p,end)){found={p:end,parent:a};break}
+  for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const i=a.i+di,j=a.j+dj,key=i+','+j,p=[x+i*step,z+j*step]
+   if(seen.has(key)||!clear(a.p,p))continue
+   seen.add(key);q.push({i,j,p,parent:a})
+  }
+ }
+ if(!found)return null
+ const points=[];for(let a=found;a;a=a.parent)points.unshift(a.p)
+ const route=[];for(let i=0;i<points.length-1;){let j=points.length-1;while(j>i+1&&!clear(points[i],points[j]))j--;route.push(points[j]);i=j}
+ return route
+}
 function foot(){
  if(zone==='street')return Math.abs(x-12.18)<1.17?clamp((z+1.85)*.35,0,.3):0
  if(zone!=='up'&&zone!=='down')return 0
@@ -1113,6 +1140,7 @@ function hints(){
  let text=opening?'Открываем…':routing?'Остановиться':near?.title|| (flight?'Пройти марш':outside?'К входу':room?'К двери':key&&+key[1]===level?'К номеру':level===1&&!key?'К администратору':'К лестнице')
  if(zone==='bay')text=auto?'Остановиться':near?.title||(data.walked?'Карта курорта':'К площадке')
  if(zone==='district'||zone==='salon')text=auto?'Остановиться':near?.title||(zone==='district'?'К входу':'К стойке')
+ if(zone==='room'&&auto)text='Остановиться'
  if(zone==='bath')text=auto?'Остановиться':near?.title||'К двери'
  if(doIt.dataset.t!==text){doIt.dataset.t=text;doIt.innerHTML='<kbd>E</kbd>'+text}
  doIt.hidden=false
@@ -1121,7 +1149,7 @@ function act(){
  if(!drawing||!shade.hidden||opening)return
  if(shift)return shiftAction()
  if(routing){cancelRoute();return}
- if((zone==='district'||zone==='salon')&&auto){cancelRoute();return}
+ if((zone==='district'||zone==='salon'||zone==='room')&&auto){cancelRoute();return}
  if(near){near.act();return}
  if(auto){cancelRoute();return}
  if(zone==='bay'){

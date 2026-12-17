@@ -5,7 +5,7 @@ function checkRooms(source,core,vm,assert){
  assert(source.includes("zone==='bath'?(bathLamp?.29:.045)"),'Bath ambient light follows switch')
  assert(source.includes("sunLight.intensity=zone==='bath'?0:"),'No direct sunlight in windowless bathroom')
  const M=vm.runInNewContext(section(core,'const RW39=(()=>','</script>')+';RW39',{window:{}})
- const shape=section(source,'function bedroom(){','let bounds=')+section(source,'function inside(','function foot()')+section(source,'function block(','function plane')+section(source,'function mark(','function lampWall')
+ const shape=section(source,'function bedroom(){','let bounds=')+section(source,'function inside(','function foot()')+section(source,'function block(','function plane')+section(source,'function mark(','function lampWall')+section(source,'function move(','function stairsDone()')
  const pre=`
  const log=[],P=Math.PI,{sin,cos,hypot}=Math,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),dummy=()=>({rotation:{},scaling:{set(){}},position:{set(){}}})
  const box=(...a)=>{log.push(['box',...a]);return dummy()},plane=(...a)=>{log.push(['plane',...a]);return dummy()},bevel=(...a)=>{log.push(['bevel',...a]);return dummy()}
@@ -22,6 +22,19 @@ function checkRooms(source,core,vm,assert){
   assert(log.some(a=>a[0]==='bevel'&&a.includes('ritsaRoomThrow')),room.id+' throw texture')
   assert(log.some(a=>a[0]==='box'&&a.includes('ritsaRoomWood')),room.id+' wood texture')
   const target=targets.find(a=>a.title==='В санузел');assert(target,room.id+' bathroom entrance')
+  // Reproduce the browser's entry position, using the same collision and motion functions.
+  x=.81;z=1.67
+  assert(inside(x,z),room.id+' clear spawn')
+  const route=roomPath(target.X,target.Z);assert(route?.length,room.id+' bathroom route from spawn')
+  for(const [X,Z] of route){
+   const n=Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/.035)),from=[x,z]
+   for(let i=1;i<=n;i++){
+    assert(inside(from[0]+(X-from[0])*i/n,from[1]+(Z-from[1])*i/n),room.id+' route does not cross furniture')
+    move((X-x)/(n-i+1),(Z-z)/(n-i+1))
+   }
+   assert(Math.hypot(X-x,Z-z)<1e-6,room.id+' path blocked')
+  }
+  assert(Math.hypot(x-target.X,z-target.Z)<1e-6,room.id+' route ends at bathroom')
   x=target.X;z=target.Z;yaw=.35;assert(inside(x,z),room.id+' reachable bathroom entrance')
   target.act();assert.equal(zone,'bath');assert(inside(x,z),room.id+' clear spawn')
   assert(Math.abs(bounds[0]*bounds[1]-room.bath)<1e-8,room.id+' bath ledger area')
@@ -45,6 +58,6 @@ function checkRooms(source,core,vm,assert){
  assert.equal(count,27)
  `
  vm.runInNewContext(pre+shape+run,{rooms:M.ritsaRooms251,assert})
- return 'PASS: 27 room photo finishes, bathroom area, walkable aisle, light and curtain, return, key and staff guards'
+ return 'PASS: 27 room photo finishes, collision-safe bathroom walking routes, light and curtain, return, key and staff guards'
 }
 console.log(checkRooms(read('next.js'),read('../v50/index.html'),vm,assert))

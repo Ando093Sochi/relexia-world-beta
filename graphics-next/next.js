@@ -157,10 +157,33 @@ routeBtn.id='rnRoute';routeBtn.innerHTML=api.icons('key')+'Маршрут';route
 $('.tip').after(routeBtn)
 
 // Display live information only. All transactions and job rules stay in 54.9.
+// Relex-Meshy6Lite, Meshy AI, CC BY 4.0. See meshy/CREDIT.md.
+let headTest=null
+async function prepareHeadTest(body,rig){
+ if(new URLSearchParams(location.search).get('relex')!=='meshy')return
+ const joints=body.getVerticesData('matricesIndices'),all=body.getIndices().slice()
+ const facial=new Set(body.skeleton.bones.filter(b=>/^(Head|Jaw|Ear|Eye|Iris|Brow)/.test(b.name)).map(b=>b.getIndex()))
+ const torso=[]
+ for(let i=0;i<all.length;i+=3){
+  if(!facial.has(joints[4*all[i]]))torso.push(all[i],all[i+1],all[i+2])
+ }
+ if(!torso.length||torso.length===all.length)throw Error('Unexpected Relex skin')
+ const imp=await B.SceneLoader.ImportMeshAsync('','./','mesh-head.glb',sc)
+ const head=imp.meshes[1]
+ head.parent=rig.joints.Head.n
+ head.setEnabled(false);head.isPickable=false
+ imp.meshes[0].dispose()
+ const cut=new Uint16Array(torso)
+ headTest=enabled=>{
+  body.setIndices(enabled?cut:all)
+  head.setEnabled(enabled)
+ }
+}
 let talking=null,elapsed=0
 const speech=document.createElement('div')
 speech.id='rnTalk';speech.hidden=true;speech.setAttribute('role','dialog');speech.setAttribute('aria-label','Разговор в холле');ui.append(speech)
 function closeTalk(){
+ if(headTest&&talking?.r===guides.Relex)headTest(false)
  talking=null;speech.hidden=true;ui.classList.remove('inTalk');size();reset();canvas.focus()
 }
 function meet(mode){
@@ -169,6 +192,7 @@ function meet(mode){
  reset();cancelRoute();data=api.data();talking=person;elapsed=0
  ui.classList.add('inTalk');speech.hidden=false;speech.replaceChildren()
  const lexi=person.r===guides.Lexi
+ if(headTest&&!lexi)headTest(true)
  const title=document.createElement('b'),line=document.createElement('p'),row=document.createElement('div')
  title.textContent=lexi?'Лекси':'Релекс'
  line.textContent=lexi?(data.key?'Ключ от '+data.key+' у тебя. Показать дорогу?':data.available?'Добро пожаловать! На сегодня есть свободные номера. Посмотрим варианты?':'Сегодня всё занято. Могу показать, как выглядят номера, без заселения.'):(data.team?'Готов к смене? Заглянем в журнал и выберем задачу.':'Привет! Я Релекс. Хочешь узнать, как устроена работа в отеле?')
@@ -308,6 +332,7 @@ async function open(){
   guides[name]=rig(imp.meshes[0],imp.transformNodes,false)
  }
  for(let a of sc.materials){if(a.albedoColor){a.metallic=0;a.roughness=.76}}
+ try{await prepareHeadTest(imports[2].meshes[1],guides.Relex)}catch(e){console.warn('Meshy head unavailable',e)}
  await scenePacks()
  loaded=true;loading=false
  if(!ui.hidden){show();build()}

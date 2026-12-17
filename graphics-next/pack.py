@@ -21,6 +21,9 @@ patch('СОЧИ　✦　СЕЗОН 1　·　50.0','АДЛЕР　✦　ГРЕЙС
 patch('if(prefs.quality!==\'2D\')setTimeout(load50,300)',"if(!window.RitsaNext && prefs.quality!=='2D')setTimeout(load50,300)")
 (out/'index.html').write_text(s)
 sys.dont_write_bytecode=True
+# Optional A/B asset stays outside the production precache.
+for name in ['mesh-head.glb','CREDIT.md']:
+ shutil.copyfile(src/'meshy'/name,out/name)
 files=['index.html']
 for mesh in sorted((src/'assets').glob('*.glb')):
  shutil.copyfile(mesh,out/mesh.name);files.append(mesh.name)

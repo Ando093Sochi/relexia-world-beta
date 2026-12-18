@@ -1,0 +1,57 @@
+name: Global mobile preview
+on:
+  push:
+    branches: [mobile-global-57]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-global.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Assemble separate mobile distribution and compare replay core
+        run: |
+          node mobile/build.cjs
+          python3 graphics-next/test-integration.py dist-mobile
+          node mobile/pack.cjs
+      - name: Existing game and graphics checks
+        run: |
+          node graphics-next/test.cjs
+          node graphics-next/test-photo.cjs
+          node graphics-next/test-hall.cjs
+          node graphics-next/test-materials.cjs
+          node graphics-next/test-render.cjs dist-mobile
+          node graphics-next/test-bay.cjs dist-mobile
+          python3 graphics-next/test-city.py dist-mobile
+          node graphics-next/test-rooms.cjs
+          node graphics-next/test-duo.cjs dist-mobile
+          node graphics-next/test-staff.cjs dist-mobile
+          node graphics-next/test-portfolio.cjs dist-mobile
+      - name: Phone touch, seasonal inventory, charge, reload, checkout and travel
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8191/dist-mobile/ -o /dev/null && break; sleep 1; done
+          MOBILE_URL=http://127.0.0.1:8191/dist-mobile/ node mobile/test.cjs
+          PREVIOUS_URL=http://127.0.0.1:8191/v50/ MOBILE_URL=http://127.0.0.1:8191/mobile/ SHOTS=branch-shots VIEW='[[390,844]]' node mobile/test.cjs
+          MOBILE_URL="file://$PWD/RELEXIA-Global-57.html" SHOTS=offline-shots VIEW='[[390,844]]' node mobile/test.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Global-mobile-57
+          path: |
+            RELEXIA-Global-57.html
+            shots/
+          retention-days: 7
+          if-no-files-found: error

@@ -1,0 +1,65 @@
+/* Native controls remain buttons from the live game. */
+html body #rw330dialog[open]{background:#061a30!important;display:flex;justify-content:center;align-items:center;padding:0;gap:0;overflow:auto;max-height:100dvh}
+html body #rw330dialog[open] .arrival{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;isolation:isolate;width:min(100%,520px,64dvh);max-width:100%;margin:auto;border:none;min-height:max(560px,100dvh);border-radius:0;padding:calc(22px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#001328dc,transparent 28% 58%,#01172c 92%),var(--rw57-coast) center/cover;gap:8px;box-shadow:none}
+html body #rw330dialog .arrival .s1{color:#fff3bf;font:bold 12px Arial;letter-spacing:3px}
+html body #rw330dialog .arrival #rw330title{margin:0 auto auto;color:#fff4d8;font:bold clamp(36px,11vw,56px)/1 Georgia,serif;text-shadow:0 3px 4px #031623,0 0 16px #042149}
+html body #rw330dialog .arrival #rw330title span{font:bold 17px/1.3 Arial;letter-spacing:.57em;color:#ffdd86}
+html body #rw330dialog .arrival .duo{display:none}
+html body #rw330dialog .arrival .talk{width:100%;padding:11px 14px;background:linear-gradient(155deg,#173b58f7,#04182efc 73%);box-shadow:0 4px 12px #0614268c;border:1px solid #ffdc8d;border-radius:20px}
+html body #rw330dialog .arrival .talk p{display:block;color:white;margin:1px 0 6px;padding:2px 0 0 52px;font:500 clamp(13px,3.8vw,16px)/1.26 Arial;min-height:44px;position:relative}
+html body #rw330dialog .arrival .talk p:before{content:'';position:absolute;left:0;top:0;width:42px;height:42px;border-radius:50%;border:1px solid #ffeab8;background:var(--rw57-heads) right center/300% auto}
+html body #rw330dialog .arrival .talk p+p:before{background-position:center}
+html body #rw330dialog .arrival .talk b{font-weight:bold}
+html body #rw330dialog .arrival .talk footer{margin:6px 0 0;padding-top:7px}
+html body #rw330dialog .arrival .paths{width:100%;display:flex;gap:8px;max-width:none}
+html body #rw330dialog .arrival .paths button{display:flex;flex:1;align-items:center;flex-direction:column;justify-content:center;padding:9px 2px;gap:4px;line-height:1.15;letter-spacing:0;border:1px solid #ffe092;border-radius:17px;font:bold clamp(14px,4vw,16px) Arial}
+html body #rw330dialog .arrival .paths button:first-child{background:linear-gradient(#fff4b4,#ffc851 52%,#efad3e);color:#0a1c30}
+html body #rw330dialog .arrival .paths button:last-child{background:linear-gradient(#254864,#071e35);color:white}
+html body #rw330dialog .arrival .paths button small{color:inherit;font-weight:500;display:block;font-size:13px}
+html body #rw330dialog .arrival .paths .ico{width:26px;height:26px}
+html body #rw330dialog .arrival .foot{font:12px/1.25 Arial;color:#e3eaf0}
+#isle:has(#rwResort:not([hidden])) .rw50trail{visibility:hidden}
+#isle:has(#rwResort:not([hidden])) .scrim{background:#010a184f;backdrop-filter:blur(3px);padding:0;align-items:end}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet{background:linear-gradient(135deg,#102f4c,#07192e 61%);border:1px solid #e7c780;border-bottom:0;border-radius:24px 24px 0 0;padding:0 14px calc(18px + env(safe-area-inset-bottom));max-height:86dvh;box-shadow:0 -10px 24px #020f2a40;color:#fff}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet .head{margin:0 -14px 12px;padding:9px 14px;background:linear-gradient(150deg,#1d405c,#081e36);border-bottom:1px solid #ddbd77;color:#ffe1a0}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet h2{color:#ffe8b5;font:bold 21px/1.18 Arial}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet :is(p,label){color:#e5f1ff;white-space:pre-line;font:15px/1.36 Arial;margin:2px 0 6px}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet a{color:#ffdc8f}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet :is(input,select){font:16px Arial;color:#10273d;background:#f8f6ea;border-radius:12px;border:1px solid #c1964b;width:100%;min-height:48px;padding:10px}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet button:not(.danger){background:linear-gradient(145deg,#244765,#102e4c);color:#f4f9ff;border:1px solid #9db8d159;font:bold 15px/1.25 Arial;border-radius:13px;letter-spacing:normal}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet .rows button:is(.rw43gold,.primary){background:linear-gradient(#ffe49c,#f3b84e);color:#091a31;border-color:#ffe8ad}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet button:disabled{opacity:.55}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet #cancel43{width:44px;border-radius:50%;font-size:26px;color:#ffdc89}
+#isle:has(#rwResort:not([hidden])) .rows .rw57row{display:flex;position:relative;align-items:center;gap:12px;min-height:66px;padding:4px 12px 4px 5px}
+#isle .rw57row .art{position:relative;display:block;width:68px;height:57px;flex-shrink:0;border-radius:9px;overflow:hidden}
+#isle .rw57row .art i{position:absolute;inset:0;background:var(--image) var(--x) var(--y) /calc(var(--cols) * 100%) 356%;scale:1.03}
+#isle .rw57row .art.photo i{background:var(--image) center/cover}
+#isle .rw57row small{color:#bdd3df;font-size:13px;margin-top:3px}
+#isle .rw57row svg{margin-left:auto;color:#ffdd92}
+#isle :is(.rw57tabs,.rw57rooms){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#isle .rw57tabs{grid-template-columns:.75fr 1.4fr 1fr}
+#isle:has(#rwResort:not([hidden])) .scrim .sheet :is(.rw57tabs,.rw57rooms) button{font-size:13px;text-align:center;padding:9px 1px}
+#isle .rw57rooms button small{font-size:12px;margin:2px}
+#isle .rw57rooms .r-free small,#isle .rw57rooms .r-mine small{color:#8eebc9}
+#isle .rw57rooms .r-occupied small{color:#ffc580}
+/* Business operations use the existing registry, ownership, guest, build and bank forms. */
+html:has(body.rw57ledger),body.rw57ledger{background:#06182c;overflow:hidden}
+body.rw57ledger #rw229main{position:fixed;inset:0;z-index:2147482000;overflow:auto;overscroll-behavior:contain;width:min(100%,520px);margin:auto;height:100dvh;border:0;border-radius:0;padding:calc(16px + env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at top,#163c5d,#081d34 67%);color:#fff;font:15px/1.36 Arial;scrollbar-width:thin}
+body.rw57ledger #rw42return{position:fixed;z-index:2147482001;bottom:calc(10px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);white-space:nowrap;min-width:50%;border:1px solid #fff2ca;background:linear-gradient(#ffedb5,#f3b644);color:#0a1d32;box-shadow:0 3px 22px #000b}
+html #rw389dialog{background:#071b30;color:white;border:1px solid #dcbf85}
+html #rw389dialog :is(header,footer){background:#173853;color:#ffdc8a}
+html #rw389dialog :is(h2,h3),.rw57ledger #rw229main :is(h2,h3,h4,b){color:#ffe0a2}
+html #rw389dialog small,.rw57ledger #rw229main small{color:#c3d6e5;font-size:13px}
+html #rw389dialog button,.rw57ledger #rw229main button{border:1px solid #597895;min-height:45px;padding:9px 11px;background:linear-gradient(160deg,#254867,#0f2947);color:white;border-radius:13px;box-shadow:0 2px 6px #0002;font-weight:600}
+html #rw389dialog .p389grid button{font-size:13px;min-height:83px}
+html #rw389dialog button small{color:#dbebfd}
+html #rw389dialog .p389card,.rw57ledger #rw229main .e229card{border-color:#68819e80;background:#153454;color:#f2f7ff;border-radius:16px}
+.rw57ledger #rw229main .e229row button{flex:1 1 auto}
+.rw57ledger #rw229main .e229metric{background:#0114288c;border:1px solid #5170915e;border-radius:11px}
+.rw57ledger #rw229main .e229negative{color:#ffb4a1}
+.rw57ledger #rw229main .e229line{border-color:#50708c}
+.rw57ledger #rw229main .e229warn{color:#ffdda0;background:#5c461b90}
+.rw57ledger #rw229main>p+.e229row{flex-wrap:nowrap;overflow-x:auto;position:sticky;top:calc(-16px - env(safe-area-inset-top));z-index:4;padding:9px 4px;box-shadow:0 4px 12px #05152a33;background:#102e4b;scrollbar-width:thin}
+.rw57ledger #rw229main>p+.e229row button{flex-shrink:0;white-space:nowrap}
+.rw57ledger #rw229main button.active{background:linear-gradient(#ffe69e,#f4b032);color:#131e30;border-color:#fff1b1}
+.rw57ledger #rw229main :is(input,select){background:#fffaf0;color:#061a30;border-radius:12px;border:1px solid #ffdc8a;min-height:45px;font-size:16px}

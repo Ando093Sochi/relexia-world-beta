@@ -1,0 +1,19 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RELEXIA WORLD · Большой Сочи</title>
+<style>body{display:grid;place-items:center;height:90dvh;font:600 19px Arial;background:#071c33;color:#ffdf9a}</style></head>
+<body><p>RELEXIA WORLD</p><script src="./compose.js"></script>
+<script>
+(async()=>{
+ const items={index:'../v50/index.html',app:'resort.js',css:'resort.css',game:'game.css',glyphs:'icons.js'}
+ const files={}
+ await Promise.all(Object.entries(items).map(async([k,path])=>{
+  const res=await fetch(path)
+  if(!res.ok)throw Error(path)
+  files[k]=await res.text()
+ }))
+ const html=composeMobile(files,true)
+ document.open()
+ document.write(html)
+ document.close()
+})().catch(err=>{document.body.textContent='Не удалось загрузить игру. Обновите страницу. '+err.message})
+</script></body></html>

@@ -16,7 +16,7 @@ const url=process.env.RW_URL||'http://127.0.0.1:8090/v50/'
   assert((await a.locator('#liveCash').innerText()).replace(/\D/g,'').includes(String(initial.cash)))
   assert.deepEqual(await a.locator('#hotelList button').evaluateAll(bs=>bs.map(b=>b.dataset.id)),['nairi','arli','cruise','lazur','paraiso','ritsa','global'])
   assert.deepEqual(await a.locator('#map .map-marker').evaluateAll(bs=>bs.map(b=>b.dataset.id)),['arli','cruise','lazur','paraiso','ritsa','global'])
-  assert((await a.locator('.liveStats').innerText()).includes('27'))
+  assert.equal(await a.locator('.liveStats strong').first().innerText(),'27');console.log('Ritsa actual stats:',await a.locator('.liveStats').innerText())
   const checkImages=()=>a.locator('#hotelList img').evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()));return new Set(imgs.map(i=>i.src)).size})
   assert.equal(await checkImages(),7)
   const shot=async n=>{fs.mkdirSync('preview-check',{recursive:true});await p.screenshot({path:'preview-check/'+viewport.width+'-atlas-'+n+'.png'})}

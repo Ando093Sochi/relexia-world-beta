@@ -53,7 +53,7 @@ if(window.RitsaNext){
   const s=S(),now=today(),hotels={}
   for(const id of atlasIds){
    const q=worldLoad53(s,id,'lobby'),contract=M.econ229State(s).contracts[id]
-   hotels[id]={capacity:q.capacity,occupied:q.occupied,load:Math.round(q.ratio*100),open:q.open,local:M.network269Region(id)===now.region,tracked:!!s.guest309?.hotels?.[id]&&M.guest309Eligible(s,id),owned:!!contract}
+   hotels[id]={total:id==='ritsa'?M.ritsaRooms251.length:M.econ229Data[id].rooms,capacity:q.capacity,occupied:q.occupied,load:Math.round(q.ratio*100),open:q.open,local:M.network269Region(id)===now.region,tracked:!!s.guest309?.hotels?.[id]&&M.guest309Eligible(s,id),owned:!!contract}
   }
   return {cash:fmt(s.cash),day:s.day,weather:now.weatherName,hotels}
  }

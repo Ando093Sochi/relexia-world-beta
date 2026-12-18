@@ -60,6 +60,30 @@ function bayBeachGeometry(sand){
  }
  put(B.MeshBuilder.CreateRibbon('sloping pebble beach',{pathArray:rows,sideOrientation:B.Mesh.DOUBLESIDE},sc),0,0,0,sand)
 }
+// Use genuine 3D foliage instead of alpha-textured cards that can show black
+// backgrounds. Keep the existing planter collision envelope unchanged.
+function bayPlanter(z,q){
+ const offsets=q===0?[-.82,.82]:[-1.02,0,1.02]
+ for(const [i,d] of offsets.entries()){
+  const key=i===1&&q>0?'fern_1':'bush_common_flowers'
+  const sx=key==='fern_1'?.235:.32,sy=key==='fern_1'?.43:.37,sz=key==='fern_1'?.32:.43
+  placeGLB(key,4.04,.56,z+1+d,sx,i%2?P:0,sy,sz)
+ }
+}
+function bayCityProfile(j){
+ const variants=[
+  ['building_e',9.0,6.9,8.2,19.1],
+  ['building_a',9.0,8.0,8.4,18.3],
+  ['building_g',8.4,8.1,8.3,18.7],
+  ['building_h',9.4,7.1,8.5,19.0],
+  ['building_b',8.8,9.0,8.2,18.8],
+  ['building_type_k',8.8,7.0,8.0,18.2],
+  ['building_d',9.3,8.4,8.7,18.9],
+  ['building_type_a',8.5,7.9,8.0,19.0],
+  ['building_g',8.8,8.7,8.3,18.8]
+ ]
+ return variants[j%variants.length]
+}
 function bayInside(X,Z,margin,camera){
  if(camera)return X>-8&&X<7.6&&Z>-20&&Z<32
  if(X< -2.95+margin||X>4.35-margin||Z< -14+margin||Z>24-margin)return false
@@ -183,7 +207,6 @@ function bayBuild(){
   box(-3.13,.53,z,.18,1.04,.18,foam);box(-3.13,1.066,z,.24,.082,.24,cream)
   for(let f of [.5,1,1.5])box(-3.13,.56,z+f,.034,.78,.034,steel)
  }
- const blooms=flowers()
  for(let z of [-19,-10,-1,8,17,26,36]){
   placeGLB('tree_palm_detailed_tall',4.14,0,z,3.64+rand(),z);placeGLB('tree_palm_bend',-4.89,-1,z+2,4.06+rand(),z)
   shadow(3.04,z+.7,3.5,4.8)
@@ -192,13 +215,7 @@ function bayBuild(){
   box(4.04,.24,z+1,.78,.51,3.3,'ceac8b')
   box(4.04,.53,z+1,.86,.09,3.37,cream)
   block(3.92,z+1,1,3.4)
-  for(let i=0;i<3;i++){
-   const Z=z-.1+i*1.1
-   plane(3.92,.84,Z,1.15,.62,blooms,P/2)
-   plane(4.14,.91,Z,1.15,.74,blooms,P/2)
-   plane(4.02,.83,Z-.37,.82,.59,blooms)
-   plane(4.02,.83,Z+.14,.82,.61,blooms)
-  }
+  bayPlanter(z,quality)
   cyl(-2.87,1.55,z+4,.043,3.1,steel,.086)
   cyl(-2.87,.29,z+4,.11,.58,steel,.17)
   cyl(-2.87,3.26,z+4,.177,.42,'!fff1bf',.115)
@@ -214,8 +231,15 @@ function bayBuild(){
  }
  for(let j=0;j<9;j++){
   const z=-30+j*10
-  placeGLB(blocks4[j%6],16,0,z,9.86,P/2,10+j%3,10)
-  if(j%2===0)placeGLB(j%4?'building_l':'building_m',31,0,z,10,P/2,8.2,10)
+  const [key,w,h,d,X]=bayCityProfile(j)
+  placeGLB(key,X,0,z,w,P/2,h,d)
+  shadow(X-2,z,7.4,7.6)
+  if(j%2===0)placeGLB(j%4?'building_l':'building_m',34,0,z,8.6,P/2,7.2+j%3*.45,8.5)
+  // Trees and shrub groups are in the inland frontage, never on a walk route.
+  const vz=z+4.4
+  placeGLB(j%2?'tree_palm_bend':'tree_palm_detailed_tall',13.05,0,vz,3.8+j%3*.46,j*.7)
+  placeGLB('bush_common_flowers',13.05,.02,vz-1.55,.47,j,.58,.54)
+  shadow(13.05,vz,2.4,2.8)
  }
  for(let i=0;i<3;i++)sails.push({node:placeGLB(i===1?'boat_speed_a':'boat_sail_a',0,0,0,1.35),x0:-15-i*7,z0:13-11*i,k:i*2.36})
  for(const [i,key] of ['taxi','sedan_sports','van','suv_luxury'].entries())

@@ -33,7 +33,7 @@ function fetchPack(file){
   const raw=await response.arrayBuffer()
   const result=await B.SceneLoader.ImportMeshAsync('','',new Uint8Array(raw),sc,undefined,'.glb')
   result.meshes[0].setEnabled(false)
-  if(file==='lounge'||(cpu&&(file==='marina'||file==='ritsa-photo'||file.startsWith('quarter'))))await baseMaps(raw,result.meshes)
+  if(typeof document!=='undefined'&&(file==='lounge'||(cpu&&(file==='marina'||file==='ritsa-photo'||file.startsWith('quarter')))))await baseMaps(raw,result.meshes)
   for(const src of result.meshes){
    if(!src.getTotalVertices())continue
    const key=src.name.replace(/_primitive\d+$/,'')

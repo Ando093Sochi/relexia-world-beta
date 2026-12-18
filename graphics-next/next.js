@@ -436,6 +436,7 @@ function fail(e){console.error(e);drawing=loading=false;$('#rnLoad').hidden=fals
 const ink='35373d',oak='854e36',brass='cc9953',cream='f2e8d9',ivory='fff9ed',trim='e8d4b8',black='242131'
 let seed=32
 function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
+function hallTileGrid(){return {u:5,v:32}} // Babylon box top: U follows depth, V follows width.
 function material(id){
  if(typeof id!=='string')return id
  if(mats[id])return mats[id]
@@ -489,11 +490,13 @@ function material(id){
  else if(/^ritsaArt[0-2]$/.test(id)){
   const a=ritsaArt[Number(id.at(-1))];fill('#b2a794');if(a?.naturalWidth)c.drawImage(a,0,0,512,512)
  }else if(id==='ritsaHallTile'){
-  fill('#827e72')
-  for(let i=0;i<32;i++)for(let j=0;j<5;j++){
-   c.fillStyle=(i+j)%2?'#918b70':'#746f68';c.fillRect(i*16+.25,j*102.4+.55,15.5,101.3)
+  fill('#77746e')
+  const {u,v}=hallTileGrid(),a=512/u,b=512/v
+  const tiles=['#8c8981','#938f84','#89867f','#827f77','#918b81','#88847d']
+  for(let i=0;i<u;i++)for(let j=0;j<v;j++){
+   c.fillStyle=tiles[(i*13+j*7+Math.floor(rand()*6))%tiles.length];c.fillRect(i*a+.65,j*b+.13,a-1.3,b-.26)
   }
-  noise(9);m.specularColor=rgb('77736a');m.specularPower=48
+  noise(8);m.specularColor=rgb('47443e');m.specularPower=34
  }else if(id==='ritsaHallCarpet'){
   fill('#777474');noise(58);m.specularColor=rgb('151414')
  }else if(id==='ritsaDoor'){

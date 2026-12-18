@@ -14,3 +14,10 @@ assert.equal(recolor({w:1,h:1,d:new Uint8ClampedArray([0,0,0,255])},'787878').d[
 assert(source.includes('tintedAlbedo(src.material,mat,color)'),'Production GLB clone uses textured tint')
 assert(source.includes("file==='lounge'||(cpu&&"),'Lounge textures decoded on WebGL too')
 console.log('PASS: material tint retains detail, hue, alpha, source immutability and production wiring')
+
+const next=fs.readFileSync(path.join(__dirname,'next.js'),'utf8')
+const grid=vm.runInNewContext(next.slice(next.indexOf('function hallTileGrid(){'),next.indexOf('function material(id){'))+';hallTileGrid()')
+const width=15.7/grid.v,depth=2.6/grid.u
+assert(Math.abs(width-depth)<.04,'Ritsa hall tiles must be physically near-square, not stretched into strips')
+assert(source.includes("typeof document!=='undefined'&&(file==='lounge'"),'Raster decoding requires a browser DOM')
+console.log('PASS: hall tiles match real Babylon box top UV axes and headless geometry needs no DOM')

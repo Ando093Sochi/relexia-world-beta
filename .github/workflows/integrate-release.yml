@@ -1,0 +1,65 @@
+name: Build and verify integrated release
+on:
+  push:
+    branches: [release-integrated-55]
+    paths:
+      - 'graphics-next/**'
+      - '.github/workflows/integrate-release.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact release from preserved 54.9 source
+        run: |
+          python3 -m pip install --disable-pip-version-check -r graphics-next/requirements-graphics.txt
+          python3 graphics-next/pack.py dist-ci
+          python3 graphics-next/test-integration.py dist-ci
+          cp -a dist-ci/. v50/
+      - name: Regression tests
+        run: |
+          node graphics-next/test.cjs
+          node graphics-next/test-photo.cjs
+          node graphics-next/test-hall.cjs
+          node graphics-next/test-materials.cjs
+          node graphics-next/test-render.cjs v50
+          node graphics-next/test-bay.cjs v50
+          python3 graphics-next/test-city.py v50
+          node graphics-next/test-rooms.cjs
+          node graphics-next/test-duo.cjs v50
+          node graphics-next/test-staff.cjs v50
+          node graphics-next/test-portfolio.cjs v50
+      - name: Browser verification at the existing v50 path and legacy save
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          python3 -m http.server 8090 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8090/v50/ -o /dev/null && break; sleep 1; done
+          node graphics-next/test-migration.cjs
+          RW_URL=http://127.0.0.1:8090/v50/ node graphics-next/test-browser.cjs v50 preview-check
+      - name: Save tested release to integration branch only
+        run: |
+          test "$(git branch --show-current)" = release-integrated-55
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add v50
+          git diff --cached --stat
+          git commit -m "release: publish verified RELEXIA WORLD 55.0 at existing v50 path"
+          git push origin HEAD:release-integrated-55
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-release
+          path: |
+            v50/
+            preview-check/
+          retention-days: 7

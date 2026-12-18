@@ -1,7 +1,7 @@
 name: Ritsa preview verification
 on:
   push:
-    branches: [graphics-next]
+    branches: [graphics-next, main]
     paths:
       - 'graphics-next/**'
       - '.github/workflows/ritsa-preview.yml'

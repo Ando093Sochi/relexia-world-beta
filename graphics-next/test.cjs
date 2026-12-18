@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(__dirname+'/'+p,'utf8')
-const core=read('../v50/index.html'),source=read('next.js')
+const core=read('../core54/index.html'),source=read('next.js')
 const section=(s,a,b)=>{let i=s.indexOf(a),j=s.indexOf(b,i);assert(i>=0&&j>i,a);return s.slice(i,j)}
 const M=vm.runInNewContext(section(core,'const RW39=(()=>','</script>')+';RW39',{structuredClone,console,window:{}})
 let events=[],state=M.replay([])

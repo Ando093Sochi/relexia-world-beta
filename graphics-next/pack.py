@@ -2,9 +2,9 @@
 from pathlib import Path
 import shutil,sys,hashlib
 src=Path(__file__).resolve().parent
-game=src.parent/'v50'
+game=src.parent/'core54'
 out=Path(sys.argv[1]).resolve()
-assert out!=game and game not in out.parents and out!=src and out!=src.parent
+assert out!=game and game not in out.parents and out!=src and out!=src.parent and out!=src.parent/'v50'
 out.mkdir(parents=True,exist_ok=True)
 s=(game/'index.html').read_text()
 def patch(a,b):
@@ -45,5 +45,5 @@ assert engine.count('// COAST_MODULE')==1
 files.append('next.js')
 key=hashlib.sha256(b''.join((out/n).read_bytes() for n in files)).hexdigest()[:14]
 sw=(game/'sw.js').read_text().split('self.addEventListener',1)[1]
-(out/'sw.js').write_text("const cache='rw-graphics-"+key+"', items="+str(['./']+['./'+n for n in files])+";\nself.addEventListener"+sw.replace("relexia-world50-","rw-graphics-"))
+(out/'sw.js').write_text("const cache='rw-graphics-"+key+"', items="+str(['./']+['./'+n for n in files])+";\nself.addEventListener"+sw.replace("k.startsWith('relexia-world50-')","(k.startsWith('rw-graphics-')||k.startsWith('relexia-world50-'))"))
 print(key)

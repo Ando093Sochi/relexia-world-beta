@@ -65,4 +65,4 @@ function checkRooms(source,core,vm,assert){
  vm.runInNewContext(pre+shape+run,{rooms:M.ritsaRooms251,assert})
  return 'PASS: 27 room photo finishes, collision-safe bathroom walking routes, light and curtain, return, key and staff guards'
 }
-console.log(checkRooms(read('next.js'),read('../v50/index.html'),vm,assert))
+console.log(checkRooms(read('next.js'),read('../core54/index.html'),vm,assert))

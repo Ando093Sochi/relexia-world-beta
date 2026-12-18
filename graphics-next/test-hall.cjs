@@ -31,4 +31,4 @@ function checkHall(source,core,vm,assert){
  vm.runInNewContext(pre+shape+run,{rooms:M.ritsaRooms251,assert})
  return 'PASS: hall furniture, 3 photo artworks, no invented counter, admin, 4 upper floors'
 }
-console.log(checkHall(read('next.js'),read('../v50/index.html'),vm,assert))
+console.log(checkHall(read('next.js'),read('../core54/index.html'),vm,assert))

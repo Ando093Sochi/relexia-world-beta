@@ -33,7 +33,7 @@ function fetchPack(file){
   const raw=await response.arrayBuffer()
   const result=await B.SceneLoader.ImportMeshAsync('','',new Uint8Array(raw),sc,undefined,'.glb')
   result.meshes[0].setEnabled(false)
-  if(cpu&&(file==='marina'||file==='lounge'||file==='ritsa-photo'||file.startsWith('quarter')))await baseMaps(raw,result.meshes)
+  if(file==='lounge'||(cpu&&(file==='marina'||file==='ritsa-photo'||file.startsWith('quarter'))))await baseMaps(raw,result.meshes)
   for(const src of result.meshes){
    if(!src.getTotalVertices())continue
    const key=src.name.replace(/_primitive\d+$/,'')
@@ -79,6 +79,35 @@ function scenePacks(){
   fetchPack('ritsa-photo').catch(e=>{console.warn('Ritsa photo facade unavailable; using legacy facade',e)})])
 }
 const ritsaTinted=new Map()
+// Colorize the existing UV atlas instead of replacing it by a flat material.
+function recolorPixels(source,color){
+ const {w,h,d}=source,base=[0,2,4].map(i=>parseInt(color.slice(i,i+2),16)),out=new Uint8ClampedArray(d.length)
+ const luma=i=>.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]
+ let total=0,weight=0
+ for(let i=0;i<d.length;i+=4){const a=d[i+3]/255;total+=luma(i)*a;weight+=a}
+ const mean=total/Math.max(1,weight)
+ for(let i=0;i<d.length;i+=4){
+  const tone=mean<.5?1:Math.max(.66,Math.min(1.38,1+.32*(luma(i)/mean-1)))
+  for(let k=0;k<3;k++)out[i+k]=base[k]*tone
+  out[i+3]=d[i+3]
+ }
+ return {w,h,d:out}
+}
+function tintedAlbedo(original,mat,color){
+ const pixels=original.rwPixels
+ if(!pixels)return false
+ const p=recolorPixels(pixels,color)
+ mat.rwPixels=p;mat.albedoColor=rgb('ffffff')
+ if(!cpu){
+  const t=new B.DynamicTexture('tint-'+mat.name,{width:p.w,height:p.h},sc,true),g=t.getContext(),image=g.createImageData(p.w,p.h)
+  image.data.set(p.d);g.putImageData(image,0,0)
+  const src=original.albedoTexture
+  if(src)for(const k of ['coordinatesIndex','uScale','vScale','uOffset','vOffset','uAng','vAng','wAng','wrapU','wrapV','level'])t[k]=src[k]
+  t.gammaSpace=true;t.hasAlpha=!!src?.hasAlpha;t.update(false)
+  mat.albedoTexture=t
+ }else mat.albedoTexture=null
+ return true
+}
 function placeGLB(key,X,Y,Z,s=1,yaw=0,sy=s,sz=s,tints=null){
  const meshes=bank.get(key)
  if(!meshes)throw Error('Нет модели '+key)
@@ -90,7 +119,7 @@ function placeGLB(key,X,Y,Z,s=1,yaw=0,sy=s,sz=s,tints=null){
   if(tints&&Object.hasOwn(tints,src.material.name)){
    const [color,roughness]=tints[src.material.name],k=src.material.name+'-'+color+'-'+roughness
    if(!ritsaTinted.has(k)){
-    const mat=src.material.clone(k);mat.albedoColor=rgb(color);mat.albedoTexture=null;mat.rwPixels=null;mat.roughness=roughness;mat.metallic=0;ritsaTinted.set(k,mat)
+    const mat=src.material.clone(k);if(!tintedAlbedo(src.material,mat,color)){mat.albedoColor=rgb(color);mat.albedoTexture=null;mat.rwPixels=null}mat.roughness=roughness;mat.metallic=0;ritsaTinted.set(k,mat)
    }
    copy.material=ritsaTinted.get(k)
   }

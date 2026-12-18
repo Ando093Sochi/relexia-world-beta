@@ -725,19 +725,19 @@ function hall(){
    box(X,1.78,2.445,.435,.64,.035,'594236')
    plane(X,1.78,2.416,.415,.62,'ritsaArt'+i)
   }
-  placeGLB('sofa_02',14.02,0,.46,1,P,1.14,.90,{sofa_02:['302823',.43]})
+  placeGLB('sofa_02',14.02,0,.46,1,P,1.14,.90,{sofa_02:['77716b',.82]})
   shadow(14.02,.46,1.94,.83);block(14.02,.46,1.84,.76)
   mark(14.02,.96,'Передохнуть',()=>core('relax'),1.03)
   const chairPaint=color=>({modern_arm_chair_01_pillow:[color,.74]})
-  for(const [X,color] of [[15.28,'a92f2d'],[16.68,'e8e3d8']]){
+  for(const [X,color] of [[15.28,'a56461'],[16.68,'d8d1c6']]){
    placeGLB('modern_arm_chair_01',X,0,2.08,.75,0,.83,.65,chairPaint(color))
    shadow(X,2.08,.72,.68);block(X,2.08,.65,.66)
    mark(X,1.76,'Передохнуть',()=>core('relax'),.96)
   }
-  placeGLB('side_table_01',15.98,0,2.18,.76,0,.84,.72,{side_table_01:['302c2a',.61]})
+  placeGLB('side_table_01',15.98,0,2.18,.76,0,.84,.72,{side_table_01:['695044',.67]})
   placeGLB('plant_small1',15.98,.47,2.18,1.5)
   block(15.98,2.18,.44,.36)
-  placeGLB('ottoman_01',17.58,0,2.11,.56,0,.74,.77,{Ottoman_01:['b17876',.9]})
+  placeGLB('ottoman_01',17.58,0,2.11,.56,0,.74,.77,{Ottoman_01:['b17876',.85]})
   shadow(17.58,2.11,.58,.57);block(17.58,2.11,.52,.51)
   placeGLB('potted_plant',10.64,0,2.15,1.65);block(10.64,2.15,.40,.42)
   entrance(12.18,.02,'ВЫХОД',P)

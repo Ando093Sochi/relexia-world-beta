@@ -22,21 +22,28 @@ const entry=prefix+'project.json';
   let game=null,frame=null;
   for(let i=0;i<80;i++){
    for(const candidate of ctx.pages()){
-    for(const f of candidate.frames()){
-     if(f===page.mainFrame())continue;
-     if(await f.locator('canvas').first().isVisible().catch(()=>false)){game=candidate;frame=f;break}
-    }
-    if(frame)break
+    // The editor includes its own canvas. Only the standalone generated game counts.
+    if(candidate===page)continue;
+    if(!/\/browser_sw_preview\/\d+\/preview\/index\.html/.test(candidate.url()))continue;
+    const f=candidate.mainFrame();
+    if(await f.locator('canvas').first().isVisible().catch(()=>false)){game=candidate;frame=f;break}
    }
    if(frame)break;
    await new Promise(r=>setTimeout(r,1000))
   }
-  assert(frame,'Game canvas not found in preview popup or iframe');
-  await game.waitForTimeout(4000);
-  await game.screenshot({path:out+'/preview.png'});snapshots.push('preview.png');
+  assert(frame,'Standalone exported game canvas not found');
+  game.on('pageerror',e=>errors.push(String(e)));
+  await game.bringToFront();
+  await game.waitForFunction(()=>typeof globalThis.gdjs==='object',{},{timeout:20000});
+  await game.waitForTimeout(5000);
   const canvas=frame.locator('canvas').first(),bounds=await canvas.boundingBox();
   assert(bounds&&bounds.width>100&&bounds.height>100,'Invalid game canvas');
-  console.log('Native editor opened and preview canvas found',frame.url(),JSON.stringify(bounds));
+  await canvas.screenshot({path:out+'/game-before.png'});snapshots.push('game-before.png');
+  await canvas.click({position:{x:Math.floor(bounds.width/2),y:Math.floor(bounds.height/2)}});
+  await game.keyboard.down('w');await game.waitForTimeout(2200);await game.keyboard.up('w');await game.waitForTimeout(1000);
+  await canvas.screenshot({path:out+'/game-after.png'});snapshots.push('game-after.png');
+  assert(!fs.readFileSync(out+'/game-before.png').equals(fs.readFileSync(out+'/game-after.png')),'Canvas did not change after input');
+  console.log('Standalone native preview confirmed; canvas changed after input',game.url(),JSON.stringify(bounds));
 
  }catch(e){await page.screenshot({path:out+'/blocked.png'}).catch(()=>{});snapshots.push('blocked.png');throw e}
  finally{fs.writeFileSync(out+'/browser-report.json',JSON.stringify({served,errors,failed,responses,frames:ctx.pages().map(p=>p.frames().map(f=>f.url())),snapshots,url:page.url(),body:(await page.locator('body').innerText().catch(()=>'' )).slice(0,2500)},null,2));await browser.close()}

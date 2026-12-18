@@ -10,6 +10,35 @@ const engine=new B.NullEngine(),sc=new B.Scene(engine),guides={}
 const ctx={cpu:false,window:{},B,guides,sin:Math.sin,cos:Math.cos,hypot:Math.hypot,keys:new Set(),dx:0,dz:0,seconds:0,elapsed:0,talking:null}
 vm.runInNewContext(read('software.js').toString(),ctx)
 vm.runInNewContext(cut('function rig(root',' avatar=rig(')+cut('function pose(','function inside('),ctx)
+
+// Gait and conversational gestures: test the actual functions extracted from production.
+// Check phase symmetry, continuity, finite rotations, and that stance is not a lifted foot.
+assert.equal(typeof ctx.guideGait,'function','Distance-driven guide gait must be available')
+assert.equal(typeof ctx.guideGesture,'function','Conversational gestures must be available')
+for(const running of [false,true]){
+ for(let k=0;k<240;k++){
+  const t=k*Math.PI/120
+  const a=ctx.guideGait(t,1,running,1),b=ctx.guideGait(t+Math.PI,1,running,-1)
+  for(const key of ['hip','knee','ankle','lift']){
+   assert(Number.isFinite(a[key]));assert(Math.abs(a[key]-b[key])<1e-8,'Half-cycle mirror '+key)
+  }
+  const next=ctx.guideGait(t+.001,1,running,1)
+  assert(Math.abs(next.ankle-a.ankle)<.004,'Smooth ankle motion')
+  assert(Math.abs(next.knee-a.knee)<.004,'Smooth knee motion')
+  assert(a.knee>=0&&a.knee<1.1&&Math.abs(a.ankle)<=.88)
+ }
+ const stationary=ctx.guideGait(1.5,0,running,1)
+ assert(Object.values(stationary).every(v=>v===0),'No animation while stationary')
+ assert.equal(ctx.guideGait(0,1,running,1).lift,0,'Stance foot is not raised')
+ assert(ctx.guideGait(Math.PI,1,running,1).lift>.99,'Swing foot is raised')
+}
+const gesture=(t,s,active=true,listen=0,walk=0,wave=0,desk=0)=>ctx.guideGesture(t,active,listen,walk,wave,desk,s,false)
+assert(gesture(1.2,1)>.9&&gesture(1.2,-1)<.3)
+assert(gesture(3.6,-1)>.9&&gesture(3.6,1)<.3)
+assert.equal(gesture(1.2,1,false),0)
+for(const v of [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]])assert.equal(gesture(1.2,1,true,...v),0)
+assert(gesture(2.4-.0001,1)<.00001&&gesture(2.4+.0001,-1)<.00001,'Smooth hand transition')
+console.log('PASS: 480 guide gait samples, mirrored phases, stationary pose, foot articulation and alternating gestures')
 async function check(name){
  const file=name.toLowerCase()+'.glb'
  assert(read('sw.js').includes(file))
@@ -75,6 +104,10 @@ async function check(name){
   assert(samples[a].some((v,i)=>Math.abs(samples[b][i]-v)>.001),a+' / '+b)
  }
  assert(g.joints.Eye1.n.scaling.y<.1)
+ ctx.seconds=.51;ctx.elapsed=1.2;ctx.talking=null;ctx.pose(g,0,0,0,0)
+ const resting=g.joints.Arm1.n.rotationQuaternion.clone()
+ ctx.talking={r:g};g.cues=[[.12,0,1],[4,0,.72]];ctx.pose(g,0,0,0,0)
+ assert(Math.abs(B.Quaternion.Dot(resting,g.joints.Arm1.n.rotationQuaternion))<.999,'Spoken gesture changes real arm joint')
  console.log(name,body.getTotalVertices(),'vertices, 26 joints, 7 skinning poses OK')
 }
 check('Lexi').then(()=>check('Relex')).finally(()=>engine.dispose()).catch(e=>{console.error(e.message,e.stack.slice(0,480));process.exitCode=1})

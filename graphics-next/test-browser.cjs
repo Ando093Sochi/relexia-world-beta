@@ -14,7 +14,7 @@ async function run(){
    // A read-only position probe for the test, not present in the shipped code.
    const source=fs.readFileSync(path.join(dist,'next.js'),'utf8'),anchor='return {open:ritsaEntry,resortMap}'
    assert.equal(source.split(anchor).length,2)
-   await page.route('**/next.js',r=>r.fulfill({contentType:'application/javascript',body:source.replace(anchor,"window.__rwPreviewState=()=>({loaded,drawing,zone,x,z,yaw,room:room?.id,near:near?.title,auto:!!auto,cpu:!!cpu});\n"+anchor)}))
+   await page.route('**/next.js',r=>r.fulfill({contentType:'application/javascript',body:source.replace(anchor,"window.__rwPreviewState=()=>({loaded,drawing,zone,x,z,yaw,room:room?.id,near:near?.title,auto:!!auto,cpu:!!cpu});window.__rwPreviewTalk=mode=>meet(mode);\n"+anchor)}))
    const shot=async label=>{await page.screenshot({path:path.join(out,viewport.width+'-'+label+'.png')})}
    const state=()=>page.evaluate(()=>window.__rwPreviewState?.())
    const wait=async (zone,room)=>{await page.waitForFunction(({zone,room})=>{const s=window.__rwPreviewState?.();return s?.loaded&&s.drawing&&s.zone===zone&&(!room||s.room===room)},{zone,room},{timeout:90000});await page.waitForTimeout(600)}
@@ -28,6 +28,15 @@ async function run(){
     await page.locator('#rnRoute').click()
     await page.getByRole('button',{name:/^Администратор · этаж 1/}).click()
     await wait('lobby');await page.waitForTimeout(1800);await shot('hall')
+    if(viewport.width===1280){
+     await page.evaluate(()=>window.__rwPreviewTalk('desk'))
+     await page.getByRole('button',{name:'К Релексу',exact:true}).waitFor({timeout:15000})
+     await page.waitForTimeout(1200);await shot('lexi-portrait')
+     await page.getByRole('button',{name:'К Релексу',exact:true}).click()
+     await page.getByRole('button',{name:'К Лекси',exact:true}).waitFor({timeout:15000})
+     await page.waitForTimeout(1200);await shot('relex-portrait')
+     await page.getByRole('button',{name:'Назад',exact:true}).click()
+    }
     await page.locator('#rnRoute').click()
     await page.getByRole('button',{name:/^3 этаж/}).click()
     await page.getByRole('button',{name:/^В304\s/}).click()

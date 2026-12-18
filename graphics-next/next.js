@@ -1094,14 +1094,35 @@ function pose(r,t,walk,wave=0,desk=0){
    rot('Iris'+i,.015*sin(clock*2),(active?(cat?-.087:.108):0)-.55*glance+.014*Math.tanh(5*sin(clock*1.52)))
    rot('Brow'+i,0,0,i*(.036*sin(clock*1.9)+speech*.36))
    rot('Ear'+i,.075*sin(clock*1.5),0,i*(.072+.102*sin(clock*2.45+i)*Math.max(0,cos(clock*1.8))+.09*speech))
-   rot('Leg'+i,-stride*i*(run?.78:.51))
-   rot('Knee'+i,walk*(run?1.06:.68)*Math.max(0,-i*cos(t)))
-   rot('Foot'+i,-.32*walk*Math.max(0,-i*cos(t)))
-   rot('Arm'+i,-.058+stride*i*.44-.19*desk-w*.22,0,i*(.086+w*1.24+.018*breath))
-   rot('Elbow'+i,-.16-walk*.35-desk*1.38-w*.65,0,i*(.07-desk*.46+w*(1.15+.18*sin(8*seconds))))
-   rot('Wrist'+i,-.12+desk*.23,0,i*w*.46*sin(clock*9))
+   const gait=guideGait(t,walk,run,i),gesture=guideGesture(elapsed,active,listen,walk,wave,desk,i,cat)
+   rot('Leg'+i,gait.hip)
+   rot('Knee'+i,gait.knee)
+   rot('Foot'+i,gait.ankle)
+   rot('Arm'+i,-.058+stride*i*.39-.19*desk-w*.22-.34*gesture,-i*.09*gesture,i*(.086+w*1.24+.018*breath+.20*gesture))
+   rot('Elbow'+i,-.16-walk*.29-desk*1.38-w*.65-.72*gesture,0,i*(.07-desk*.46+w*(1.15+.18*sin(8*seconds))+.21*gesture))
+   rot('Wrist'+i,-.12+desk*.23+.19*gesture,i*.12*gesture,i*(w*.46*sin(clock*9)+.17*gesture))
   }
  }
+}
+// Guide animation is distance-driven. Alternate stance/swing, ease the knee
+// through contact and counterrotate the ankle so it does not follow the shin rigidly.
+function guideGait(t,walk,run,side){
+ const w=Math.min(1,Math.max(0,walk)),s=sin(t)*side,c=cos(t)*side
+ const swing=Math.max(0,-c),lift=swing*swing*(3-2*swing)
+ const hip=-s*w*(run?.72:.48)
+ const knee=w*((run?.94:.61)*lift+.045)
+ const toe=w*(.12*c+.16*lift)
+ const ankle=Math.max(-.88,Math.min(.88,-hip-knee+toe))
+ return {hip,knee,ankle,lift:w*lift}
+}
+// Slow conversational gestures are deliberately independent of mouth pulses.
+// Left and right hands alternate, and listening, greetings, desk work take precedence.
+function guideGesture(elapsed,active,listen,walk,wave,desk,side,cat){
+ if(!active)return 0
+ const t=Math.max(0,elapsed),p=t%4.8,lead=Math.floor(t/2.4)%2===0?1:-1
+ const envelope=Math.pow(sin(Math.PI*(p%2.4)/2.4),2)
+ const enter=Math.min(1,t/.5),strength=(side===lead?1:.27)*(cat?.76:1)
+ return envelope*enter*strength*(1-Math.min(1,listen))*(1-Math.min(1,walk))*(1-Math.min(1,wave))*(1-Math.min(1,desk))
 }
 function inside(X,Z,margin=.225,camera=false){
  if(zone==='district'||zone==='salon'){
@@ -1269,7 +1290,7 @@ function run(){
  const key=(a,b)=>+(keys.has(a)||keys.has(b))
  const walk=advance(dt,key);if(shift)animateTask(dt);if(!drawing)return
  const y=foot(),player=playerRig.root
- player.position.set(x,y+.037*walk*Math.abs(cos(phase)),z)
+ player.position.set(x,y+(playerRig.skin?.037:.018)*walk*Math.abs(cos(phase)),z)
  player.rotation.y=face+P
  if(!jobClock)pose(playerRig,phase,walk)
  baseShadow.position.set(x,y+.023,z)

@@ -14,7 +14,7 @@ async function run(){
    // A read-only position probe for the test, not present in the shipped code.
    const source=fs.readFileSync(path.join(dist,'next.js'),'utf8'),anchor='return {open:ritsaEntry,resortMap}'
    assert.equal(source.split(anchor).length,2)
-   await page.route('**/next.js',r=>r.fulfill({contentType:'application/javascript',body:source.replace(anchor,"window.__rwPreviewState=()=>({loaded,drawing,zone,x,z,yaw,room:room?.id,near:near?.title,auto:!!auto,cpu:!!cpu,plantCount:placed.filter(p=>p.name==='Scene/bush_common_flowers'||p.name==='Scene/fern_1').length});window.__rwPreviewTalk=mode=>meet(mode);\n"+anchor)}))
+   await page.route('**/next.js',r=>r.fulfill({contentType:'application/javascript',body:source.replace(anchor,"window.__rwPreviewState=()=>({loaded,drawing,zone,x,z,yaw,room:room?.id,near:near?.title,auto:!!auto,cpu:!!cpu,plantCount:placed.filter(p=>p.name==='Scene/bush_common_flowers'||p.name==='Scene/fern_1').length,traffic:zone==='bay'?traffic.map(n=>[n.position.x,n.position.z]):[],pedestrians:zone==='bay'?actors.filter(a=>a.mode==='guest').map(a=>[a.r.root.position.x,a.r.root.position.z]):[]});window.__rwPreviewTalk=mode=>meet(mode);\n"+anchor)}))
    const shot=async label=>{await page.screenshot({path:path.join(out,viewport.width+'-'+label+'.png')})}
    const state=()=>page.evaluate(()=>window.__rwPreviewState?.())
    const wait=async (zone,room)=>{await page.waitForFunction(({zone,room})=>{const s=window.__rwPreviewState?.();return s?.loaded&&s.drawing&&s.zone===zone&&(!room||s.room===room)},{zone,room},{timeout:90000});await page.waitForTimeout(600)}
@@ -24,6 +24,9 @@ async function run(){
     await guest.waitFor({timeout:45000});await shot('start');await guest.click();await page.waitForTimeout(600);await shot('map')
     await page.locator('#rnAtlas:not([hidden]) .rwPin-shore').click({timeout:45000})
     await wait('bay');await page.waitForTimeout(1200);await shot('waterfront');assert((await state()).plantCount>=14,'Native waterfront foliage was actually instantiated')
+    const initial=await state();assert.equal(initial.traffic.length,4);assert(initial.pedestrians.length>=1)
+    await page.waitForFunction(({traffic,pedestrians})=>{const s=window.__rwPreviewState?.();return s?.traffic?.some((p,i)=>Math.hypot(p[0]-traffic[i][0],p[1]-traffic[i][1])>.10)&&s?.pedestrians?.some((p,i)=>Math.hypot(p[0]-pedestrians[i][0],p[1]-pedestrians[i][1])>.03)},{traffic:initial.traffic,pedestrians:initial.pedestrians},{timeout:20000})
+    assert((await state()).traffic.every(p=>p[0]>=6.039&&p[0]<=8.571),'Cars remain on road')
     await page.locator('#rnRoute').click()
     await page.locator('#rnAtlas:not([hidden]) .rwPin-hotel').click({timeout:45000})
     await wait('street');await shot('facade')

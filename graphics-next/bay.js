@@ -84,6 +84,28 @@ function bayCityProfile(j){
  ]
  return variants[j%variants.length]
 }
+// Continuous two-lane loop: straight travel and slower semicircular turns.
+// The turns are beyond the playable promenade; no discontinuous car respawn.
+function bayLoop(t,phase,c,r,a,b,speed,turnSpeed){
+ const straight=(b-a)/speed,turn=Math.PI*r/turnSpeed,period=2*(straight+turn)
+ let q=((t+phase*period)%period+period)%period
+ let X,Z,dx,dz,v
+ if(q<straight){X=c-r;Z=a+speed*q;dx=0;dz=1;v=speed}
+ else if((q-=straight)<turn){
+  const u=q/turn*Math.PI
+  X=c-r*cos(u);Z=b+r*sin(u);dx=sin(u);dz=cos(u);v=turnSpeed
+ }else if((q-=turn)<straight){X=c+r;Z=b-speed*q;dx=0;dz=-1;v=speed}
+ else{
+  const u=(q-straight)/turn*Math.PI
+  X=c+r*cos(u);Z=a-r*sin(u);dx=-sin(u);dz=-cos(u);v=turnSpeed
+ }
+ return {X,Z,yaw:Math.atan2(dx,dz)+Math.PI,speed:v,period}
+}
+function bayCarPose(i,t){return bayLoop(t,i/4,7.305,1.265,-39,47,5.25,2.1)}
+function bayGuestPose(i,t){
+ const lane=i%2,phase=i===2?.5:lane?.25:.05
+ return bayLoop(t,phase,lane?1.50:-.78,.44,-11,21,1.25,.78)
+}
 function bayInside(X,Z,margin,camera){
  if(camera)return X>-8&&X<7.6&&Z>-20&&Z<32
  if(X< -2.95+margin||X>4.35-margin||Z< -14+margin||Z>24-margin)return false
@@ -101,7 +123,9 @@ function bayTick(){
   node.position.set(x0+.47*sin(t*.4),-1.68+.064*sin(t*2.35),z0+2.6*sin(.34*t))
   node.rotation.set(.02*sin(t*1.7),.28*sin(t*.34),.043*cos(t*2.4))
  }
- for(const [i,n] of traffic.entries())n.position.z=4+(i%2?-1:1)*((seconds*(i%2?5.8:4.7)+23*i+25)%88-44)
+ for(const [i,n] of traffic.entries()){
+  const a=bayCarPose(i,seconds);n.position.set(a.X,0,a.Z);n.rotation.y=a.yaw
+ }
 }
 function bayBuild(){
  const blue='235575',sand='edd2a6',foam='fff9ed',steel='223f52'
@@ -192,7 +216,10 @@ function bayBuild(){
  box(.8,-.45,5,8,.84,91,'decdb5')
  for(let x of [-2.49,-2.33,3.54,3.7])box(x,.003,6,.062,.007,88,'a47756')
  box(7.31,-.1,5,5.4,.175,105,'696a74')
- for(let z=-36;z<52;z+=4)box(7.25,-.007,z,.09,.015,2,cream)
+ for(let z=-36;z<44;z+=4)box(7.25,-.007,z,.09,.015,2,cream)
+ // Edge markings stop before the two turnaround areas.
+ for(const X of [4.78,9.85])box(X,-.005,4,.075,.014,85,'e5e1d5')
+ for(const z of [-39,47])box(7.305,-.035,z,5.4,.045,5.4,'696a74')
  box(9.92,-.07,5,.44,.28,106,cream)
  // A real inland sidewalk separates traffic from the building frontage.
  for(let z=-36;z<=52;z+=8)plane(11.45,-.006,z,2.7,8,paving).rotation.x=P/2
@@ -242,8 +269,9 @@ function bayBuild(){
   shadow(13.05,vz,2.4,2.8)
  }
  for(let i=0;i<3;i++)sails.push({node:placeGLB(i===1?'boat_speed_a':'boat_sail_a',0,0,0,1.35),x0:-15-i*7,z0:13-11*i,k:i*2.36})
- for(const [i,key] of ['taxi','sedan_sports','van','suv_luxury'].entries())
-  traffic.push(roadCar(key,i%2?8.57:6.04,0,i%2?0:P))
+ for(const [i,key] of ['taxi','sedan_sports','van','suv_luxury'].entries()){
+  const a=bayCarPose(i,seconds);traffic.push(roadCar(key,a.X,a.Z,a.yaw))
+ }
  for(const end of [-1,1]){
   const z=4+end*50
   box(3.9,-.36,z,14,.68,11,'cdb79b')

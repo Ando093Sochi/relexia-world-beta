@@ -1014,7 +1014,7 @@ function build(){
   mark(14.98,1.1,'Поговорить',()=>meet('wave'),1.26)
  }
  if(zone==='district'||zone==='bay'||(!outside&&['hall','lobby'].includes(zone))){
-  const count=Math.min(cpu?1:quality+1,zone==='district'?(district.id==='ostrovsky'?0:api.occupancy(district.id)):data.load.guests)
+  const count=zone==='bay'?(cpu?1:quality+1):Math.min(cpu?1:quality+1,zone==='district'?(district.id==='ostrovsky'?0:api.occupancy(district.id)):data.load.guests)
   for(let i=0;i<count;i++){
    const person=cast.get(visitorIds[(i+(zone==='district'?data.sites.findIndex(b=>b.id===district.id):0))%visitorIds.length])
    person.root.setEnabled(true)
@@ -1296,6 +1296,13 @@ function run(){
  baseShadow.position.set(x,y+.023,z)
  for(let a of actors){
   if(a.mode==='guest'){
+   if(zone==='bay'){
+    const p=bayGuestPose(a.i,seconds)
+    runClip(a.r,'Walk',seconds*1.15+.43*a.i)
+    a.r.root.position.set(p.X,.012*Math.abs(sin(7*seconds+.7*a.i)),p.Z)
+    a.sh.position.set(p.X,.013,p.Z);a.r.root.rotation.y=p.yaw
+    continue
+   }
    runClip(a.r,'Walk',seconds*1.35+.43*a.i)
    if(zone==='district'){
     const T=seconds*.072+a.i*2.7,X=19*sin(T),Z=-3.37-.58*a.i
@@ -1305,12 +1312,6 @@ function run(){
    }
    const t=seconds*.48+2*a.i,xx=7.42+2.86*sin(t)
    a.r.root.position.set(xx,.017*Math.abs(sin(8*t)),.54+a.i*.24)
-   if(zone==='bay'){
-    const T=seconds*.096+1.91*a.i,Z=5+16*sin(T)
-    a.r.root.position.set(a.i%2?-.12:2.39,.018*Math.abs(sin(7*seconds)),Z)
-    a.sh.position.set(a.r.root.position.x,.013,Z);a.r.root.rotation.y=cos(T)>0?P:0
-    continue
-   }
    a.sh.position.set(xx,.013,.54+a.i*.24)
    a.r.root.rotation.y=cos(t)>0?-P/2:P/2
   }else{

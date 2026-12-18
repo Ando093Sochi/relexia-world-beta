@@ -21,7 +21,7 @@ async function run(){
    try{
     await page.goto(url,{waitUntil:'load',timeout:60000})
     const guest=page.locator('#rw330dialog[open] [data-choice=guest]')
-    await guest.waitFor({timeout:45000});await guest.click()
+    await guest.waitFor({timeout:45000});await shot('start');await guest.click();await page.waitForTimeout(600);await shot('map')
     await page.locator('#rnAtlas:not([hidden]) .rwPin-hotel').click({timeout:45000})
     await wait('street');await shot('facade')
     assert((await state()).loaded)

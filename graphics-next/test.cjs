@@ -64,6 +64,7 @@ for(let slot=0;slot<3;slot++){
  console.log(result.plan.title,trace.length,'validated actions')
 }
 const roomTest=section(source,'function bedroom(){','let bounds=')+section(source,'function shiftAction()','function animateTask')+`
+const vec=(...a)=>a,sc={},put=dummy,B={Mesh:{DOUBLESIDE:2},MeshBuilder:{CreateRibbon:dummy}}
 let night=false,room,task,zoneKey,bounds,rod=dummy,tour=false,lamp=true,tv=false
 let walks=0
 shift={read:()=>({done:{}}),valid:()=>true,next:()=>({zone:zoneKey})}

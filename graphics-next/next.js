@@ -979,7 +979,7 @@ function build(){
  const hallProfile=level===1&&['hall','lobby'].includes(zone)?hallLightingProfile(night):null
  skyLight.intensity=hallProfile?hallProfile.ambient:zone==='bath'?(bathLamp?.29:.045):zone==='room'?(night?.19:.47):night?.48:outside?.84:.74
  sunLight=new B.DirectionalLight('sun',vec(.41,-.98,.51),sc)
- sunLight.diffuse=rgb(night?'95afea':wet&&outside?'c4d7ed':'ffe6c6');sunLight.intensity=hallProfile?hallProfile.sun:zone==='bath'?0:zone==='room'?(night?.035:.22):night?.31:outside?(wet?.49:.84):.34
+ sunLight.diffuse=rgb(night?'95afea':wet&&outside?'c4d7ed':'ffe6c6');sunLight.intensity=zone==='bath'?0:hallProfile?hallProfile.sun:zone==='room'?(night?.035:.22):night?.31:outside?(wet?.49:.84):.34
  lights.push(skyLight,sunLight)
  if(skyBox){skyBox.dispose();skyBox=null}
  if(bayMotion){bayMotion.dispose();bayMotion=null}

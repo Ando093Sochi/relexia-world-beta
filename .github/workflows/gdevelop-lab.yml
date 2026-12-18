@@ -1,0 +1,34 @@
+name: GDevelop isolated proof of concept
+on:
+  push:
+    branches: [gdevelop-lab]
+    paths: ['gdevelop-lab/**', '.github/workflows/gdevelop-lab.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch official native template
+        run: |
+          git clone --depth=1 --filter=blob:none --sparse https://github.com/GDevelopApp/GDevelop-examples.git "$RUNNER_TEMP/gdexamples"
+          git -C "$RUNNER_TEMP/gdexamples" sparse-checkout set examples/starting-first-person-haunted-house
+      - name: Make and validate native GDevelop lobby
+        run: python3 gdevelop-lab/build.py "$RUNNER_TEMP/gdexamples/examples/starting-first-person-haunted-house" gdevelop-result/project
+      - name: Try real GDevelop web editor and preview
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gd-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/gd-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          node gdevelop-lab/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gdevelop-lab
+          path: gdevelop-result/
+          retention-days: 7

@@ -27,6 +27,7 @@ jobs:
           node graphics-next/test-photo.cjs
           node graphics-next/test-hall.cjs
           node graphics-next/test-materials.cjs
+          node graphics-next/test-bay.cjs dist-ci
           node graphics-next/test-rooms.cjs
           node graphics-next/test-duo.cjs dist-ci
           node graphics-next/test-staff.cjs dist-ci

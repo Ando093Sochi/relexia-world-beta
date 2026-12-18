@@ -4,12 +4,69 @@ const coastImage=new Image()
 coastImage.src='sochi.webp'
 const coastReady=coastImage.decode().catch(()=>{})
 let bayMotion=null,sails=[],traffic=[]
+// Real, shallow rolling wave geometry shared by WebGL and the CPU renderer.
+function bayWave(X,Z,t){
+ return .042*sin(X*.82+Z*.13+t*1.35)+.022*sin(X*1.64-Z*.33+t*1.91)+.011*cos(X*2.7+Z*.51+t*2.4)
+}
+function beachHeight(X){
+ const p=[[-12,-1.69],[-9.3,-1.34],[-8.25,-1.19],[-6.3,-.93],[-3.23,-.81]]
+ for(let i=1;i<p.length;i++)if(X<=p[i][0]){
+  const [a,y]=p[i-1],[b,z]=p[i],u=Math.max(0,Math.min(1,(X-a)/(b-a)))
+  return y+(z-y)*u
+ }
+ return p.at(-1)[1]
+}
+function bayFoamX(line,Z,t){
+ return -8.73-line*.92+.18*sin(Z*.56+t*1.18+line*1.4)+.09*sin(Z*1.31-t*.64)
+}
+let baySurfaceMeshes=[],bayLastWave=-Infinity
+function baySurface(mesh,X,Z,mat,kind){
+ put(mesh,X,-1.23,Z,mat);world.pop();mesh.parent=bayMotion;mesh.isPickable=false
+ const p=mesh.getVerticesData(B.VertexBuffer.PositionKind)
+ baySurfaceMeshes.push({mesh,p,base:Float32Array.from(p),normal:mesh.getVerticesData(B.VertexBuffer.NormalKind),indices:mesh.getIndices(),X,Z,kind})
+ return mesh
+}
+function updateBaySurface(t,force=false){
+ if(!force&&t-bayLastWave<.13)return
+ bayLastWave=t
+ for(const a of baySurfaceMeshes){
+  const {p,base,X,Z,kind}=a
+  for(let i=0;i<p.length;i+=3){
+   const z=base[i+2]+Z
+   if(kind>=0){
+    const center=bayFoamX(kind,z,t),width=.54+.46*sin(z*.95+t*.9+kind)
+    p[i]=center-X+base[i]*width
+   }
+   p[i+1]=bayWave(p[i]+X,z,t)+(kind>=0?.014:0)
+  }
+  B.VertexData.ComputeNormals(p,a.indices,a.normal)
+  a.mesh.updateVerticesData(B.VertexBuffer.PositionKind,p,true)
+  a.mesh.updateVerticesData(B.VertexBuffer.NormalKind,a.normal)
+ }
+}
+function bayWaterGeometry(sea){
+ baySurfaceMeshes=[];bayLastWave=-Infinity
+ baySurface(B.MeshBuilder.CreateGround('rolling sea',{width:66,height:119,subdivisions:42,updatable:true},sc),-38,4,sea,-1)
+ for(let i=0;i<3;i++){
+  baySurface(B.MeshBuilder.CreateGround('breaking wave '+i,{width:.16+i*.045,height:86,subdivisionsX:2,subdivisionsY:112,updatable:true},sc),-8.73-i*.92,6,i===0?'!e1f4ed':i===1?'!bededa':'!99cdd0',i)
+ }
+ updateBaySurface(seconds,true)
+}
+function bayBeachGeometry(sand){
+ const rows=[]
+ for(let i=0;i<=72;i++){
+  const z=-50+i*112/72
+  rows.push([-12,-9.3,-8.25,-6.3,-3.23].map(X=>vec(X,beachHeight(X)+.025*sin(z*.41)*Math.max(0,1-Math.abs(X+7)/4),z)))
+ }
+ put(B.MeshBuilder.CreateRibbon('sloping pebble beach',{pathArray:rows,sideOrientation:B.Mesh.DOUBLESIDE},sc),0,0,0,sand)
+}
 function bayInside(X,Z,margin,camera){
  if(camera)return X>-8&&X<7.6&&Z>-20&&Z<32
  if(X< -2.95+margin||X>4.35-margin||Z< -14+margin||Z>24-margin)return false
  return !blockers.some(b=>Math.abs(X-b.X)<b.w+margin&&Math.abs(Z-b.Z)<b.d+margin)
 }
 function bayTick(){
+ updateBaySurface(seconds)
  const tide=mats["baysea"+(night?"N":"D")]?.diffuseTexture
  if(tide){
   tide.uOffset=.0035*sin(seconds*.72)+.0012*sin(seconds*1.83)
@@ -67,16 +124,39 @@ function bayBuild(){
    let x=rand()*w,y=rand()*h
    rect(g,rand()>.42?'#99ecee54':'#003f683d',x,y,1+rand()*11,rand()*3)
   }
-  for(let i=0;i<1450;i++)rect(g,'#ffffffaa',rand()*w,rand()*h,rand()*6,1.3)
+  for(let i=0;i<1450;i++)rect(g,'#ffffff65',rand()*w,rand()*h,rand()*6,.75)
+  // Soft, broken wave fronts aligned with the coast rather than random noise alone.
+  for(let k=0;k<34;k++){
+   const X=k*w/34
+   g.beginPath()
+   for(let y=0;y<=h;y+=8){const x=X+5*sin(y*.021+k*.7)+2.4*cos(y*.06+k);if(!y)g.moveTo(x,y);else g.lineTo(x,y)}
+   g.strokeStyle=k>26?'#bcebe040':'#a9d8e829';g.lineWidth=1.4;g.stroke()
+  }
   for(const [x,y] of [[0,0],[0,h]]){
    const wash=g.createLinearGradient(x,y,x,y?y-260:260)
    wash.addColorStop(0,'#5892bd');wash.addColorStop(1,'#5892bd00')
    rect(g,wash,0,0,w,h)
   }
  })
- const water=plane(-38,-1.23,4,66,119,sea);water.rotation.x=P/2
- box(-5.84,-1.4,6,5.75,.71,112,sand)
- for(let i=0;i<50;i++)box(-8.57+rand()*.29,-1.03,i*1.36-24,.09+rand()*.35,.055,.7+rand(),foam)
+ const pebbles=paint('beachPebbles',768,512,(g,w,h)=>{
+  rect(g,'#ae9b83',0,0,w,h)
+  for(let i=0;i<9500;i++){
+   const x=rand()*w,y=rand()*h,r=1.1+rand()*2.9
+   g.beginPath();g.ellipse(x,y,r,r*(.5+rand()*.5),rand()*P,0,2*P)
+   g.fillStyle=['#a69b90','#c2b5a2','#dfd1bb','#807d78','#b9ac9d'][i%5];g.fill()
+  }
+ })
+ bayBeachGeometry(pebbles);bayWaterGeometry(sea)
+ // Retaining wall with layered masonry, cap and drainage seams.
+ box(-3.28,-.43,6,.35,.81,88,'b7aa96')
+ for(let z=-36;z<=50;z+=2.2){
+  box(-3.48,-.41,z,.028,.66,.036,'8c8378')
+  box(-3.24,-.018,z,.54,.11,2.18,'ded0bc')
+ }
+ for(let z=-34;z<=50;z+=4.4){
+  box(-2.72,.006,z,.23,.012,.33,steel)
+  for(let k=0;k<4;k++)box(-2.72,.016,z-.105+k*.07,.16,.008,.018,'666965')
+ }
  const paving=paint('pavement',1024,1024,(g,w,h)=>{
   rect(g,'#9b8a80',0,0,w,h)
   for(let j=0;j<20;j++)for(let i=-1;i<10;i++){
@@ -90,6 +170,13 @@ function bayBuild(){
  box(7.31,-.1,5,5.4,.175,105,'696a74')
  for(let z=-36;z<52;z+=4)box(7.25,-.007,z,.09,.015,2,cream)
  box(9.92,-.07,5,.44,.28,106,cream)
+ // A real inland sidewalk separates traffic from the building frontage.
+ for(let z=-36;z<=52;z+=8)plane(11.45,-.006,z,2.7,8,paving).rotation.x=P/2
+ box(11.45,-.13,5,2.7,.24,98,'aaa096')
+ for(let z=-32;z<=48;z+=8){
+  box(10.21,.045,z,.18,.11,7.88,'dad4c7')
+  placeGLB('light_square',12.22,0,z,2.8,P/2)
+ }
  for(let y of [.23,.96])box(-3.13,y,6,.095,.075,86,steel)
  for(let i=-17;i<28;i++){
   const z=2*i

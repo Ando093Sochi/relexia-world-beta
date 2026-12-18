@@ -19,7 +19,7 @@ async function run(){
    const state=()=>page.evaluate(()=>window.__rwPreviewState?.())
    const wait=async (zone,room)=>{await page.waitForFunction(({zone,room})=>{const s=window.__rwPreviewState?.();return s?.loaded&&s.drawing&&s.zone===zone&&(!room||s.room===room)},{zone,room},{timeout:90000});await page.waitForTimeout(600)}
    try{
-    await page.goto(url,{waitUntil:'load',timeout:60000})
+    await page.goto(new URL('?legacy=1',url).href,{waitUntil:'load',timeout:60000})
     const guest=page.locator('#rw330dialog[open] [data-choice=guest]')
     await guest.waitFor({timeout:45000});await shot('start');await guest.click();await page.waitForTimeout(600);await shot('map')
     await page.locator('#rnAtlas:not([hidden]) .rwPin-shore').click({timeout:45000})

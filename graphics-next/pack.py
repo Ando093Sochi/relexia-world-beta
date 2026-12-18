@@ -34,6 +34,12 @@ for mesh in sorted((src/'assets').glob('*.glb')):
 for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb tailors.jpg regions.webp finishes.webp sochi.webp next.css software.js photo-tour.js photo-tour.css')]:
  for name in names.split():
   shutil.copyfile(base/name,out/name);files.append(name)
+for name in ['map.html','map-data.js']:
+ shutil.copyfile(src/name,out/name);files.append(name)
+(out/'map-media').mkdir(exist_ok=True)
+for media in sorted((src/'map-media').glob('*.webp')):
+ name='map-media/'+media.name
+ shutil.copyfile(media,out/name);files.append(name)
 (out/'photos').mkdir(exist_ok=True)
 for photo in sorted((src/'photos').glob('*.webp')):
  name='photos/'+photo.name

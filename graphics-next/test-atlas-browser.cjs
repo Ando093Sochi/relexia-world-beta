@@ -1,0 +1,50 @@
+// Real browser test of the integrated atlas. No simulated economic values.
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),fs=require('node:fs')
+const url=process.env.RW_URL||'http://127.0.0.1:8090/v50/'
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ try{for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:832,height:384}]){
+  const c=await b.newContext({viewport,serviceWorkers:'block'}),p=await c.newPage(),errors=[],models=[]
+  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(r.url().endsWith('.glb'))models.push(r.url())})
+  await p.goto(url,{waitUntil:'load',timeout:60000})
+  const guest=p.locator('#rw330dialog[open] [data-choice=guest]');await guest.waitFor({timeout:45000});await guest.click()
+  const frame=p.locator('#rwIntegratedAtlas');await frame.waitFor({timeout:45000})
+  const a=p.frameLocator('#rwIntegratedAtlas')
+  await a.locator('#visitHotel:not([disabled])').waitFor({timeout:30000})
+  const initial=await p.evaluate(()=>({events:RW54.snapshot().parts.portfolio.events,cash:RELEXIA50.snapshot().cash}))
+  assert.equal(initial.cash,20000)
+  assert((await a.locator('#liveCash').innerText()).replace(/\D/g,'').includes(String(initial.cash)))
+  assert.deepEqual(await a.locator('#hotelList button').evaluateAll(bs=>bs.map(b=>b.dataset.id)),['nairi','arli','cruise','lazur','paraiso','ritsa','global'])
+  assert.deepEqual(await a.locator('#map .map-marker').evaluateAll(bs=>bs.map(b=>b.dataset.id)),['arli','cruise','lazur','paraiso','ritsa','global'])
+  assert((await a.locator('.liveStats').innerText()).includes('27'))
+  const checkImages=()=>a.locator('#hotelList img').evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()));return new Set(imgs.map(i=>i.src)).size})
+  assert.equal(await checkImages(),7)
+  const shot=async n=>{fs.mkdirSync('preview-check',{recursive:true});await p.screenshot({path:'preview-check/'+viewport.width+'-atlas-'+n+'.png'})}
+  await shot('adler')
+  for(const id of ['arli','cruise','lazur','paraiso','global','nairi','ritsa']){
+   await a.locator('#hotelList [data-id="'+id+'"]').click()
+   assert(await a.locator('#visitHotel').isEnabled())
+   assert((await a.locator('.buildingCard img').getAttribute('src')).includes(id+'-sprite'))
+   assert(await a.locator('.liveStats').isVisible())
+  }
+  await a.locator('[data-view="center"]').filter({visible:true}).click()
+  assert.equal(await a.locator('#map .map-marker').count(),4)
+  await shot('center')
+  await a.locator('#plus').click();assert.notEqual(await a.locator('#map').getAttribute('viewBox'),'0 0 1440 1120')
+  await a.locator('#reset').click();assert.equal(await a.locator('#map').getAttribute('viewBox'),'0 0 1440 1120')
+  assert.deepEqual(await p.evaluate(()=>RW54.snapshot().parts.portfolio.events),initial.events,'Map browsing cannot mutate economic event history')
+  assert.equal(models.length,0,'Map must not load GLB models')
+  await a.locator('#bookingHotel').click()
+  await frame.waitFor({state:'hidden'});await p.waitForFunction(()=>document.querySelector('#sheetTitle')?.textContent==='Ресепшен')
+  assert((await p.locator('#sheetTitle').innerText()).includes('Ресепшен'))
+  await p.locator('#cancel43').click()
+  await p.locator('#coastLaunch').click()
+  await frame.waitFor();await a.locator('[data-action="network"]').filter({visible:true}).click()
+  await frame.waitFor({state:'hidden'})
+  assert((await p.locator('#sheetTitle').innerText()).includes('Офис собственника'))
+  assert.equal(await p.evaluate(()=>RELEXIA50.snapshot().cash),initial.cash)
+  assert.equal(errors.length,0,errors.join('\n'))
+  console.log('PASS integrated atlas, 7 different sprites, 3 scales, live state, real reception and owner office, no GLB downloads',viewport)
+  await c.close()
+ }}finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

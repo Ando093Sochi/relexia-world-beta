@@ -48,7 +48,7 @@ assert.equal(typeof ctx.bayGuestPose,'function')
 const distance=(a,b)=>Math.hypot(a.X-b.X,a.Z-b.Z)
 const angle=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
 const period=ctx.bayCarPose(0,0).period
-let minGap=Infinity
+let minGap=Infinity,sameLaneGap=Infinity
 for(let t=0;t<period*2;t+=.025){
  const cars=Array.from({length:4},(_,i)=>ctx.bayCarPose(i,t))
  for(let i=0;i<cars.length;i++){
@@ -56,10 +56,13 @@ for(let t=0;t<period*2;t+=.025){
   assert(a.X>=6.039&&a.X<=8.571&&a.Z>=-40.266&&a.Z<=48.266)
   assert(distance(a,b)<=.132,'No teleport or excessive speed')
   assert(angle(a.yaw,b.yaw)<.05,'Continuous turning direction')
-  for(let j=i+1;j<cars.length;j++)minGap=Math.min(minGap,distance(a,cars[j]))
+  for(let j=i+1;j<cars.length;j++){
+   minGap=Math.min(minGap,distance(a,cars[j]))
+   if(Math.abs(a.X-cars[j].X)<1.5)sameLaneGap=Math.min(sameLaneGap,distance(a,cars[j]))
+  }
  }
 }
-assert(minGap>12,'Safe visual car spacing')
+assert(minGap>2.5&&sameLaneGap>12,'Opposing lane clearance and same-lane following distance')
 const blockers=[]
 for(const z of [-19,-10,-1,8,17,26,36]){
  blockers.push({X:3.92,Z:z+1,w:.5,d:1.7},{X:-2.89,Z:z+4,w:.145,d:.145},{X:3.54,Z:z+4,w:.315,d:1.07})

@@ -416,15 +416,15 @@ async function open(){
   if(!cpu){
    // A dim diffuse fill preserves the painted fur in shadow.
    mat.ambientColor=rgb('fff1e0')
-   mat.directIntensity=.93
+   mat.directIntensity=.86
    mat.environmentIntensity=.58
    const fill=new B.HemisphericLight('portrait fill '+name,vec(0,.35,-.65),sc)
-   fill.groundColor=rgb('e1cddb');fill.diffuse=rgb('ffefe1');fill.intensity=.74
+   fill.groundColor=rgb('e1cddb');fill.diffuse=rgb('ffefe1');fill.intensity=.34
    fill.includedOnlyMeshes=imp.meshes.slice(1)
   }
   guides[name]=rig(imp.meshes[0],imp.transformNodes,false)
  }
- for(let a of sc.materials){if(a.albedoColor){a.metallic=0;a.roughness=.76}}
+ for(let a of sc.materials){if(a.albedoColor){a.metallic=0;a.roughness=a.metallicTexture?1:.76}}
  try{await prepareHeadTest(imports[2].meshes[1],guides.Relex)}catch(e){console.warn('Meshy head unavailable',e)}
  await scenePacks()
  loaded=true;loading=false

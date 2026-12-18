@@ -28,6 +28,21 @@ async function check(name){
  const tex=meta.bufferViews[meta.images[0].bufferView],offset=28+length+tex.byteOffset
  assert.equal(meta.materials[0].pbrMetallicRoughness.baseColorTexture.index,0)
  assert(bytes.subarray(offset,offset+tex.byteLength).equals(read('tailors.jpg')))
+ const mat=meta.materials[0]
+ assert.equal(mat.extras?.surfaceRevision,'guide-tailoring-1','Guides must use the final tailoring pass')
+ assert(mat.extras.remappedVertices>2200&&mat.extras.sculptedVertices>140)
+ assert.equal(meta.images.length,3,'Base atlas, normal and roughness maps')
+ assert.equal(meta.images[meta.textures[mat.normalTexture.index].source].mimeType,'image/png')
+ assert.equal(meta.images[meta.textures[mat.pbrMetallicRoughness.metallicRoughnessTexture.index].source].mimeType,'image/png')
+ const va=meta.accessors[meta.meshes[0].primitives[0].attributes.TEXCOORD_0],vv=meta.bufferViews[va.bufferView]
+ let remapped=0,flat=0
+ for(let k=0;k<va.count;k++){
+  const u=bytes.readFloatLE(28+length+vv.byteOffset+8*k),v=bytes.readFloatLE(28+length+vv.byteOffset+8*k+4)
+  if(u<128/1536)remapped++
+  if(Math.abs(u-395/1536)<1e-5&&Math.abs(v-234/1024)<1e-5)flat++
+ }
+ assert(remapped>2200&&flat===0,'No single-pixel UVs remain on clothes/paws')
+ console.log(name,remapped,'textured vertices;',mat.extras.sculptedVertices,'sculpted vertices')
  const weights=body.getVerticesData('matricesWeights')
  for(let i=0;i<weights.length;i+=4)assert(Math.abs(weights[i]+weights[i+1]-1)<.001)
  // Exercise each shape independently and detect drift when an expression is cleared.

@@ -18,7 +18,9 @@ jobs:
         with:
           node-version: '22'
       - name: Assemble isolated distribution
-        run: python3 graphics-next/pack.py dist-ci
+        run: |
+          python3 -m pip install --disable-pip-version-check -r graphics-next/requirements-graphics.txt
+          python3 graphics-next/pack.py dist-ci
       - name: Regression tests
         run: |
           node graphics-next/test.cjs

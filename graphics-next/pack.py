@@ -34,6 +34,8 @@ for mesh in sorted((src/'assets').glob('*.glb')):
 for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb tailors.jpg regions.webp finishes.webp sochi.webp next.css software.js')]:
  for name in names.split():
   shutil.copyfile(base/name,out/name);files.append(name)
+from character_finish import refine_guides
+refine_guides(out)
 modules='const properties='+(src/'assets'/'estates.json').read_text()+';\n'+'\n'.join((src/f).read_text() for f in ['assets.js','coast.js','bay.js','portfolio.js'])
 engine=(src/'next.js').read_text()
 assert engine.count('// COAST_MODULE')==1

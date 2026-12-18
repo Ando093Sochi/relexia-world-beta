@@ -1,8 +1,28 @@
+// Inverse-transpose of the world's linear transform. Scaling a building in
+// one direction must not skew its surface normals or reverse them on mirrors.
+function rwNormalMatrix(m){
+ const a=m[0],b=m[4],c=m[8],d=m[1],e=m[5],f=m[9],g=m[2],h=m[6],i=m[10]
+ const A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=c*h-b*i,E=a*i-c*g,F=b*g-a*h,G=b*f-c*e,H=c*d-a*f,I=a*e-b*d
+ const det=a*A+b*B+c*C
+ if(!Number.isFinite(det)||Math.abs(det)<1e-12)return [1,0,0,0,1,0,0,0,1]
+ const k=1/det
+ return [A*k,B*k,C*k,D*k,E*k,F*k,G*k,H*k,I*k]
+}
+// Match Babylon's linear fog interval, but keep the sky/backdrop exempt.
+function rwFogAmount(z,start,end){
+ if(!(end>start))return 0
+ return Math.max(0,Math.min(1,(z-start)/(end-start)))
+}
+function rwWrapUV(v,mode){
+ if(mode===1)return v-Math.floor(v)
+ if(mode===2){const n=v-Math.floor(v/2)*2;return n>1?2-n:n}
+ return Math.min(1,Math.max(0,v))
+}
 // CPU fallback for browsers without WebGL. Rasterize the same Babylon scene,
 // including the animated glTF meshes, textures, depth testing and near clipping.
 window.RitsaSoftware=(canvas,B,scene,cam)=>{
  const ctx=canvas.getContext('2d',{alpha:false}),cache=new WeakMap()
- let W,H,f,fb,depth,img,eye,sy,cy,sp,cp,points
+ let W,H,f,fb,depth,img,eye,sy,cy,sp,cp,points,fogStart,fogEnd,fogR,fogG,fogB
  const lin=c=>Math.pow(Math.max(0,c),1/2.2)
  function texture(tex){
   if(!tex?.getContext)return null
@@ -29,7 +49,7 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
   let area=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
   if(Math.abs(area)<.025)return
   let au=(by-cy)/area,av=(cx-bx)/area,bu=(cy-ay)/area,bv=(ax-cx)/area
-  let {tex,R,G,Bl,alpha,lit}=mat
+  let {tex,R,G,Bl,alpha,lit,fog,us,vs,uo,vo,wu,wv}=mat
   for(let y=t;y<=bt;y++){
    let p=au*(l-cx)+av*(y-cy),q=bu*(l-cx)+bv*(y-cy)
    for(let x=l;x<=r;x++,p+=au,q+=bu){
@@ -45,6 +65,7 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
     if(tex){
      let tx=(A*a[3]+D*b[3]+C*c[3])*u,ty=1-(A*a[4]+D*b[4]+C*c[4])*u
      if(mat.cloth)ty=1-ty
+     tx=rwWrapUV(tx*us+uo,wu);ty=rwWrapUV(ty*vs+vo,wv)
      let m=((Math.min(tex.h-1,Math.max(0,ty*tex.h|0))*tex.w)+Math.min(tex.w-1,Math.max(0,tx*tex.w|0)))*4
      cr=tex.d[m]*(mat.cloth?cr/255:1);cg=tex.d[m+1]*(mat.cloth?cg/255:1);cb=tex.d[m+2]*(mat.cloth?cb/255:1);opacity=tex.d[m+3]/255
     }
@@ -61,7 +82,8 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
      if(mat.cloth){rad=.79+.35*rad;warm=Math.min(.09,warm*.28)}
      cr*=rad+warm;cg*=rad+warm*.8;cb*=rad+warm*.56
     }
-    depth[j]=iz
+    if(fog&&u>fogStart){const q=rwFogAmount(u,fogStart,fogEnd);cr+=(fogR-cr)*q;cg+=(fogG-cg)*q;cb+=(fogB-cb)*q}
+    if(!alpha)depth[j]=iz
     j*=4;fb[j]=cr*opacity+fb[j]*(1-opacity);fb[j+1]=cg*opacity+fb[j+1]*(1-opacity);fb[j+2]=cb*opacity+fb[j+2]*(1-opacity)
    }
   }
@@ -86,14 +108,15 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
   const base=m.albedoColor||m.diffuseColor,unlit=m.disableLighting
   let tex=m.rwPixels||texture(m.diffuseTexture),color=unlit&&!tex?m.emissiveColor:base
   let power=m.albedoColor?lin:v=>v
-  let mat={tex,cutout:m.name==='Fronds'||m.transparencyMode===B.Material.MATERIAL_ALPHATEST,R:255*power(color.r),G:255*power(color.g),Bl:255*power(color.b),lit:!unlit,cloth:!!m.rwPixels,alpha:!!m.disableDepthWrite}
+  const map=m.albedoTexture||m.diffuseTexture,nm=rwNormalMatrix(wm)
+  let mat={tex,fog:scene.fogMode===B.Scene.FOGMODE_LINEAR&&m.fogEnabled!==false,us:map?.uScale??1,vs:map?.vScale??1,uo:map?.uOffset??0,vo:map?.vOffset??0,wu:map?.wrapU??0,wv:map?.wrapV??0,cutout:m.name==='Fronds'||m.transparencyMode===B.Material.MATERIAL_ALPHATEST,R:255*power(color.r),G:255*power(color.g),Bl:255*power(color.b),lit:!unlit,cloth:!!m.rwPixels,alpha:!!m.disableDepthWrite}
   const verts=[]
   for(let i=0,k=0;i<p.length;i+=3,k++){
    let x=p[i],y=p[i+1],z=p[i+2]
    let v=view(x*wm[0]+y*wm[4]+z*wm[8]+wm[12],x*wm[1]+y*wm[5]+z*wm[9]+wm[13],x*wm[2]+y*wm[6]+z*wm[10]+wm[14])
    x=n[i];y=n[i+1];z=n[i+2]
-   let nx=x*wm[0]+y*wm[4]+z*wm[8],ny=x*wm[1]+y*wm[5]+z*wm[9],nz=x*wm[2]+y*wm[6]+z*wm[10]
-   if(col){const d=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);nx*=d;ny*=d;nz*=d}
+   let nx=x*nm[0]+y*nm[1]+z*nm[2],ny=x*nm[3]+y*nm[4]+z*nm[5],nz=x*nm[6]+y*nm[7]+z*nm[8]
+   const d=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);nx*=d;ny*=d;nz*=d
    let sun=Math.max(0,-nx*.38+ny*.77-nz*.49)
    v.push(uv?uv[k*2]:0,uv?uv[k*2+1]:0,.75*scene.lights[0].intensity+ny*.081+sun*.47*scene.lights[1].intensity)
    if(col){let j=k*(col.length*3/p.length);v.push(lin(col[j]),lin(col[j+1]),lin(col[j+2]))}
@@ -112,6 +135,7 @@ window.RitsaSoftware=(canvas,B,scene,cam)=>{
   let w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale))
   if(W!==w||H!==h){canvas.width=W=w;canvas.height=H=h;img=ctx.createImageData(W,H);fb=img.data;depth=new Float32Array(W*H)}
   f=.5*H/Math.tan(cam.fov*.5);eye=cam.position;sy=Math.sin(cam.rotation.y);cy=Math.cos(cam.rotation.y);sp=Math.sin(cam.rotation.x);cp=Math.cos(cam.rotation.x)
+  fogStart=scene.fogStart;fogEnd=scene.fogEnd;fogR=255*scene.fogColor.r;fogG=255*scene.fogColor.g;fogB=255*scene.fogColor.b
   const hero=portrait?new Set(portrait.getChildMeshes()):null
   window.RitsaSkinFrame(scene)
   if(still&&still.root===portrait&&time>still.time&&W===still.w&&H===still.h&&cam.fov===still.fov){

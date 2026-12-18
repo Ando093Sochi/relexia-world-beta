@@ -51,7 +51,16 @@ function resortMap(){
  pin('shore','Набережная',()=>local('bay'),'Адлер · 3D')
  pin('hotel','Грейс Рица',()=>local('street'),'Корпус № 2 · 3D')
  const abroad=tag(atlas,'div','rwAbroad')
- for(const [name,id] of [['Абхазия','don'],['Небуг','nebug'],['Ереван','forum']])tag(abroad,'button','',name).onclick=()=>chooseBuilding(id)
+ const more=tag(abroad,'button','',pic('location')+'Другие курорты')
+ more.setAttribute('aria-expanded','false')
+ more.onclick=()=>{
+  const expanded=more.getAttribute('aria-expanded')!=='true'
+  more.setAttribute('aria-expanded',String(expanded))
+  more.innerHTML=expanded?pic('back'):pic('location')+'Другие курорты'
+  more.setAttribute('aria-label',expanded?'Свернуть курорты':'Другие курорты')
+  for(const item of Array.from(abroad.children).slice(1))item.hidden=!expanded
+ }
+ for(const [name,id] of [['Абхазия','don'],['Небуг','nebug'],['Ереван','forum']]){const item=tag(abroad,'button','',name);item.hidden=true;item.onclick=()=>chooseBuilding(id)}
  const dock=tag(atlas,'div','coastDock')
  for(const [id,title,k] of [['map','Поездки','map'],['bed','19 объектов','atlas'],['jobs','Смена','work'],['phone','Телефон','phone'],['firm','Бизнес','business']]){
   tag(dock,'button','',pic(id)+'<span>'+title+'</span>').onclick=()=>k==='atlas'?chooseBuilding('ritsa'):core(k)

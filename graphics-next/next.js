@@ -20,7 +20,7 @@ const ritsaRoomPhotos=Object.fromEntries(['ritsaBathStone','ritsaRoomWood','rits
 const ritsaRoomPhotosReady=Promise.all(Object.values(ritsaRoomPhotos).map(i=>i.decode().catch(()=>{})))
 const anchor=(tag,t)=>{const a=document.createElement(tag);a.textContent=t;card.append(a);return a}
 function choice(t,f,sel=false){let b=anchor('button',t);b.onclick=f;if(sel)b.className='sel'}
-function popup(t){reset();card.replaceChildren();anchor('h2',t);shade.hidden=false}
+function popup(t){reset();card.replaceChildren();card.scrollTop=0;anchor('h2',t);shade.hidden=false}
 function resume(){shade.hidden=true;canvas.focus()}
 let shift=null,task=null,prop=null,jobClock=0
 window.RitsaShiftView=async session=>{
@@ -482,6 +482,8 @@ function material(id){
  }else if(id==='roomCurtainModern'||id==='roomCurtainWarm'){
    fill(id==='roomCurtainModern'?'#514c51':'#785a48');noise(13)
    for(let j=0;j<512;j+=3){c.fillStyle=j%2?'#ffffff0d':'#17151b12';c.fillRect(0,j,512,1)}
+   for(let j=0;j<512;j+=2){c.fillStyle=j%4?'#efdbcc14':'#140f1514';c.fillRect(j,0,1,512)}
+   m.specularColor=rgb('100d0d')
   }else if(id==='ritsaRoomCarpet'){fill('#59585a');noise(55)}
  else if(id==='ritsaRoomMustard'){fill('#b69a60');noise(5)}
  else if(/^ritsaArt[0-2]$/.test(id)){
@@ -519,7 +521,9 @@ function material(id){
   c.fillStyle='#0b253863';c.fillRect(0,0,512,24);c.fillRect(0,0,18,512)
  }else if(id==='roomVista'&&(regionSheet.naturalWidth||coastImage.naturalWidth)){
    if(regionSheet.naturalWidth)swatch(c,regionSheet,0);else c.drawImage(coastImage,666,0,746,746,0,0,512,512)
-   fill('#29394638');m.disableLighting=true;m.emissiveTexture=t
+   const pane=c.createLinearGradient(0,0,410,512)
+   for(const [k,col] of [[0,'#e1f3ff70'],[.33,'#f3ede04a'],[.34,'#c4ddf425'],[1,'#19355065']])pane.addColorStop(k,col)
+   fill(pane);m.disableLighting=true;m.emissiveTexture=t
  }else if(id==='vista'&&coastImage.naturalWidth){
   if(regionSheet.naturalWidth)swatch(c,regionSheet,0);else c.drawImage(coastImage,666,0,746,746,0,0,512,512)
   m.disableLighting=true;m.emissiveTexture=t
@@ -761,7 +765,7 @@ function bedroom(){
  for(const side of [-1,1]){
   const Z=end+side*1.12
   if(lamp){
-   light(w-.63,1.47,Z,.76,2.35)
+   light(w-.63,1.47,Z,night?.67:.48,2.15)
    cyl(w-.36,1.445,Z,.143,.26,'!ffdea4',.184)
    for(let y of [1.315,1.58])cyl(w-.36,y,Z,y<1.4?.184:.143,.018,brass)
   }
@@ -794,7 +798,7 @@ function bedroom(){
   let Z=end+(i?1.12:-1.12)
   box(w-.1,h/2,Z,.104,h,.72,wood)
   placeGLB('classicnightstand_01',w-.389,0,Z,.84,P/2,.84,1)
-  if(lamp){ball(w-.36,1.433,Z,.121,.16,.12,'!ffebbc');plane(w-.426,1.4,Z,1.34,1.34,'glow',P/2)}
+  if(lamp){ball(w-.36,1.433,Z,.121,.16,.12,'!ffebbc');plane(w-.426,1.4,Z,.94,.94,'glow',P/2)}
   rod([w-.15,1.64,Z],[w-.36,1.64,Z],.018,ink);cyl(w-.36,1.58,Z,.04,.13,ink)
   shadow(w-.4,Z,1.24,1.12)
  }
@@ -942,16 +946,16 @@ function build(){
  sc.clearColor=B.Color4.FromColor3(rgb(night?'243553':wet?'a9bdcb':'88c2eb'))
  sc.fogMode=outside?B.Scene.FOGMODE_LINEAR:B.Scene.FOGMODE_NONE;sc.fogColor=rgb(night?'353451':'cbe1ea');sc.fogStart=17;sc.fogEnd=66
  skyLight=new B.HemisphericLight('skylight',vec(-.25,1,-.34),sc);skyLight.groundColor=rgb('c5a896')
- skyLight.intensity=zone==='bath'?(bathLamp?.29:.045):zone==='room'?(night?.19:.54):night?.48:outside?.84:.74
+ skyLight.intensity=zone==='bath'?(bathLamp?.29:.045):zone==='room'?(night?.19:.47):night?.48:outside?.84:.74
  sunLight=new B.DirectionalLight('sun',vec(.41,-.98,.51),sc)
- sunLight.diffuse=rgb(night?'95afea':'ffe6c6');sunLight.intensity=zone==='bath'?0:zone==='room'?(night?.035:.22):night?.31:outside?.92:.48
+ sunLight.diffuse=rgb(night?'95afea':wet&&outside?'c4d7ed':'ffe6c6');sunLight.intensity=zone==='bath'?0:zone==='room'?(night?.035:.22):night?.31:outside?(wet?.49:.84):.34
  lights.push(skyLight,sunLight)
  if(skyBox){skyBox.dispose();skyBox=null}
  if(bayMotion){bayMotion.dispose();bayMotion=null}
  if(gallery){buildPreview();return}
  if(zone==='district'){sc.fogStart=37;sc.fogEnd=90;districtBuild()}
  else if(zone==='salon')salonBuild()
- else if(zone==='bay'){sc.fogStart=40;sc.fogEnd=109;bayBuild()}
+ else if(zone==='bay'){sc.fogStart=40;sc.fogEnd=wet?68:109;bayBuild()}
  else if(outside){street();skyBox=plane(0,0,0,286,174,scenicBackdrop('adler'));world.pop()}
  else if(zone==='room'){bounds=bedroom();if(shift)equipment()}
  else if(zone==='bath')bounds=bathroom()
@@ -1042,8 +1046,8 @@ function pose(r,t,walk,wave=0,desk=0){
    r.morph.getTarget(4).influence=active?.54+.24*breath:.29+.35*wave
    r.morph.getTarget(5).influence=listen*(.67+.22*breath)
   }
-  const glance=active?.043*sin(2*clock):.086*sin(clock*.78)
-  const nod=active?.033*sin(4*clock)+.043*voice-.038*listen:.034*breath
+  const glance=active?.043*sin(2*clock)*(1-.8*listen):.086*sin(clock*.78)
+  const nod=active?.024*sin(4*clock)+.043*voice-.038*listen+.058*sin(listen*Math.PI):.034*breath
   rot('Root',0,-.041*stride,0)
   const bow=active&&elapsed<1.38?(cat?.055:.115)*sin(Math.PI*elapsed/1.38)**2:0
   rot('Chest',bow+(run?.14:.042*walk),.13*stride+.019*breath,.019*sin(clock))

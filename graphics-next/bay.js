@@ -10,6 +10,11 @@ function bayInside(X,Z,margin,camera){
  return !blockers.some(b=>Math.abs(X-b.X)<b.w+margin&&Math.abs(Z-b.Z)<b.d+margin)
 }
 function bayTick(){
+ const tide=mats["baysea"+(night?"N":"D")]?.diffuseTexture
+ if(tide){
+  tide.uOffset=.0035*sin(seconds*.72)+.0012*sin(seconds*1.83)
+  tide.vOffset=.0018*cos(seconds*.57)
+ }
  for(const {node,x0,z0,k} of sails){
   const t=seconds*.48+k
   node.position.set(x0+.47*sin(t*.4),-1.68+.064*sin(t*2.35),z0+2.6*sin(.34*t))

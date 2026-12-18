@@ -50,11 +50,21 @@ if(window.RitsaNext){
    if(city===true)return next.resortMap()
    hotel='ritsa';go('lobby');next.open()
  }
+ const photo=window.RitsaPhoto(api,{map:()=>startTour(true),three:()=>startTour(false)})
+ function startPhoto(){
+  if(!S().journey330?.path||intro.open||!RW42.isHome())return
+  if(!localRitsa())return travel()
+  if(extra&&extra!=='preview'){toast('Сначала заверши текущую сцену');return}
+  hotel='ritsa';go('lobby');photo.open()
+ }
+ const photoLaunch=add('Фото Рицы',startPhoto,'',false,trail)
+ photoLaunch.id='ritsaPhotoLaunch'
+ const defaultTour=()=>{if(localRitsa())new URLSearchParams(location.search).get('photo')==='1'?startPhoto():startTour(true)}
  const launch=add('Рица 3D',startTour,'',false,trail)
  launch.id='ritsaLaunch'
  const rwCoastButton=add('Сочи',()=>startTour(true),'',false,trail)
  rwCoastButton.id='coastLaunch'
  RELEXIA50.register({id:'ritsa-next',label:'Грейс Рица · прогулка 3D',open:startTour})
- intro.addEventListener('close',()=>setTimeout(()=>{if(localRitsa())startTour(true)},120))
- if(S().journey330?.path&&localRitsa()&&ritsa()&&!intro.open)setTimeout(()=>startTour(true),60)
+ intro.addEventListener('close',()=>setTimeout(defaultTour,120))
+ if(S().journey330?.path&&localRitsa()&&ritsa()&&!intro.open)setTimeout(defaultTour,60)
 }

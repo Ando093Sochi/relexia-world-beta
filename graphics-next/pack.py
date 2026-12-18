@@ -11,7 +11,7 @@ def patch(a,b):
  global s
  assert s.count(a)==1,a
  s=s.replace(a,b)
-patch('<script src="hotels.js"></script>','<script src="hotels.js"></script><link rel="stylesheet" href="next.css"><script src="babylon.js"></script><script src="loaders.js"></script><script src="resort.js"></script><script src="software.js"></script><script src="next.js"></script>')
+patch('<script src="hotels.js"></script>','<script src="hotels.js"></script><link rel="stylesheet" href="next.css"><script src="babylon.js"></script><script src="loaders.js"></script><script src="resort.js"></script><script src="software.js"></script><link rel="stylesheet" href="photo-tour.css"><script src="photo-tour.js"></script><script src="next.js"></script>')
 patch('/* 44.0 local gameplay candidate: no service worker registration. */',(src/'bridge.js').read_text())
 patch('requestAnimationFrame(tick);if(document.hidden||!RW42.isHome()||intro.open)', 'requestAnimationFrame(tick);if(window.RitsaActive||document.hidden||!RW42.isHome()||intro.open)')
 patch("addEventListener('keydown',e=>{if(!RW42.isHome()||intro.open", "addEventListener('keydown',e=>{if(window.RitsaActive||!RW42.isHome()||intro.open")
@@ -31,9 +31,13 @@ for name in ['mesh-head.glb','mesh-head-painted.glb','mesh-head-expressive.glb',
 files=['index.html']
 for mesh in sorted((src/'assets').glob('*.glb')):
  shutil.copyfile(mesh,out/mesh.name);files.append(mesh.name)
-for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb tailors.jpg regions.webp finishes.webp sochi.webp next.css software.js')]:
+for base,names in [(game,'art.webp guides.glb hotels.js resort.js babylon.js loaders.js icon-192.png icon-512.png manifest.webmanifest'),(src,'host.glb tailors.jpg regions.webp finishes.webp sochi.webp next.css software.js photo-tour.js photo-tour.css')]:
  for name in names.split():
   shutil.copyfile(base/name,out/name);files.append(name)
+(out/'photos').mkdir(exist_ok=True)
+for photo in sorted((src/'photos').glob('*.webp')):
+ name='photos/'+photo.name
+ shutil.copyfile(photo,out/name);files.append(name)
 from character_finish import refine_guides
 refine_guides(out)
 from city_finish import refine_skyline

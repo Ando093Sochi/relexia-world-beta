@@ -437,6 +437,32 @@ const ink='35373d',oak='854e36',brass='cc9953',cream='f2e8d9',ivory='fff9ed',tri
 let seed=32
 function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
 function hallTileGrid(){return {u:5,v:32}} // Babylon box top: U follows depth, V follows width.
+// Bake small-scale ceramic detail and wall contact occlusion into one atlas.
+// The top face has U along Z and canvas Y along X (verified against Babylon box vertices).
+function hallFinish(width=256,height=1024){
+ const {u,v}=hallTileGrid(),color=new Uint8ClampedArray(width*height*4),normal=new Uint8ClampedArray(color.length)
+ const palette=[139,145,143,134,141,137],sat=(n)=>Math.max(0,Math.min(1,n))
+ const smooth=n=>{n=sat(n);return n*n*(3-2*n)}
+ const wallShade=(x,z)=>{
+  const north=x<9.85?1.66:2.51
+  const d=Math.min(Math.abs(z-.035),Math.abs(z-north),Math.abs(x-3.20))
+  return .82+.18*smooth(d/.34)
+ }
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const U=(x+.5)/width,V=(y+.5)/height,X=3.13+15.7*V,Z=2.6*U
+  const ti=Math.floor(U*u),tj=Math.floor(V*v),s=U*u-ti,t=V*v-tj
+  const a=Math.min(s,1-s),b=Math.min(t,1-t),edge=Math.min(a,b)
+  const grout=smooth(edge/.034),tone=palette[(ti*13+tj*7+Math.floor(tj/3))%palette.length]
+  const grain=((x*37+y*71+x*y*3)%17-8)*.48+1.35*Math.sin(x*.29+y*.09)
+  const base=(103+(tone-103)*grout+grain)*wallShade(X,Z),k=4*(y*width+x)
+  color[k]=base+4;color[k+1]=base+1;color[k+2]=base-5;color[k+3]=255
+  const slope=d=>d<.034?.29*Math.sin(Math.PI*d/.034):0
+  const nx=(s<.5?-1:1)*slope(a),ny=(t<.5?1:-1)*slope(b)
+  normal[k]=128+127*nx;normal[k+1]=128+127*ny;normal[k+2]=127+128*Math.sqrt(1-nx*nx-ny*ny);normal[k+3]=255
+ }
+ return {width,height,color,normal}
+}
+function hallLightingProfile(isNight){return isNight?{ambient:.43,sun:.08}:{ambient:.60,sun:.24}}
 function material(id){
  if(typeof id!=='string')return id
  if(mats[id])return mats[id]
@@ -445,7 +471,7 @@ function material(id){
  if(id.startsWith('!')){m.disableLighting=true;m.emissiveColor=rgb(id.slice(1));return m}
  if(id.startsWith('@')){m.diffuseColor=rgb(id.slice(1));m.specularColor=rgb('b99e72');m.specularPower=48;return m}
  if(id.length===6&&/^[a-f0-9]+$/i.test(id)){m.diffuseColor=rgb(id);return m}
- const t=new B.DynamicTexture('finish-'+id,512,sc,true),c=t.getContext()
+ const t=new B.DynamicTexture('finish-'+id,id==='ritsaHallTile'?{width:256,height:1024}:512,sc,true),c=t.getContext()
  function fill(color){c.fillStyle=color;c.fillRect(0,0,512,512)}
  function noise(scale){
   let a=c.getImageData(0,0,512,512),d=a.data
@@ -466,9 +492,9 @@ function material(id){
   if(id==='door'||id==='wood')fill(id==='door'?'#210f0eb3':'#3e120959')
   if(id==='sunwall')fill('#fff6de75')
   if(id==='panes'){m.specularColor=rgb('b0b6be');m.specularPower=64}
- }else if(id==='shadow'||id==='glow'){
+ }else if(id==='shadow'||id==='glow'||id==='hallCeilingGlow'){
   let g=c.createRadialGradient(256,256,1,256,256,254)
-  g.addColorStop(0,id==='shadow'?'#271522a8':'#ffd0838a');g.addColorStop(.53,id==='shadow'?'#24142960':'#ffb35530');g.addColorStop(1,'#381e1300')
+  g.addColorStop(0,id==='shadow'?'#271522a8':id==='hallCeilingGlow'?'#fff5d88c':'#ffd0838a');g.addColorStop(.53,id==='shadow'?'#24142960':id==='hallCeilingGlow'?'#fff2ca2a':'#ffb35530');g.addColorStop(1,'#381e1300')
   fill(g);t.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;m.disableLighting=true;m.emissiveTexture=t;m.disableDepthWrite=true
  }else if(id==='wood'||id==='door'){
   let dark=id==='door';fill(dark?'#463735':'#995937')
@@ -490,13 +516,14 @@ function material(id){
  else if(/^ritsaArt[0-2]$/.test(id)){
   const a=ritsaArt[Number(id.at(-1))];fill('#b2a794');if(a?.naturalWidth)c.drawImage(a,0,0,512,512)
  }else if(id==='ritsaHallTile'){
-  fill('#77746e')
-  const {u,v}=hallTileGrid(),a=512/u,b=512/v
-  const tiles=['#8c8981','#938f84','#89867f','#827f77','#918b81','#88847d']
-  for(let i=0;i<u;i++)for(let j=0;j<v;j++){
-   c.fillStyle=tiles[(i*13+j*7+Math.floor(rand()*6))%tiles.length];c.fillRect(i*a+.65,j*b+.13,a-1.3,b-.26)
+  const f=hallFinish(),im=c.createImageData(f.width,f.height)
+  im.data.set(f.color);c.putImageData(im,0,0)
+  if(!cpu){
+   const normalMap=new B.DynamicTexture('hall-tile-normal',{width:f.width,height:f.height},sc,true),g=normalMap.getContext(),n=g.createImageData(f.width,f.height)
+   n.data.set(f.normal);g.putImageData(n,0,0);normalMap.gammaSpace=false;normalMap.level=.32;normalMap.update()
+   m.bumpTexture=normalMap
   }
-  noise(8);m.specularColor=rgb('47443e');m.specularPower=34
+  m.specularColor=rgb('33312e');m.specularPower=48
  }else if(id==='ritsaHallCarpet'){
   fill('#777474');noise(58);m.specularColor=rgb('151414')
  }else if(id==='ritsaDoor'){
@@ -703,7 +730,7 @@ function hall(){
   let X=4.82+3*i
   if(!first||i!==2)windowPanel(X,.01,1.51,level===5?.63:1.58,level===5?1.93:1.68,P)
   cyl(X,h-.029,.83,.112,.049,'@cfc2b5');cyl(X,h-.057,.83,.09,.015,'!fffbe4')
-  plane(X,h-.068,.83,1.13,1.13,'glow').rotation.x=P/2
+  plane(X,h-.068,.83,.66,.66,'hallCeilingGlow').rotation.x=P/2
   if(i<4){box(X+1.5,.46,.085,.129,.19,.078,ivory);plane(X+1.5,.44,.145,.83,.83,'glow',P)}
   if(i<4&&!first){box(X+1.48,1.62,.08,.75,.54,.055,oak);plane(X+1.48,1.62,.115,.68,.47,'vista',P)}
  }
@@ -949,9 +976,10 @@ function build(){
  sc.clearColor=B.Color4.FromColor3(rgb(night?'243553':wet?'a9bdcb':'88c2eb'))
  sc.fogMode=outside?B.Scene.FOGMODE_LINEAR:B.Scene.FOGMODE_NONE;sc.fogColor=rgb(night?'353451':'cbe1ea');sc.fogStart=17;sc.fogEnd=66
  skyLight=new B.HemisphericLight('skylight',vec(-.25,1,-.34),sc);skyLight.groundColor=rgb('c5a896')
- skyLight.intensity=zone==='bath'?(bathLamp?.29:.045):zone==='room'?(night?.19:.47):night?.48:outside?.84:.74
+ const hallProfile=level===1&&['hall','lobby'].includes(zone)?hallLightingProfile(night):null
+ skyLight.intensity=hallProfile?hallProfile.ambient:zone==='bath'?(bathLamp?.29:.045):zone==='room'?(night?.19:.47):night?.48:outside?.84:.74
  sunLight=new B.DirectionalLight('sun',vec(.41,-.98,.51),sc)
- sunLight.diffuse=rgb(night?'95afea':wet&&outside?'c4d7ed':'ffe6c6');sunLight.intensity=zone==='bath'?0:zone==='room'?(night?.035:.22):night?.31:outside?(wet?.49:.84):.34
+ sunLight.diffuse=rgb(night?'95afea':wet&&outside?'c4d7ed':'ffe6c6');sunLight.intensity=hallProfile?hallProfile.sun:zone==='bath'?0:zone==='room'?(night?.035:.22):night?.31:outside?(wet?.49:.84):.34
  lights.push(skyLight,sunLight)
  if(skyBox){skyBox.dispose();skyBox=null}
  if(bayMotion){bayMotion.dispose();bayMotion=null}
@@ -997,7 +1025,7 @@ function build(){
  if(high&&!cpu){
   sunLight.position.set(x-4,9,z-5);sunLight.autoCalcShadowZBounds=true;sunLight.shadowFrustumSize=outside?23:9
   shadows=new B.ShadowGenerator(1024,sunLight);shadows.usePercentageCloserFiltering=true;shadows.filteringQuality=B.ShadowGenerator.QUALITY_LOW;shadows.bias=.0008;shadows.normalBias=.023;shadows.setDarkness(.38)
-  for(let m of world)if(!['glow','shadow'].includes(m.material?.name))m.receiveShadows=true
+  for(let m of world)if(!m.material?.disableDepthWrite)m.receiveShadows=true
   for(const p of placed)if(hypot(p.position.x-x,p.position.z-z)<18)for(const m of p.getChildMeshes())shadows.addShadowCaster(m,false)
   for(let a of [playerRig,...actors.filter(a=>a.mode!=='guest').map(a=>a.r)])for(let m of a.root.getChildMeshes())shadows.addShadowCaster(m,false)
  }

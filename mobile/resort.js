@@ -1446,14 +1446,14 @@ function story80Home(){
   else if(!v.contract.ops239)add('Включить динамическое управление',()=>op('ops239','activate',{id:x.id}),primary);
   else add('Включить учёт эксплуатации',()=>op('ops448','enable',{id:x.id}),primary);
  }
- else{para('Прибыльные сутки '+Math.min(7,x.days)+'/7 · результат '+fmt(x.net));para('Затраты на вход и тендеры '+fmt(x.scoutCost+x.bidCost+x.entryCost)+' · окупаемость ещё не подтверждена');add('Следующий день',next,primary);add('Настроить тарифы',()=>hotelPricing(x.id));}
+ else{para('Прибыльные сутки '+Math.min(7,x.days)+'/7 · результат '+fmt(x.net));para('Затраты на вход и тендеры '+fmt(x.prepCost+x.bidCost+x.entryCost)+' · осталось окупить '+fmt(Math.max(0,x.prepCost+x.bidCost+x.entryCost-x.net)));add('Следующий день',next,primary);add('Настроить тарифы',()=>hotelPricing(x.id));}
  if(team()&&!done()&&s.career.role){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r))}else if(team()&&!done())add('Выбрать профессию',todayWork);else if(!team())add('Вступить в команду',()=>op('journey330','choose',{path:'team'}));
  if(v.contract)add('Управлять гостиницей',()=>hotelControl(x.id));
  compactMore([['Сменить объект',()=>{sheet('Сменить объект?');para('Затраты и договор сохранятся.');add('Подтвердить',()=>op('story449','abandon80'),primary);add('Отмена',story80Home)}]],'Ещё');add('К сюжету',campaignHub);
 }
 function story80Choose(a){
  sheet('Формат договора',a.name);
- for(const m of a.modes)add((m.mode==='lease'?'Аренда':'Управление')+' · '+fmt(m.price+m.reserve),()=>{if(event('story449','start80',{id:a.id,mode:m.mode}))story80Home()});
+ for(const mode of a.modes){const q=M.econ229Quote(a.id,mode,S());if(q)add((mode==='lease'?'Аренда':'Управление')+' · '+fmt(q.price+q.reserve),()=>{if(event('story449','start80',{id:a.id,mode}))story80Home()})}
  para('Тендерный взнос оплачивается отдельно.');add('Назад',story80Home);
 }
 

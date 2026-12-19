@@ -447,7 +447,7 @@ function story80View(s,list=false){
  const x=s.campaign80||null,c=x?story80Contract(s,x):null,stage=x?.stage||0,n=network269State(s),clean=story60Clean(s),conflict=!!x&&(x.signed!==null?!c:!!econ229State(s).contracts[x.id]);
  const goals=['Открой конкуренцию управляющих компаний','Исследуй регион','Осмотри гостиницу и выполни задание','Подай предложение на тендер','Настрой управление договором','Получи прибыль за 7 суток','Получи награду'];
  const quotes=x&&stage===3?Object.keys(network269Plans).map(plan=>network269Quote(s,x.id,x.mode,plan)).filter(Boolean):[];
- return {stage,total:6,task:goals[stage],entry:x?{...x}:null,name:x?econ229Data[x.id].name:null,region:x?network269Region(x.id):null,contract:c?{...c}:null,network:n?{brand:n.brand,reputation:n.reputation,cooldown:x?n.cooldown[x.id]||0:0,lastCampaign:n.lastCampaign}:null,scoutCost:x?social369ScoutCost(s,network269Region(x.id)):0,conflict,clean,quotes,reward:40000,ready:!!x&&!x.done&&stage===6&&!!c&&clean&&x.net>=x.bidCost&&x.days>=7,choices:list&&!x&&(!s.campaign79||s.campaign79.done)?story80Choices(s):[]};
+ return {stage,total:6,task:goals[stage],entry:x?{...x}:null,name:x?econ229Data[x.id].name:null,region:x?network269Region(x.id):null,contract:c?{...c}:null,network:n?{brand:n.brand,reputation:n.reputation,cooldown:x?n.cooldown[x.id]||0:0,lastCampaign:n.lastCampaign}:null,scoutCost:x?social369ScoutCost(s,network269Region(x.id)):0,conflict,clean,quotes,reward:40000,ready:!!x&&!x.done&&stage===6&&!!c&&clean&&x.net>=x.bidCost+x.prepCost+x.entryCost&&x.days>=7,choices:list&&!x&&(!s.campaign79||s.campaign79.done)?story80Choices(s):[]};
 }
 function story80Observe(s,e){
  const x=s.campaign80;if(!x||x.done)return;const n=network269State(s);if(!n)return;
@@ -468,7 +468,7 @@ function story80Observe(s,e){
  const r=x.mode==='lease'?c.ops448?.last:null;if(x.mode==='lease'&&r?.day!==day)return;
  const cash=r?r.cashAmount:row.amount;x.lastDay=day;x.net+=cash;
  if(cash>0&&row.amount>0&&story60Clean(s)&&(!r||!r.utilityDebt&&!r.deferred&&!r.outage))x.days++;
- x.stage=x.days>=7&&x.net>=x.bidCost&&story60Clean(s)?6:5;
+ x.stage=x.days>=7&&x.net>=x.bidCost+x.prepCost+x.entryCost&&story60Clean(s)?6:5;
 }
 function story80Event(s,e){
  if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');const k=e.kind;exact109(e,'t,kind,day'+(k==='start80'?',id,mode':''));const x=s.campaign80;

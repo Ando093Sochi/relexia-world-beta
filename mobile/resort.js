@@ -15,10 +15,11 @@ const plain=(text)=>{const a=document.createElement('span');a.textContent=text;r
 const label={front:'Фасад',reception:'Ресепшен',hall:'Коридор',lobby:'Холл',restaurant:'Ресторан',room:'Номер',spa:'SPA',pool:'Бассейн'}
 const ico={front:'hotel',reception:'bell',restaurant:'food',room:'bed',spa:'spa',pool:'pool',hall:'hall',lobby:'hall'}
 const six=id=>({front:[id,0],reception:[id,2],restaurant:[id,3],room:[id,4],pool:[id,1],spa:[id,5]})
+/* OSTROVSKY */
 // Anchors are in % of the unscaled illustration. Each hit area includes its building.
 const sites={
  nairi:['Наири',4,29,13,13,{front:['bay',0]}],
- ostrovsky:['Островский',0,77,12,14,{front:['bay',1]}],
+ ostrovsky:['Островский',0,77,12,14,ost.pics],
  arli:['Грейс Арли',3,33,27,15,{front:['suite',3],reception:['bay',3],pool:['bay',2]}],
  cruise:['Грейс Круиз',3,79,27,14,six('cruise')],
  lazur:['Грейс Лазурь',4,34,43,13,six('lazur')],
@@ -65,7 +66,7 @@ function header(){
 }
 function projectText(){
  const p=M.build289Ost(S())
- return p?(p.opened?'Введён в эксплуатацию':'Этап '+p.stage+' из 6'):'Проект'
+ return p?(p.opened?'Введён в эксплуатацию':'Этап '+(p.stage+1)+' из 6'):'Проект'
 }
 const network=[['map','map','Карта'],['hotels','hotel','Отели'],['project','build','Стройка'],['staff','staff','Персонал'],['finance','cash','Финансы']]
 const menuBar=arr=>arr.map(([a,k,t],i)=>cmd(a,k,t,i?'':'gold')).join('')
@@ -82,6 +83,7 @@ function map(){
  transform()
 }
 function zoneName(z){
+ if(isProject())return ost.names[z]
  if(id==='arli'&&z==='front')return 'Комплекс'
  return label[z]
 }
@@ -100,7 +102,6 @@ function areaKey(){
  return [...catalog50[id].zones].find(a=>zone540Keys[a]===zone)
 }
 function detailBlock(q){
- if(isProject())return '<button class="dataCard construction" data-a="build">'+glyph('build')+'<span>Строительство<b>'+projectText()+'</b></span>'+glyph('next',15)+'</button>'
  const l=q.open?q.load+'%':'Закрыто'
  return '<button class="dataCard" data-a="stats"><span>'+glyph('bed',22)+'<small>Номера</small><b>'+q.total+'</b></span>'+
  '<span>'+glyph('chart',21)+'<small>Загрузка</small><b>'+l+'</b></span></button>'
@@ -108,7 +109,7 @@ function detailBlock(q){
 function sceneActions(q){
  const base=[['manage','gear','Управление'],['rooms','bed','Номера'],['guests','guests','Гости'],['staff','staff','Персонал'],['finance','cash','Финансы']]
  const back=['z-front','back','Отель'],staff=['staff','staff','Персонал'],info=['stats','info','Сводка']
- if(isProject())return [['build','build','Стройка'],['assets','home','Активы'],['finance','cash','Финансы'],['map','back','Карта']]
+
  if(zone==='front')return base
  if(zone==='reception'||zone==='lobby')return [['book','key','Заселение'],['rooms','bed','Номера'],['guests','guests','Гости'],['service','bell','Сервис'],back]
  if(zone==='room'){
@@ -126,6 +127,7 @@ function venueUI(q){
  return '<button class="miniStatus" data-a="venue">'+glyph(ico[zone],19)+summary+glyph('next',15)+'</button>'
 }
 function propertyUI(){
+ if(isProject())return ost.render()
  const q=atlasState().hotels[id], [,n,,,,pics]=sites[id],front=zone==='front'
  const key=zone==='room'
  const address=({global:'Адлер · Демократическая, 6/9',arli:'Адлер · 5 корпусов',ritsa:'Адлер · Корпус 2',cruise:'Адлер · Курортный городок',lazur:'Адлер · Первая линия',nairi:'Центральный Сочи',paraiso:'Адлер',ostrovsky:'Центральный Сочи'})[id]
@@ -137,7 +139,7 @@ function propertyUI(){
  if(front){
   const zones=Object.keys(pics).slice(1)
   if(zones.length)options='<div class="thumbs count-'+zones.length+'" style="--n:'+zones.length+'">'+zones.map(z=>'<button data-a="z-'+z+'">'+art(hotelArt(id,z,q))+'<span>'+zoneName(z)+'</span></button>').join('')+'</div>'
-  else options=cmd(isProject()?'assets':'book',isProject()?'home':'key',isProject()?'Апартаменты':'Бронирование','quickSingle')
+  else options=cmd('book','key','Бронирование','quickSingle')
  }else if(key){
   const status=currentRoom.status
   const rate=status==='free'?M.journey339Quote(roomState(),id,currentRoom.id):null
@@ -162,6 +164,7 @@ function propertyUI(){
 }
 function show(k,z='front',room=null){
  if(!Object.hasOwn(sites,k)||!Object.hasOwn(sites[k][5],z))return
+ if(k==='ostrovsky'&&(id!==k||zone!==z))ost.reset(z)
  id=k;zone=z
  if(zone==='room'){
   const rooms=roomFlags(id)
@@ -185,7 +188,7 @@ function pickHotel(){
  sheet('Отели на побережье')
  const all=atlasState().hotels
  for(const k of ['global','lazur','cruise','paraiso','arli','ritsa','nairi','ostrovsky']){
-  const q=all[k],b=add('',()=>enter(k),'rw57row')
+  const q=k==='ostrovsky'?null:all[k],b=add('',()=>enter(k),'rw57row')
   b.innerHTML=art(sites[k][5].front)+'<span><b>'+fullName(k)+'</b><small>'+(q?q.total+' ном. · '+(q.open?'Загрузка '+q.load+'%':'Закрыто'):projectText())+'</small></span>'+glyph('next',16)
  }
  add('Вся сеть · 19 объектов',allDestinations)
@@ -386,12 +389,7 @@ function chooseZone(){
   b.innerHTML=art(pic)+'<b>'+zoneName(z)+'</b>'+glyph('next',17)
  }
 }
-function build(){
- sheet('Островский',projectText()+' · 86 игровых лотов')
- add('Управление стройкой',()=>portal('build'),primary)
- add('Купить апартаменты',property)
- add('Поехать на площадку',()=>{if(today().region==='central')leave();api.interact('project')})
-}
+
 function locate(fn){
  if(id&&!isProject()){
   if(region(id)!==today().region)return trip(region(id),id)
@@ -465,11 +463,12 @@ function roomStep(offset){
  show(id,'room',flags[(flags.findIndex(f=>f.id===currentRoom.id)+offset+flags.length)%flags.length].id)
 }
 const actions={
+ ...ost.actions,
  map,hotels:pickHotel,project:()=>show('ostrovsky'),staff:people,finance:money,tasks,
  profile,menu:dashboard,day:endDay,weather,regions:allDestinations,wallet:money,
  relex:()=>companion('relex'),lexi:()=>companion('lexi'),
  manage:()=>manager546Board(id),guests:locationDesk,stats:summary,book,service:more,venue,
- rooms:roomList,roomInfo:roomDetail,zones:chooseZone,build,assets:property,
+ rooms:roomList,roomInfo:roomDetail,zones:chooseZone,assets:property,
  prevRoom:()=>roomStep(-1),nextRoom:()=>roomStep(1),next:()=>cycle(1),prev:()=>cycle(-1),
  plus:()=>adjust(zoomMap+.5),minus:()=>adjust(zoomMap-.5),focus:clearView,freeRoom
 }
@@ -521,8 +520,9 @@ stage.addEventListener('pointercancel',finish)
 window.addEventListener('resize',transform)
 shadow.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-a]')
- if(!btn||(performance.now()<blockedUntil&&btn.closest('.land,.dataCard,.caption')))return
+ if(!btn||(performance.now()<blockedUntil&&btn.closest('.land,.dataCard,.caption,.ostPin')))return
  const a=btn.dataset.a
+ if(isProject()&&a.startsWith('ost-'))return ost.select(a.slice(4))
  if(a.startsWith('site-'))return show(a.slice(5))
  if(a.startsWith('z-'))return show(id,a.slice(2))
  actions[a]?.()

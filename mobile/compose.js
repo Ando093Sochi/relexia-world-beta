@@ -6,9 +6,9 @@ function composeMobile(files, preview=false) {
   if(s.split(a).length!==2)throw new Error('v56 bridge mismatch: '+a.slice(0,55))
   s=s.replace(a,()=>b)
  }
- const app=files.app.replace('/* GLYPHS */',()=>files.glyphs)
+ const app=files.app.replace('/* OSTROVSKY */',()=>files.project).replace('/* GLYPHS */',()=>files.glyphs)
     .replace("'<style>/* RESORT_CSS */</style>",()=>JSON.stringify('<style>'+files.css+'</style>')+"+'")
- const art=Object.fromEntries(['coast','global','guests','suite','bay','lazur','paraiso','cruise','heads'].map(n=>[n,(preview?'../mobile/':'')+'art/'+n+'.webp']))
+ const art=Object.fromEntries(['coast','ost-overview','ost-wings','ost-amen','ost-terrace','ost-golf','ost-map','global','guests','suite','bay','lazur','paraiso','cruise','heads'].map(n=>[n,(preview?'../mobile/':'')+'art/'+n+'.webp']))
  for(const k of ['front','hall','corridor','mansard','standard','pc','deluxe'])art[k]='photos/'+k+'.webp'
  const vars=Object.entries(art).map(([k,url])=>'--rw57-'+k+':url('+url+')').join(';')
  patch('<title>RELEXIA WORLD · 54.9</title>',(preview?'<base href="../v50/">':'')+'<title>RELEXIA WORLD · Большой Сочи</title><style>:root{'+vars+'}</style>')

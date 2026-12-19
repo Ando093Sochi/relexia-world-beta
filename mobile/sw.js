@@ -2,7 +2,7 @@
 const prefix='rw-graphics-mobile57-'+self.registration.scope+'-',cache=prefix+'@@HASH@@'
 const assets=@@ASSETS@@
 const paths=new Set(assets.map(k=>new URL(k,self.registration.scope).href))
-const first=assets.filter(k=>k==='./'||['./index.html','./next.css','./photo-tour.css','./hotels.js','./photo-tour.js','./software.js','./next.js','./art/coast.webp','./art/heads.webp','./art/global.webp','./art/guests.webp','./art/suite.webp'].includes(k))
+const first=assets.filter(k=>k==='./'||['./index.html','./next.css','./photo-tour.css','./hotels.js','./photo-tour.js','./software.js','./next.js','./art/coast.webp','./art/ost-map.webp','./art/heads.webp','./art/global.webp','./art/guests.webp','./art/suite.webp'].includes(k))
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const store=await caches.open(cache)
  await store.addAll(first.map(k=>new Request(k,{cache:'reload'})))

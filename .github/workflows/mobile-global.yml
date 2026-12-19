@@ -1,4 +1,4 @@
-name: Global mobile preview
+name: RELEXIA mobile preview
 on:
   push:
     branches: [mobile-global-57]
@@ -45,13 +45,15 @@ jobs:
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8191/dist-mobile/ -o /dev/null && break; sleep 1; done
           MOBILE_URL=http://127.0.0.1:8191/dist-mobile/ node mobile/test.cjs
+          MOBILE_URL=http://127.0.0.1:8191/dist-mobile/ node mobile/test-ost.cjs
           PREVIOUS_URL=http://127.0.0.1:8191/v50/ MOBILE_URL=http://127.0.0.1:8191/mobile/ SHOTS=branch-shots VIEW='[[390,844]]' node mobile/test.cjs
-          MOBILE_URL="file://$PWD/RELEXIA-Global-57.1.html" SHOTS=offline-shots VIEW='[[390,844]]' node mobile/test.cjs
+          MOBILE_URL="file://$PWD/RELEXIA-Ostrovsky-57.2.html" SHOTS=offline-shots VIEW='[[390,844]]' node mobile/test.cjs
+          MOBILE_URL="file://$PWD/RELEXIA-Ostrovsky-57.2.html" SHOTS=offline-shots VIEW='[[390,844]]' node mobile/test-ost.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: Global-mobile-57.1
+          name: Ostrovsky-mobile-57.2
           path: |
-            RELEXIA-Global-57.1.html
+            RELEXIA-Ostrovsky-57.2.html
             shots/
           retention-days: 7
           if-no-files-found: error

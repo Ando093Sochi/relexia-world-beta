@@ -1,7 +1,7 @@
 // Downloadable build for Chrome / Samsung Internet without a web server.
 // The 3D assets are embedded but only turned into Blob URLs on demand.
 const fs=require('node:fs'),path=require('node:path')
-const [dir='dist-mobile',output='RELEXIA-Global-57.1.html']=process.argv.slice(2)
+const [dir='dist-mobile',output='RELEXIA-Ostrovsky-57.2.html']=process.argv.slice(2)
 const read=k=>fs.readFileSync(path.join(dir,k))
 let html=read('index.html').toString()
 const assets={}

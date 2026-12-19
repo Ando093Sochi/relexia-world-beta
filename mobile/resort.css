@@ -159,3 +159,38 @@ button.gold svg{color:#172335;filter:drop-shadow(0 1px 1px #fff7)}
  .backdrop[data-scene="global"] .art.large i{top:42%}
  .roomSteps{max-width:calc(100% - 48px)}
 }
+
+/* Only the former crane plot is replaced. Keep the approved coastline outside it. */
+.land:before{content:"";position:absolute;inset:0;background:var(--rw57-ost-map) center/100% 100% no-repeat;clip-path:polygon(55% 11%,99% 10%,100% 15%,100% 25%,74% 28%,53% 25%,56% 19%,66% 14%);pointer-events:none}
+.ost .backdrop:after{pointer-events:none}
+.ost .ostPins{position:absolute;inset:0;pointer-events:none;z-index:1}
+.ostPin{pointer-events:auto;position:absolute;translate:-50% -50%;width:46px;height:46px;touch-action:none}
+.ostPin span,.ostTitle,.ostStage,.ostLinks button,.ostGo{background:var(--blue);border:1px solid var(--edge);box-shadow:var(--glaze);font-weight:bold}
+.ostPin span{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1.6px solid #ffe29a;color:#ffe4a0;font-size:17px;box-shadow:0 2px 6px #000b,inset 0 0 6px #a5e5ff45}
+.ostPin[aria-pressed=true] span{background:linear-gradient(#ffefb3,#efac40);color:#082846;text-shadow:none}
+.ost.front .ostPin span:after{position:absolute;content:"";width:10px;height:6px;bottom:2px;clip-path:polygon(0 0,100% 0,50% 100%);background:#ffde87}
+.ostTitle{position:absolute;left:2cqw;top:10px;border-radius:15px;align-items:flex-start;flex-direction:column;text-align:left;padding:7px 12px;min-height:48px;max-width:70%;gap:3px}
+.ostTitle b{font-size:clamp(17px,5.1cqw,24px);display:flex;align-items:center;gap:8px}
+.ostTitle small{color:#ffdf99;font-size:clamp(12px,3.2cqw,15px)}
+.ostTitle svg,.ostLinks svg,.ostGo svg{color:#ffe09a}
+.ostStage{position:absolute;bottom:78px;left:2cqw;min-height:44px;border-radius:16px;padding:0 11px;font-size:13px;color:#ffdd91}
+.ost:not(.front) .ostStage{display:none}
+.ostLinks{width:100%;display:flex;gap:6px}
+.ostLinks button,.ostGo{flex:1;min-height:48px;gap:6px;border-radius:13px;font-size:clamp(13px,3.55cqw,16px)}
+.ostGo{padding:0 14px}
+.ost.front .ostStage{left:50%;translate:-50% 0;bottom:64px;white-space:nowrap}
+.ost.clear :is(.ostStage,.ostPins,.ostTitle),.ostDetail .ostPins{display:none}
+.ost :is(.ostTitle,.focus,.ostStage,.actions){z-index:2}
+.ost:is(.front,.pent,.golf) .art.photo i{background-size:100% 100%;width:100%;height:100%;scale:1;transition:transform .32s ease}
+.ost.front .art,.ost.pent .art,.ost.golf .art{animation:none}
+.ost .ostDetail .art.photo i{transform:scale(2.15)}
+.ost.pent .ostDetail .art.photo i{transform:scale(2.45)}
+.ost .switch button{gap:5px}
+@media(max-height:680px){
+ .ostTitle{top:5px;padding:4px 9px;min-height:44px}
+ .ost .focus{top:5px}
+ .ost .actions{bottom:4px;gap:4px}
+ .ost .ostPin span{width:30px;height:30px;font-size:15px}
+ .ost.front .ostStage{bottom:54px}
+}
+@media(prefers-reduced-motion:reduce){.ost .art.photo i{transition:none!important}}

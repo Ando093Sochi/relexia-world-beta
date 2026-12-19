@@ -98,3 +98,11 @@ html #rw389dialog .p389card,.rw57ledger #rw229main .e229card{border-color:#68819
  #isle:has(#rwResort:not([hidden])) .scrim .sheet h2{font-size:18px}
 }
 #isle .rw57key .art i{background-size:calc(var(--cols) * 100%) 660%;background-position:var(--x) calc(20.5% + var(--y) * .59)}
+#isle .ostWork{display:grid;gap:8px;padding:13px;background:#08223a;border:1px solid #efcc7b88;border-radius:14px;color:#f6fafb;font:14px/1.26 Arial}
+#isle .ostWork b,#isle .ostWork .done{color:#ffdb8d}
+#isle .ostWork progress{width:100%;accent-color:#fed177}
+#isle .ostTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#isle .ostCrop .art{position:relative;display:block;width:100%;aspect-ratio:1.5;overflow:hidden;border-radius:13px}
+#isle .ostCrop .art i{position:absolute;inset:0;background:var(--image) var(--x) var(--y) /200% 450%;scale:1.02}
+#isle .ostCrop .art.photo i{background:var(--image) center/cover}
+#isle .ostWork .current{font-weight:bold;background:#20435f;border-radius:8px;padding:6px;color:#ffdc95}

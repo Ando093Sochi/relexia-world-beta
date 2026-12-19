@@ -797,6 +797,7 @@ function roomDetail(){
 }
 function tasks(){
  const first=M.story73View(S());if(first.entry&&!first.entry.done)return story73Home()
+ const second=M.story74View(S());if(second.entry&&!second.entry.done)return story74Home()
  const s=S(),active=stay()
  sheet('Задание на сегодня','День '+s.day)
  if(team()){
@@ -975,7 +976,7 @@ function story73Home(){
  }
  sheet('Новая жизнь · '+v.chapter,Math.min(v.stage+1,v.total)+' / '+v.total)
  const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar)
- if(x.done){para('Сезон завершён · '+fmt(x.paid)+' получено');add('Первое предприятие',firmCompare,primary);add('К сюжету',campaignHub);return}
+ if(x.done){para('Сезон завершён · '+fmt(x.paid)+' получено');add('Первое предприятие',story74Home,primary);add('К сюжету',campaignHub);return}
  para(v.host+': «'+v.intro+'»')
  const task=para(v.task);task.dataset.story73Stage=v.stage
  const op=(t,kind,params={})=>{if(event(t,kind,params))story73Home()}
@@ -1014,10 +1015,71 @@ function story73Home(){
  add('К сюжету',campaignHub)
 }
 
+function story74Home(){
+ const s=S(),v=M.story74View(s),x=v.entry,b=v.firm,q=v.quote;
+ if(!x){
+  sheet('Первое предприятие','Сезон 2 · '+fmt(s.cash));
+  para('Релекс: «Выбирай, на чём будешь зарабатывать».');
+  const choose=(type,n)=>{if(event('story449','start74',{type,n}))story74Home()};
+  const choices=v.choices.filter(c=>c.available).sort((a,b)=>a.required-b.required);
+  for(const a of choices.slice(0,3))add(a.name+' · '+fmt(a.required),()=>choose(a.type,0));
+  if(choices.length>3)compactMore(choices.slice(3).map(a=>[a.name+' · '+fmt(a.required),()=>choose(a.type,0)]),'Другие предприятия');
+  if(v.existing.length)compactMore(v.existing.map(a=>[a.name+' · '+M.life349Regions[a.region].name,()=>choose(a.type,a.n)]),'Мои предприятия');
+  para('Стоимость входа с резервом. Начало истории бесплатно.');
+  add('Назад',campaignHub);return;
+ }
+ sheet(v.chapter,'Первое предприятие · '+Math.min(v.stage+1,v.total)+' / '+v.total);
+ const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
+ para(q.name+' · '+M.life349Regions[v.region].name);
+ const op=(t,kind,params={})=>{if(event(t,kind,params))story74Home()},next=()=>{if(act({t:'day'}))story74Home()};
+ const workAction=(cls=primary)=>{
+  if(!team())add('Вступить в команду',()=>op('journey330','choose',{path:'team'}),cls);
+  else if(done()){if(cls===primary)add('Следующий день',next,primary)}
+  else if(s.career.role){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r),cls)}
+  else add('Выбрать профессию',todayWork,cls);
+ };
+ if(x.done){para('История завершена · '+fmt(x.paid)+' получено');if(b)add('Управлять предприятием',()=>firmManage(b.n),primary);add('К сюжету',campaignHub);return}
+ para(v.host+': «'+v.intro+'»');const task=para(v.task);task.dataset.story74Stage=v.stage;
+ if(v.conflict)para('Предприятие продано. Можно выбрать другое.');
+ else if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim74'),primary);
+ else if(!v.clean){add('Погасить задолженность',capitalBoard,primary);workAction('');}
+ else if(v.stage===0||v.stage===1){
+  para('Капитал '+fmt(s.cash)+' / '+fmt(q.required));
+  if(v.stage===0||s.cash<q.required)workAction();
+  else if(M.life349State(s).region!==v.region){const trip=M.life349Travel(s,v.region,'bus');if(trip?.ready)add('Поехать в регион · '+fmt(trip.cost),()=>personalConfirm('Поездка',trip.cost,()=>op('life349','travel',{to:v.region,mode:'bus'}),story74Home),primary);else add('Следующий день',next,primary)}
+  else {const reason=firmQuote(x.type).reason;if(reason)para(reason);add('Открыть · '+fmt(q.entry),()=>personalConfirm('Открытие предприятия',q.entry,()=>{if(S().cash<q.required||firmQuote(x.type).reason)return story74Home();if(!M.biz379State(S())&&!event('biz379','start'))return;op('biz379','open',{type:x.type})},story74Home),primary,!!reason)}
+ }
+ else if(!b.active)add('Возобновить работу',()=>op('biz379','pause',{n:b.n}),primary);
+ else if(v.stage===2){para('Продажи '+x.clients);add('Следующий день',next,primary);workAction('')}
+ else if(v.stage===3){
+  para('Продажи '+x.clients);
+  add('Выбрать тариф',story74Prices,primary);
+  add('Реклама · 12 000 RC',()=>personalConfirm('Рекламная кампания',12000,()=>op('biz379','campaign',{n:b.n}),story74Home),'',b.adsEnd>s.day||s.cash<12000);
+  if(x.type==='clean'||M.biz379Types[x.type].field)add('Договор на 90 суток · 5 000 RC',()=>personalConfirm('Долгосрочный договор',5000,()=>op('biz379','contract',{n:b.n}),story74Home),'',b.contractEnd>s.day||s.cash<5000);
+  if(s.cash<12000)workAction('');
+ }
+ else if(v.stage===4){
+  para('Прибыльные сутки '+Math.min(7,x.profitDays)+'/7 · продажи '+x.clients);
+  para('Результат стратегии '+fmt(x.net-x.cost)+' · прогноз сегодня '+fmt(M.biz379Daily(s,b).net));
+  add('Следующий день',next,primary);workAction('');add('Изменить тариф',story74Prices);
+ }
+ if(b&&!v.conflict)add('Управлять предприятием',()=>firmManage(b.n));
+ compactMore([['Сменить предприятие',()=>{sheet('Сменить предприятие?');para('Предприятие и расходы сохранятся.');add('Подтвердить',()=>op('story449','abandon74'),primary);add('Отмена',story74Home)}]],'Ещё');
+ add('К сюжету',campaignHub);
+}
+function story74Prices(){
+ const s=S(),v=M.story74View(s),b=v.firm;if(!b?.active||![3,4].includes(v.stage))return story74Home();
+ sheet('Тариф',v.quote.name);
+ for(const rate of [80,90,100,110,120]){const r=M.biz379Daily(s,{...b,rate});add(fmt(r.price)+' · прогноз '+fmt(r.net)+(b.rate===rate?' · текущий':''),()=>{if(b.rate===rate){if(v.stage===3&&event('story449','keep74'))story74Home();else story74Home()}else if(event('biz379','price',{n:b.n,rate}))story74Home()},b.rate===rate?primary:'')}
+ add('Назад',story74Home);
+}
+
 function story72Continue(){
- const v=M.story72View(S()),first=M.story73View(S())
+ const v=M.story72View(S()),first=M.story73View(S()),second=M.story74View(S())
  if(first.entry&&!first.entry.done)return story73Home()
+ if(second.entry&&!second.entry.done)return story74Home()
  if(v.entry&&!v.entry.done)return story72Home()
+ if(first.entry?.done&&!second.entry)return story74Home()
  if(!first.entry&&S().day<=7)return story73Home()
  const q=campaignRoadState(S(),M)
  if(!q.done&&q.next)return campaignRoute(q.next)
@@ -1080,6 +1142,7 @@ function campaignHub(){
  sheet('Сюжетная кампания',completed+' / '+total+' этапов')
  add('Продолжить сюжет',story72Continue,primary)
  add('Новая жизнь',story73Home)
+ add('Первое предприятие',story74Home)
  add('Свой отель',story72Home)
  if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Проверь остальные главы пути к финалу.')
  add('Путь к финалу',campaignRoad)

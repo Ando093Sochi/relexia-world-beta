@@ -62,7 +62,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){story72Observe(s,e);story73Advance(s,e);
+function story60Observe(s,e){story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -171,4 +171,56 @@ function story73Event(s,e){
  }
  if(e.kind!=='claim73'||!story73View(s).ready)throw Error('Выполни условия истории');
  s.campaign73.done=true;s.campaign73.paid=3000;s.campaign73.finished=s.day;return {delta:3000,desc:'Новая жизнь · награда'}
+}
+
+// 61.5 — First Enterprise. Every sale and expense is taken from the existing business ledger.
+const story74Goals=Object.freeze([
+ ['Первое предприятие','Релекс','Не открывайся на последние деньги.','Накопи капитал и резерв'],
+ ['Первое предприятие','Релекс','Теперь у тебя будет собственное дело.','Открой предприятие'],
+ ['Первые клиенты','Лекси','Первые продажи важнее красивой вывески.','Обслужи первых клиентов'],
+ ['Своя стратегия','Релекс','Как будем привлекать клиентов?','Выбери цену, рекламу или договор'],
+ ['Устойчивый бизнес','Релекс','Оборот ещё не прибыль. Проверь результат.','Получить прибыль за 7 суток']
+]);
+function story74Firm(s,x){return x?.n?biz379State(s)?.firms.find(b=>b.n===x.n)||null:null}
+function story74Quote(s,type){const d=biz379Types[type];if(!Object.hasOwn(biz379Types,type))return null;const reserve=balance419Reserve(s,d)+15000;return {type,name:d.name,entry:d.entry,reserve,required:d.entry+reserve}}
+function story74View(s){
+ const x=s.campaign74||null,stage=x?.stage||0,b=story74Firm(s,x),q=x?story74Quote(s,x.type):null,g=story74Goals[stage]||['Устойчивый бизнес','Лекси и Релекс','Ты построил работающее предприятие.','Получить награду'];
+ const conflict=!!x&&x.n!==0&&!b,clean=story60Clean(s),region=x?.region||world359Region(s);
+ return {stage,total:story74Goals.length,chapter:g[0],host:g[1],intro:g[2],task:g[3],region,quote:q,firm:b?{...b}:null,entry:x?{...x}:null,conflict,clean,ready:!!x&&!x.done&&stage===5&&!!b?.active&&clean&&x.net>=x.cost,reward:6000,choices:Object.keys(biz379Types).map(type=>({...story74Quote(s,type),available:!(biz379State(s)?.firms||[]).some(b=>b.region===region&&b.type===type)})),existing:(biz379State(s)?.firms||[]).map(b=>({n:b.n,type:b.type,region:b.region,name:biz379Types[b.type].name}))};
+}
+function story74Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');
+ exact109(e,'t,kind,day'+(e.kind==='start74'?',type,n':''));
+ if(e.kind==='start74'){
+  if(s.campaign74||!Object.hasOwn(biz379Types,e.type)||!Number.isSafeInteger(e.n)||e.n<0)throw Error('Выбери предприятие');
+  const b=e.n?biz379State(s)?.firms.find(b=>b.n===e.n&&b.type===e.type):null,region=b?.region||world359Region(s);
+  if(e.n&&!b||!e.n&&(biz379State(s)?.firms||[]).some(b=>b.region===region&&b.type===e.type))throw Error('Выбери доступное предприятие');
+  s.campaign74={type:e.type,n:e.n,region,start:s.day,stage:0,clients:0,profitDays:0,net:0,cost:0,strategy:null,lastDay:0,done:false,paid:0};story74Observe(s,e);return {delta:0,desc:'История · Первое предприятие'};
+ }
+ const x=s.campaign74;if(!x||x.done)throw Error('Нет действующей истории');
+ if(e.kind==='abandon74'){delete s.campaign74;return {delta:0,desc:'История прекращена; бизнес и расходы сохранены'}}
+ if(e.kind==='keep74'){
+  if(x.stage!==3||!story74Firm(s,x)?.active)throw Error('Сначала получи первых клиентов');
+  x.strategy='price';x.stage=4;return {delta:0,desc:'Стратегия · сохранить текущий тариф'};
+ }
+ if(e.kind!=='claim74'||!story74View(s).ready)throw Error('Выполни условия истории');
+ x.done=true;x.paid=6000;x.finished=s.day;return {delta:6000,desc:'Первое предприятие · награда'};
+}
+function story74Observe(s,e){
+ const x=s.campaign74;if(!x||x.done||x.stage>=5)return;
+ // A purchased business is identified by its immutable native enterprise number.
+ if(!x.n&&e.t==='biz379'&&e.kind==='open'&&e.type===x.type){const b=biz379State(s)?.firms.find(b=>b.type===x.type&&b.region===x.region);if(b)x.n=b.n}
+ const b=story74Firm(s,x);if(x.n&&!b)return;
+ if(x.stage===0&&(b||s.cash>=story74Quote(s,x.type).required&&story60Clean(s)))x.stage=1;
+ if(x.stage===1&&b)x.stage=2;
+ if(!b)return;
+ if(x.stage===3&&e.t==='biz379'&&e.n===x.n&&b.active&&['price','campaign','contract'].includes(e.kind)){
+  x.strategy={price:'price',campaign:'ads',contract:'contract'}[e.kind];x.cost={price:0,campaign:12000,contract:5000}[e.kind];x.stage=4;return;
+ }
+ if(x.stage===4&&e.t==='biz379'&&e.n===x.n&&['campaign','contract'].includes(e.kind))x.cost+=e.kind==='campaign'?12000:5000;
+ if(e.t!=='day')return;
+ const day=s.day-1,r=biz379State(s)?.last.find(r=>r.n===x.n&&r.day===day);if(!r||day<=x.lastDay)return;
+ x.lastDay=day;x.clients+=r.retail+r.contract;
+ if(x.stage===2&&r.retail+r.contract>0){x.stage=3;return}
+ if(x.stage===4){x.net+=r.net;if(r.net>0&&b.active)x.profitDays++;if(x.profitDays>=7&&x.net>=x.cost&&b.active&&story60Clean(s))x.stage=5}
 }

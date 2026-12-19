@@ -477,8 +477,17 @@ function hotelControl(k){
  p.dataset.hotelOverview=k;p.dataset.capacity=market.capacity;p.dataset.occupied=market.occupied;p.dataset.mode=mode
  if(!c){
   const m=M.econ229Forecast(k,'base',market.cal.month)
-  para('Базовый месячный прогноз всего объекта: выручка '+fmt(m.gross)+' · расходы '+fmt(m.opex)+' · результат '+fmt(m.net)+'. Не является доходом игрока.')
-  add('Договор и условия приобретения',()=>portal('hotel',k),primary)
+  para('Прогноз за месяц · прибыль объекта '+fmt(m.net))
+  const can=M.econ229Open(s,k),legacy=M.econ229State(s).contracts[k]
+  for(const [mode,label] of [['owner','Купить отель'],['lease','Арендовать'],['manager','Взять в управление']]){
+   const q=M.econ229Quote(k,mode,s);if(!q)continue
+   const tender=s.network269&&['lease','manager'].includes(mode)&&M.network269Ids().includes(k)
+   const price=q.price+q.reserve
+   const text=label+' · '+fmt(mode==='lease'?q.reserve:q.price)+(mode==='lease'?' резерв':'')
+   add(text,()=>{if(tender)return portal('hotel',k);if(!can)return hotelControl(k);personalConfirm(label,q.price,()=>{if(event('econ229','sign',{id:k,mode}))hotelControl(k)},()=>hotelControl(k))},mode==='lease'?primary:'',!!legacy||!can||s.cash<price||!!M.econ229State(s).debt)
+  }
+  if(!can)para('Для сделки: посети отель и выполни задание.')
+  add('Договоры и подробности',()=>portal('hotel',k))
  }else{
   const q=M.econ229Daily(s,k,c)
   para('Результат по твоему договору за сутки '+fmt(q.amount)+' · накоплено '+fmt(c.earned||0))
@@ -737,7 +746,7 @@ function dashboard(){
  add('Штаб и сеть отелей',network547Board)
  add('Смартфон',()=>api.interact('phone'))
  add('Недвижимость и ремонт',property)
- add('Строительство собственных отелей',dev61Hub)
+ add('Купить землю',()=>dev61Hub(),primary)
  add('Задания и достижения',tasks)
  add('Путь к финалу',campaignRoad)
  add('Истории предпринимателя',saga60,primary)
@@ -1147,11 +1156,9 @@ function dev63StylePanel(k,v){
 
 function dev61Hub(region=null){
  const s=S()
- sheet('RELEXIA · Строительство собственных отелей','Игровые участки · кошелёк '+fmt(s.cash))
- para('Цены условные. Для соседнего корпуса Рицы необходима собственность на первый корпус.')
- if(!s.build289){add('Открыть девелопмент',()=>{if(event('build289','start'))dev61Hub()},primary);return}
+ sheet('Купить землю','Игровые цены · '+fmt(s.cash))
  if(!Object.hasOwn(M.dev62Regions,region)){
-  para('33 площадки · 11 регионов · эконом, стандарт и премиум.')
+  para('33 площадки · 11 регионов')
   for(const [k,name] of Object.entries(M.dev62Regions))add(name,()=>dev61Hub(k))
   add('Особый проект · второй корпус Рицы',()=>dev61Detail('ritsaAnnex'),primary)
   add('Мои собственные объекты',dev62Portfolio)
@@ -1161,7 +1168,7 @@ function dev61Hub(region=null){
   const v=M.dev61View(s,k)
   dev63Preview(v)
   add(d.name+' · '+(v.p?'приобретён':fmt(d.land)),()=>dev61Detail(k))
-  para((d.demolition?'Существующее здание под снос · '+fmt(d.demolition):'Свободный участок')+' · максимум '+d.maxRooms+' номеров')
+  para((d.demolition?'Старый дом':'Свободная земля')+' · до '+d.maxRooms+' ном.')
  }
  add('Все регионы',()=>dev61Hub())
  }
@@ -1268,7 +1275,7 @@ function dev66Estimate(s,M,id,options){
 function dev66Board(id){
  const s=S(),v=M.dev61View(s,id),d=v.d
  sheet('Инвестиционный расчёт · '+d.name,'Прогноз, не покупка · '+fmt(s.cash))
- para('Расчёт на 365 суток с открытия по штатной сезонной модели. Стандартные подрядчик и материалы. Без кредита, налогов и дополнительных расходов вне модели.')
+ para('Прогноз за год · без кредита и налогов.')
  if(id==='ritsaAnnex')para('Включена реновация первого корпуса, но не стоимость покупки самой Рицы и не её доходы.')
  const selector=(label,items,current)=>{para(label);const x=el('select');x.setAttribute('aria-label',label);for(const [value,title] of items){const o=el('option');o.value=value;o.textContent=title;x.append(o)}x.value=current;rows.append(x);return x}
  const floors=selector('Этажей',Array.from({length:d.maxFloors},(_,i)=>[i+1,i+1]),1)
@@ -1288,18 +1295,22 @@ function dev66Board(id){
    say(card,'Земля '+fmt(a.land)+' · снос '+fmt(a.demolition)+' · работы '+fmt(a.build))
    if(a.renovation||a.servicesCost)say(card,'Реновация '+fmt(a.renovation)+' · инфраструктура '+fmt(a.servicesCost))
    say(card,'Общие вложения '+fmt(a.total),true)
+   const base=a.scenarios.find(r=>r.rate===100)
+   say(card,'Прибыль/год '+fmt(base.net)+' · окупаемость '+(base.payback===null?'нет':base.payback.toFixed(1)+' г.'),true)
+   say(card,'Резерв '+fmt(base.reserve))
+   const detail=el('details'),head=el('summary');head.textContent='Подробный расчёт';detail.append(head);card.append(detail)
    for(const r of a.scenarios){
-    say(card,'Тариф '+r.rate+'% · загрузка '+r.occupancy.toFixed(1)+'%',true)
-    say(card,'Выручка '+fmt(r.revenue)+' · расходы '+fmt(r.expenses))
-    say(card,'Прибыль '+fmt(r.net)+' · окупаемость '+(r.payback===null?'не достигается':r.payback.toFixed(1)+' г. после открытия'))
-    say(card,'Резерв '+fmt(r.reserve)+' · капитал к вложению '+fmt(r.remainingWithReserve))
+    say(detail,'Тариф '+r.rate+'% · загрузка '+r.occupancy.toFixed(1)+'%',true)
+    say(detail,'Выручка '+fmt(r.revenue)+' · расходы '+fmt(r.expenses))
+    say(detail,'Прибыль '+fmt(r.net)+' · окупаемость '+(r.payback===null?'не достигается':r.payback.toFixed(1)+' г. после открытия'))
+    say(detail,'Резерв '+fmt(r.reserve)+' · капитал к вложению '+fmt(r.remainingWithReserve))
    }
   }
   show(q,'Новое строительство')
   const c=dev66Estimate(s,M,id,{...params,mode:'convert'})
   if(c){show(c,'Реконструкция того же номерного фонда');say(output,'Экономия вложений '+fmt(q.total-c.total),true)}
   else if(d.tier===2&&!v.p?.demolitionEnd)say(output,'Для сравнения с реконструкцией выбери гостевой дом, один этаж и 4 или 6 номеров.')
-  say(output,'Резерв: максимум накопленного дефицита за год или 30 суток постоянных расходов. Пакет услуг оплачивается при открытии и вводится по штатному календарю. Окупаемость простая, без дисконтирования.')
+  const help=el('details'),head=el('summary');head.textContent='Методика';help.append(head);say(help,'Резерв: максимум дефицита за год или 30 суток постоянных расходов. Услуги оплачиваются при открытии. Окупаемость простая.');output.append(help)
  }
  for(const x of [floors,per,stars,pack])x.addEventListener('change',draw)
  draw();add('К участку',()=>dev61Detail(id),primary)
@@ -1361,11 +1372,15 @@ function dev61Detail(k){
  sheet(v.plot.name,'День '+s.day+' · '+fmt(s.cash))
  dev63Preview(v)
  const stageNames={old:'Старое здание',demolition:'Демонтаж',conversion:'Реконструкция существующего дома',land:'Свободная площадка',design:'Проектирование',foundation:'Фундамент',shell:'Возведение этажей',facade:'Фасад и отделка',ready:'Готов к открытию',open:'Гостиница работает'}
- para(stageNames[dev63SceneState(v,s.day).state]+' · условная изометрическая сцена')
- if(!p?.type)add('Финансовый расчёт участка',()=>dev66Board(k),primary)
+ para(stageNames[dev63SceneState(v,s.day).state])
  const confirm=(label,cost,kind,extra={})=>personalConfirm(label,cost,()=>{event('build289',kind,{id:k,...extra});dev61Detail(k)},()=>dev61Detail(k))
  if(!v.owner){para('Нужна собственность на гостиницу Рица. Аренда не даёт права реконструировать здание.');add('Условия приобретения Рицы',()=>hotelControl('ritsa'),primary)}
- else if(!p){para('Цена объекта '+fmt(d.land));add('Приобрести участок или здание',()=>confirm('Покупка объекта',d.land,'land'),primary,s.cash<d.land)}
+ else if(!p){
+  para('Цена '+fmt(d.land)+' · до '+d.maxRooms+' ном.')
+  if(s.cash<d.land)para('Не хватает '+fmt(d.land-s.cash))
+  add('Купить · '+fmt(d.land),()=>personalConfirm('Купить участок',d.land,()=>{if(!S().build289&&!event('build289','start'))return;if(event('build289','land',{id:k}))dev61Detail(k)},()=>dev61Detail(k)),primary,s.cash<d.land)
+  add('Финансовый расчёт участка',()=>dev66Board(k))
+ }
  else if(!v.cleared){
   if(p.demolitionEnd){para('Демонтаж завершится в день '+p.demolitionEnd);add('Закрыть сутки',endDay)}
   else {
@@ -1417,29 +1432,24 @@ function dev61Detail(k){
   else add('Открыть новый объект',()=>{if(event('build289','open',{id:k}))dev61Detail(k)},primary,!v.renovated)
   add('Следующие сутки',endDay)
  }
- add('Все участки',dev61Hub)
+ add('Все участки',()=>dev61Hub())
 }
 
 function businessHub(){
- sheet('Бизнес и инвестиции','Кошелёк · '+fmt(S().cash))
- add('Капитал и обязательства',capitalBoard,primary)
- add('Инвестиционный план',investmentBoard,primary)
- add('Сравнить предприятия',firmCompare)
- add('Мои предприятия',firmPortfolio)
+ sheet('Бизнес','Кошелёк · '+fmt(S().cash))
+ add('Купить землю',()=>dev61Hub(),primary)
  add('Управление гостиницами',hotelPortfolio,primary)
- add('Выбрать сезон аренды',()=>seasonalLeaseBoard())
- add('Купить или арендовать гостиницу',()=>portal('hotel'))
- add('Гостиничный портфель RELEXIA',dev69Network,primary)
- add('Штаб и сеть отелей',network547Board,primary)
+ add('Мои предприятия',firmPortfolio)
+ add('Сравнить предприятия',firmCompare)
  add('Недвижимость и инвестиции',property)
- add('Строительство собственных отелей',dev61Hub,primary)
- add('Строительство Островского',()=>enter('ostrovsky'))
  add('Банк и финансы',money)
- add('Бухгалтерия сети',accounting549Board)
- add('Все гостиницы и курорты',allDestinations)
- add('Персонал и карьера',people)
- add('Путь к первому отелю',progress450Board)
- add('Сюжетная кампания',campaignHub)
+ add('Капитал и обязательства',capitalBoard)
+ const more=el('details');more.dataset.businessMore='true'
+ const summary=el('summary');summary.textContent='Ещё';more.append(summary)
+ const group=el('div');group.style.cssText='display:grid;gap:8px;margin-top:8px';more.append(group);rows.append(more)
+ for(const [label,fn] of [
+  ['Купить или арендовать гостиницу',hotelPortfolio],['Гостиничный портфель RELEXIA',dev69Network],['Выбрать сезон аренды',()=>seasonalLeaseBoard()],['Инвестиционный план',investmentBoard],['Штаб и сеть отелей',network547Board],['Строительство Островского',()=>enter('ostrovsky')],['Бухгалтерия сети',accounting549Board],['Все гостиницы и курорты',allDestinations],['Персонал и карьера',people],['Путь к первому отелю',progress450Board],['Сюжетная кампания',campaignHub]
+ ])add(label,fn,'',false,group)
 }
 // All amounts come from existing domain models. Never add predicted cash to the wallet.
 function capitalBoard(){

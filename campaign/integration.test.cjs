@@ -79,3 +79,27 @@ test('business hub offers direct daily controls and retains investment routes wi
  a.ok(buttons.some(b=>b.label==='Недвижимость и инвестиции'));
  a.equal(JSON.stringify(state),before);
 });
+
+test('owner alerts prioritize outages, debt and operating losses; ignore seasonal closure and unit occupancy',()=>{
+ const at=html.indexOf('function network547Alerts('),end=html.indexOf('function network548Board(',at);
+ a.ok(at>=0&&end>at,'owner alert model must be present');
+ const {alerts}=vm.runInNewContext(html.slice(at,end)+';({alerts:network547Alerts})');
+ const common={whole:true,open:true,amount:2000,debt:0,outage:false,pending:0,dirty:0,leader:1,auto:true,rooms:20,sold:15};
+ const rows=[
+  {...common,id:'healthy',name:'Healthy'},
+  {...common,id:'low',name:'Low',sold:4},
+  {...common,id:'loss',name:'Loss',amount:-100},
+  {...common,id:'debt',name:'Debt',debt:200},
+  {...common,id:'outage',name:'Outage',outage:true,debt:10,dirty:3},
+  {...common,id:'closed',name:'Closed',open:false,sold:0,leader:null,auto:false},
+  {...common,id:'units',name:'Units',whole:false,sold:0,leader:null,auto:false},
+  {...common,id:'staff',name:'Staff',leader:null,auto:false,pending:3,dirty:2}
+ ];
+ const before=JSON.stringify(rows),q=alerts(rows);
+ a.equal(q.map(r=>r.id).join(','),'outage,debt,loss,staff,low');
+ a.equal(q[0].reasons.map(r=>r.code).join(','),'outage,debt,dirty');
+ a.equal(q[3].reasons.map(r=>r.code).join(','),'leader,queue,dirty');
+ a.equal(q[4].reasons[0].code,'occupancy');
+ a.equal(JSON.stringify(rows),before);
+ a.equal(alerts([{...common,id:'closedDebt',open:false,debt:100}]).length,1);
+});

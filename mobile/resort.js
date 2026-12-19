@@ -849,7 +849,8 @@ function campaignTrack(key){
    else{
     const role=['maid','admin','tech','manager'][v.stage]
     para('Нужная профессия: '+M.careerRole(role).name+' · '+fmt(M.careerPay(S(),M.careerRole(role)))+' за смену')
-    add('К рабочим сменам',work,primary)
+    add('Начать нужную смену',()=>{const r=M.careerRole(role);if(S().career.role===r.id||act({t:'hire43',role:r.id}))shift(r)},primary)
+    add('К рабочим сменам',work)
    }
   }else if(key==='travel'){
    const s=S(),local=today().region
@@ -868,6 +869,7 @@ function campaignTrack(key){
    }else if(v.stage===1){
     const k=v.target
     if(M.ops448Eligible(s,k)&&!M.ops448State(s,k))add('Включить учёт эксплуатации',()=>{if(event('ops448','enable',{id:k}))campaignTrack(key)},primary)
+    if(M.ops448Eligible(s,k)&&M.ops448State(s,k)&&!v.proof.length)add('Подтвердить действующий учёт',()=>{if(event('story449','verifyOps',{id:key}))campaignTrack(key)},primary)
     add('Настроить гостиницу',()=>hotelControl(k),primary)
     add('К рабочим сменам',work)
    }else{

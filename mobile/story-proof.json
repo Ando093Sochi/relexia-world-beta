@@ -1,0 +1,4 @@
+{
+  "before": "if(e.kind!=='confirm'||!story449View(s,e.id).ready)throw Error('Сначала выполни действие в игре');",
+  "after": "if(e.kind==='verifyOps'){if(e.id!=='business'||x.stage!==1||x.proof.length||!story449Contract(s,x.target)||!ops448Eligible(s,x.target)||!ops448State(s,x.target))throw Error('Нет действующего учёта эксплуатации для подтверждения');x.proof.push({day:s.day,label:'Проверено действующее ответственное управление'});return {delta:0,desc:'Подтверждена действующая эксплуатация · '+econ229Data[x.target].name};}if(e.kind!=='confirm'||!story449View(s,e.id).ready)throw Error('Сначала выполни действие в игре');"
+}

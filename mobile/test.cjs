@@ -389,6 +389,7 @@ async function run(b,width,height){
    await row(/^Команда гостеприимства/).tap()
    await row('Принять историю').tap()
    assert((await panel.textContent()).includes('Первое впечатление'))
+   await row('Начать нужную смену').waitFor()
    await row('К рабочим сменам').tap()
    await panel.waitFor()
    assert((await panel.textContent()).includes('Горничная'))

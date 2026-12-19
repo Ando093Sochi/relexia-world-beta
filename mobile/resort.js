@@ -20,7 +20,7 @@ const six=id=>({front:[id,0],reception:[id,2],restaurant:[id,3],room:[id,4],pool
 const sites={
  nairi:['Наири',4,29,13,13,{front:['bay',0]}],
  ostrovsky:['Островский',0,77,12,14,ost.pics],
- arli:['Грейс Арли',3,33,27,15,{front:['suite',3],reception:['bay',3],pool:['bay',2]}],
+ arli:['Грейс Арли',3,33,27,15,{front:['suite',3],wings:['suite',3],reception:['bay',3],pool:['bay',2]}],
  cruise:['Грейс Круиз',3,79,27,14,six('cruise')],
  lazur:['Грейс Лазурь',4,34,43,13,six('lazur')],
  ritsa:['Грейс Рица',0,79,46,13,{front:['front'],lobby:['hall'],hall:['corridor'],room:['standard']}],
@@ -84,6 +84,7 @@ function map(){
 }
 function zoneName(z){
  if(isProject())return ost.names[z]
+ if(id==='arli'&&z==='wings')return 'Корпуса'
  if(id==='arli'&&z==='front')return 'Комплекс'
  return label[z]
 }
@@ -126,7 +127,35 @@ function venueUI(q){
  const summary=v.open?(v.managed?'Гости':'Прогноз')+' · '+v.total:'Закрыто'
  return '<button class="miniStatus" data-a="venue">'+glyph(ico[zone],19)+summary+glyph('next',15)+'</button>'
 }
+// The five pins share the existing Arli illustration, not five independent ledgers.
+const arliWings=[[23,61],[55,44],[67,31],[77,17],[20,40]]
+let wing=0
+function arliPlan(){
+ const clear=device.classList.contains('clear')
+ device.className='hotelView arliMap'+(clear?' clear':'')
+ const pins=arliWings.map(([x,y],j)=>'<button data-a="wing-'+(j+1)+'" class="ostPin" style="left:'+x+'%;top:'+y+'%" aria-label="Корпус '+(j+1)+'"><span>'+(j+1)+'</span></button>').join('')
+ const go=(a,icon,label)=>'<button data-a="'+a+'" aria-label="'+label+'">'+glyph(icon,18)+'</button>'
+ stage.innerHTML='<div class="backdrop" data-scene="arli"><div class="arliCanvas">'+art(sites.arli[5].front,'large')+pins+'</div></div>'+
+  '<button class="ostTitle" data-a="stats"><b>Грейс Арли'+glyph('next',17)+'</b><small>Пять корпусов</small></button>'+
+  '<button class="focus" data-a="focus" aria-pressed="'+clear+'" aria-label="Скрыть панели">'+glyph('focus',21)+'</button>'+
+  '<div class="actions"><div class="switch">'+go('wingPrev','prev','Предыдущий корпус')+
+   '<button data-a="wingAll">Все корпуса</button>'+go('wingNext','next','Следующий корпус')+'</div></div>'
+ bottom.innerHTML=menuBar([['z-front','hotel','Комплекс'],['z-reception','bell','Стойка'],['z-pool','pool','Бассейн'],['rooms','bed','Номера'],['map','map','Карта']])
+ selectWing(wing)
+}
+function selectWing(n){
+ if(id!=='arli'||zone!=='wings'||!Number.isInteger(n)||n<0||n>5)return
+ wing=n
+ const map=$r('.arliCanvas'),pic=map.querySelector('i')
+ const [x,y]=arliWings[n-1]||[50,50]
+ const origin=t=>Math.max(0,Math.min(100,(1.75*t-50)/.75))
+ pic.style.transformOrigin=origin(x)+'% '+origin(y)+'%'
+ map.classList.toggle('detail',!!n)
+ $r('.ostTitle small').textContent=!n?'Пять корпусов':n===5?'Корпус 5 · за бассейном':'Корпус '+n+' · вдоль дороги'
+ $r('[data-a="wingAll"]').textContent=n?'Все корпуса':'Крупнее · корпус 1'
+}
 function propertyUI(){
+ if(id==='arli'&&zone==='wings')return arliPlan()
  if(isProject())return ost.render()
  const q=atlasState().hotels[id], [,n,,,,pics]=sites[id],front=zone==='front'
  const key=zone==='room'
@@ -164,6 +193,7 @@ function propertyUI(){
 }
 function show(k,z='front',room=null){
  if(!Object.hasOwn(sites,k)||!Object.hasOwn(sites[k][5],z))return
+ if(k==='arli'&&z==='wings'&&(id!==k||zone!==z))wing=0
  if(k==='ostrovsky'&&(id!==k||zone!==z))ost.reset(z)
  id=k;zone=z
  if(zone==='room'){
@@ -322,7 +352,7 @@ function locationDesk(){
  add('Работа ресепшена',()=>portal('live',id))
 }
 function summary(){
- if(isProject())return build()
+ if(isProject())return ost.actions.ostPlan()
  const q=atlasState().hotels[id],s=S(),r=M.life349Regions[region(id)].name
  sheet(fullName(id),r+' · '+(q.owned?'Договор действует':'Без договора'))
  para('Номерной фонд · '+q.total+'\nДоступно по сезону · '+q.capacity+'\n'+(q.open?'Занято · '+q.occupied+' ('+q.load+'%)':'Закрыто до сезона'))
@@ -464,6 +494,7 @@ function roomStep(offset){
 }
 const actions={
  ...ost.actions,
+ wingPrev:()=>selectWing(wing<2?5:wing-1),wingNext:()=>selectWing(wing%5+1),wingAll:()=>selectWing(wing?0:1),
  map,hotels:pickHotel,project:()=>show('ostrovsky'),staff:people,finance:money,tasks,
  profile,menu:dashboard,day:endDay,weather,regions:allDestinations,wallet:money,
  relex:()=>companion('relex'),lexi:()=>companion('lexi'),
@@ -522,6 +553,7 @@ shadow.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-a]')
  if(!btn||(performance.now()<blockedUntil&&btn.closest('.land,.dataCard,.caption,.ostPin')))return
  const a=btn.dataset.a
+ if(a.startsWith('wing-'))return selectWing(Number(a.slice(5)))
  if(isProject()&&a.startsWith('ost-'))return ost.select(a.slice(4))
  if(a.startsWith('site-'))return show(a.slice(5))
  if(a.startsWith('z-'))return show(id,a.slice(2))

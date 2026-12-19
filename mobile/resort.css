@@ -194,3 +194,13 @@ button.gold svg{color:#172335;filter:drop-shadow(0 1px 1px #fff7)}
  .ost.front .ostStage{bottom:54px}
 }
 @media(prefers-reduced-motion:reduce){.ost .art.photo i{transition:none!important}}
+
+.arliCanvas{position:absolute;inset:0;overflow:hidden}
+.arliCanvas .art.large{animation:none}
+.arliCanvas .art i{width:100%;height:100%;scale:1.009;transition:transform .32s ease}
+.arliCanvas.detail .art i{transform:scale(1.75)}
+.arliMap.clear :is(.ostPin,.ostTitle),.arliCanvas.detail .ostPin{display:none}
+.arliMap .ostPin{z-index:1}
+.arliMap .backdrop:after{pointer-events:none}
+.arliMap .switch button:nth-child(2){min-width:162px;color:var(--gold);font-size:14px;font-weight:bold}
+@media(prefers-reduced-motion:reduce){.arliCanvas .art i{transition:none}}

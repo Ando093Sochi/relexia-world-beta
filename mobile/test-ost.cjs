@@ -19,7 +19,7 @@ async function run(b,width,height){
  const press=name=>row(name).first().tap()
  const close=()=>p.locator('#cancel43').tap()
  const shot=async n=>{
-  if(width!==390&&!['front','golf','plan','lots','pent'].includes(n))return
+  if(width!==390&&!['front','golf','plan','lots','pent','arli-wings'].includes(n))return
   await p.waitForTimeout(475)
   await p.screenshot({path:out+'/'+width+'-ost-'+n+'.png'})
  }
@@ -40,6 +40,26 @@ async function run(b,width,height){
   await p.locator('#rw330dialog[open] [data-choice=guest]').tap()
   await by('site-ostrovsky').waitFor()
   const initial=await state()
+  // Visit every building before returning to the same portfolio and regional map.
+  await tap('site-arli')
+  await shot('arli-facade')
+  await tap('z-wings')
+  await find('main.arliMap').waitFor()
+  await shot('arli-wings')
+  for(let i=1;i<=5;i++){
+   await tap('wing-'+i)
+   await find('.arliCanvas.detail').waitFor()
+   assert((await find('.ostTitle small').innerText()).includes('Корпус '+i))
+   if(i===5)await shot('arli-five')
+   await tap('wingAll')
+  }
+  await tap('wingPrev')
+  assert((await find('.ostTitle small').innerText()).includes('за бассейном'))
+  await tap('wingNext')
+  assert((await find('.ostTitle small').innerText()).includes('Корпус 1'))
+  await tap('z-pool');await find('main.pool').waitFor()
+  await tap('z-front');await tap('map')
+  assert.deepEqual(await state(),initial)
   await tap('site-ostrovsky')
   await check('front')
   assert.equal(await find('.ostPin').count(),7)

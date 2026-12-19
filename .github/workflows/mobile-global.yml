@@ -47,13 +47,13 @@ jobs:
           MOBILE_URL=http://127.0.0.1:8191/dist-mobile/ node mobile/test.cjs
           MOBILE_URL=http://127.0.0.1:8191/dist-mobile/ node mobile/test-ost.cjs
           PREVIOUS_URL=http://127.0.0.1:8191/v50/ MOBILE_URL=http://127.0.0.1:8191/mobile/ SHOTS=branch-shots VIEW='[[390,844]]' node mobile/test.cjs
-          MOBILE_URL="file://$PWD/RELEXIA-Ostrovsky-57.2.html" SHOTS=offline-shots VIEW='[[390,844]]' node mobile/test.cjs
-          MOBILE_URL="file://$PWD/RELEXIA-Ostrovsky-57.2.html" SHOTS=offline-shots VIEW='[[390,844]]' node mobile/test-ost.cjs
+          MOBILE_URL="file://$PWD/RELEXIA-Ostrovsky-57.2.1.html" SHOTS=offline-shots VIEW='[[390,844]]' node mobile/test.cjs
+          MOBILE_URL="file://$PWD/RELEXIA-Ostrovsky-57.2.1.html" SHOTS=offline-shots VIEW='[[390,844]]' node mobile/test-ost.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: Ostrovsky-mobile-57.2
+          name: Ostrovsky-mobile-57.2.1
           path: |
-            RELEXIA-Ostrovsky-57.2.html
+            RELEXIA-Ostrovsky-57.2.1.html
             shots/
           retention-days: 7
           if-no-files-found: error

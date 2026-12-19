@@ -453,6 +453,7 @@ function dev69Control(id){
  if(p.custom61){add('Номерной фонд и ремонт',()=>dev62Rooms(id),primary);if(p.type==='hotel')add('Развитие и инфраструктура',()=>dev64Growth(id))}
  add('Детали объекта и финансирование',()=>dev61Detail(id))
  add('Следующие сутки',endDay)
+ story72Return(id)
  add('Гостиничный портфель',dev69Network,primary)
 }
 
@@ -943,6 +944,7 @@ function campaignRoad(){
  if(!q.clean)add('Проверить задолженность',capitalBoard)
  if(q.next==='opening'||q.next==='network')add('Ускорить календарь',calendarAdvance)
  if(q.done)add('Открыть финал',campaignFinal,primary)
+ add('Свой отель',story72Home)
  add('Продолжение · Истории предпринимателя',saga60)
  add('К историям наставников',campaignHub)
  add('К заданиям',tasks)
@@ -961,10 +963,70 @@ function campaignFinal(){
  add('К главам',campaignRoad)
 }
 // The campaign reads and advances the same event-sourced mentor stories as the classic UI.
+function story72Continue(){
+ const v=M.story72View(S())
+ if(v.entry&&!v.entry.done)return story72Home()
+ const q=campaignRoadState(S(),M)
+ if(!q.done&&q.next)return campaignRoute(q.next)
+ if(!v.entry)return story72Home()
+ return saga60()
+}
+function story72Home(){
+ const s=S(),v=M.story72View(s),x=v.entry
+ if(!x){
+  sheet('Свой отель','Новая история · 7 глав')
+  para('Лекси: «Пора открыть свою гостиницу. Как начнём?»')
+  add('Реконструкция',()=>story72Choose('convert'),primary,!v.targets.convert.length)
+  add('Строительство с нуля',()=>story72Choose('new'),'',!v.targets.new.length)
+  add('Назад',campaignHub)
+  return
+ }
+ sheet(v.title,'Свой отель · '+Math.min(v.stage+1,v.total)+' / '+v.total)
+ const progress=el('progress');progress.max=v.total;progress.value=v.stage;progress.style.cssText='width:100%;accent-color:#fed177';rows.append(progress)
+ const plot=M.dev61View(s,x.target)
+ dev63Preview(plot)
+ para(plot.plot.name)
+ if(x.done){para('История завершена · '+fmt(x.paid)+' получено');add('Управлять отелем',()=>dev69Control(x.target),primary);add('Другие истории',saga60);return}
+ if(v.conflict){para('Проект не соответствует выбранному пути. Можно выбрать другой участок.')}
+ else{
+  para(v.host+': «'+v.intro+'»')
+  const task=para(v.task);task.dataset.story72Stage=v.stage
+  if(v.ready)add('Получить '+fmt(v.reward),()=>{if(event('story449','claim72'))story72Home()},primary)
+  else if(v.stage===7)add('Погасить задолженность',capitalBoard,primary)
+  else if(v.stage===5)add('Улучшить номера',()=>dev62Rooms(x.target),primary)
+  else if(v.stage===4||v.stage===6){add('Следующий день',endDay,primary);add('Управлять отелем',()=>dev69Control(x.target))}
+  else add(v.stage===0?'Купить участок':v.stage===1?'Выбрать проект':v.stage===2?'Продолжить работы':'Открыть отель',()=>dev61Detail(x.target),primary)
+ }
+ compactMore([['Сменить проект',()=>{sheet('Сменить проект?');para('Купленная земля и расходы сохранятся. Награда за эту попытку не начисляется.');add('Подтвердить',()=>{if(event('story449','abandon72'))story72Home()},primary);add('Отмена',story72Home)}]],'Ещё')
+ add('Назад к сюжету',campaignHub)
+}
+function story72Choose(choice,region=null){
+ const s=S(),v=M.story72View(s);if(v.entry)return story72Home()
+ const ids=v.targets[choice]||[],regions=[...new Set(ids.map(id=>M.dev61Sites[id].marketRegion))]
+ if(!regions.length)return story72Home()
+ if(!regions.includes(region))region=regions.includes(today().region)?today().region:regions[0]
+ sheet(choice==='convert'?'Реконструкция':'Новый отель',fmt(s.cash))
+ const select=el('select');select.setAttribute('aria-label','Регион проекта')
+ for(const r of regions){const o=el('option');o.value=r;o.textContent=M.dev62Regions[r];select.append(o)}
+ select.value=region;select.onchange=()=>story72Choose(choice,select.value);rows.append(select)
+ for(const id of ids.filter(id=>M.dev61Sites[id].marketRegion===region).sort((a,b)=>M.dev61Sites[a].land-M.dev61Sites[b].land)){
+  const v=M.dev61View(s,id),d=v.d
+  rows.append(dev71LandPicture(v,s.day))
+  add(d.name+' · '+fmt(d.land),()=>{sheet('Твой проект',d.name);para('Начать историю бесплатно. Землю и работы оплачиваешь отдельно.');add('Начать историю',()=>{if(event('story449','start72',{target:id,choice}))story72Home()},primary);add('Назад',()=>story72Choose(choice,region))})
+ }
+ add('Назад',story72Home)
+}
+function story72Return(id){
+ const x=M.story72View(S()).entry
+ if(x?.target===id&&!x.done)add('К сюжету',story72Home)
+}
+
 function campaignHub(){
  const tracks=Object.keys(M.story449Tracks).map(k=>M.story449View(S(),k))
  const completed=tracks.reduce((n,v)=>n+v.stage,0),total=tracks.reduce((n,v)=>n+v.steps.length,0)
  sheet('Сюжетная кампания',completed+' / '+total+' этапов')
+ add('Продолжить сюжет',story72Continue,primary)
+ add('Свой отель',story72Home)
  if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Проверь остальные главы пути к финалу.')
  add('Путь к финалу',campaignRoad)
  add('Истории предпринимателя',saga60)
@@ -1304,6 +1366,7 @@ function dev62Rooms(id){
   add('Номер '+i+' · уровень '+q.level+' → '+q.next+' · '+fmt(q.cost),()=>personalConfirm('Ремонт номера '+i+' · '+q.days+' суток · тариф '+q.nextRate+'%',q.cost,()=>{event('build289','upgradeRoom62',{id,room:i});dev62Rooms(id)},()=>dev62Rooms(id)),'',!q.ready)
  }
  add('Следующие сутки',endDay)
+ story72Return(id)
  add('К гостинице',()=>dev61Detail(id),primary)
 }
 function dev64Growth(k){
@@ -1538,10 +1601,11 @@ function dev61Detail(k){
     const q=M.build289Quote(s,k,contractor,material)
     if(q)add(q.name+' · '+M.build289Contractors[contractor].name+' / '+M.build289Materials[material].name+' · '+fmt(q.price)+(q.partnerPay?' · твой платёж '+fmt(q.ownPay):'')+' · '+q.days+' дн. · '+q.quality+'%',()=>confirm(q.name+(q.partnerPay?' · инвестор '+fmt(q.partnerPay):''),q.ownPay,'stage',{contractor,material}),'',!q.ready)
    }
-  }else if(M.build289Quality(p)<85)add('Устранить дефекты',()=>portal('build'))
+  }else if(M.build289Quality(p)<85){const cost=Math.ceil(v.plot.rooms*v.plot.unitCost*.035);add('Устранить дефекты · '+fmt(cost),()=>confirm('Устранение дефектов',cost,'fix'),primary,s.cash<cost||p.fixes>=2)}
   else add('Открыть новый объект',()=>{if(event('build289','open',{id:k}))dev61Detail(k)},primary,!v.renovated)
   add('Следующие сутки',endDay)
  }
+ story72Return(k)
  add('Все участки',()=>dev61Hub(d.marketRegion))
 }
 

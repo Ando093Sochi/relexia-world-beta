@@ -62,7 +62,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){
+function story60Observe(s,e){story72Observe(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -82,4 +82,52 @@ function story60Observe(s,e){
   }
   if(net>0)x.proof.push({day,net})
  }
+}
+
+// 61.3: sequential development arc; progress only from native actions and actual daily settlements.
+const story72Chapters=Object.freeze([
+ ['Свой адрес','Лекси','У каждого отеля есть начало. Найди землю, которую потянешь по деньгам.'],
+ ['План на будущее','Релекс','Теперь выбери проект. Не трать всё на красивый фасад — оставь резерв.'],
+ ['Стройка без сюрпризов','Релекс','Принимай работы. Качество должно быть не ниже 85%.'],
+ ['Первые гости','Лекси','Открой двери своего отеля. Сегодня начинается настоящая работа.'],
+ ['Первая прибыль','Релекс','Семь прибыльных суток покажут, что дело работает.'],
+ ['Гости возвращаются','Лекси','Вложи часть заработанного в два номера. Качество важнее обещаний.'],
+ ['Отель с будущим','Релекс','После ремонта докажи устойчивость: ещё 14 прибыльных суток без просрочек.']
+]);
+function story72Targets(s){const fresh=Object.entries(dev61Sites).filter(([id,d])=>id!=='ritsaAnnex'&&!build289State(s)?.projects[id]);return {new:fresh.map(([id])=>id),convert:fresh.filter(([id,d])=>d.tier===2&&d.demolition>0).map(([id])=>id)}}
+function story72Repaired(s,p){return Object.values(p?.room62||{}).filter(r=>r.level>=1&&s.day>=r.end).length}
+function story72Conflict(s,x,p){return !!p&&(p.type&&p.type!=='hotel'||x.choice==='convert'&&!!p.demolitionEnd||x.choice==='convert'&&p.type&&!p.conversion65||x.choice==='new'&&!!p.conversion65)}
+function story72View(s){
+ const x=s.campaign72||null,p=x?build289State(s)?.projects[x.target]:null,stage=x?.stage||0,conflict=x?story72Conflict(s,x,p):false
+ const info=story72Chapters[stage]||['Свой отель','Лекси и Релекс','Ты доказал, что можешь построить и развивать своё дело.']
+ const task=['Купи выбранный участок',x?.choice==='convert'?'Закажи реконструкцию дома':'Утверди проект гостиницы','Заверши 6 этапов · качество от 85%','Открой гостиницу','Прибыльные сутки · '+(x?.first.length||0)+'/7','Улучши два номера · '+Math.min(2,story72Repaired(s,p))+'/2','Прибыльные сутки после ремонта · '+(x?.final.length||0)+'/14','Получить награду'][stage]
+ return {stage,entry:x?{...x,first:x.first.map(r=>({...r})),final:x.final.map(r=>({...r}))}:null,targets:x?{new:[],convert:[]}:story72Targets(s),title:info[0],host:info[1],intro:info[2],task,conflict,ready:!!x&&!x.done&&stage===7&&!conflict&&!!p&&p.opened!==null&&story60Clean(s),reward:25000,total:story72Chapters.length}
+}
+function story72Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна')
+ exact109(e,'t,kind,day'+(e.kind==='start72'?',target,choice':''))
+ if(e.kind==='start72'){
+  const t=story72Targets(s);if(s.campaign72||!Object.hasOwn(t,e.choice)||!t[e.choice].includes(e.target))throw Error('Выбери свободный участок и допустимый формат')
+  s.campaign72={target:e.target,choice:e.choice,start:s.day,stage:0,first:[],final:[],done:false,paid:0}
+  return {delta:0,desc:'История · Свой отель'}
+ }
+ const x=s.campaign72;if(!x||x.done)throw Error('Нет действующей истории')
+ if(e.kind==='abandon72'){delete s.campaign72;return {delta:0,desc:'История прекращена; активы и расходы сохранены'}}
+ if(e.kind!=='claim72'||!story72View(s).ready)throw Error('Сначала выполни все главы')
+ x.done=true;x.paid=25000;x.finished=s.day;return {delta:25000,desc:'Свой отель · награда за завершение истории'}
+}
+function story72Observe(s,e){
+ const x=s.campaign72;if(!x||x.done||x.stage>=7)return
+ const p=build289State(s)?.projects[x.target];if(!p||story72Conflict(s,x,p))return
+ if(x.stage===0)x.stage=1
+ if(x.stage===1&&p.type==='hotel'&&p.custom61&&(x.choice==='convert'?p.conversion65:!p.conversion65))x.stage=2
+ if(x.stage===2&&p.completed.length===6&&build289Quality(p)>=85&&!p.active)x.stage=3
+ if(x.stage===3&&p.opened!==null)x.stage=4
+ if(x.stage===4||x.stage===6){
+  if(e.t!=='day'||!story60Clean(s))return
+  const r=p.last,day=s.day-1,rows=x.stage===4?x.first:x.final,need=x.stage===4?7:14
+  if(r?.day!==day||r.net<=0||rows.some(a=>a.day===day)||x.stage===6&&story72Repaired(s,p)<2)return
+  rows.push({day,net:r.net});if(rows.length>=need)x.stage++;return
+ }
+ if(x.stage===5&&story72Repaired(s,p)>=2)x.stage=6
 }

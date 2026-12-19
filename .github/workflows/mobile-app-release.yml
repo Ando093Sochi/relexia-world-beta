@@ -20,7 +20,7 @@ jobs:
         run: |
           node mobile/build.cjs v50 play
           python3 graphics-next/test-integration.py play --mobile-story-proof --campaign60 --dev61
-          node mobile/pack.cjs play RELEXIA-61.2.html
+          node mobile/pack.cjs play RELEXIA-61.3.html
       - name: Existing game and graphics regression
         run: |
           node mobile/test-sw.cjs
@@ -35,6 +35,7 @@ jobs:
           node mobile/test-dev68.cjs
           node mobile/test-dev69.cjs
           node mobile/test-dev71.cjs
+          node mobile/test-story72.cjs
           node mobile/test-capital-path.cjs
           node mobile/test-capital-path.cjs --business-only
           node graphics-next/test.cjs
@@ -67,13 +68,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f play
-          git commit -m "release: RELEXIA WORLD 61.2 installable app"
+          git commit -m "release: RELEXIA WORLD 61.3 installable app"
           git push origin HEAD:mobile-app-release
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mobile-app-release
           path: |
-            RELEXIA-61.2.html
+            RELEXIA-61.3.html
             shots/
           retention-days: 7

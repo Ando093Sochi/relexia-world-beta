@@ -224,16 +224,44 @@ function pickHotel(){
  }
  add('Вся сеть · 19 объектов',allDestinations)
 }
+// Search names, identifiers and regions. Filtering never writes game state.
+function hotelDirectory(items,choose,{contracts=false}={}){
+ const search=el('input');search.type='search';search.placeholder='Название или район';search.autocomplete='off'
+ search.setAttribute('aria-label','Поиск гостиницы')
+ const filters=el('div','rw57tabs'),count=el('p'),list=el('div')
+ list.style.display='grid';list.style.gap='6px'
+ count.setAttribute('aria-live','polite')
+ let mode='all'
+ function paint(){
+  filters.replaceChildren();list.replaceChildren()
+  const term=search.value.trim().toLocaleLowerCase('ru').replace(/ё/g,'е')
+  const modes=contracts?[['all','Все гостиницы'],['mine','Мои договоры'],['local','Мой район']]:[['all','Все курорты'],['local','Мой район']]
+  for(const [key,title] of modes){
+   const b=add(title,()=>{mode=key;paint()},key===mode?primary:'',false,filters)
+   b.setAttribute('aria-pressed',String(key===mode))
+  }
+  const found=items.filter(x=>(mode!=='mine'||x.active)&&(mode!=='local'||x.local)&&[x.k,x.name,x.region].join(' ').toLocaleLowerCase('ru').replace(/ё/g,'е').includes(term))
+  count.textContent='Найдено: '+found.length+' из '+items.length
+  for(const x of found){
+   const b=add(x.name+' · '+x.region+(x.status?' · '+x.status:''),()=>choose(x.k),'',false,list)
+   b.dataset.hotelResult=x.k
+  }
+  if(!found.length){const p=el('p');p.textContent=mode==='mine'?'Нет действующих договоров, соответствующих фильтру.':'Нет совпадений.';list.append(p)}
+  if(term||mode!=='all')add('Сбросить фильтры',()=>{search.value='';mode='all';paint()},'',false,list)
+ }
+ search.oninput=paint
+ rows.append(search,filters,count,list);paint()
+}
 function allDestinations(){
  sheet('Все курорты')
- for(const k of Object.keys(catalog50)){
+ const local=today().region
+ const items=Object.keys(catalog50).map(k=>({k,name:sites[k]?fullName(k):M.econ229Data[k].name,region:M.life349Regions[region(k)].name,local:region(k)===local}))
+ hotelDirectory(items,k=>{
   const r=region(k)
-  add((sites[k]?fullName(k):M.econ229Data[k].name)+' · '+M.life349Regions[r].name,()=>{
-   if(sites[k])return enter(k)
-   if(r!==today().region)return trip(r,k)
-   leave();visit50(k)
-  })
- }
+  if(sites[k])return enter(k)
+  if(r!==today().region)return trip(r,k)
+  leave();visit50(k)
+ })
 }
 // A forecast is a read of the seasonal model only. A contract with a live guest
 // register has different inventory, so the register always takes precedence.
@@ -370,12 +398,13 @@ function summary(){
 }
 // Mobile hotel dashboard: read native contracts and forecasts without creating an alternative ledger.
 function hotelPortfolio(){
- const s=S(),contracts=M.econ229State(s).contracts
+ const s=S(),contracts=M.econ229State(s).contracts,local=today().region
  sheet('Управление гостиницами','День '+s.day+' · собственность, аренда и рыночный обзор')
- for(const [k,d] of Object.entries(M.econ229Data)){
-  const c=contracts[k],active=c&&(!c.term||s.day<c.start+c.term)
-  add(d.name+' · '+(active?({owner:'Собственность',lease:'Аренда',manager:'Управление',units:'Апартаменты'}[c.mode]||c.mode):'Без договора'),()=>hotelControl(k))
- }
+ const items=Object.entries(M.econ229Data).map(([k,d])=>{
+  const c=contracts[k],active=!!(c&&(!c.term||s.day<c.start+c.term))
+  return {k,name:d.name,region:M.life349Regions[M.network269Region(k)]?.name||'',local:M.network269Region(k)===local,active,status:active?({owner:'Собственность',lease:'Аренда',manager:'Управление',units:'Апартаменты'}[c.mode]||c.mode):'Без договора'}
+ }).sort((a,b)=>Number(b.active)-Number(a.active))
+ hotelDirectory(items,hotelControl,{contracts:true})
  add('Назад к бизнесу',businessHub)
 }
 function hotelControl(k){
@@ -413,7 +442,7 @@ function hotelControl(k){
  }
  add('Прогноз загрузки на 14 дней',()=>hotelDemand(k))
  if(sites[k])add('Осмотреть гостиницу',()=>enter(k))
- add('Все гостиницы',hotelPortfolio)
+ add('К управлению гостиницами',hotelPortfolio)
 }
 function hotelDemand(k){
  const s=S()
@@ -634,7 +663,8 @@ function dashboard(){
  add('Штаб и сеть отелей',network547Board)
  add('Смартфон',()=>api.interact('phone'))
  add('Недвижимость и ремонт',property)
- add('Задания и достижения',()=>story449Board())
+ add('Задания и достижения',tasks)
+ add('Путь к финалу',campaignRoad)
  add('Вся сеть · 19 объектов',allDestinations)
  add('Поездки между районами',travel)
  add('Перенос сохранения',()=>portal('save'))
@@ -706,6 +736,9 @@ function tasks(){
   para('Следующее действие\nВыбери отель, проверь свободные номера и тариф. Оплата — только после подтверждения.')
   add('Выбрать отель для отдыха',pickHotel,primary)
  }
+ const road=campaignRoadState(s,M),next=road.chapters.find(c=>c.id===road.next)
+ if(next){para('Сюжет · '+road.completed+'/'+road.chapters.length+' · '+next.name);add('Продолжить сюжет',()=>campaignRoute(next.id),primary)}
+ else add('Открыть финал',campaignFinal,primary)
  add('Дневник приключений',()=>story449Board())
  add('Путь к первому отелю',progress450Board)
  add('Сюжетная кампания',campaignHub,primary)
@@ -736,15 +769,18 @@ function campaignRoadState(s,M){
  return {chapters,completed,next:chapters.find(c=>!c.done)?.id||null,done:completed===chapters.length,clean,hotels:hotels.length,firms:firms.length,lots:lots.length,ostIncome:ost?.earned||0}
 }
 // CAMPAIGN ROAD MODEL END
+function campaignRoute(key){
+ const routes={travel:()=>campaignTrack('travel'),career:()=>campaignTrack('career'),skills:educationHub,enterprise:businessHub,hotel:()=>campaignTrack('business'),network:hotelPortfolio,lot:()=>enter('ostrovsky'),opening:()=>enter('ostrovsky')}
+ const go=routes[key];if(go)go();else campaignRoad()
+}
 function campaignRoad(){
  const q=campaignRoadState(S(),M)
  sheet('Путь к финалу · RELEXIA WORLD',q.completed+' / '+q.chapters.length+' глав · от гостя до владельца сети')
  para('Лекси: «Познакомься с курортом». Релекс: «Построй дело, которое приносит результат». Главы можно выполнять параллельно; маршрут подсказывает следующий незакрытый этап.')
- const routes={travel:()=>campaignTrack('travel'),career:()=>campaignTrack('career'),skills:educationHub,enterprise:businessHub,hotel:()=>campaignTrack('business'),network:hotelPortfolio,lot:()=>enter('ostrovsky'),opening:()=>enter('ostrovsky')}
  for(const c of q.chapters){
   const p=para((c.done?'✓ ':c.id===q.next?'→ ':'○ ')+c.name+' · '+c.progress+'\n'+c.task)
   p.dataset.campaignChapter=c.id;p.dataset.campaignState=c.done?'done':'pending'
-  if(c.id===q.next)add('Продолжить · '+c.name,routes[c.id],primary)
+  if(c.id===q.next)add('Продолжить · '+c.name,()=>campaignRoute(c.id),primary)
  }
  if(!q.clean)add('Проверить задолженность',capitalBoard)
  if(q.next==='opening'||q.next==='network')add('Ускорить календарь',calendarAdvance)

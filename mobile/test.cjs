@@ -145,6 +145,19 @@ async function run(b,width,height){
   },type)
   for(const key of ['gross','cost','fixed','marketing','net'])
    assert.equal(Number(await forecast.getAttribute('data-'+key)),expectedForecast[key],'Native daily forecast '+key)
+  const horizon=panel.locator('[data-firm-horizon]')
+  assert.equal(await horizon.count(),1)
+  const projection=await p.evaluate(type=>{
+   const s=RELEXIA50.snapshot(),f={type,region:RW39.life349State(s).region,level:1,rate:100,active:true,adsEnd:0,contractEnd:0,hotel:null}
+   let total=0,min=0,net30=0
+   for(let i=0;i<90;i++){
+    total+=RW39.biz379Daily({...s,day:s.day+i},f).net
+    min=Math.min(min,total)
+    if(i===29)net30=total
+   }
+   return {net30,net90:total,peakDeficit:-min}
+  },type)
+  for(const key of ['net30','net90','peakDeficit'])assert.equal(Number(await horizon.getAttribute('data-'+key.toLowerCase())),projection[key],'Native multi-day forecast '+key)
   const economics=panel.locator('[data-break-even]')
   const margin=Number(await economics.getAttribute('data-margin'))
   const fixed=Number(await economics.getAttribute('data-fixed'))

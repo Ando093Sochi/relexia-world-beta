@@ -959,6 +959,18 @@ function firmQuote(type,s=S()){
  const reason=!s.ownership258?'Раздел ещё не открыт':bank.operatingDebt||bank.workout?'Финансовые ограничения':firms.length>=12?'Лимит предприятий':firms.some(b=>b.type===type&&b.region===region)?'Такое предприятие уже есть в регионе':s.cash<d.entry+reserve?'Недостаточно капитала':''
  return {type,d,reserve,required:d.entry+reserve,shortfall:Math.max(0,d.entry+reserve-s.cash),reason}
 }
+// Forecast a new firm's operating cash curve, without mutating state or buying it.
+function firmHorizon(s,type){
+ const region=M.life349State(s).region
+ const f={type,region,level:1,rate:100,active:true,adsEnd:0,contractEnd:0,hotel:null}
+ let total=0,min=0,net30=0
+ for(let i=0;i<90;i++){
+  total+=M.biz379Daily({...s,day:s.day+i},f).net
+  min=Math.min(min,total)
+  if(i===29)net30=total
+ }
+ return {net30,net90:total,peakDeficit:-min}
+}
 function firmCompare(){
  sheet('Сравнение предприятий','Вход и обязательный резерв · '+fmt(S().cash))
  for(const q of Object.keys(M.biz379Types).map(k=>firmQuote(k)).sort((a,b)=>a.required-b.required)){
@@ -979,6 +991,14 @@ function firmDetail(type){
  const preview=para('Продажи '+forecast.retail+' из '+forecast.cap+' · выручка '+fmt(forecast.gross)+' · переменные расходы '+fmt(forecast.cost)+' · постоянные '+fmt(forecast.fixed)+' · реклама '+fmt(forecast.marketing)+' · прибыль '+fmt(forecast.net))
  preview.dataset.firmForecast=type
  for(const key of ['gross','cost','fixed','marketing','net'])preview.dataset[key]=forecast[key]
+ const horizon=firmHorizon(S(),type)
+ const line=para('Прогноз 30 суток '+fmt(horizon.net30)+' · 90 суток '+fmt(horizon.net90)+' · максимальный кассовый провал '+fmt(horizon.peakDeficit))
+ line.dataset.firmHorizon=type
+ line.dataset.net30=horizon.net30;line.dataset.net90=horizon.net90;line.dataset.peakdeficit=horizon.peakDeficit
+ const prudent=q.d.entry+Math.max(q.reserve,horizon.peakDeficit)
+ para('Расчётный капитал для входа с покрытием провала первых 90 суток: '+fmt(prudent)+' · не хватает '+fmt(Math.max(0,prudent-S().cash)))
+ if(horizon.net30<=0)para('Внимание: по базовому прогнозу первый месяц не прибыльный. Рассмотри другой бизнес или дождись сезона.')
+ para('Прогноз фиксирует текущую цену и модель сезона; не гарантирует прибыль и не учитывает прочие активы, личные расходы или новые договоры.')
  const margin=q.d.price-q.d.cost
  const fixed=q.d.fixed
  const breakeven=margin>0?Math.max(0,Math.ceil(fixed/margin)):null

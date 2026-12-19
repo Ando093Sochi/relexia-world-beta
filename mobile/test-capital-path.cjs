@@ -2,7 +2,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const core=fs.readFileSync('v50/index.html','utf8'),start=core.indexOf('const RW39=(()=>')
 const M=vm.runInNewContext(core.slice(start,core.indexOf('</script>',start))+';RW39',{window:{},structuredClone,console})
-let s=M.fresh(),events=[],milestones=[],wages=0,lowest=s.cash
+const independent=process.argv.includes('--business-only')
+let s=M.fresh(),events=[],milestones=[],wages=0,lowest=s.cash,shiftStop=null
 const mark=label=>milestones.push({label,day:s.day,cash:s.cash,shifts:s.career.counts.manager||0})
 function apply(e){
  s=M.step(s,e);events.push(e);lowest=Math.min(lowest,s.cash)
@@ -45,7 +46,9 @@ function goHotel(id){
 }
 let purchased=false,firstProfit=false,firstHotel=false,secondHotel=false,lot=false
 for(let n=0;n<1000;n++){
- work()
+ // Stop wage work as soon as the first enterprise has proven profitable.
+ if(!independent||!firstProfit)work()
+ else if(shiftStop===null)shiftStop=s.career.counts.manager
  if(!purchased&&s.cash>=needed+15000){
   const trial={type,region:'adler',level:1,rate:100,active:true,adsEnd:0,contractEnd:0,hotel:null}
   const forecast=Array.from({length:30},(_,i)=>M.biz379Daily({...s,day:s.day+i},trial).net).reduce((a,b)=>a+b,0)
@@ -83,7 +86,11 @@ for(let n=0;n<1000;n++){
  assert.equal(M.econ229State(s).debt,0,'No operating debt in this conservative route')
  if(lot&&s.build289.ost.earned>0){mark('Ostrovsky paid income');break}
 }
-console.log('Economic path',JSON.stringify({milestones,wages,lowest,finalDay:s.day,finalCash:s.cash,events:events.length}))
+console.log('Economic path',JSON.stringify({independent,milestones,wages,lowest,finalDay:s.day,finalCash:s.cash,events:events.length,shiftStop}))
+if(independent){
+ assert(shiftStop!==null,'Enterprise phase reached')
+ assert.equal(s.career.counts.manager,shiftStop,'No wage shifts during independent business phase')
+}
 assert(purchased&&firstProfit,'Starting wages can finance profitable enterprise')
 assert(firstHotel&&secondHotel,'Two leases can be reached without injected cash')
 assert(lot&&s.build289.ost.earned>0,'Ostrovsky purchased and paid income without injected cash')

@@ -62,7 +62,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){story77Advance(s,e);story76Observe(s,e);story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
+function story60Observe(s,e){story78Advance(s,e);story77Advance(s,e);story76Observe(s,e);story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -338,4 +338,49 @@ function story77Event(s,e){
  if(k==='agree77'){if(x.stage!==1||!econ229Open(s,x.id)||!['value','premium'].includes(e.choice))throw Error('Сначала осмотри гостиницу');x.choice=e.choice;x.stage=2;story77Advance(s,e);return {delta:0,desc:'Собственник · согласована ценовая стратегия'}}
  if(k==='keep77'){if(x.stage!==4||!story77Tariff(story77Lease(s,x.id),x.choice)||!econ229Open(s,x.id))throw Error('Тариф не согласован');x.stage=5;return {delta:0,desc:'Утверждён действующий тариф'}}
  if(k!=='claim77'||!story77View(s).ready)throw Error('Выполни условия истории');x.done=true;x.paid=18000;x.finished=s.day;return {delta:18000,desc:'Первая гостиница · награда'};
+}
+
+// 61.9 — Hotel network. Native contracts, payroll, supplier links and settlements.
+function story78Contract(s,id){return story449Contract(s,id)?econ229State(s).contracts[id]:null}
+function story78Leader(c){return !!(c?.hr249?.delegate&&c.hr249.people.some(p=>p.role===0&&p.leader))}
+function story78Offer(s,id){const c=story78Contract(s,id),q=progress450Lease(s,id);return c?{id,name:econ229Data[id].name,region:network269Region(id),existing:true,required:0}:q&&!q.blocked&&q.annual>0?{id,name:q.name,region:network269Region(id),existing:false,required:q.recommended+50000,viaTender:q.viaTender}:null}
+function story78Supplier(s,x){return (biz379State(s)?.firms||[]).find(b=>b.active&&[x.first,x.second].includes(b.hotel)&&biz379Eligible(s,b,b.hotel))||null}
+function story78View(s,list=false,first=null){
+ const x=s.campaign78||null,a=x?story78Contract(s,x.first):null,b=x?story78Contract(s,x.second):null,stage=x?.stage||0,clean=story60Clean(s),reserve=150000;
+ const conflict=!!x&&(!a||x.secondSigned&&!b||!b&&!!econ229State(s).contracts[x.second]);
+ const ids=x?[x.first,x.second]:[],hotels=ids.map(id=>{const c=story78Contract(s,id);return {id,name:econ229Data[id].name,region:network269Region(id),active:!!c,ops:!!(c?.ops239&&c.ops448),leader:story78Leader(c),contract:c?{...c}:null}});
+ const goals=['Получи второй договор в другом регионе','Включи учёт в обоих отелях','Назначь управляющих в обоих отелях','Выбери финансовый резерв или свою поставку','Получить прибыль обоих отелей за 7 суток','Получить награду'];
+ const supplier=x?story78Supplier(s,x):null,offer=x&&!b&&!conflict?story78Offer(s,x.second):null;
+ const firsts=list&&!x?Object.keys(econ229Data).filter(id=>story78Contract(s,id)).map(id=>story78Offer(s,id)):[];
+ const seconds=list&&!x&&first&&story78Contract(s,first)?Object.keys(econ229Data).filter(id=>id!==first&&network269Region(id)!==network269Region(first)).map(id=>story78Offer(s,id)).filter(Boolean).sort((a,b)=>a.required-b.required):[];
+ return {stage,total:5,task:goals[stage],entry:x?{...x,proof:x.proof.map(r=>({...r}))}:null,hotels,firsts,seconds,offer,required:offer?.required||0,reserve,supplier:supplier?{n:supplier.n,name:biz379Types[supplier.type].name,hotel:supplier.hotel}:null,conflict,clean,reward:24000,ready:!!x&&!x.done&&stage===5&&!conflict&&clean&&hotels.every(h=>h.active&&h.ops&&h.leader)&&s.cash>=reserve&&x.net>0&&(x.choice==='reserve'||!!supplier)};
+}
+function story78Advance(s,e){
+ const x=s.campaign78;if(!x||x.done)return;const a=story78Contract(s,x.first),b=story78Contract(s,x.second);if(!a||!b)return;x.secondSigned=true;
+ if(x.stage===0)x.stage=1;
+ if(x.stage===1&&a.ops239&&a.ops448&&b.ops239&&b.ops448)x.stage=2;
+ if(x.stage===2&&story78Leader(a)&&story78Leader(b))x.stage=3;
+ if(x.stage<4||e.t!=='day')return;
+ const day=s.day-1,rows=[a.ops448?.last,b.ops448?.last];if(day<=x.lastDay||rows.some(r=>r?.day!==day))return;
+ x.lastDay=day;
+ const supply=story78Supplier(s,x),row=supply&&econ229State(s).last.find(r=>r.id===supply.hotel),saving=row?.biz379?.detail?.find(r=>r.firm===supply.n)?.saving||0;
+ const firmResult=x.choice==='supplier'&&supply?biz379State(s)?.last.find(r=>r.n===supply.n&&r.day===day)?.net||0:0;
+ x.net+=rows.reduce((n,r)=>n+r.cashAmount,0)+firmResult;
+ const qualifies=story60Clean(s)&&story78Leader(a)&&story78Leader(b)&&rows.every(r=>r.cashAmount>0&&r.amount>0&&!r.utilityDebt&&!r.deferred&&!r.outage)&&(x.choice==='reserve'||saving>0&&rows.reduce((n,r)=>n+r.cashAmount,0)+firmResult>0);
+ if(qualifies&&x.days<7){x.days++;x.proof.push({day,first:rows[0].cashAmount,second:rows[1].cashAmount,saving,firmResult})}
+ x.stage=x.days>=7&&x.net>0&&s.cash>=150000&&story60Clean(s)?5:4;
+}
+function story78Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');const k=e.kind;exact109(e,'t,kind,day'+(k==='start78'?',first,second':k==='plan78'?',choice':''));const x=s.campaign78;
+ if(k==='start78'){
+  if(x||s.campaign77&&!s.campaign77.done||!Object.hasOwn(econ229Data,e.first)||!Object.hasOwn(econ229Data,e.second)||!story78Contract(s,e.first)||network269Region(e.first)===network269Region(e.second)||!story78Offer(s,e.second))throw Error('Нужны два отеля в разных регионах');
+  s.campaign78={first:e.first,second:e.second,secondSigned:false,stage:0,choice:null,days:0,lastDay:0,net:0,proof:[],start:s.day,done:false,paid:0};story78Advance(s,e);return {delta:0,desc:'История · Гостиничная сеть'};
+ }
+ if(!x||x.done)throw Error('Нет действующей истории');
+ if(k==='abandon78'){delete s.campaign78;return {delta:0,desc:'История прекращена; договоры и расходы сохранены'}}
+ if(k==='plan78'){
+  const v=story78View(s);if(v.conflict||!v.clean||![3,4,5].includes(x.stage)||!v.hotels.every(h=>h.ops&&h.leader)||s.cash<v.reserve||!['reserve','supplier'].includes(e.choice)||e.choice==='supplier'&&!v.supplier)throw Error('Нужны управляющие, резерв и выбранная стратегия');
+  if(x.choice!==e.choice){x.choice=e.choice;x.net=0;x.days=0;x.proof=[];x.lastDay=s.day-1;x.stage=4;}return {delta:0,desc:'Стратегия сети согласована'};
+ }
+ if(k!=='claim78'||!story78View(s).ready)throw Error('Выполни условия истории');x.done=true;x.paid=24000;x.finished=s.day;return {delta:24000,desc:'Гостиничная сеть · награда'};
 }

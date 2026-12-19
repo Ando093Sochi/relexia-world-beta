@@ -25,7 +25,7 @@
   ],
   [
     "return {story60View,story60Episodes,accounting549Period,",
-    "return {story77View,story76View,story75View,story74View,story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,"
+    "return {story78View,story77View,story76View,story75View,story74View,story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,"
   ],
   [
     "occupied=Math.round(rooms*load/100),adr=Math.round(d.adr*season.rate*p.rate/10000),gross=occupied*adr",
@@ -130,5 +130,9 @@
   [
     "function story449Event(s,e){if([\"start76\",\"repair76\",\"claim76\",\"abandon76\"].includes(e.kind))",
     "function story449Event(s,e){if([\"start77\",\"agree77\",\"keep77\",\"claim77\",\"abandon77\"].includes(e.kind))return story77Event(s,e);if([\"start76\",\"repair76\",\"claim76\",\"abandon76\"].includes(e.kind))"
+  ],
+  [
+    "function story449Event(s,e){if([\"start77\",\"agree77\",\"keep77\",\"claim77\",\"abandon77\"].includes(e.kind))",
+    "function story449Event(s,e){if([\"start78\",\"plan78\",\"claim78\",\"abandon78\"].includes(e.kind))return story78Event(s,e);if([\"start77\",\"agree77\",\"keep77\",\"claim77\",\"abandon77\"].includes(e.kind))"
   ]
 ]

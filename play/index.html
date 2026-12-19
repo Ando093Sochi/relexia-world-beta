@@ -8968,9 +8968,59 @@ function wardrobeHub(){
  add('Внешность',look)
  add('Назад к герою',profile)
 }
+// TIME ADVANCE MODEL START
+function calendarAdvanceBlock(s,M){
+ const b=M.bank279Summary(s)
+ if(b.operatingDebt||b.arrears||b.workout||M.ops448Liability(s))return 'Есть задолженность или незакрытые обязательства.'
+ if(s.cash<=0)return 'Нет свободных денег.'
+ return ''
+}
+function seasonLeaseOptions(s,M,offset){
+ const view={...s,day:s.day+offset}
+ return Object.keys(M.econ229Data).map(k=>M.progress450Lease(view,k)).filter(q=>q&&!q.blocked&&q.annual>0).sort((a,b)=>a.recommended-b.recommended||b.annual-a.annual)
+}
+// TIME ADVANCE MODEL END
+function calendarAdvance(){
+ const s=S(),reason=calendarAdvanceBlock(s,M)||(stay()?'Сначала заверши текущее проживание обычным переходом суток.':'')
+ sheet('Ускорить календарь','Семь игровых суток · день '+s.day+' → '+(s.day+7))
+ para('Каждые сутки закрываются штатно: сезонность, бизнес, аренда, банк, стройка и расходы. Зарплата за невыполненные смены не начисляется. При финансовых ограничениях переход остановится. Возможны убытки и завершение договоров.')
+ if(reason)para(reason)
+ add('Подтвердить 7 суток',()=>{
+  const before=S(),cash=before.cash,day=before.day
+  let stop=''
+  if(stay())stop='Активное проживание.'
+  for(let n=0;n<7&&!stop;n++){
+   stop=calendarAdvanceBlock(S(),M)
+   if(stop)break
+   if(!act({t:'day'})){stop='Игровая модель отклонила закрытие суток.';break}
+   stop=calendarAdvanceBlock(S(),M)
+  }
+  sheet('Итог перехода','Закрыто суток '+(S().day-day)+' из 7 · день '+S().day)
+  para('Изменение кошелька '+fmt(S().cash-cash)+' · остаток '+fmt(S().cash))
+  if(stop)para('Остановка: '+stop)
+  add('К карте',()=>{close();map()},primary)
+  add('Финансы и обязательства',capitalBoard)
+  add('Следующие 7 суток',calendarAdvance)
+ },primary,!!reason)
+ add('Отмена',dashboard)
+}
+function seasonalLeaseBoard(offset=0){
+ const s=S(),list=seasonLeaseOptions(s,M,offset)
+ sheet('Выбор сезона аренды','Базовая модель на год · предполагаемый старт через '+offset+' суток')
+ for(const n of [0,30,90,120,180])add(n?'Через '+n+' суток':'Сегодня',()=>seasonalLeaseBoard(n),n===offset?primary:'')
+ para('Сравнение не перемещает календарь и не заключает договор. Остатки средств и условия тендера на будущую дату не гарантированы. Резерв учитывает минимальное накопленное сальдо базового прогноза.')
+ for(const q of list){
+  const p=para(q.name+' · резерв '+fmt(q.recommended)+' · 30 суток '+fmt(q.net30)+' · 90 суток '+fmt(q.net90)+' · год '+fmt(q.annual))
+  p.dataset.seasonLease=q.id;p.dataset.reserve=q.recommended;p.dataset.annual=q.annual
+  add('Карточка · '+q.name,()=>hotelControl(q.id))
+ }
+ if(!list.length)para('Нет доступных вариантов с положительным базовым годовым прогнозом.')
+ add('Назад к бизнесу',businessHub)
+}
 function dashboard(){
  sheet('RELEXIA WORLD','День '+S().day+' · '+M.life349Regions[today().region].name)
  add('Завершить день',endDay,primary)
+ add('Ускорить календарь',calendarAdvance)
  add('Штаб и сеть отелей',network547Board)
  add('Смартфон',()=>api.interact('phone'))
  add('Недвижимость и ремонт',property)
@@ -9087,6 +9137,7 @@ function campaignRoad(){
   if(c.id===q.next)add('Продолжить · '+c.name,routes[c.id],primary)
  }
  if(!q.clean)add('Проверить задолженность',capitalBoard)
+ if(q.next==='opening'||q.next==='network')add('Ускорить календарь',calendarAdvance)
  if(q.done)add('Открыть финал',campaignFinal,primary)
  para('Этапы сверяются с текущим сохранением. Продажа активов, истечение договора или задолженность могут изменить готовность финала. Никаких дополнительных денежных наград за обзор.')
  add('К историям наставников',campaignHub)
@@ -9178,6 +9229,7 @@ function businessHub(){
  add('Сравнить предприятия',firmCompare)
  add('Мои предприятия',firmPortfolio)
  add('Управление гостиницами',hotelPortfolio,primary)
+ add('Выбрать сезон аренды',()=>seasonalLeaseBoard())
  add('Купить или арендовать гостиницу',()=>portal('hotel'))
  add('Штаб и сеть отелей',network547Board,primary)
  add('Недвижимость и инвестиции',property)
@@ -9230,6 +9282,8 @@ function investmentBoard(share=50){
  if(p.firm){need(p.firm.name,p.firm.required,p.firm.shortfall,p.firm.workDays);add('Сравнить предприятия',firmCompare)}
  if(p.lease){need('Аренда: '+p.lease.name,p.lease.recommended,p.lease.shortfall,p.lease.workDays);para('Базовый прогноз: 30 дней '+fmt(p.lease.net30)+' · 90 дней '+fmt(p.lease.net90)+' · год '+fmt(p.lease.annual))}
  add('Сравнить аренду гостиниц',progress450Leases,primary)
+ add('Выбрать сезон аренды',()=>seasonalLeaseBoard())
+ if(!M.project258Owned(S()).length)need('Апартамент Островского',M.project258Price,Math.max(0,M.project258Price-p.cash),null)
  if(p.first){
   need(p.first.name+' '+p.first.room,p.first.price,p.first.shortfall,p.first.workDays)
   if(p.first.mortgage)para('Ипотека · взнос и первый платёж '+fmt(p.first.mortgage.required)+' · '+(p.first.mortgage.ready?'доступна по текущим условиям':'пока не доступна'))

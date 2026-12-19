@@ -17,7 +17,8 @@ self.addEventListener('fetch',e=>{
  if(req.method!=='GET'||!paths.has(req.url)||req.headers.has('Range'))return
  e.respondWith((async()=>{
   const storage=await caches.open(cache),fallback=await storage.match(req)
-  if(req.mode!=='navigate'&&fallback)return fallback
+  // Serve a coherent installed release; the browser updates sw.js separately.
+  if(fallback)return fallback
   try{
    const res=await fetch(req)
    if(res.ok)await storage.put(req,res.clone()).catch(()=>{})

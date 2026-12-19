@@ -8776,9 +8776,10 @@ function money(){
  add('Недвижимость',property)
  add('Игровой кошелёк',()=>api.interact('wallet'))
 }
+const careerTotal=s=>Object.values(s.career.counts||{}).reduce((n,v)=>n+v,0)
 function profile(){
  const s=S()
- sheet('Профиль',M.level(s).name+' · '+s.xp+' XP · Смен за карьеру '+s.career.shifts)
+ sheet('Профиль',M.level(s).name+' · '+s.xp+' XP · Смен за карьеру '+careerTotal(s))
  const inp=el('input');inp.value=player;inp.maxLength=14;inp.setAttribute('aria-label','Имя игрока');rows.append(inp)
  add('Сохранить имя',()=>{
   player=inp.value.trim()||player
@@ -8794,10 +8795,24 @@ function profile(){
  add('Гардероб',wardrobeHub)
  add('Внешность',look)
  add('Путешествия',travel)
- add('Карьера и смены',work)
+ add('Карьера и смены',careerHub)
  add('Смартфон',()=>api.interact('phone'))
  add(team()?'Перейти в гости':'Стать сотрудником',switchPath)
  add('Перенос сохранения',()=>portal('save'))
+}
+function careerHub(){
+ const s=S()
+ sheet('Карьера и смены','Смен за карьеру '+careerTotal(s)+' · '+s.xp+' XP')
+ para(done()?'Сегодня зарплата уже получена.':'Сегодня можно выйти на смену.')
+ for(const id of ['maid','admin','houseman','tech','waiter','cook','sales','manager']){
+  const role=M.careerRole(id),count=s.career.counts[id]||0
+  para(role.name+' · '+M.careerRank(count)+' · смен '+count+' · '+fmt(M.careerPay(s,role))+' за смену')
+ }
+ add(done()?'Перейти к следующему дню':'Перейти к работе',done()?endDay:work,primary)
+ add('Задания наставников',mission)
+ add('Сюжетная кампания',campaignHub)
+ add('Обучение и навыки',educationHub)
+ add('Назад к герою',profile)
 }
 // Native state and event handlers own all purchases, prices and progression.
 function personalConfirm(title,cost,commit,back){
@@ -8938,11 +8953,14 @@ function roomDetail(){
  add('Уборка и обслуживание',()=>portal('live',id))
 }
 function tasks(){
- const s=S(),active=stay(),employee=team(),shifts=s.career.shifts||0
+ const s=S(),active=stay(),employee=team(),shifts=careerTotal(s)
  sheet('Задания и достижения','День '+s.day+' · '+(employee?'Карьера':'Отдых')+' · '+M.level(s).name)
  if(employee){
-  para('Следующее действие\n'+(shifts?'Продолжи карьеру: выбери доступное поручение и проверь оплату.':'Первая смена: выбери работу в отеле, выполни обязанности и получи зарплату.')+'\nЗавершено смен: '+shifts)
-  add('Перейти к работе',()=>locate(work),primary)
+  para('Следующее действие\n'+(done()?'Сегодня рабочая смена закрыта. Отдохни, выполни поручение наставника или заверши сутки.':shifts?'Продолжи карьеру: выбери доступное поручение и проверь оплату.':'Первая смена: выбери работу в отеле, выполни обязанности и получи зарплату.')+'\nЗавершено смен: '+shifts)
+  add(done()?'Перейти к следующему дню':'Перейти к работе',done()?endDay:()=>locate(work),primary)
+  const m=M.journey339Mission(s)
+  if(m?.ready)add('Задание наставника · '+m.title+' · '+fmt(m.pay),mission)
+  add('Карьера и смены',careerHub)
  }else if(active?.hotel){
   para('Следующее действие\nУ тебя уже есть заселение. Вернись в номер или воспользуйся услугами гостиницы.')
   const k=active.hotel

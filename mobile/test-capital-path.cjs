@@ -1,0 +1,94 @@
+// Economic integration path using only validated native events. No state/cash fixtures.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const core=fs.readFileSync('v50/index.html','utf8'),start=core.indexOf('const RW39=(()=>')
+const M=vm.runInNewContext(core.slice(start,core.indexOf('</script>',start))+';RW39',{window:{},structuredClone,console})
+let s=M.fresh(),events=[],milestones=[],wages=0,lowest=s.cash
+const mark=label=>milestones.push({label,day:s.day,cash:s.cash,shifts:s.career.counts.manager||0})
+function apply(e){
+ s=M.step(s,e);events.push(e);lowest=Math.min(lowest,s.cash)
+ assert(Number.isSafeInteger(s.cash)&&s.cash>=0,'Cash must remain solvent')
+}
+const event=(t,kind,params={})=>apply({t,kind,day:s.day,...params})
+apply({t:'start330'})
+apply({t:'scope219'})
+for(let n=250;n<=258;n++)apply({t:'ownership'+n})
+apply({t:'balance419'})
+event('journey330','choose',{path:'team'})
+apply({t:'season53',day:s.day})
+event('life349','start')
+event('world359','start')
+event('city179','start')
+event('build289','start')
+event('biz379','start')
+apply({t:'hire43',role:'manager'})
+assert.equal(s.cash,20000)
+mark('Start')
+const role=M.careerRole('manager'),type='clean',d=M.biz379Types[type]
+const needed=d.entry+M.balance419Reserve(s,d)
+function work(){
+ const expected=M.careerPay(s,role),before=s.cash
+ apply({t:'shift44',role:role.id,answers:M.workGame44(s,role)[2].map((x,i)=>M.order52(s,role,i)||x[3]),rules:52})
+ assert.equal(s.cash-before,expected);wages+=expected
+}
+function goHotel(id){
+ if(s.city179.place!==id){
+  const q=M.cityQuote179(s,id,'bus')
+  assert(q&&q.cost<=s.cash,'Accessible city route')
+  event('city179','travel',{to:id,mode:'bus'})
+ }
+ if(!M.econ229Open(s,id)){
+  const [zone,z]=Object.entries(M.grace199Zones(id))[0]
+  event('grace199','visit',{hotel:id,zone})
+  event('grace199','answer',{hotel:id,zone,answer:z.answer})
+ }
+ assert(M.econ229Open(s,id))
+}
+let purchased=false,firstProfit=false,firstHotel=false,secondHotel=false,lot=false
+for(let n=0;n<1000;n++){
+ work()
+ if(!purchased&&s.cash>=needed+15000){
+  const trial={type,region:'adler',level:1,rate:100,active:true,adsEnd:0,contractEnd:0,hotel:null}
+  const forecast=Array.from({length:30},(_,i)=>M.biz379Daily({...s,day:s.day+i},trial).net).reduce((a,b)=>a+b,0)
+  if(forecast>0){
+   const before=s.cash;event('biz379','open',{type})
+   assert.equal(before-s.cash,d.entry);purchased=true;mark('First enterprise')
+  }
+ }
+ if(purchased&&!firstProfit&&s.biz379.firms[0].earned>0){firstProfit=true;mark('First enterprise profit')}
+ if(firstProfit){
+  for(const id of ['ritsa','nairi']){
+   const current=M.econ229State(s).contracts[id]
+   if(current){
+    if(current.start+current.term-s.day===15&&s.cash>=M.econ229Quote(id,'lease',s).reserve+50000){
+     goHotel(id);event('econ229','renewHotel253',{id})
+    }
+    continue
+   }
+   if(id==='nairi'&&!firstHotel)continue
+   const q=M.progress450Lease(s,id)
+   // Reserve for the whole year, plus an extra buffer for existing obligations.
+   if(q&&!q.blocked&&q.annual>0&&q.net90>0&&s.cash>=q.recommended+Math.max(150000,Math.ceil(q.recommended*.25))){
+    goHotel(id);event('econ229','sign',{id,mode:'lease'})
+    assert(M.story449Contract(s,id))
+    if(id==='ritsa'&&!firstHotel){firstHotel=true;mark('First hotel lease')}
+    if(id==='nairi'&&!secondHotel){secondHotel=true;mark('Second hotel lease')}
+   }
+  }
+ }
+ if(secondHotel&&!lot&&s.cash>=M.project258Price+2000000&&['ritsa','nairi'].every(id=>M.story449Contract(s,id)&&M.econ229State(s).contracts[id].earned>0)){
+  const before=s.cash;event('project258','buy',{room:'OS-001'})
+  assert.equal(before-s.cash,M.project258Price);lot=true;mark('Ostrovsky purchased')
+ }
+ apply({t:'day'})
+ assert.equal(M.econ229State(s).debt,0,'No operating debt in this conservative route')
+ if(lot&&s.build289.ost.earned>0){mark('Ostrovsky paid income');break}
+}
+console.log('Economic path',JSON.stringify({milestones,wages,lowest,finalDay:s.day,finalCash:s.cash,events:events.length}))
+assert(purchased&&firstProfit,'Starting wages can finance profitable enterprise')
+assert(firstHotel&&secondHotel,'Two leases can be reached without injected cash')
+assert(lot&&s.build289.ost.earned>0,'Ostrovsky purchased and paid income without injected cash')
+const restored=M.replay(JSON.parse(JSON.stringify(events)))
+assert.equal(restored.cash,s.cash);assert.equal(restored.day,s.day)
+assert.equal(restored.build289.ost.earned,s.build289.ost.earned)
+assert.deepEqual(restored.career.counts,s.career.counts)
+console.log('PASS real-event capital path and deterministic replay')

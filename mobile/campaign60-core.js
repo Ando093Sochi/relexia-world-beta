@@ -62,7 +62,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){story78Advance(s,e);story77Advance(s,e);story76Observe(s,e);story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
+function story60Observe(s,e){story79Observe(s,e);story78Advance(s,e);story77Advance(s,e);story76Observe(s,e);story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -383,4 +383,59 @@ function story78Event(s,e){
   if(x.choice!==e.choice){x.choice=e.choice;x.net=0;x.days=0;x.proof=[];x.lastDay=s.day-1;x.stage=4;}return {delta:0,desc:'Стратегия сети согласована'};
  }
  if(k!=='claim78'||!story78View(s).ready)throw Error('Выполни условия истории');x.done=true;x.paid=24000;x.finished=s.day;return {delta:24000,desc:'Гостиничная сеть · награда'};
+}
+
+// 62.0 — reputation and real group bookings; only the native PMS can provide proof.
+function story79Choices(s){
+ if(s.campaign78&&!s.campaign78.done)return [];
+ const ids=Object.keys(econ229Data).filter(id=>story78Contract(s,id));
+ if(new Set(ids.map(network269Region)).size<2)return [];
+ return ids.map(id=>({id,name:econ229Data[id].name,region:network269Region(id)}));
+}
+function story79Offers(s,id){
+ if(!guest309State(s)?.hotels[id]||!guest309Eligible(s,id))return [];
+ const result=[];
+ for(let from=s.day+1;from<=s.day+21;from++){
+  const free=guest309Rooms(s,id,from).filter(room=>guest309Free(s,id,room,from,from+3)).length;
+  for(const count of [3,4])if(free>=count&&!result.some(r=>r.count===count))result.push({from,count,stay:3,rate:guest309Rate(s,id,from),gross:guest309Rate(s,id,from)*count*3});
+  if(result.length===2)break;
+ }
+ return result;
+}
+function story79View(s,list=false){
+ const x=s.campaign79||null,c=x?story78Contract(s,x.id):null,stage=x?.stage||0,clean=story60Clean(s),conflict=!!x&&!c;
+ const guests=x?.ids?.map(n=>guest309State(s)?.bookings.find(b=>b.n===n)).filter(Boolean).map(b=>({...b}))||[];
+ const goals=['Открой индивидуальный ресепшен','Прими групповое бронирование на 3 ночи','Выполни просьбы гостей и дождись выезда','Получи награду'];
+ return {stage,total:3,task:goals[stage],entry:x?{...x,ids:[...x.ids],result:x.result?{...x.result}:null}:null,guests,conflict,clean,name:x?econ229Data[x.id].name:null,choices:list&&!x?story79Choices(s):[],offers:x&&stage===1&&list?story79Offers(s,x.id):[],retry:!!x&&stage===2&&!!x.result&&!x.result.passed,ready:!!x&&!x.done&&stage===3&&!conflict&&clean&&!!x.result?.passed,reward:32000};
+}
+function story79Observe(s,e){
+ const x=s.campaign79;if(!x||x.done||!story78Contract(s,x.id))return;
+ if(x.stage===0&&guest309State(s)?.hotels[x.id])x.stage=1;
+ if(x.stage===1&&e.t==='guest309'&&e.kind==='group'&&e.id===x.id&&e.stay===3&&[3,4].includes(e.count)){
+  const g=guest309State(s),party=g.next-e.count,bookings=g.bookings.filter(b=>b.party===party&&b.hotel===x.id&&b.type==='group');
+  if(bookings.length!==e.count)return;
+  x.ids=bookings.map(b=>b.n);x.from=e.from;x.to=e.from+3;x.stage=2;x.result=null;
+ }
+ if(x.stage!==2||x.result)return;
+ const guests=x.ids.map(n=>guest309State(s)?.bookings.find(b=>b.n===n));
+ if(guests.some(b=>b&&guest309Live(b)))return;
+ const rows=guests.filter(Boolean),paid=rows.reduce((n,b)=>n+b.paid-b.refund,0),nights=rows.reduce((n,b)=>n+Math.floor(b.paid/b.rate),0),average=rows.reduce((n,b)=>n+(b.review||0),0)/x.ids.length,resolved=rows.filter(b=>b.resolved).length;
+ const passed=rows.length===x.ids.length&&rows.every(b=>b.hotel===x.id&&b.status==='departed'&&b.to===x.to&&b.paid>=3*b.rate&&b.resolved&&b.review>=4)&&paid>0;
+ x.result={day:s.day,paid,nights,average,resolved,passed};if(passed)x.stage=3;
+}
+function story79Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');
+ const k=e.kind;exact109(e,'t,kind,day'+(k==='start79'?',id':''));const x=s.campaign79;
+ if(k==='start79'){
+  if(x||!story79Choices(s).some(a=>a.id===e.id))throw Error('Нужны действующие отели в двух регионах');
+  s.campaign79={id:e.id,stage:0,ids:[],from:0,to:0,result:null,attempts:0,start:s.day,done:false,paid:0};story79Observe(s,e);return {delta:0,desc:'История · Репутация сети'};
+ }
+ if(!x||x.done)throw Error('Нет действующей истории');
+ if(k==='abandon79'){delete s.campaign79;return {delta:0,desc:'История прекращена; бронирования сохранены'};}
+ if(k==='retry79'){
+  if(!story79View(s).retry)throw Error('Дождись завершения группы');
+  x.attempts++;x.ids=[];x.from=0;x.to=0;x.result=null;x.stage=1;return {delta:0,desc:'Повторная проверка обслуживания'};
+ }
+ if(k!=='claim79'||!story79View(s).ready)throw Error('Выполни условия истории');
+ x.done=true;x.paid=32000;x.finished=s.day;return {delta:32000,desc:'Репутация сети · награда'};
 }

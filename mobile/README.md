@@ -158,3 +158,5 @@
 ### 60.0 · Истории предпринимателя
 
 Старая кампания сохранена как первый рубеж; четыре новые истории с двумя стратегиями каждая, сроками, тремя проверяемыми условиями, отказом/повтором без возврата расходов и однократной наградой. Социальные связи, расширение/внешний договор, тарифы/прибыль гостиницы, внутренняя поставка/рост сети. Новый прогресс хранится в штатном журнале, старый формат не изменён. Все события валидируются ядром. Это первая часть расширенной кампании, не все 25 глав и не измеренные 45 часов. Тестируется прохождение трёх новых историй и доступность четвёртой, старый финал и интерфейс; полный совет директоров остаётся отдельной проверкой.
+
+60.0 correction: fixed duplicate test declaration that blocked CI. Added season 4 developer episode: choose a hotel or apartment complex, buy a real native plot, approve design, fund and complete two construction stages with quality at least 85 each. Added branching UI, reward validation, real construction regression, and browser checks. Original classic source, graphics and existing finance rules remain unchanged. The five episodes are the first expansion, not the complete 25-chapter campaign.

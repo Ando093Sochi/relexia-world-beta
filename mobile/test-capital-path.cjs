@@ -258,9 +258,9 @@ if(independent){
  assert(M.story60View(s,'firm').ready)
  const f=M.story60View(s,'firm')
  assert.equal(new Set(f.entry.proof.map(p=>p.day)).size,3)
- const cash=s.cash
+ const cashBeforeFirmReward=s.cash
  event('story449','claim60',{id:'firm'})
- assert.equal(s.cash-cash,f.reward)
+ assert.equal(s.cash-cashBeforeFirmReward,f.reward)
  reject60('claim60','firm')
  reject60('start60','firm',{target:firm,choice:'contract'})
  const hotel='nairi'
@@ -289,11 +289,31 @@ if(independent){
  assert(M.story60View(s,'council').targets.integrate.length)
  event('story449','start60',{id:'council',target:'holding',choice:'integrate'})
  reject60('claim60','council')
+ // Real construction, not a synthetic completed-state fixture.
+ event('story449','start60',{id:'developer',target:'hill',choice:'hotel'})
+ reject60('claim60','developer')
+ const waitFor=condition=>{for(let i=0;i<120&&!condition();i++){apply({t:'day'});assert.equal(M.econ229State(s).debt,0)}assert(condition(),'Construction financing or completion deadline')}
+ waitFor(()=>s.cash>=M.build289Plots.hill.land+500000)
+ event('build289','land',{id:'hill'})
+ event('build289','design',{id:'hill',type:'hotel'})
+ for(let stage=0;stage<2;stage++){
+  waitFor(()=>{const q=M.build289Quote(s,'hill','normal','normal');return q?.ready&&s.cash>=q.price+500000})
+  const q=M.build289Quote(s,'hill','normal','normal'),beforeStage=s.cash
+  event('build289','stage',{id:'hill',contractor:'normal',material:'normal'})
+  assert.equal(beforeStage-s.cash,q.price)
+  reject60('claim60','developer')
+  waitFor(()=>s.build289.projects.hill.completed.length===stage+1)
+ }
+ assert(M.story60View(s,'developer').ready,'Two accepted quality stages complete the developer episode')
+ const beforeDeveloperReward=s.cash
+ event('story449','claim60',{id:'developer'})
+ assert.equal(s.cash-beforeDeveloperReward,M.story60Episodes.developer.reward)
+ reject60('claim60','developer')
  const saved60=M.replay(JSON.parse(JSON.stringify(events)))
  assert.deepEqual(saved60.campaign60,s.campaign60)
  assert.equal(saved60.cash,s.cash)
  assert(road(saved60,M).done)
  fs.writeFileSync('shots/campaign60-events.json',JSON.stringify({events,day:s.day,cash:s.cash}))
- console.log('PASS 60.0 story choices, real business proof, hotel discipline, social relationship, one-time rewards, retry and replay')
+ console.log('PASS 60.0 story choices, real business proof, hotel discipline, social relationship, two funded construction stages, one-time rewards, retry and replay')
 }
 

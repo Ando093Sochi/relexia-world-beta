@@ -3,6 +3,7 @@ const story60Episodes=Object.freeze({
  contact:{title:'Свои люди на курорте',host:'Лекси',season:1,intro:'У тебя ещё нет связей. Местный организатор ищет человека, которому можно доверять. Что для тебя важнее — дружба или деловой контакт?',days:30,reward:1500,choices:{friend:'Дружба и совместный отдых',partner:'Деловое партнёрство'}},
  firm:{title:'Контракт или рост',host:'Релекс',season:2,intro:'Предприятие должно приносить деньги даже без твоих рабочих смен. Один путь — долгосрочный заказ, другой — расширение собственной мощности. Оба требуют настоящих вложений.',days:45,reward:4000,choices:{contract:'Закрепиться через договор на 90 суток',expand:'Удвоить мощность предприятия'}},
  hotel:{title:'Проверка собственника',host:'Релекс',season:3,intro:'Вымышленный собственник хочет увидеть отчёт о финансовой дисциплине. Выбери ценовую стратегию и докажи, что гостиница действительно зарабатывает без отсрочек.',days:45,reward:6000,choices:{value:'Доступный тариф: 70–100%',premium:'Повышенный тариф: 110–140%'}},
+ developer:{title:'Первый собственный проект',host:'Релекс',season:4,intro:'Ты уже инвестор. Теперь выбери участок, концепцию собственного объекта и доведи первые два строительных этапа до приёмки. Не экономь на качестве в ущерб будущим гостям.',days:180,reward:12000,choices:{hotel:'Построить собственную гостиницу',apart:'Создать апартаментный комплекс'}},
  council:{title:'Совет директоров',host:'Лекси и Релекс',season:5,intro:'Два отеля — только начало. Совет предлагает два направления: собственная цепочка поставок или расширение сети. Решение определит следующую цель холдинга.',days:90,reward:15000,choices:{integrate:'Интеграция поставщика в гостиничную сеть',network:'Третья прибыльная гостиница в двух регионах'}}
 });
 function story60Clean(s){const b=bank279Summary(s);return !b.arrears&&!b.operatingDebt&&!b.workout&&!ops448Liability(s)}
@@ -11,6 +12,7 @@ function story60Targets(s,id,choice){
  if(id==='contact')return Object.keys(social369People).map(k=>({id:k,name:social369People[k].name+' · '+life349Regions[k].name}))
  if(id==='firm')return (biz379State(s)?.firms||[]).filter(f=>f.active&&(choice!=='contract'||f.type==='clean'||!!biz379Types[f.type].field)).map(f=>({id:String(f.n),name:biz379Types[f.type].name+' · '+life349Regions[f.region].name}))
  if(id==='hotel')return Object.keys(econ229State(s).contracts).filter(k=>story449Contract(s,k)).map(k=>({id:k,name:econ229Data[k].name}))
+ if(id==='developer'&&s.ownership258&&story60Hotels(s).length>=1)return Object.entries(build289Plots).filter(([k])=>{const p=build289State(s)?.projects[k];return !p||!p.type||p.type===choice}).map(([k,p])=>({id:k,name:p.name+' · участок '+p.land.toLocaleString('ru-RU')+' RC'}))
  if(id==='council'&&story60Hotels(s).length>=2&&build289Ost(s)?.earned>0)return [{id:'holding',name:'RELEXIA HOLDING'}]
  return []
 }
@@ -27,6 +29,10 @@ function story60Goals(s,id,x){
  if(id==='hotel'){
   const c=econ229State(s).contracts[x.target],rate=c?.ops239?.price
   return [goal('Действующий договор и учёт эксплуатации',story449Contract(s,x.target)&&!!c.ops448),goal(x.choice==='value'?'Тариф 70–100%':'Тариф 110–140%',Number.isFinite(rate)&&(x.choice==='value'?rate<=100:rate>=110)),goal('Три прибыльных дня без отсрочки · '+x.proof.length+'/3',x.proof.length>=3)]
+ }
+ if(id==='developer'){
+  const p=build289State(s)?.projects[x.target]
+  return [goal('Приобрести участок',p),goal('Утвердить выбранную концепцию',p?.type===x.choice),goal('Принять первые два этапа · '+Math.min(2,p?.completed.length||0)+'/2 · качество от 85%',p&&p.completed.length>=2&&p.completed.slice(0,2).every(a=>a.quality>=85))]
  }
  const hotels=story60Hotels(s),regions=new Set(hotels.map(([k])=>network269Region(k)))
  const linked=(biz379State(s)?.firms||[]).some(b=>b.active&&b.hotel&&biz379Eligible(s,b,b.hotel))
@@ -60,7 +66,7 @@ function story60Observe(s,e){
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
-  if(x.done||day<x.start||day>x.deadline||id==='contact'||x.proof.some(p=>p.day===day)||!story60Clean(s))continue
+  if(x.done||day<x.start||day>x.deadline||id==='contact'||id==='developer'||x.proof.some(p=>p.day===day)||!story60Clean(s))continue
   const goals=story60Goals(s,id,x)
   if(!goals[0].done||!goals[1].done)continue
   const need=id==='council'?5:3;if(x.proof.length>=need)continue

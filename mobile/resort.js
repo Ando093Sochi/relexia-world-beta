@@ -826,12 +826,14 @@ function saga60Detail(id){
   else if(id==='contact')add('К знакомому',()=>saga60Contact(x.target),primary)
   else if(id==='firm')add('Управлять предприятием',()=>firmManage(Number(x.target)),primary)
   else if(id==='hotel')add('Управлять гостиницей',()=>hotelControl(x.target),primary)
+  else if(id==='developer')add('Участки и строительство',()=>portal('build'),primary)
   else {add('Управление сетью',hotelPortfolio,primary);add('Предприятия и поставки',firmPortfolio)}
   if(id!=='contact')add('Закрыть сутки',endDay)
   add('Отказаться от соглашения',()=>{sheet('Прекратить историю','Вознаграждение не будет начислено. Уже понесённые расходы не возвращаются.');add('Подтвердить отказ',()=>{if(event('story449','abandon60',{id}))saga60Detail(id)},primary);add('Отмена',()=>saga60Detail(id))})
  }
  if(id==='firm')add('Мои предприятия',firmPortfolio)
  if(id==='hotel'||id==='council')add('Управление гостиницами',hotelPortfolio)
+ if(id==='developer')add('Открыть девелопмент',()=>portal('build'))
  add('Все истории',saga60)
 }
 function saga60Contact(region){

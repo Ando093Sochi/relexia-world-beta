@@ -39,3 +39,17 @@ s.econ229.contracts.global.term=365
 s.biz379.firms[0].active=false
 assert.equal(check().next,'enterprise')
 console.log('Campaign: 8 chapters, no mutation, opening/income boundary, debt, managed lots, expired contracts and inactive enterprise OK')
+
+const ta=app.indexOf('// TIME ADVANCE MODEL START'),tb=app.indexOf('// TIME ADVANCE MODEL END')
+assert(ta>=0&&tb>ta)
+const tempo=vm.runInNewContext(app.slice(ta,tb)+';({calendarAdvanceBlock,seasonLeaseOptions})')
+const clean=M.fresh()
+assert.equal(tempo.calendarAdvanceBlock(clean,M),'')
+const prior=JSON.stringify(clean),options=tempo.seasonLeaseOptions(clean,M,90)
+assert(options.length>0)
+assert(options.every(q=>q.annual>0))
+assert(options.every((q,i)=>!i||options[i-1].recommended<=q.recommended))
+assert.equal(JSON.stringify(clean),prior)
+clean.cash=0
+assert(tempo.calendarAdvanceBlock(clean,M))
+console.log('Calendar and seasonal options read-only checks OK')

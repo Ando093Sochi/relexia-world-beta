@@ -20,7 +20,7 @@ jobs:
         run: |
           node mobile/build.cjs v50 play
           python3 graphics-next/test-integration.py play
-          node mobile/pack.cjs play RELEXIA-58.4.html
+          node mobile/pack.cjs play RELEXIA-58.5.html
       - name: Existing game and graphics regression
         run: |
           node mobile/test-campaign.cjs
@@ -53,13 +53,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f play
-          git commit -m "release: RELEXIA WORLD 58.4 installable app"
+          git commit -m "release: RELEXIA WORLD 58.5 installable app"
           git push origin HEAD:mobile-app-release
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mobile-app-release
           path: |
-            RELEXIA-58.4.html
+            RELEXIA-58.5.html
             shots/
           retention-days: 7

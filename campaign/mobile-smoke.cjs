@@ -1,0 +1,26 @@
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:['--no-sandbox']});
+ try{
+ const context=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(process.env.MOBILE_URL,{waitUntil:'load',timeout:45000});
+ await page.locator('#rw330dialog[open] [data-choice=guest]').tap();
+ const tasks=page.locator('#rwResort [data-a="tasks"]').first();
+ const panel=page.locator('#isle .scrim');
+ const row=name=>panel.getByRole('button',{name,exact:true});
+ const initial=await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash}));
+ await tasks.tap();await row('Сюжетная кампания').tap();
+ for(const chapter of ['Большие переговоры','Девелопер','Гостиничная империя']){
+   await row(chapter).tap();
+   await row('К сюжету').waitFor();
+   assert((await panel.textContent()).includes(chapter));
+   await row('К сюжету').tap();
+ }
+ const final=await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash}));
+ assert.deepEqual(final,initial,'Viewing locked chapters must not charge the player or advance time');
+ assert.deepEqual(errors,[]);
+ console.log('360×800: all three chapter screens reachable; no balance/date changes or page errors');
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

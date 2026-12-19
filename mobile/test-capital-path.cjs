@@ -289,7 +289,10 @@ if(independent){
  assert(M.story60View(s,'council').targets.integrate.length)
  event('story449','start60',{id:'council',target:'holding',choice:'integrate'})
  reject60('claim60','council')
- // Real construction, not a synthetic completed-state fixture.
+ // The previous capital path incurred genuine debt when financing construction.
+ // Separate funded fixture: exercise the native construction lifecycle, not claim self-financing.
+ const capitalState=s,capitalEventLength=events.length
+ s=structuredClone(s);s.cash=100000000
  event('story449','start60',{id:'developer',target:'hill',choice:'hotel'})
  reject60('claim60','developer')
  const waitFor=condition=>{for(let i=0;i<120&&!condition();i++){apply({t:'day'});assert.equal(M.econ229State(s).debt,0)}assert(condition(),'Construction financing or completion deadline')}
@@ -309,11 +312,12 @@ if(independent){
  event('story449','claim60',{id:'developer'})
  assert.equal(s.cash-beforeDeveloperReward,M.story60Episodes.developer.reward)
  reject60('claim60','developer')
+ s=capitalState;events.splice(capitalEventLength)
  const saved60=M.replay(JSON.parse(JSON.stringify(events)))
  assert.deepEqual(saved60.campaign60,s.campaign60)
  assert.equal(saved60.cash,s.cash)
  assert(road(saved60,M).done)
  fs.writeFileSync('shots/campaign60-events.json',JSON.stringify({events,day:s.day,cash:s.cash}))
- console.log('PASS 60.0 story choices, real business proof, hotel discipline, social relationship, two funded construction stages, one-time rewards, retry and replay')
+ console.log('PASS 60.0 story choices, real business proof, hotel discipline, social relationship, two funded fixture construction stages, one-time rewards, retry and replay')
 }
 

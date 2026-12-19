@@ -18,6 +18,10 @@ for(const [before,after] of [
  assert.equal(files.index.split(before).length,2,'Campaign patch anchor changed')
  files.index=files.index.replace(before,()=>after)
 }
+for(const [before,after] of JSON.parse(read(path.join(__dirname,'dev61-patches.json')))){
+ assert.equal(files.index.split(before).length,2,'Developer patch anchor changed')
+ files.index=files.index.replace(before,()=>after)
+}
 const built=compose(files)
 function hashCore(s){
  const i=s.indexOf('const RW39=(()=>')
@@ -35,7 +39,7 @@ const write=(k,content)=>fs.writeFileSync(path.join(dist,k),content)
 write('index.html',built)
 const manifest=JSON.parse(read(path.join(src,'manifest.webmanifest')))
 write('manifest.webmanifest',JSON.stringify({...manifest,name:'RELEXIA WORLD · Большой Сочи',short_name:'RELEXIA',theme_color:'#071c33'}))
-write('mobile-release.json',JSON.stringify({basedOn:'56.0',variant:'60.0-mobile',economy:hash}))
+write('mobile-release.json',JSON.stringify({basedOn:'56.0',variant:'60.1-mobile',economy:hash}))
 const cache=sha(built+read(path.join(__dirname,'sw.js'))+read(path.join(dist,'manifest.webmanifest'))+fs.readdirSync(path.join(dist,'art')).map(k=>sha(fs.readFileSync(path.join(dist,'art',k)))).join('')).slice(0,14)
 const assets=['./',...fs.readdirSync(dist,{recursive:true}).filter(k=>k!=='sw.js'&&fs.statSync(path.join(dist,k)).isFile()).map(k=>'./'+k)]
 write('sw.js',read(path.join(__dirname,'sw.js')).replace('@@HASH@@',cache).replace('@@ASSETS@@',JSON.stringify(assets)))

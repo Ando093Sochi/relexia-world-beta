@@ -675,6 +675,7 @@ function dashboard(){
  add('Штаб и сеть отелей',network547Board)
  add('Смартфон',()=>api.interact('phone'))
  add('Недвижимость и ремонт',property)
+ add('Строительство собственных отелей',dev61Hub)
  add('Задания и достижения',tasks)
  add('Путь к финалу',campaignRoad)
  add('Истории предпринимателя',saga60,primary)
@@ -957,6 +958,63 @@ function campaignTrack(key){
  add('Все истории',campaignHub)
  add('К заданиям',tasks)
 }
+function dev61Hub(){
+ const s=S()
+ sheet('RELEXIA · Строительство собственных отелей','Игровые участки · кошелёк '+fmt(s.cash))
+ para('Цены условные. Для соседнего корпуса Рицы необходима собственность на первый корпус.')
+ if(!s.build289){add('Открыть девелопмент',()=>{if(event('build289','start'))dev61Hub()},primary);return}
+ for(const [k,d] of Object.entries(M.dev61Sites)){
+  const v=M.dev61View(s,k)
+  add(d.name+' · '+(v.p?'приобретён':fmt(d.land)),()=>dev61Detail(k))
+  para((d.demolition?'Существующее здание под снос · '+fmt(d.demolition):'Свободный участок')+' · максимум '+d.maxRooms+' номеров')
+ }
+ add('Другие строительные проекты',()=>portal('build'))
+ add('Назад к бизнесу',businessHub)
+}
+function dev61Detail(k){
+ const s=S(),v=M.dev61View(s,k),d=v.d,p=v.p
+ sheet(v.plot.name,'День '+s.day+' · '+fmt(s.cash))
+ const confirm=(label,cost,kind,extra={})=>personalConfirm(label,cost,()=>{event('build289',kind,{id:k,...extra});dev61Detail(k)},()=>dev61Detail(k))
+ if(!v.owner){para('Нужна собственность на гостиницу Рица. Аренда не даёт права реконструировать здание.');add('Условия приобретения Рицы',()=>hotelControl('ritsa'),primary)}
+ else if(!p){para('Цена объекта '+fmt(d.land));add('Приобрести участок или здание',()=>confirm('Покупка объекта',d.land,'land'),primary,s.cash<d.land)}
+ else if(!v.cleared){
+  if(p.demolitionEnd){para('Демонтаж завершится в день '+p.demolitionEnd);add('Закрыть сутки',endDay)}
+  else add('Заказать игровой снос · '+fmt(d.demolition),()=>confirm('Снос существующего здания',d.demolition,'demolish61'),primary,s.cash<d.demolition)
+ }else if(!p.type){
+  para('Собственный проект · до '+d.maxFloors+' этажей и '+d.maxRooms+' номеров.')
+  const name=el('input');name.value=k==='ritsaAnnex'?'RELEXIA Ritsa':'RELEXIA '+(k==='polyana'?'Mountain':'Sirius');name.maxLength=42;name.setAttribute('aria-label','Название отеля');rows.append(name)
+  const selector=(label,opts)=>{para(label);const x=el('select');x.setAttribute('aria-label',label);for(const [value,title] of opts){const o=el('option');o.value=value;o.textContent=title;x.append(o)}rows.append(x);return x}
+  const type=selector('Назначение',k==='ritsaAnnex'?[['hotel','Гостиница']]:[['hotel','Гостиница'],['apart','Апартаменты']])
+  const floors=selector('Этажей',Array.from({length:d.maxFloors-1},(_,i)=>[i+2,i+2]))
+  const per=selector('Номеров на этаже',Array.from({length:9},(_,i)=>[i+4,i+4]))
+  const stars=selector('Целевой уровень комфорта',k==='ritsaAnnex'?[[4,'4 звезды (игровая цель)']]:[[3,'3 звезды'],[4,'4 звезды']])
+  const preview=para('');const redraw=()=>{const n=Number(floors.value)*Number(per.value),cost=n*Math.round(d.unitCost*(Number(stars.value)===4?1.18:1));preview.textContent=n+' номеров · ориентир шести этапов '+fmt(cost)+(n>d.maxRooms?' · превышен лимит участка':'');submit.disabled=n>d.maxRooms||name.value.trim().length<2}
+  const submit=add('Утвердить архитектурную концепцию',()=>{if(event('build289','design61',{id:k,type:type.value,name:name.value.trim(),floors:Number(floors.value),perFloor:Number(per.value),stars:Number(stars.value)}))dev61Detail(k)},primary)
+  for(const x of [name,floors,per,stars])x.addEventListener('input',redraw);redraw()
+ }else{
+  const c=p.custom61
+  para(c?c.name+' · '+c.floors+' этажей × '+c.perFloor+' номеров · цель '+c.stars+' звезды':v.plot.rooms+' номеров')
+  if(c)for(let f=c.floors;f>=1;f--)para('Этаж '+f+' · '+Array.from({length:c.perFloor},()=> '▣').join(' '))
+  if(k==='ritsaAnnex'){
+   para('Первый корпус: 27 номеров · новый: '+v.plot.rooms+' · общий план '+v.campusRooms+' номеров. Учёт корпусов пока отдельный.')
+   if(!p.renovationEnd)add('Реновация первого корпуса · '+fmt(d.renovation),()=>confirm('Реновация Рицы',d.renovation,'renovate61'),primary,s.cash<d.renovation)
+   else para(v.renovated?'Реновация завершена':'Реновация до дня '+p.renovationEnd)
+  }
+  para('Вложено '+fmt(p.spent)+' · этапы '+p.completed.length+'/6 · среднее качество '+M.build289Quality(p)+'%')
+  if(p.opened!==null){const q=M.build289Daily(s,p);para('Работает · загрузка '+q.occupied+'/'+q.rooms+' · прогноз за сутки '+fmt(q.net)+' · накоплено '+fmt(p.earned));add('Тарифы, услуги и продажи',()=>portal('build'),primary)}
+  else if(p.active)para('Работы до дня '+p.active.end)
+  else if(p.completed.length<6){
+   for(const contractor of ['economy','normal','premium'])for(const material of ['normal','premium']){
+    const q=M.build289Quote(s,k,contractor,material)
+    if(q)add(q.name+' · '+M.build289Contractors[contractor].name+' / '+M.build289Materials[material].name+' · '+fmt(q.price)+' · '+q.days+' дн. · '+q.quality+'%',()=>confirm(q.name,q.price,'stage',{contractor,material}),'',!q.ready)
+   }
+  }else if(M.build289Quality(p)<85)add('Устранить дефекты',()=>portal('build'))
+  else add('Открыть новый объект',()=>{if(event('build289','open',{id:k}))dev61Detail(k)},primary,!v.renovated)
+  add('Следующие сутки',endDay)
+ }
+ add('Все участки',dev61Hub)
+}
+
 function businessHub(){
  sheet('Бизнес и инвестиции','Кошелёк · '+fmt(S().cash))
  add('Капитал и обязательства',capitalBoard,primary)
@@ -968,6 +1026,7 @@ function businessHub(){
  add('Купить или арендовать гостиницу',()=>portal('hotel'))
  add('Штаб и сеть отелей',network547Board,primary)
  add('Недвижимость и инвестиции',property)
+ add('Строительство собственных отелей',dev61Hub,primary)
  add('Строительство Островского',()=>enter('ostrovsky'))
  add('Банк и финансы',money)
  add('Бухгалтерия сети',accounting549Board)

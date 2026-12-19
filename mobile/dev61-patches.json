@@ -1,0 +1,30 @@
+[
+  [
+    "const build289Plots=Object.freeze({",
+    "// Fictional development market. Game balance, not real property valuations.\nconst dev61Sites=Object.freeze({\n ritsaAnnex:{name:'Соседний объект «Оганес» · игровая сделка',region:'adler',land:12000000,rooms:32,maxFloors:5,maxRooms:48,unitCost:2100000,price:4200000,adr:4200,demolition:1800000,demolitionDays:20,renovation:10800000,renovationDays:45},\n sirius:{name:'Сириус · участок с существующим домом',region:'adler',land:24000000,rooms:40,maxFloors:6,maxRooms:60,unitCost:2900000,price:6200000,adr:6200,demolition:2200000,demolitionDays:25},\n polyana:{name:'Красная Поляна · горный участок',region:'mountain',land:30000000,rooms:40,maxFloors:5,maxRooms:60,unitCost:3200000,price:6800000,adr:7000,demolition:0,demolitionDays:0}\n})\nfunction dev61Owner(s){return econ229State(s).contracts.ritsa?.mode==='owner'}\nfunction dev61Plot(s,id){const base=Object.hasOwn(build289Plots,id)?build289Plots[id]:null,p=build289State(s)?.projects[id];if(!base)return null;if(!p?.custom61)return base;const c=p.custom61,scale=c.stars===4?1.18:1;return {...base,name:c.name,rooms:c.floors*c.perFloor,unitCost:Math.round(base.unitCost*scale),adr:Math.round(base.adr*scale),price:Math.round(base.price*scale)}}\nfunction dev61Season(id,day){if(id!=='polyana')return build289Season(day);const m=econ229Calendar(day).month;return {load:[92,94,83,44,35,51,66,70,53,37,29,79][m-1],rate:[150,155,130,85,75,95,110,115,90,75,70,125][m-1]}}\nfunction dev61View(s,id){\n if(!Object.hasOwn(dev61Sites,id))return null\n const d=dev61Sites[id],p=build289State(s)?.projects[id]||null\n const owner=id!=='ritsaAnnex'||dev61Owner(s),cleared=!d.demolition||!!p?.demolitionEnd&&s.day>=p.demolitionEnd\n const renovated=id!=='ritsaAnnex'||!!p?.renovationEnd&&s.day>=p.renovationEnd\n return {id,d,p,plot:dev61Plot(s,id),owner,cleared,renovated,campusRooms:id==='ritsaAnnex'?27+(p?.custom61?dev61Plot(s,id).rooms:0):0}\n}\nfunction dev61Event(s,e){\n const v=dev61View(s,e.id);if(!v?.p||e.day!==s.day||!v.owner||v.p.opened!==null)throw Error('Нужен приобретённый объект и право распоряжения')\n const p=v.p,d=v.d;let delta=0,desc=''\n const spend=cost=>{if(s.cash<cost||econ229State(s).debt||bank279State(s)?.workout)throw Error('Недостаточно средств или есть финансовые ограничения');p.spent+=cost;delta=-cost}\n if(e.kind==='demolish61'){\n  exact109(e,'t,kind,day,id');if(!d.demolition||p.demolitionEnd||p.type)throw Error('Снос недоступен')\n  spend(d.demolition);p.demolitionEnd=s.day+d.demolitionDays;desc='Оплачен игровой снос · '+d.name\n }else if(e.kind==='design61'){\n  exact109(e,'t,kind,day,id,type,name,floors,perFloor,stars')\n  if(!v.cleared||p.type||!['hotel','apart'].includes(e.type)||typeof e.name!=='string'||e.name.trim().length<2||e.name.length>42||!Number.isInteger(e.floors)||e.floors<2||e.floors>d.maxFloors||!Number.isInteger(e.perFloor)||e.perFloor<4||e.perFloor>12||e.floors*e.perFloor>d.maxRooms||![3,4].includes(e.stars)||e.id==='ritsaAnnex'&&(e.type!=='hotel'||e.stars!==4))throw Error('Проверь концепцию, этажность, вместимость и состояние участка')\n  p.type=e.type;p.custom61={name:e.name.trim(),floors:e.floors,perFloor:e.perFloor,stars:e.stars};desc='Утверждён индивидуальный проект · '+p.custom61.name\n }else if(e.kind==='renovate61'){\n  exact109(e,'t,kind,day,id');if(e.id!=='ritsaAnnex'||!p.custom61||p.renovationEnd)throw Error('Реновация недоступна')\n  spend(d.renovation);p.renovationEnd=s.day+d.renovationDays;desc='Оплачена реновация действующего корпуса Рицы'\n }else throw Error('Неизвестная операция')\n build289Record(build289State(s),s.day,e.kind,delta,desc);return {delta,desc}\n}\n\nconst build289Plots=Object.freeze({...dev61Sites,"
+  ],
+  [
+    "plot=Object.hasOwn(build289Plots,id)?build289Plots[id]:null,c=Object.hasOwn(build289Contractors,contractor)",
+    "plot=Object.hasOwn(build289Plots,id)?dev61Plot(s,id):null,c=Object.hasOwn(build289Contractors,contractor)"
+  ],
+  [
+    "let plot=build289Plots[p.id],ratio=build289Active(p)",
+    "let plot=dev61Plot(s,p.id),ratio=build289Active(p)"
+  ],
+  [
+    "let d=build289Plots[p.id],season=build289Season(s.day),rooms=d.rooms",
+    "let d=dev61Plot(s,p.id),season=dev61Season(p.id,s.day),rooms=d.rooms"
+  ],
+  [
+    "function build289Event(s,e){const keys=",
+    "function build289Event(s,e){if(['demolish61','design61','renovate61'].includes(e.kind))return dev61Event(s,e);const keys="
+  ],
+  [
+    "let id=e.id,d=Object.hasOwn(build289Plots,id)?build289Plots[id]:null,p=d?x.projects[id]:null;",
+    "let id=e.id,d=Object.hasOwn(build289Plots,id)?dev61Plot(s,id):null,p=d?x.projects[id]:null;if(Object.hasOwn(dev61Sites,id)){const v=dev61View(s,id);if(!v.owner)throw Error('Сначала приобрети Рицу в собственность');if(e.kind==='design')throw Error('Используй индивидуальный проект');if(e.kind==='stage'&&!v.cleared)throw Error('Сначала освободи участок');if(e.kind==='open'&&!v.renovated)throw Error('Сначала заверши реновацию первого корпуса');}"
+  ],
+  [
+    "return {story60View,story60Episodes,accounting549Period,",
+    "return {dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,"
+  ]
+]

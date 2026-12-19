@@ -364,9 +364,85 @@ function summary(){
  if(id==='arli')para('Четыре основных корпуса вдоль дороги. За бассейном расположен небольшой двухэтажный пятый корпус.')
  if(id==='global')para('Ресепшен и два лифта справа. Слева лестница и окна во двор с бассейном. Справа проход к ресторану, SPA и веранде.')
  if(!q.local)add('Как добраться',()=>trip(region(id),id),primary)
- add('Управление гостиницей',()=>manager546Board(id),q.local?primary:'')
+ add('Управление гостиницей',()=>hotelControl(id),q.local?primary:'')
  add('Финансы и договор',()=>portal('hotel',id))
  add('Номера и загрузка',roomList)
+}
+// Mobile hotel dashboard: read native contracts and forecasts without creating an alternative ledger.
+function hotelPortfolio(){
+ const s=S(),contracts=M.econ229State(s).contracts
+ sheet('Управление гостиницами','День '+s.day+' · собственность, аренда и рыночный обзор')
+ for(const [k,d] of Object.entries(M.econ229Data)){
+  const c=contracts[k],active=c&&(!c.term||s.day<c.start+c.term)
+  add(d.name+' · '+(active?({owner:'Собственность',lease:'Аренда',manager:'Управление',units:'Апартаменты'}[c.mode]||c.mode):'Без договора'),()=>hotelControl(k))
+ }
+ add('Назад к бизнесу',businessHub)
+}
+function hotelControl(k){
+ const s=S(),d=M.econ229Data[k],raw=M.econ229State(s).contracts[k],c=raw&&(!raw.term||s.day<raw.start+raw.term)?raw:null
+ const market=M.season53Profile(s,k),mode=c?.mode||'market',whole=c&&['owner','lease'].includes(c.mode)
+ sheet('Управление · '+d.name,'День '+s.day+' · '+({market:'Рыночный обзор',owner:'Собственность',lease:'Аренда',manager:'Договор управления',units:'Апартаменты'}[mode]||mode))
+ const p=para('Сезонный спрос: '+market.period+' · '+market.occupied+' из '+market.capacity+' · свободно '+market.free+(market.rate?' · средний рыночный тариф '+fmt(market.rate):''))
+ p.dataset.hotelOverview=k;p.dataset.capacity=market.capacity;p.dataset.occupied=market.occupied;p.dataset.mode=mode
+ if(!c){
+  const m=M.econ229Forecast(k,'base',market.cal.month)
+  para('Базовый месячный прогноз всего объекта: выручка '+fmt(m.gross)+' · расходы '+fmt(m.opex)+' · результат '+fmt(m.net)+'. Не является доходом игрока.')
+  add('Договор и условия приобретения',()=>portal('hotel',k),primary)
+ }else{
+  const q=M.econ229Daily(s,k,c)
+  para('Результат по твоему договору за сутки '+fmt(q.amount)+' · накоплено '+fmt(c.earned||0))
+  if(whole){
+   para('Модель объекта: выручка '+fmt(q.gross)+' · операционные расходы '+fmt(q.opex)+' · резерв '+fmt(q.reserve||0)+' · вознаграждение '+fmt(q.fee||0)+' · операционный результат '+fmt(q.net))
+   if(Number.isFinite(q.rooms)&&Number.isFinite(q.sold))para('Номерная модель: '+q.sold.toFixed(1)+' из '+q.rooms.toFixed(1)+' · загрузка '+(q.rooms?Math.round(q.sold/q.rooms*100):0)+'%')
+   if(Number.isFinite(q.staff))para('В составе расходов: ФОТ '+fmt(q.staff)+' · питание '+fmt(q.food||0)+' · прачечная '+fmt(q.laundry||0)+' · коммунальные '+fmt(q.utilities||0)+' · ремонт '+fmt(q.repair||0))
+  }else para('Выручка всего объекта не считается личной выручкой.')
+  const last=(M.econ229State(s).last||[]).find(x=>x.id===k)
+  if(last)para('Последнее закрытие договора '+fmt(last.amount))
+  const rep=M.manager546Report(s,k)
+  if(rep){para('Живой ресепшен: заселены '+rep.inhouse+' · заезды '+rep.arrivals+' · грязные номера '+rep.dirty+' · подготовлено '+rep.cleaned+' · коммунальный долг '+fmt(rep.debt));para('Отдельный денежный поток служб '+fmt(rep.serviceCash)+' уже учитывается штатной системой и не прибавляется повторно.')}
+  if(q.hrMetrics)para('Покрытие потребности в персонале '+Math.round(q.hrMetrics.coverage*100)+'%')
+  if(M.ops239Eligible(c)){
+   if(c.ops239)add('Изменить тарифы',()=>hotelPricing(k),primary)
+   else add('Включить динамическое управление',()=>{if(event('ops239','activate',{id:k}))hotelControl(k)},primary,!M.econ229Open(s,k))
+   if(!M.econ229Open(s,k))para('Чтобы изменить настройки, сначала прибудь в гостиницу и выполни её задание.')
+  }
+  add('Договор и кадровый раздел',()=>portal('hotel',k))
+  add('Штаб и управляющий',()=>manager546Board(k))
+  add('Журнал бронирований',()=>portal('guest',k))
+  add('Ресепшен и операционные задачи',()=>portal('live',k))
+ }
+ add('Прогноз загрузки на 14 дней',()=>hotelDemand(k))
+ if(sites[k])add('Осмотреть гостиницу',()=>enter(k))
+ add('Все гостиницы',hotelPortfolio)
+}
+function hotelDemand(k){
+ const s=S()
+ sheet('Прогноз загрузки · '+M.econ229Data[k].name,'14 игровых дней · прогноз рынка, не журнал бронирований')
+ for(let n=0;n<14;n++){
+  const q=M.season53Profile(s,k,s.day+n)
+  const p=para(shortDate(q.cal)+' · '+(q.open?q.occupied+'/'+q.capacity+' · '+Math.round(q.occupancy*100)+'% · '+(q.rate?fmt(q.rate):'—'):'Закрыто'))
+  p.dataset.hotelDay=s.day+n;p.dataset.occupied=q.occupied
+ }
+ add('Назад к гостинице',()=>hotelControl(k),primary)
+}
+function hotelPricing(k){
+ const s=S(),c=M.econ229State(s).contracts[k]
+ if(!c?.ops239||c.term&&s.day>=c.start+c.term)return hotelControl(k)
+ sheet('Тарифы · '+M.econ229Data[k].name,'Базовая цена '+c.ops239.price+'% · прогноз на текущий день')
+ const can=M.econ229Open(s,k)
+ if(!can)para('Настройка доступна после прибытия и выполнения задания гостиницы.')
+ if(s.guest309?.hotels?.[k])para('Действующие брони сохраняют согласованные цены. Изменение влияет на будущие предложения.')
+ for(const value of [70,80,90,100,110,120,130,140]){
+  const copy=structuredClone(s),contract=M.econ229State(copy).contracts[k]
+  contract.ops239.price=value
+  const q=M.econ229Daily(copy,k,contract)
+  add(value+'% · '+(Number.isFinite(q.adr)?'тариф '+fmt(q.adr)+' · ':'')+'результат договора '+fmt(q.amount),()=>{
+   sheet('Подтвердить изменение тарифа',M.econ229Data[k].name+' · '+value+'%')
+   add('Подтвердить тариф',()=>{if(event('ops239','policy',{id:k,what:'price',value}))hotelPricing(k);else hotelControl(k)},primary)
+   add('Отмена',()=>hotelPricing(k))
+  },'',!can||value===c.ops239.price)
+ }
+ add('Назад к гостинице',()=>hotelControl(k))
 }
 function people(){
  const k=id&&!isProject()?id:hotel
@@ -381,7 +457,7 @@ function money(){
  const key=id&&!isProject()?id:hotel
  sheet('Финансы','В кошельке · '+fmt(S().cash))
  add('Банк и счета',()=>portal('bank229',key),primary)
- if(id&&!isProject())add('Доходы и расходы · '+fullName(id),()=>portal('hotel',key))
+ if(id&&!isProject())add('Доходы и расходы · '+fullName(id),()=>hotelControl(key))
  add('Бухгалтерия сети',accounting549Board)
  add('Недвижимость',property)
  add('Игровой кошелёк',()=>api.interact('wallet'))
@@ -642,6 +718,7 @@ function businessHub(){
  add('Инвестиционный план',investmentBoard,primary)
  add('Сравнить предприятия',firmCompare)
  add('Мои предприятия',firmPortfolio)
+ add('Управление гостиницами',hotelPortfolio,primary)
  add('Купить или арендовать гостиницу',()=>portal('hotel'))
  add('Штаб и сеть отелей',network547Board,primary)
  add('Недвижимость и инвестиции',property)
@@ -828,7 +905,7 @@ const actions={
  map,hotels:pickHotel,project:()=>show('ostrovsky'),staff:people,finance:money,tasks,
  profile,menu:dashboard,day:endDay,weather,regions:allDestinations,wallet:money,business:businessHub,phone:()=>api.interact('phone'),
  relex:()=>companion('relex'),lexi:()=>companion('lexi'),
- manage:()=>manager546Board(id),guests:locationDesk,stats:summary,book,service:more,venue,
+ manage:()=>hotelControl(id),guests:locationDesk,stats:summary,book,service:more,venue,
  rooms:roomList,roomInfo:roomDetail,zones:chooseZone,assets:property,
  prevRoom:()=>roomStep(-1),nextRoom:()=>roomStep(1),next:()=>cycle(1),prev:()=>cycle(-1),
  plus:()=>adjust(zoomMap+.5),minus:()=>adjust(zoomMap-.5),focus:clearView,freeRoom

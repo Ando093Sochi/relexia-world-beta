@@ -60,3 +60,22 @@ test('campaign hub counts twelve main chapters independently of mentor tasks and
  a.ok(labels.includes('Открыть итоги кампании'));
  a.equal(routes[0](),'story84Home');
 });
+
+test('business hub offers direct daily controls and retains investment routes without changing game state',()=>{
+ const at=html.indexOf('function businessHub(){'),last=html.indexOf('// All amounts come',at);
+ a.ok(at>=0&&last>at);
+ const state={cash:125000,day:8,contracts:{a:{mode:'lease',start:1,term:20},b:{mode:'units',start:1},c:{mode:'owner',start:1,term:2}},firms:[{active:true},{active:false}]};
+ const before=JSON.stringify(state),titles=[],notes=[],buttons=[];
+ const root={append(){}},el=()=>({dataset:{},style:{},append(){}});
+ const context={S:()=>state,M:{econ229State:s=>({contracts:s.contracts}),biz379State:s=>({firms:s.firms})},fmt:n=>n+' RC',sheet:(...p)=>titles.push(p),para:t=>notes.push(t),rows:root,el,primary:'primary',add:(label,action,cls,disabled,target)=>buttons.push({label,action,top:!target})};
+ for(const n of ['dev61Hub','hotelPortfolio','firmPortfolio','firmCompare','property','money','capitalBoard','dev69Network','seasonalLeaseBoard','investmentBoard','network547Board','enter','accounting549Board','allDestinations','people','progress450Board','campaignHub','endDay','story72Continue'])context[n]=()=>n;
+ vm.runInNewContext(html.slice(at,last)+';businessHub()',context);
+ const top=buttons.filter(b=>b.top);
+ for(const [label,route] of [['Штаб и сеть отелей','network547Board'],['Бухгалтерия сети','accounting549Board'],['Капитал и обязательства','capitalBoard'],['Мои предприятия','firmPortfolio'],['Текущая глава','story72Continue'],['Завершить игровые сутки','endDay']]){
+  const b=top.find(b=>b.label===label);a.ok(b,label);a.equal(b.action(),route);
+ }
+ a.ok(notes.some(t=>t.includes('Договоров: 2')&&t.includes('Предприятий работают: 1 / 2')));
+ a.ok(buttons.some(b=>b.label==='Купить землю'&&b.action()==='dev61Hub'));
+ a.ok(buttons.some(b=>b.label==='Недвижимость и инвестиции'));
+ a.equal(JSON.stringify(state),before);
+});

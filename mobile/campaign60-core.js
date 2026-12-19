@@ -62,7 +62,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){story79Observe(s,e);story78Advance(s,e);story77Advance(s,e);story76Observe(s,e);story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
+function story60Observe(s,e){story80Observe(s,e);story79Observe(s,e);story78Advance(s,e);story77Advance(s,e);story76Observe(s,e);story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -438,4 +438,45 @@ function story79Event(s,e){
  }
  if(k!=='claim79'||!story79View(s).ready)throw Error('Выполни условия истории');
  x.done=true;x.paid=32000;x.finished=s.day;return {delta:32000,desc:'Репутация сети · награда'};
+}
+
+// 62.1 — Big negotiations. Actual tender scores, costs, contracts and settlements.
+function story80Contract(s,x){const c=econ229State(s).contracts[x.id];return c?.mode===x.mode&&c.network269&&c.start===x.signed&&s.day<c.start+c.term?c:null}
+function story80Choices(s){return network269Ids().filter(id=>!econ229State(s).contracts[id]&&!econ229Legacy(s,id)).map(id=>({id,name:econ229Data[id].name,region:network269Region(id),modes:['manager','lease'].filter(mode=>econ229Quote(id,mode,s))})).filter(a=>a.modes.length)}
+function story80View(s,list=false){
+ const x=s.campaign80||null,c=x?story80Contract(s,x):null,stage=x?.stage||0,n=network269State(s),clean=story60Clean(s),conflict=!!x&&(x.signed!==null?!c:!!econ229State(s).contracts[x.id]);
+ const goals=['Открой конкуренцию управляющих компаний','Исследуй регион','Осмотри гостиницу и выполни задание','Подай предложение на тендер','Настрой управление договором','Получи прибыль за 7 суток','Получи награду'];
+ const quotes=x&&stage===3?Object.keys(network269Plans).map(plan=>network269Quote(s,x.id,x.mode,plan)).filter(Boolean):[];
+ return {stage,total:6,task:goals[stage],entry:x?{...x}:null,name:x?econ229Data[x.id].name:null,region:x?network269Region(x.id):null,contract:c?{...c}:null,network:n?{brand:n.brand,reputation:n.reputation,cooldown:x?n.cooldown[x.id]||0:0,lastCampaign:n.lastCampaign}:null,scoutCost:x?social369ScoutCost(s,network269Region(x.id)):0,conflict,clean,quotes,reward:40000,ready:!!x&&!x.done&&stage===6&&!!c&&clean&&x.net>=x.bidCost&&x.days>=7,choices:list&&!x&&(!s.campaign79||s.campaign79.done)?story80Choices(s):[]};
+}
+function story80Observe(s,e){
+ const x=s.campaign80;if(!x||x.done)return;const n=network269State(s);if(!n)return;
+ if(e.t==='network269'&&['scout','campaign'].includes(e.kind)&&x.stage<4){const h=n.history.at(-1);if(h?.kind===e.kind&&h.day===s.day)x.prepCost+=Math.max(0,-h.delta)}
+ if(x.stage===0)x.stage=1;
+ if(x.stage===1&&n.scouted.includes(network269Region(x.id)))x.stage=2;
+ if(x.stage===2&&econ229Open(s,x.id))x.stage=3;
+ if(x.stage===3&&e.t==='network269'&&e.kind==='bid'&&e.id===x.id&&e.mode===x.mode){
+  const h=n.history.at(-1),c=econ229State(s).contracts[x.id],win=c?.network269&&c.start===s.day&&c.mode===x.mode;
+  if(h?.kind!=='bid'||h.id!==x.id||h.day!==s.day)return;
+  const entry=win?econ229Quote(x.id,x.mode,s).price:0;x.bidCost+=-h.delta-entry;
+  if(win){x.signed=c.start;x.entryCost=entry;x.stage=4;}else x.losses++;
+ }
+ const c=story80Contract(s,x);if(!c)return;
+ if(x.stage===4&&c.ops239&&(x.mode==='manager'||c.ops448))x.stage=5;
+ if(x.stage<5||e.t!=='day')return;
+ const day=s.day-1,row=econ229State(s).last.find(r=>r.id===x.id);if(!row||day<=x.lastDay)return;
+ const r=x.mode==='lease'?c.ops448?.last:null;if(x.mode==='lease'&&r?.day!==day)return;
+ const cash=r?r.cashAmount:row.amount;x.lastDay=day;x.net+=cash;
+ if(cash>0&&row.amount>0&&story60Clean(s)&&(!r||!r.utilityDebt&&!r.deferred&&!r.outage))x.days++;
+ x.stage=x.days>=7&&x.net>=x.bidCost&&story60Clean(s)?6:5;
+}
+function story80Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');const k=e.kind;exact109(e,'t,kind,day'+(k==='start80'?',id,mode':''));const x=s.campaign80;
+ if(k==='start80'){
+  if(x||s.campaign79&&!s.campaign79.done||!story80Choices(s).some(a=>a.id===e.id&&a.modes.includes(e.mode)))throw Error('Выбери доступный тендер');
+  s.campaign80={id:e.id,mode:e.mode,start:s.day,stage:0,signed:null,bidCost:0,entryCost:0,prepCost:0,losses:0,days:0,lastDay:0,net:0,done:false,paid:0};story80Observe(s,e);return {delta:0,desc:'История · Большие переговоры'};
+ }
+ if(!x||x.done)throw Error('Нет действующей истории');
+ if(k==='abandon80'){delete s.campaign80;return {delta:0,desc:'История прекращена; договор и расходы сохранены'}}
+ if(k!=='claim80'||!story80View(s).ready)throw Error('Выполни условия истории');x.done=true;x.paid=40000;x.finished=s.day;return {delta:40000,desc:'Большие переговоры · награда'};
 }

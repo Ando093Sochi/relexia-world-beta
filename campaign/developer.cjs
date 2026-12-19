@@ -1,7 +1,7 @@
 function createDeveloperCampaign({sites,clean,quality,exact}) {
  const reward=50000, goals=['Купить земельный участок','Утвердить индивидуальный проект','Привлечь инвестора или продать апартамент','Завершить шесть этапов строительства','Ввести объект в эксплуатацию','Закрыть семь прибыльных суток подряд','Получить награду'];
  const project=(s,id)=>s.build289?.projects?.[id];
- const choices=s=>s.journey330?.path&&s.campaign79?.done&&(!s.campaign80||s.campaign80.done)?Object.entries(sites).filter(([id])=>id!=='ritsaAnnex'&&!project(s,id)).map(([id,d])=>({id,name:d.name,land:d.land})).sort((a,b)=>a.land-b.land):[];
+ const choices=s=>s.journey330?.path&&s.campaign79?.done&&s.campaign80?.done?Object.entries(sites).filter(([id])=>id!=='ritsaAnnex'&&!project(s,id)).map(([id,d])=>({id,name:d.name,land:d.land})).sort((a,b)=>a.land-b.land):[];
  const sold=p=>Object.values(p.sold||{}).some(r=>Number.isSafeInteger(r.price)&&r.price>0);
  const funded=p=>p.type==='hotel'?!!p.partner67&&(p.opened===null||p.partner67.paid>0):p.type==='apart'&&sold(p);
  const stageOf=p=>!p?0:!p.custom61||!['hotel','apart'].includes(p.type)||p.conversion65?1:!funded(p)?2:p.completed.length!==6?3:p.opened===null||quality(p)<85?4:5;

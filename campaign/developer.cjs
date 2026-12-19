@@ -1,0 +1,13 @@
+function createDeveloperCampaign({sites,clean,quality,exact}) {
+ const reward=50000, goals=['Купить земельный участок','Утвердить индивидуальный проект','Привлечь инвестора или продать апартамент','Завершить шесть этапов строительства','Ввести объект в эксплуатацию','Закрыть семь прибыльных суток подряд','Получить награду'];
+ const project=(s,id)=>s.build289?.projects?.[id];
+ const choices=s=>s.journey330?.path&&s.campaign79?.done&&(!s.campaign80||s.campaign80.done)?Object.entries(sites).filter(([id])=>id!=='ritsaAnnex'&&!project(s,id)).map(([id,d])=>({id,name:d.name,land:d.land})).sort((a,b)=>a.land-b.land):[];
+ const sold=p=>Object.values(p.sold||{}).some(r=>Number.isSafeInteger(r.price)&&r.price>0);
+ const funded=p=>p.type==='hotel'?!!p.partner67&&(p.opened===null||p.partner67.paid>0):p.type==='apart'&&sold(p);
+ const stageOf=p=>!p?0:!p.custom61||!['hotel','apart'].includes(p.type)||p.conversion65?1:!funded(p)?2:p.completed.length!==6?3:p.opened===null||quality(p)<85?4:5;
+ function view(s,list=false){const x=s.campaign81,p=x&&project(s,x.id),stage=x?.done?6:stageOf(p),proof=x?.proof||[];const ready=!!x&&!x.done&&stage===5&&proof.length===7&&proof.at(-1)?.day===s.day-1&&clean(s);return {entry:x?{...x,proof:proof.map(r=>({...r}))}:null,stage:ready?6:stage,task:goals[ready?6:stage],total:6,proof:proof.map(r=>({...r})),ready,reward,name:x?sites[x.id]?.name:null,choices:list&&!x?choices(s):[]};}
+ function observe(s,e){const x=s.campaign81;if(!x||x.done||e.t!=='day')return;const p=project(s,x.id),day=s.day-1;if(x.lastDay===day)return;const consecutive=x.lastDay===day-1;x.lastDay=day;if(stageOf(p)!==5||!clean(s)||p.last?.day!==day||day<p.opened||!Number.isSafeInteger(p.last.net)||p.last.net<=0){x.proof=[];return;}if(!consecutive)x.proof=[];x.proof.push({day,net:p.last.net});x.proof=x.proof.slice(-7);}
+ function event(s,e){if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');const k=e.kind;exact(e,'t,kind,day'+(k==='start81'?',id':''));const x=s.campaign81;if(k==='start81'){if(x||!choices(s).some(a=>a.id===e.id))throw Error('Заверши предыдущую главу и выбери свободный участок');s.campaign81={id:e.id,start:s.day,lastDay:s.day-1,proof:[],done:false,paid:0};return {delta:0,desc:'История · Девелопер'};}if(!x||x.done)throw Error('Нет действующей истории');if(k==='abandon81'){delete s.campaign81;return {delta:0,desc:'История прекращена; земля, договоры и расходы сохранены'};}if(k!=='claim81'||!view(s).ready)throw Error('Выполни условия истории');x.done=true;x.paid=reward;x.finished=s.day;return {delta:reward,desc:'Девелопер · награда'};}
+ return {view,observe,event};
+}
+if(typeof module!=='undefined')module.exports={createDeveloperCampaign};

@@ -1153,12 +1153,103 @@ function dev64Growth(k){
  add('Следующие сутки',endDay)
  add('К гостинице',()=>dev61Detail(k))
 }
+// DEV66 ESTIMATE START
+function dev66Estimate(s,M,id,options){
+ const v=M.dev61View(s,id)
+ if(!v||v.p?.type||!options)return null
+ const {d}=v,{floors,perFloor,stars,mode}=options
+ const rooms=floors*perFloor
+ if(!['new','convert'].includes(mode)||!Number.isInteger(floors)||floors<1||floors>d.maxFloors||!Number.isInteger(perFloor)||perFloor<2||perFloor>12||rooms>d.maxRooms||!Number.isInteger(stars)||stars<0||stars>5||id==='ritsaAnnex'&&stars!==4)return null
+ if(mode==='convert'&&(floors!==1||stars!==0||![4,6].includes(rooms)||v.p?.demolitionEnd))return null
+ const project={id,type:null,spent:d.land,completed:[],active:null,opened:null,sold:{},services:{},rate:100,earned:0,last:null,lastSale:0,fixes:0}
+ const sim={...s,build289:{...s.build289,projects:{...s.build289?.projects,[id]:project}}}
+ let build=0,demolition=0,days=0
+ if(mode==='convert'){
+  const q=M.dev65Quote(sim,id,rooms)
+  if(!Number.isSafeInteger(q.cost)||!q.days)return null
+  build=q.cost;days=q.days
+  project.completed=Array.from({length:6},(_,stage)=>({stage,quality:88}))
+ }else{
+  demolition=d.demolition||0
+  days=v.p?.demolitionEnd?Math.max(0,v.p.demolitionEnd-s.day):d.demolitionDays||0
+  project.type='hotel';project.custom61={name:d.name,floors,perFloor,stars}
+  for(let stage=0;stage<6;stage++){
+   const q=M.build289Quote(sim,id,'normal','normal')
+   if(!q||!Number.isSafeInteger(q.price))return null
+   build+=q.price;days+=q.days;project.completed.push(q)
+  }
+ }
+ const renovation=d.renovation||0
+ if(renovation)days=Math.max(days,d.renovationDays||0)
+ project.type='hotel';project.custom61={name:d.name,floors,perFloor,stars}
+ project.opened=s.day+days
+ let servicesCost=0
+ if(options.package&&stars>=4)for(const key of stars===5?['restaurant','pool','spa']:['restaurant','pool']){
+  const service=M.build289Services[key]
+  servicesCost+=service.cost;project.services[key]={cost:service.cost,end:project.opened+service.days}
+ }
+ const total=d.land+demolition+build+renovation+servicesCost,remaining=Math.max(0,total-(v.p?.spent||0))
+ const scenarios=[80,100,120].map(rate=>{
+  project.rate=rate
+  let revenue=0,expenses=0,net=0,low=0,sold=0,fixed=0
+  for(let i=0;i<365;i++){
+   const q=M.build289Daily({...sim,day:project.opened+i},project)
+   revenue+=q.gross+q.serviceGross;expenses+=q.variable+q.fixed+q.owners+q.serviceCost;net+=q.net
+   low=Math.min(low,net);sold+=q.occupied;fixed=Math.max(fixed,q.fixed+Object.entries(project.services).reduce((a,[key,r])=>a+(project.opened+i>=r.end?M.build289Services[key].fixed:0),0))
+  }
+  const peakDeficit=-low,reserve=Math.max(peakDeficit,30*fixed)
+  return {rate,total,revenue,expenses,net,occupancy:sold/(rooms*365)*100,peakDeficit,reserve,recommended:total+reserve,remainingWithReserve:remaining+reserve,payback:net>0?total/net:null}
+ })
+ return {id,mode,rooms,stars,land:d.land,demolition,build,renovation,servicesCost,total,remaining,days,openDay:project.opened,scenarios}
+}
+// DEV66 ESTIMATE END
+function dev66Board(id){
+ const s=S(),v=M.dev61View(s,id),d=v.d
+ sheet('Инвестиционный расчёт · '+d.name,'Прогноз, не покупка · '+fmt(s.cash))
+ para('Расчёт на 365 суток с открытия по штатной сезонной модели. Стандартные подрядчик и материалы. Без кредита, налогов и дополнительных расходов вне модели.')
+ if(id==='ritsaAnnex')para('Включена реновация первого корпуса, но не стоимость покупки самой Рицы и не её доходы.')
+ const selector=(label,items,current)=>{para(label);const x=el('select');x.setAttribute('aria-label',label);for(const [value,title] of items){const o=el('option');o.value=value;o.textContent=title;x.append(o)}x.value=current;rows.append(x);return x}
+ const floors=selector('Этажей',Array.from({length:d.maxFloors},(_,i)=>[i+1,i+1]),1)
+ const per=selector('Номеров на этаже',Array.from({length:11},(_,i)=>[i+2,i+2]),6)
+ const stars=selector('Категория гостиницы',id==='ritsaAnnex'?[[4,'4 звезды']]:M.dev62Classes.map((c,i)=>[i,c.name]),id==='ritsaAnnex'?4:0)
+ const pack=selector('Инфраструктура для 4–5 звёзд',[['yes','Ресторан, бассейн, для 5★ также SPA'],['no','Без дополнительных услуг']],'yes')
+ const output=el('div');output.dataset.dev66='estimate';output.style.cssText='display:flex;flex-direction:column;gap:8px;width:100%';rows.append(output)
+ const say=(target,t,bold=false)=>{const a=el(bold?'strong':'p');a.textContent=t;a.style.cssText='margin:0;line-height:1.35';target.append(a)}
+ const draw=()=>{
+  output.replaceChildren()
+  const params={floors:Number(floors.value),perFloor:Number(per.value),stars:Number(stars.value),package:pack.value==='yes',mode:'new'}
+  const q=dev66Estimate(s,M,id,params)
+  if(!q){say(output,'Проверь допустимую этажность и вместимость участка.');return}
+  const show=(a,title)=>{
+   const card=el('div');card.style.cssText='padding:12px;border:1px solid #d5b87588;border-radius:12px;background:#10293e';output.append(card)
+   say(card,title,true);say(card,a.rooms+' номеров · открытие через '+a.days+' суток')
+   say(card,'Земля '+fmt(a.land)+' · снос '+fmt(a.demolition)+' · работы '+fmt(a.build))
+   if(a.renovation||a.servicesCost)say(card,'Реновация '+fmt(a.renovation)+' · инфраструктура '+fmt(a.servicesCost))
+   say(card,'Общие вложения '+fmt(a.total),true)
+   for(const r of a.scenarios){
+    say(card,'Тариф '+r.rate+'% · загрузка '+r.occupancy.toFixed(1)+'%',true)
+    say(card,'Выручка '+fmt(r.revenue)+' · расходы '+fmt(r.expenses))
+    say(card,'Прибыль '+fmt(r.net)+' · окупаемость '+(r.payback===null?'не достигается':r.payback.toFixed(1)+' г. после открытия'))
+    say(card,'Резерв '+fmt(r.reserve)+' · капитал к вложению '+fmt(r.remainingWithReserve))
+   }
+  }
+  show(q,'Новое строительство')
+  const c=dev66Estimate(s,M,id,{...params,mode:'convert'})
+  if(c){show(c,'Реконструкция того же номерного фонда');say(output,'Экономия вложений '+fmt(q.total-c.total),true)}
+  else if(d.tier===2&&!v.p?.demolitionEnd)say(output,'Для сравнения с реконструкцией выбери гостевой дом, один этаж и 4 или 6 номеров.')
+  say(output,'Резерв: максимум накопленного дефицита за год или 30 суток постоянных расходов. Пакет услуг оплачивается при открытии и вводится по штатному календарю. Окупаемость простая, без дисконтирования.')
+ }
+ for(const x of [floors,per,stars,pack])x.addEventListener('change',draw)
+ draw();add('К участку',()=>dev61Detail(id),primary)
+}
+
 function dev61Detail(k){
  const s=S(),v=M.dev61View(s,k),d=v.d,p=v.p
  sheet(v.plot.name,'День '+s.day+' · '+fmt(s.cash))
  dev63Preview(v)
  const stageNames={old:'Старое здание',demolition:'Демонтаж',conversion:'Реконструкция существующего дома',land:'Свободная площадка',design:'Проектирование',foundation:'Фундамент',shell:'Возведение этажей',facade:'Фасад и отделка',ready:'Готов к открытию',open:'Гостиница работает'}
  para(stageNames[dev63SceneState(v,s.day).state]+' · условная изометрическая сцена')
+ if(!p?.type)add('Финансовый расчёт участка',()=>dev66Board(k),primary)
  const confirm=(label,cost,kind,extra={})=>personalConfirm(label,cost,()=>{event('build289',kind,{id:k,...extra});dev61Detail(k)},()=>dev61Detail(k))
  if(!v.owner){para('Нужна собственность на гостиницу Рица. Аренда не даёт права реконструировать здание.');add('Условия приобретения Рицы',()=>hotelControl('ritsa'),primary)}
  else if(!p){para('Цена объекта '+fmt(d.land));add('Приобрести участок или здание',()=>confirm('Покупка объекта',d.land,'land'),primary,s.cash<d.land)}

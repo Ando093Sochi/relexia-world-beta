@@ -1,0 +1,46 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const html=fs.readFileSync('play/index.html','utf8'),start=html.indexOf('const RW39=(()=>')
+const M=vm.runInNewContext(html.slice(start,html.indexOf('</script>',start))+';RW39',{window:{},structuredClone,console})
+assert.equal(Object.keys(M.dev62Regions).length,11)
+for(const region of Object.keys(M.dev62Regions)){
+ const sites=Object.values(M.dev61Sites).filter(d=>d.marketRegion===region).sort((a,b)=>a.tier-b.tier)
+ assert.equal(sites.length,3,region)
+ assert.deepEqual(Array.from(sites,x=>x.tier),[1,2,3])
+ assert(sites[0].land<sites[1].land&&sites[1].land<sites[2].land)
+}
+assert.equal(M.dev61Sites.polyana.land,30000000);assert.equal(M.dev61Sites.sirius.land,24000000)
+assert.equal(M.dev62Classes.length,6)
+for(let i=1;i<6;i++)assert(M.dev62Classes[i].cost>M.dev62Classes[i-1].cost&&M.dev62Classes[i].rate>M.dev62Classes[i-1].rate)
+let s=M.fresh()
+const step=e=>{s=M.step(s,e)},op=(kind,params={})=>step({t:'build289',kind,day:s.day,...params})
+const reject=(kind,params={})=>assert.throws(()=>M.step(structuredClone(s),{t:'build289',kind,day:s.day,...params}))
+step({t:'start330'});step({t:'scope219'});for(let n=250;n<=258;n++)step({t:'ownership'+n})
+step({t:'balance419'});step({t:'journey330',kind:'choose',day:s.day,path:'team'});op('start')
+s.cash=300000000 // isolated fixture, not a player save
+const id='adler_1';op('land',{id})
+op('design61',{id,type:'hotel',name:'RELEXIA Mini',floors:1,perFloor:4,stars:0})
+assert.equal(M.dev61Plot(s,id).rooms,4)
+reject('upgradeRoom62',{id,room:1})
+for(let i=0;i<6;i++){
+ const q=M.build289Quote(s,id,'normal','normal');assert(q.ready)
+ op('stage',{id,contractor:'normal',material:'normal'})
+ for(let d=0;d<q.days;d++)step({t:'day'})
+}
+op('open',{id});const daily=()=>M.build289Daily(s,s.build289.projects[id])
+const cash=s.cash,q=M.dev62RoomQuote(s,id,1);assert(q.ready&&q.next===1)
+reject('upgradeRoom62',{id,room:0});reject('upgradeRoom62',{id,room:5})
+op('upgradeRoom62',{id,room:1});assert.equal(cash-s.cash,q.cost)
+assert.equal(daily().available,3);reject('upgradeRoom62',{id,room:1})
+for(let i=0;i<q.days;i++)step({t:'day'})
+assert.equal(daily().available,4)
+const sameDay=structuredClone(s);delete sameDay.build289.projects[id].room62
+assert(daily().adr>M.build289Daily(sameDay,sameDay.build289.projects[id]).adr)
+for(let level=2;level<=3;level++){
+ const quote=M.dev62RoomQuote(s,id,1);op('upgradeRoom62',{id,room:1})
+ for(let i=0;i<quote.days;i++)step({t:'day'})
+ assert.equal(M.dev62RoomQuote(s,id,1).level,level)
+}
+reject('upgradeRoom62',{id,room:1})
+op('land',{id:'mountain_1'});op('design61',{id:'mountain_1',type:'hotel',name:'RELEXIA Alpine',floors:2,perFloor:4,stars:5})
+assert.equal(M.dev61Plot(s,'mountain_1').unitCost,Math.round(M.dev61Sites.mountain_1.unitCost*1.55))
+console.log('PASS 33 regional plots, six classes, guesthouse lifecycle, paid room improvements with downtime and higher ADR, five-star costs')

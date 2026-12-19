@@ -9842,10 +9842,103 @@ function dev63SVG(q){
  out+='</svg>';return out
 }
 // DEV63 RENDER END
+// DEV71 ART START
+const dev71Atlases=Object.freeze({land:{file:'dev-land.webp',rows:6},hotels:{file:'dev-hotels.webp',rows:4},growth:{file:'dev-growth.webp',rows:2}})
+const dev71Families=Object.freeze({adler:0,central:1,resort:0,mountain:2,nebug:3,gagra:3,gudauta:3,sukhum:3,machara:3,armenia:4,sirius:5})
+function dev71LandCell(v,state){
+ const family=dev71Families[v.d.marketRegion]??0
+ const old=['old','demolition','conversion'].includes(state)
+ return family*3+(old?1:v.d.tier===3?2:0)
+}
+function dev71HotelCell(v,stars){return (v.d.region==='mountain'?6:0)+Math.max(0,Math.min(5,Number(stars)||0))}
+function dev71SceneArt(v,q){
+ if(q.state==='concept'||q.state==='ready'||q.state==='open')return {atlas:'hotels',cell:dev71HotelCell(v,q.stars)}
+ if(q.state==='shell'||q.state==='facade')return {atlas:'growth',cell:2}
+ if(q.state==='conversion')return {atlas:'growth',cell:0}
+ return {atlas:'land',cell:dev71LandCell(v,q.state)}
+}
+// DEV71 ART END
+function dev71Picture(atlas,cell,label){
+ const a=dev71Atlases[atlas],frame=el('div','rw71picture'),img=el('img')
+ frame.dataset.art=atlas;frame.dataset.cell=cell;frame.style.setProperty('--rw71rows',a.rows)
+ frame.style.setProperty('--rw71col',cell%3);frame.style.setProperty('--rw71row',Math.floor(cell/3))
+ img.alt=label;img.draggable=false;img.decoding='async';img.src='art/'+a.file;frame.append(img)
+ return frame
+}
+function dev71LandPicture(v,day){
+ const q=dev63SceneState(v,day),a=dev71SceneArt(v,q),frame=dev71Picture(a.atlas,a.cell,v.d.name+' · иллюстрация')
+ frame.dataset.dev63='scene';frame.dataset.scene=q.state;frame.dataset.setting=q.setting;frame.dataset.floors=q.floors
+ return frame
+}
+function dev71Title(label,target=rows){const p=el('strong','rw71title');p.textContent=label;target.append(p);return p}
+function dev71Text(label,target=rows){const p=el('span','rw71text');p.textContent=label;target.append(p);return p}
+function dev71ClassName(stars){return stars===0?'Гостевой дом':stars+'★'}
+function dev71ClassPicker(v,initial,onChange,target=rows,onlyGuest=false){
+ let selected=initial
+ const options=v.id==='ritsaAnnex'?[4]:onlyGuest?[0]:[0,1,2,3,4,5]
+ if(!options.includes(selected))selected=options[0]
+ const grid=el('div','rw71classes');grid.dataset.dev71='classes';target.append(grid)
+ const buttons=[]
+ for(const n of options){
+  const button=add('',()=>{selected=n;paint();onChange(n)},'rw71class',false,grid)
+  button.dataset.hotelClass=n;button.setAttribute('aria-label',dev71ClassName(n))
+  button.append(dev71Picture('hotels',dev71HotelCell(v,n),dev71ClassName(n)))
+  dev71Text(dev71ClassName(n),button);buttons.push([n,button])
+ }
+ function paint(){for(const [n,b] of buttons){b.classList.toggle('rw71selected',n===selected);b.setAttribute('aria-pressed',String(n===selected))}}
+ paint()
+ return {get value(){return selected}}
+}
+function dev71GrowthStrip(v,stars,target=rows){
+ dev71Title('Этапы роста',target)
+ const strip=el('div','rw71growth');target.append(strip)
+ const items=[['land',dev71LandCell(v,v.cleared?'land':'old'),'Участок'],['growth',2,'Стройка'],['growth',3,'Номера'],['growth',4,'Бассейн*'],['hotels',dev71HotelCell(v,stars),'Открытие']]
+ for(const [a,i,label] of items){const tile=el('div','rw71step');tile.append(dev71Picture(a,i,label));dev71Text(label,tile);strip.append(tile)}
+ dev71Text('* Дополнительная услуга',target)
+}
+const dev71Drafts=new Map()
+function dev71Draft(v){
+ const old=!v.cleared&&v.d.tier===2&&v.id!=='ritsaAnnex'&&!v.p?.demolitionEnd
+ const d=dev71Drafts.get(v.id)||{mode:old?'convert':'new',stars:v.id==='ritsaAnnex'?4:0}
+ if(!old)d.mode='new'
+ if(d.mode==='convert')d.stars=0
+ dev71Drafts.set(v.id,d);return d
+}
+function dev71Plan(v){
+ const draft=dev71Draft(v),wrap=el('div','rw71plan');rows.append(wrap)
+ const paint=()=>{
+  wrap.replaceChildren()
+  dev71Title('Формат',wrap)
+  const formats=el('div','rw71formats');wrap.append(formats)
+  const old=!v.cleared&&v.d.tier===2&&v.id!=='ritsaAnnex'&&!v.p?.demolitionEnd
+  for(const [mode,label] of [['convert','Реконструкция'],['new','С нуля']]){
+   if(mode==='convert'&&!old)continue
+   const button=add('',()=>{draft.mode=mode;if(mode==='convert')draft.stars=0;paint()},'rw71format'+(draft.mode===mode?' rw71selected':''),false,formats)
+   button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(draft.mode===mode))
+   dev71Title(label,button)
+   const pics=el('div','rw71before');button.append(pics)
+   const approvedBeforeAfter=mode==='convert'&&v.d.marketRegion==='adler'
+   pics.append(approvedBeforeAfter?dev71Picture('growth',0,'До реконструкции'):dev71Picture('land',dev71LandCell(v,mode==='convert'?'old':'land'),mode==='convert'?'До реконструкции':'Участок'))
+   dev71Text('→',pics)
+   pics.append(approvedBeforeAfter?dev71Picture('growth',1,'Пример фасада после реконструкции'):dev71Picture('hotels',dev71HotelCell(v,mode==='convert'?0:draft.stars),'Будущий отель'))
+  }
+  dev71Title('Класс отеля',wrap)
+  dev71ClassPicker(v,draft.stars,n=>{draft.stars=n;paint()},wrap,draft.mode==='convert')
+  if(draft.mode==='convert')dev71Text('4–6 номеров · 28 суток',wrap)
+  dev71GrowthStrip(v,draft.stars,wrap)
+  dev71Text('Иллюстрации проектов',wrap)
+ }
+ paint()
+}
+
 let dev63PreviewSerial=0
 function dev63Preview(v,preview=null){
- const frame=el('div');frame.dataset.dev63='scene';frame.style.cssText='width:100%;max-width:760px;align-self:center;overflow:hidden;border:1px solid #d5b87588;border-radius:13px;background:#10293e'
- const uid='dev63-'+(++dev63PreviewSerial);const update=(draft=preview)=>{const q=dev63SceneState(v,S().day,draft);frame.innerHTML=dev63SVG(q).replace(/devSky|devSea|devGround/g,k=>uid+'-'+k)}
+ const frame=el('div','rw71hero');frame.dataset.dev63='scene'
+ const update=(draft=preview)=>{
+  const q=dev63SceneState(v,S().day,draft),a=dev71SceneArt(v,q)
+  frame.replaceChildren(dev71Picture(a.atlas,a.cell,v.d.name+' · визуальный пример'))
+  frame.dataset.scene=q.state;frame.dataset.setting=q.setting;frame.dataset.floors=q.floors
+ }
  update();rows.append(frame);return update
 }
 function dev63StylePanel(k,v){
@@ -9854,32 +9947,49 @@ function dev63StylePanel(k,v){
  const select=(label,items,current)=>{para(label);const x=el('select');x.setAttribute('aria-label',label);for(const [id,title] of Object.entries(items)){const o=el('option');o.value=id;o.textContent=title;x.append(o)}x.value=current;rows.append(x);return x}
  const arch=select('Стиль фасада',M.dev63Styles,style.style),color=select('Цвет фасада',M.dev63Colors,style.color),bal=select('Балконы',{yes:'С балконами',no:'Без балконов'},style.balconies?'yes':'no')
  const draft=()=>({...p.custom61,style:arch.value,color:color.value,balconies:bal.value==='yes'})
- const update=dev63Preview(v,draft())
- for(const x of [arch,color,bal])x.addEventListener('change',()=>update(draft()))
+ const sketch=el('details');const heading=el('summary');heading.textContent='Схема фасада';sketch.append(heading);const drawing=el('div');sketch.append(drawing);rows.append(sketch)
+ const uid='dev63-'+(++dev63PreviewSerial)
+ const update=()=>{drawing.innerHTML=dev63SVG(dev63SceneState(v,S().day,draft())).replace(/devSky|devSea|devGround/g,k=>uid+'-'+k)}
+ update()
+ for(const x of [arch,color,bal])x.addEventListener('change',update)
  para('Вариант фасада сохраняется бесплатно до первого строительного этапа. Это визуальная настройка, не надбавка к цене.')
  add('Сохранить фасад',()=>{if(event('build289','style63',{id:k,style:arch.value,color:color.value,balconies:bal.value==='yes'}))dev61Detail(k)},primary)
 }
 
 function dev61Hub(region=null){
- const s=S()
- sheet('Купить землю','Игровые цены · '+fmt(s.cash))
- if(!Object.hasOwn(M.dev62Regions,region)){
-  para('33 площадки · 11 регионов')
-  for(const [k,name] of Object.entries(M.dev62Regions))add(name,()=>dev61Hub(k))
-  add('Особый проект · второй корпус Рицы',()=>dev61Detail('ritsaAnnex'),primary)
-  add('Мои собственные объекты',dev62Portfolio)
- }else{
- para(M.dev62Regions[region]+' · три ценовых категории')
+ const s=S(),local=today().region
+ if(!Object.hasOwn(M.dev62Regions,region))region=Object.hasOwn(M.dev62Regions,local)?local:'adler'
+ sheet('Купить землю',fmt(s.cash)+' · 33 площадки · 11 регионов')
+ const tabs=el('div','rw71regions');tabs.dataset.dev71='regions';rows.append(tabs)
+ for(const [key,name] of Object.entries(M.dev62Regions)){
+  const b=add(name,()=>dev61Hub(key),'rw71region'+(key===region?' rw71selected':''),false,tabs)
+  b.setAttribute('aria-pressed',String(key===region));if(key===region)requestAnimationFrame(()=>{tabs.scrollLeft=Math.max(0,b.offsetLeft-tabs.offsetLeft-tabs.clientWidth/3)})
+ }
+ const list=el('div','rw71landlist');rows.append(list)
  for(const [k,d] of Object.entries(M.dev61Sites).filter(([id,d])=>d.marketRegion===region).sort((a,b)=>a[1].tier-b[1].tier)){
-  const v=M.dev61View(s,k)
-  dev63Preview(v)
-  add(d.name+' · '+(v.p?'приобретён':fmt(d.land)),()=>dev61Detail(k))
-  para((d.demolition?'Старый дом':'Свободная земля')+' · до '+d.maxRooms+' ном.')
+  const v=M.dev61View(s,k),card=el('article','rw71landcard');card.dataset.landId=k;list.append(card)
+  card.append(dev71LandPicture(v,s.day))
+  const info=el('div','rw71landinfo');card.append(info)
+  dev71Title(['Эконом','Стандарт','Премиум'][d.tier-1]||d.name,info)
+  dev71Text(v.p?'Приобретён':fmt(d.land),info)
+  dev71Text('до '+d.maxRooms+' ном.',info)
+  dev71Text(v.cleared?'Свободная земля':'Старое здание',info)
+  const b=add(v.p?'Открыть':'Выбрать',()=>dev61Detail(k),primary,false,info)
+  b.setAttribute('aria-label',d.name+' · '+(v.p?'приобретён':fmt(d.land)))
  }
- add('Все регионы',()=>dev61Hub())
- }
- add('Другие строительные проекты',()=>portal('build'))
+ dev71Title('Что можно построить')
+ const strip=el('div','rw71growth rw71hotelstrip');rows.append(strip)
+ const view=M.dev61View(s,Object.keys(M.dev61Sites).find(k=>M.dev61Sites[k].marketRegion===region))
+ for(let n=0;n<6;n++){const tile=el('div','rw71step');tile.append(dev71Picture('hotels',dev71HotelCell(view,n),dev71ClassName(n)));dev71Text(dev71ClassName(n),tile);strip.append(tile)}
+ add('Мои собственные объекты',dev62Portfolio)
+ add('Все регионы',()=>dev71RegionList())
+ compactMore([['Второй корпус Рицы',()=>dev61Detail('ritsaAnnex')],['Другие строительные проекты',()=>portal('build')]],'Ещё')
  add('Назад к бизнесу',businessHub)
+}
+function dev71RegionList(){
+ sheet('Регионы','11 регионов')
+ for(const [k,name] of Object.entries(M.dev62Regions))add(name,()=>dev61Hub(k))
+ add('Назад',()=>dev61Hub())
 }
 function dev62Portfolio(){
  sheet('Мои собственные объекты','Строительство и работающие гостиницы')
@@ -10085,13 +10195,15 @@ function dev61Detail(k){
   para('Цена '+fmt(d.land)+' · до '+d.maxRooms+' ном.')
   if(s.cash<d.land)para('Не хватает '+fmt(d.land-s.cash))
   add('Купить · '+fmt(d.land),()=>personalConfirm('Купить участок',d.land,()=>{if(!S().build289&&!event('build289','start'))return;if(event('build289','land',{id:k}))dev61Detail(k)},()=>dev61Detail(k)),primary,s.cash<d.land)
+  dev71Plan(v)
   add('Финансовый расчёт участка',()=>dev66Board(k))
  }
  else if(!v.cleared){
   if(p.demolitionEnd){para('Демонтаж завершится в день '+p.demolitionEnd);add('Закрыть сутки',endDay)}
   else {
    if(d.tier===2&&k!=='ritsaAnnex'){
-    para('Альтернатива сносу: переоборудование дома за 28 суток.')
+    const compare=el('div','rw71before rw71reconstruct');compare.append(dev71Picture('land',dev71LandCell(v,'old'),'До реконструкции'));dev71Text('→',compare);compare.append(dev71Picture('hotels',dev71HotelCell(v,0),'После реконструкции'));rows.append(compare)
+    para('Реконструкция · 28 суток')
     const name=el('input');name.value='RELEXIA Guest';name.maxLength=42;name.setAttribute('aria-label','Название гостевого дома');rows.append(name)
     for(const n of [4,6]){
      const q=M.dev65Quote(s,k,n)
@@ -10107,17 +10219,17 @@ function dev61Detail(k){
   const type=selector('Назначение',k==='ritsaAnnex'?[['hotel','Гостиница']]:[['hotel','Гостиница'],['apart','Апартаменты']])
   const floors=selector('Этажей',Array.from({length:d.maxFloors},(_,i)=>[i+1,i+1]))
   const per=selector('Номеров на этаже',Array.from({length:11},(_,i)=>[i+2,i+2]))
-  const stars=selector('Целевой уровень комфорта',k==='ritsaAnnex'?[[4,'4 звезды (игровая цель)']]:M.dev62Classes.map((c,i)=>[i,c.name]))
-  para('Архитектурный эскиз. Дополнительные услуги не включены в стоимость строительства.')
-  const artUpdate=dev63Preview(v,{floors:1,perFloor:2,stars:0})
+  dev71Title('Класс отеля')
+  const stars=dev71ClassPicker(v,dev71Draft(v).stars,()=>redraw())
+  const artUpdate=dev63Preview(v,{floors:1,perFloor:2,stars:stars.value})
   const preview=para('');const redraw=()=>{const n=Number(floors.value)*Number(per.value),cost=n*Math.round(d.unitCost*M.dev62Classes[Number(stars.value)].cost/100);preview.textContent=n+' номеров · ориентир шести этапов '+fmt(cost)+(n>d.maxRooms?' · превышен лимит участка':'');submit.disabled=n>d.maxRooms||name.value.trim().length<2;artUpdate({floors:Number(floors.value),perFloor:Number(per.value),stars:Number(stars.value)})}
-  const submit=add('Утвердить архитектурную концепцию',()=>{if(event('build289','design61',{id:k,type:type.value,name:name.value.trim(),floors:Number(floors.value),perFloor:Number(per.value),stars:Number(stars.value)}))dev61Detail(k)},primary)
-  for(const x of [name,floors,per,stars])x.addEventListener('input',redraw);redraw()
+  const submit=add('Утвердить проект',()=>{if(event('build289','design61',{id:k,type:type.value,name:name.value.trim(),floors:Number(floors.value),perFloor:Number(per.value),stars:Number(stars.value)}))dev61Detail(k)},primary)
+  for(const x of [name,floors,per])x.addEventListener('input',redraw);redraw()
  }else{
   const c=p.custom61
   dev63StylePanel(k,v)
   para(c?c.name+' · '+c.floors+' этажей × '+c.perFloor+' номеров · '+M.dev62Classes[c.stars].name:v.plot.rooms+' номеров')
-  if(c)for(let f=c.floors;f>=1;f--)para('Этаж '+f+' · '+Array.from({length:c.perFloor},()=> '▣').join(' '))
+  if(c&&p.opened===null)dev71GrowthStrip(v,c.stars)
   if(k==='ritsaAnnex'){
    para('Первый корпус: 27 номеров · новый: '+v.plot.rooms+' · общий план '+v.campusRooms+' номеров. Учёт корпусов пока отдельный.')
    if(!p.renovationEnd)add('Реновация первого корпуса · '+fmt(d.renovation),()=>confirm('Реновация Рицы',d.renovation,'renovate61'),primary,s.cash<d.renovation)
@@ -10138,7 +10250,7 @@ function dev61Detail(k){
   else add('Открыть новый объект',()=>{if(event('build289','open',{id:k}))dev61Detail(k)},primary,!v.renovated)
   add('Следующие сутки',endDay)
  }
- add('Все участки',()=>dev61Hub())
+ add('Все участки',()=>dev61Hub(d.marketRegion))
 }
 
 function businessHub(){
@@ -10635,5 +10747,38 @@ html #rw389dialog .p389card,.rw57ledger #rw229main .e229card{border-color:#68819
 #isle .ostCrop .art i{position:absolute;inset:0;background:var(--image) var(--x) var(--y) /200% 450%;scale:1.02}
 #isle .ostCrop .art.photo i{background:var(--image) center/cover}
 #isle .ostWork .current{font-weight:bold;background:#20435f;border-radius:8px;padding:6px;color:#ffdc95}
+
+/* 61.2: approved raster illustrations; native money, states and actions. */
+#isle .rw71picture{position:relative;display:block;width:100%;aspect-ratio:7/4;overflow:hidden;border-radius:10px;background:#08243e;isolation:isolate}
+#isle .rw71picture img{position:absolute!important;width:300%!important;height:calc(var(--rw71rows)*100%)!important;max-width:none!important;max-height:none!important;left:calc(-100%*var(--rw71col));top:calc(-100%*var(--rw71row));object-fit:fill!important;margin:0!important;display:block;pointer-events:none}
+#isle .rw71hero{width:100%;border-radius:13px;border:1px solid #b5d8fa66;overflow:hidden}
+#isle .rw71hero .rw71picture{border-radius:0}
+#isle .rw71regions{display:flex;gap:7px;overflow-x:auto;max-width:100%;padding:2px 0 7px;scrollbar-width:thin}
+#isle .rw71regions button.rw71region{flex:0 0 auto;width:auto;min-height:44px;padding:8px 13px;border-radius:22px;white-space:nowrap;font-size:13px}
+#isle .rw71landlist{display:grid;gap:9px;width:100%;min-width:0}
+#isle .rw71landcard{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center;gap:9px;padding:7px;min-width:0;background:linear-gradient(145deg,#244965,#082540);border:1px solid #94bcdb88;border-radius:17px}
+#isle .rw71landcard .rw71picture{aspect-ratio:7/4}
+#isle .rw71landinfo{display:flex;flex-direction:column;gap:4px;min-width:0}
+#isle .rw71title{display:block;color:#ffdf9a;font:bold 16px/1.2 Arial;margin:2px 0}
+#isle .rw71text{display:block;color:#f0f7ff;font:500 13px/1.2 Arial;overflow-wrap:anywhere}
+#isle .rw71landinfo button{width:100%;min-height:44px;padding:8px 4px;margin:2px 0 0;text-align:center;border-radius:10px;font-size:14px}
+#isle .rw71plan{display:grid;gap:9px;width:100%;min-width:0;padding:9px;background:#0b2943;border:1px solid #91b3cd66;border-radius:14px}
+#isle .rw71formats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#isle .rw71formats:has(>button:only-child){grid-template-columns:1fr}
+#isle .rw71formats button.rw71format,#isle button.rw71class{display:flex;flex-direction:column;gap:6px;min-width:0;width:100%;padding:5px;border:1px solid #9db9d888;border-radius:11px;background:#13354f;text-align:center;align-items:stretch}
+#isle .rw71format .rw71title{font-size:13px;overflow-wrap:anywhere}
+#isle .rw71before{display:grid;grid-template-columns:minmax(0,1fr) 13px minmax(0,1fr);gap:3px;align-items:center;width:100%}
+#isle .rw71before>.rw71text{color:#ffdc91;text-align:center;font-size:15px}
+#isle .rw71reconstruct{padding:5px;border-radius:12px;border:1px solid #d5b87588}
+#isle .rw71classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#isle .rw71classes:has(>button:only-child){grid-template-columns:minmax(0,1fr)}
+#isle .rw71classes:has(>button:only-child) button{max-width:200px}
+#isle button.rw71selected{border:2px solid #ffdf86!important;background:linear-gradient(#1b486c,#102b46)!important;box-shadow:0 0 7px #ffdb6c55!important;color:white!important}
+#isle .rw71regions button.rw71selected{background:linear-gradient(#ffe69e,#f4b032)!important;color:#14263c!important}
+#isle .rw71class .rw71text{font-size:12px;text-align:center;color:#fff4d8}
+#isle .rw71growth{display:flex;gap:6px;overflow-x:auto;min-width:0;max-width:100%;padding:2px 0 6px;scrollbar-width:thin}
+#isle .rw71step{display:flex;flex:0 0 calc(25% - 5px);min-width:70px;flex-direction:column;gap:4px;align-items:center;padding:3px;border:1px solid #a2c6de66;background:#13354f;border-radius:9px}
+#isle .rw71step .rw71text{text-align:center;font-size:11px;color:#ffdf9a}
+@media(max-width:350px){#isle .rw71landcard{gap:6px;padding:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#isle .rw71title{font-size:15px}#isle .rw71text{font-size:12px}#isle .rw71format .rw71title{font-size:12px}#isle .rw71classes{gap:4px}}
 </style></body>
 </html>

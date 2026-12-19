@@ -8921,6 +8921,11 @@ function campaignTrack(key){
 }
 function businessHub(){
  sheet('Бизнес и инвестиции','Кошелёк · '+fmt(S().cash))
+ add('Капитал и обязательства',capitalBoard,primary)
+ add('Инвестиционный план',investmentBoard,primary)
+ add('Сравнить предприятия',firmCompare)
+ add('Мои предприятия',firmPortfolio)
+ add('Купить или арендовать гостиницу',()=>portal('hotel'))
  add('Штаб и сеть отелей',network547Board,primary)
  add('Недвижимость и инвестиции',property)
  add('Строительство Островского',()=>enter('ostrovsky'))
@@ -8930,6 +8935,88 @@ function businessHub(){
  add('Персонал и карьера',people)
  add('Путь к первому отелю',progress450Board)
  add('Сюжетная кампания',campaignHub)
+}
+// All amounts come from existing domain models. Never add predicted cash to the wallet.
+function capitalBoard(){
+ const s=S(),b=M.bank279Summary(s),c=M.balance419Summary(s),net=network547Summary(s,M)
+ sheet('Капитал и обязательства','Игровые RC · день '+s.day)
+ const line=(key,label,value)=>{const p=para(label+' · '+fmt(value));p.dataset.capital=key;return p}
+ line('cash','Кошелёк',b.cash)
+ line('assets','Расчётная стоимость имущества и предприятий',b.property)
+ line('deposits','Вклады',b.deposits)
+ line('fund','Инвестиционный фонд',b.fund)
+ line('bankDebt','Банковский долг',b.debt)
+ line('arrears','Из него просрочено',b.arrears)
+ line('operatingDebt','Операционный долг',b.operatingDebt)
+ line('utilities','Коммунальный долг отдельно',net.debt)
+ line('net','Чистый капитал по модели банка',b.net)
+ para('Чистый капитал банка не является наличными и не вычитает отдельно показанный коммунальный долг. Не складывай его с оценкой активов.')
+ para('Кредитная история: '+b.score+' · доход за '+c.days+' закрытых дней '+fmt(c.income)+' · лимит платежей '+fmt(c.limit)+' · текущая нагрузка '+fmt(c.monthly))
+ if(b.workout||b.defaulted)para('Финансовые ограничения: проверь условия банка до новых вложений.')
+ add('Банк и финансы',money,primary)
+ add('Инвестиционный план',investmentBoard)
+ add('Назад к бизнесу',businessHub)
+}
+function investmentBoard(){
+ const p=M.progress450Plan(S())
+ sheet('Инвестиционный план','Капитал '+fmt(p.cash)+' · '+(p.role?p.role+' · '+fmt(p.wage)+' за смену':'Профессия не выбрана'))
+ const need=(label,target,shortfall,days)=>{
+  para(label+' · цель '+fmt(target)+' · Не хватает '+fmt(shortfall)+(days===null?'': ' · '+days+' смен без учёта расходов'))
+ }
+ if(p.firm){need(p.firm.name,p.firm.required,p.firm.shortfall,p.firm.workDays);add('Сравнить предприятия',firmCompare)}
+ if(p.lease){need('Аренда: '+p.lease.name,p.lease.recommended,p.lease.shortfall,p.lease.workDays);para('Базовый прогноз: 30 дней '+fmt(p.lease.net30)+' · 90 дней '+fmt(p.lease.net90)+' · год '+fmt(p.lease.annual))}
+ add('Сравнить аренду гостиниц',progress450Leases,primary)
+ if(p.first){
+  need(p.first.name+' '+p.first.room,p.first.price,p.first.shortfall,p.first.workDays)
+  if(p.first.mortgage)para('Ипотека · взнос и первый платёж '+fmt(p.first.mortgage.required)+' · '+(p.first.mortgage.ready?'доступна по текущим условиям':'пока не доступна'))
+ }
+ add('Недвижимость и инвестиции',property)
+ add('К рабочим сменам',work)
+ para('Прогноз не гарантирует прибыль; смены рассчитаны без расходов и роста зарплаты. Сделки открываются отдельно.')
+ add('Назад к бизнесу',businessHub)
+}
+function firmQuote(type,s=S()){
+ const d=M.biz379Types[type],reserve=M.balance419Reserve(s,d),firms=M.biz379State(s)?.firms||[],bank=M.bank279Summary(s)
+ const region=M.life349State(s).region
+ const reason=!s.ownership258?'Раздел ещё не открыт':bank.operatingDebt||bank.workout?'Финансовые ограничения':firms.length>=12?'Лимит предприятий':firms.some(b=>b.type===type&&b.region===region)?'Такое предприятие уже есть в регионе':s.cash<d.entry+reserve?'Недостаточно капитала':''
+ return {type,d,reserve,required:d.entry+reserve,shortfall:Math.max(0,d.entry+reserve-s.cash),reason}
+}
+function firmCompare(){
+ sheet('Сравнение предприятий','Вход и обязательный резерв · '+fmt(S().cash))
+ for(const q of Object.keys(M.biz379Types).map(k=>firmQuote(k)).sort((a,b)=>a.required-b.required)){
+  const b=add(q.d.name+' · '+fmt(q.required),()=>firmDetail(q.type))
+  b.dataset.firmQuote=q.type
+  const p=el('small');p.textContent='Вложение '+fmt(q.d.entry)+' · Резерв '+fmt(q.reserve)+' · '+(q.reason||'Доступно по капиталу');b.append(p)
+ }
+ add('Назад к бизнесу',businessHub)
+}
+function firmDetail(type){
+ const q=firmQuote(type)
+ sheet(q.d.name,'Открытие предприятия · '+M.life349Regions[today().region].name)
+ para('Вложение '+fmt(q.d.entry)+' · обязательный резерв '+fmt(q.reserve)+' · всего для входа '+fmt(q.required))
+ para('Не хватает '+fmt(q.shortfall)+' · остаток после покупки '+fmt(S().cash-q.d.entry))
+ para('Базовая цена '+fmt(q.d.price)+' · переменные расходы на единицу '+fmt(q.d.cost)+' · мощность '+q.d.cap+' в день · базовые постоянные расходы '+fmt(q.d.fixed))
+ para('Реальный игровой результат зависит от загрузки, сезона, цены и расходов. Резерв остаётся в кошельке.')
+ if(q.reason)para(q.reason)
+ add('Открыть предприятие',()=>{
+  if(firmQuote(type).reason)return firmDetail(type)
+  if(!M.biz379State(S())&&!event('biz379','start'))return firmDetail(type)
+  if(event('biz379','open',{type}))firmPortfolio()
+  else firmDetail(type)
+ },primary,!!q.reason)
+ add('Назад к предприятиям',firmCompare)
+}
+function firmPortfolio(){
+ const s=S(),firms=M.biz379State(s)?.firms||[]
+ sheet('Мои предприятия','Действующие и приостановленные · '+firms.length)
+ if(!firms.length)para('Предприятий пока нет. Сравни условия открытия и накопи резерв.')
+ for(const b of firms){
+  const q=M.biz379Daily(s,b)
+  para(M.biz379Types[b.type].name+' · '+(b.active?'работает':'приостановлено')+' · '+M.life349Regions[b.region].name+' · вложено '+fmt(b.invested)+' · прогноз дня '+fmt(q.net)+' · накоплено '+fmt(b.earned))
+ }
+ add('Управлять предприятиями',()=>portal('business'),primary)
+ add('Сравнить предприятия',firmCompare)
+ add('Назад к бизнесу',businessHub)
 }
 function weather(){
  const t=today()

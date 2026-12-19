@@ -31,10 +31,15 @@ const fullName=k=>k==='paraiso'?'Грейс Эль Параисо':sites[k][0]
 const region=k=>k==='ostrovsky'?'central':M.network269Region(k)
 const viewRooms=k=>Object.hasOwn(sites[k][5],'room')
 // desk() enables season53 on first use. Mirror that read on a copy until it does.
-function roomFlags(k){
+function roomState(){
  const state=S()
- const preview=state.season53?state:{...state,season53:{start:state.day}}
- return roomDoorSnapshot50(M,preview,k,M.guest309AllRooms(k),stay()?.hotel===k?stay().room:null)
+ return state.season53?state:{...state,season53:{start:state.day}}
+}
+function roomFlags(k){
+ const state=roomState()
+ const dirty=new Set(state.live319?.hotels?.[k]?.dirty||[])
+ return roomDoorSnapshot50(M,state,k,M.guest309AllRooms(k),stay()?.hotel===k?stay().room:null)
+  .map(f=>dirty.has(f.id)&&f.status==='free'?{...f,label:'Нужна уборка'}:f)
 }
 const medallion=n=>'<span class="stars">'+glyph('star',13).repeat(n)+'</span>'
 const cmd=(a,k,title,extra='')=>'<button type="button" class="'+extra+'" data-a="'+a+'">'+glyph(k)+'<span>'+title+'</span></button>'
@@ -51,8 +56,9 @@ function header(){
  const progress=nextLevel?Math.round(100*(s.xp-level.xp)/(nextLevel.xp-level.xp)):100
  const month='янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ')[c.month-1]
  const money=fmt(s.cash)
+ const shortCash=money.length>13?new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1}).format(s.cash):money.replace(/\s*RC$/,'')
  hud.innerHTML='<div class="top"><button class="user" data-a="profile"><i></i><span><b>'+plain(player)+'</b><small>Ур. '+(ix+1)+'</small><em style="--xp:'+progress+'%"></em></span></button>'+
- '<div class="center"><strong>'+glyph('crown',16)+'RELEXIA WORLD</strong><button class="wallet" data-a="wallet" aria-label="Кошелёк, '+money+'"><i>RC</i><b style="font-size:'+ (money.length>13?11:money.length>10?13:15)+'px">'+money+'</b>'+glyph('plus',15)+'</button></div>'+
+ '<div class="center"><strong>'+glyph('crown',16)+'RELEXIA WORLD</strong><button class="wallet" data-a="wallet" aria-label="Кошелёк, '+money+'"><i>RC</i><b style="font-size:'+ (shortCash.length>9?12:shortCash.length>7?13:16)+'px">'+shortCash+'</b>'+glyph('plus',15)+'</button></div>'+
  '<button data-a="relex" class="pet"><i></i>Релекс</button><button data-a="lexi" class="pet cat"><i></i>Лекси</button></div>'+
  '<div class="clock"><button data-a="day">'+glyph('calendar',16)+c.date+' '+month+' '+c.year+'<span>День '+s.day+'</span></button>'+
  '<button data-a="weather">'+glyph(t.weather==='sun'?'sun':'cloud',19)+(t.temp>0?'+':'')+t.temp+'°C</button><button data-a="menu" aria-label="Меню">'+glyph('menu',21)+'</button></div>'
@@ -79,9 +85,16 @@ function zoneName(z){
  if(id==='arli'&&z==='front')return 'Комплекс'
  return label[z]
 }
-function roomArt(){
- if(id==='ritsa'&&zone==='room')return [M.ritsaRoom251(currentRoom.id).category]
- return sites[id][5][zone]
+function hotelArt(k,z,q,room){
+ if(k==='ritsa'&&z==='room'&&room)return [M.ritsaRoom251(room).category]
+ const image=sites[k][5][z]
+ if(k!=='global'||image[0]!=='global'||!q?.open)return image
+ if(z==='restaurant'||z==='pool'){
+  const area=[...catalog50[k].zones].find(a=>zone540Keys[a]===z)
+  const service=area&&service540View(S(),k,area)
+  if(!service?.open||service.total<2)return image
+ }else if(q.load<50)return image
+ return ['guests',image[1]]
 }
 function areaKey(){
  return [...catalog50[id].zones].find(a=>zone540Keys[a]===zone)
@@ -98,7 +111,11 @@ function sceneActions(q){
  if(isProject())return [['build','build','Стройка'],['assets','home','Активы'],['finance','cash','Финансы'],['map','back','Карта']]
  if(zone==='front')return base
  if(zone==='reception'||zone==='lobby')return [['book','key','Заселение'],['rooms','bed','Номера'],['guests','guests','Гости'],['service','bell','Сервис'],back]
- if(zone==='room')return [['rooms','bed','Номера'],[currentRoom.mine?'day':'book','key',currentRoom.mine?'Выезд':'Бронь'],['service','bell','Сервис'],['roomInfo','info','Детали'],back]
+ if(zone==='room'){
+  const primary=currentRoom.mine?['day','suitcase','Выезд']:!q.local?['book','pin','Поехать']:
+   currentRoom.status==='free'?['book','key','Бронь']:['z-'+(id==='ritsa'?'lobby':'reception'),'bell',id==='ritsa'?'Холл':'Стойка']
+  return [primary,['rooms','bed','Номера'],['service','bell','Сервис'],['roomInfo','info','Детали'],back]
+ }
  if(zone==='hall')return [['z-room','bed','Номер'],['rooms','key','Выбрать'],[id==='ritsa'?'z-lobby':'z-reception','bell',id==='ritsa'?'Холл':'Ресепшен'],staff,back]
  return [['venue',ico[zone],zone==='restaurant'?'Заказы':'Сервис'],['guests','guests','Гости'],staff,info,back]
 }
@@ -113,26 +130,32 @@ function propertyUI(){
  const key=zone==='room'
  const address=({global:'Адлер · Демократическая, 6/9',arli:'Адлер · 5 корпусов',ritsa:'Адлер · Корпус 2',cruise:'Адлер · Курортный городок',lazur:'Адлер · Первая линия',nairi:'Центральный Сочи',paraiso:'Адлер',ostrovsky:'Центральный Сочи'})[id]
  const ttl=front?fullName(id):key?'Номер '+currentRoom.id:zoneName(zone)
- const sub=front?address:fullName(id)
+ const details=key&&id==='ritsa'?M.ritsaRoom251(currentRoom.id):null
+ const sub=front?address:details?M.ritsa250[details.category].name+' · этаж '+details.floor:fullName(id)
  const rail=network.concat([['tasks','tasks','Задания']])
  let options=''
  if(front){
   const zones=Object.keys(pics).slice(1)
-  if(zones.length)options='<div class="thumbs" style="--n:'+zones.length+'">'+zones.map(z=>'<button data-a="z-'+z+'">'+art(pics[z])+'<span>'+zoneName(z)+'</span></button>').join('')+'</div>'
+  if(zones.length)options='<div class="thumbs count-'+zones.length+'" style="--n:'+zones.length+'">'+zones.map(z=>'<button data-a="z-'+z+'">'+art(hotelArt(id,z,q))+'<span>'+zoneName(z)+'</span></button>').join('')+'</div>'
   else options=cmd(isProject()?'assets':'book',isProject()?'home':'key',isProject()?'Апартаменты':'Бронирование','quickSingle')
  }else if(key){
   const status=currentRoom.status
-  options='<div class="roomSteps"><button data-a="prevRoom" aria-label="Предыдущий номер">'+glyph('prev')+'</button><button class="'+status+'" data-a="rooms"><b>'+currentRoom.id+'</b><span>'+currentRoom.label+'</span></button><button data-a="nextRoom" aria-label="Следующий номер">'+glyph('next')+'</button></div>'
+  const rate=status==='free'?M.journey339Quote(roomState(),id,currentRoom.id):null
+  const firstFree=q.local&&['booked','occupied','unavailable'].includes(status)&&roomFlags(id).find(f=>f.status==='free')
+  const offer=rate!=null?'<button class="rate" data-a="book">'+glyph('key',18)+fmt(rate)+' / сутки</button>':
+   firstFree?'<button class="rate" data-a="freeRoom">'+glyph('bed',18)+'Свободный номер'+glyph('next',16)+'</button>':''
+  options='<div class="roomSteps">'+offer+'<button data-a="prevRoom" aria-label="Предыдущий номер">'+glyph('prev')+'</button><button class="roomStatus '+status+'" data-a="rooms"><b>'+currentRoom.id+'</b><span>'+currentRoom.label+'</span></button><button data-a="nextRoom" aria-label="Следующий номер">'+glyph('next')+'</button></div>'
  }else if(zone==='reception'||zone==='lobby'){
   options='<div class="quick">'+cmd('book','calendar','Бронирование')+cmd(stay()?.hotel===id?'day':'guests',stay()?.hotel===id?'suitcase':'guests',stay()?.hotel===id?'Выезд':'Гости')+cmd('stats','info','Об отеле')+'</div>'
  }else if(zone==='hall'){
   options=cmd('rooms','key','Выбрать номер','quickSingle')
  }else options=venueUI(q)
- device.className='hotelView '+zone
- stage.innerHTML='<div class="backdrop">'+art(roomArt(),'large')+(['spa','pool'].includes(zone)?'<div class="surf"></div>':'')+'</div>'+
+ const clear=device.classList.contains('clear')
+ device.className='hotelView '+zone+(clear?' clear':'')
+ stage.innerHTML='<div class="backdrop" data-scene="'+id+'">'+art(hotelArt(id,zone,q,currentRoom?.id),'large')+(['spa','pool'].includes(zone)?'<div class="surf"></div>':'')+'</div>'+
  '<div class="rail">'+rail.map(([a,k,t])=>cmd(a,k,t)).join('')+'</div>'+
  '<button data-a="'+(front?'stats':'zones')+'" class="caption"><div><b>'+ttl+'</b>'+(front&&n?medallion(n):'')+'</div><small>'+sub+'</small></button>'+
- '<button class="focus" data-a="focus" aria-label="Интерфейс">'+glyph('focus',21)+'</button>'+
+ '<button class="focus" data-a="focus" aria-pressed="'+clear+'" aria-label="Скрыть панели">'+glyph('focus',21)+'</button>'+
  (front?detailBlock(q):'')+
  '<div class="actions">'+options+(front?'':'<div class="switch"><button data-a="prev" aria-label="Предыдущая сцена">'+glyph('prev',18)+'</button><button data-a="zones" aria-label="Все сцены">'+Object.keys(pics).map(z=>'<i class="'+(z===zone?'lit':'')+'"></i>').join('')+'</button><button data-a="next" aria-label="Следующая сцена">'+glyph('next',18)+'</button></div>')+'</div>'
  bottom.innerHTML=menuBar(sceneActions(q))
@@ -178,21 +201,97 @@ function allDestinations(){
   })
  }
 }
+// A forecast is a read of the seasonal model only. A contract with a live guest
+// register has different inventory, so the register always takes precedence.
+const monthNames='янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ')
+const shortDate=cal=>cal.date+' '+monthNames[cal.month-1]
+function availability(k,q,free){
+ const s=S(),card=el('div','rw57stock'),caption=q.open?(
+  q.local?'Свободно '+free:'В другом районе'):'Закрыто до сезона'
+ const detail=q.open?'Занято '+q.occupied+' из '+q.capacity:'Всего номеров '+q.total
+ const image=hotelArt(k,'front',q)
+ card.innerHTML='<div class="rw57cover">'+art(image)+'</div><div><small>'+shortDate(today().cal)+' · '+fullName(k)+'</small><b>'+caption+'</b><span>'+detail+'</span></div>'+
+  '<div class="rw57ring" style="--load:'+Math.min(100,q.load||0)+'%"><b>'+(q.open?q.load+'%':'—')+'</b></div>'
+ rows.prepend(card)
+ if(!free&&q.open&&q.capacity&&q.local&&!q.owned&&!q.tracked&&q.occupied===q.capacity){
+  for(let n=1;n<=14;n++){
+   const next=M.season53Profile(s,k,s.day+n)
+   if(!next?.free)continue
+   const hint=el('div','rw57forecast')
+   hint.innerHTML=glyph('calendar',19)+'<span>По прогнозу, номера освободятся <b>'+shortDate(next.cal)+'</b></span>'
+   card.after(hint)
+   break
+  }
+ }
+}
+// Keep the native quote, charge, transaction and exit buttons. The mobile
+// adapter adds a summary and groups the operational detail behind one tap.
+function decorateDesk(k,free){
+ if(shell.hidden||k!==id||!viewRooms(k))return
+ const q=atlasState().hotels[k],selector=rows.querySelector('select')
+ const details=el('details','rw57report'),label=el('summary')
+ label.textContent='Загрузка стойки и тарифы'
+ details.append(label)
+ const original=[...rows.children]
+ const lines=original.filter(a=>a.tagName==='P')
+ const info=selector?.nextElementSibling
+ // Preserve key ownership, sold-out messages, floor and category in the main view.
+ for(const p of lines.slice(0,3)){
+  if(p===lines[0]||/стоек на смене|модель спроса|Данные игрового ресепшена|Закрыто до сезона/.test(p.textContent))details.append(p)
+ }
+ if(info?.tagName==='P'&&k!=='ritsa')details.append(info)
+ availability(k,q,free)
+ rows.append(details)
+ if(selector){
+  selector.setAttribute('aria-label','Свободные номера')
+  const picture=el('div','rw57quote')
+  selector.before(picture)
+  const renderQuote=()=>{
+   const room=selector.value,rate=M.journey339Quote(S(),k,room)
+   picture.innerHTML='<div class="rw57cover">'+art(hotelArt(k,'room',q,room))+'</div>'+
+    '<div><small>За одни сутки</small><b>'+(rate==null?'Нет тарифа':fmt(rate))+'</b></div>'+glyph('key',25)
+  }
+  selector.addEventListener('change',renderQuote)
+  renderQuote()
+ }
+}
+function keyCard(k,room,price,paid){
+ if(shell.hidden||k!==id||!viewRooms(k)||price==null)return
+ const card=el('div','rw57key'),q=atlasState().hotels[k]
+ card.innerHTML=art(hotelArt(k,'room',q,room))+'<div><small>'+fullName(k)+'</small><b>'+plain(room)+'</b></div>'+
+  '<strong>'+glyph('key',28)+(paid?'Оплачено':'За сутки')+' · '+fmt(price)+'</strong>'
+ rows.prepend(card)
+ if(!paid){const note=para('После оплаты останется '+fmt(S().cash-price)+'.');rows.querySelector('button').before(note)}
+}
 function roomList(){
  const flags=roomFlags(id),q=atlasState().hotels[id]
- sheet('Номера · '+fullName(id),q.open?q.occupied+' из '+q.capacity+' занято в сезонном фонде. Всего в игре '+q.total+'.':'Отель закрыт до сезона.')
+ sheet('Номера · '+fullName(id))
+ availability(id,q,flags.filter(f=>f.status==='free').length)
  if(!q.local)add('Маршрут до отеля',()=>trip(region(id),id),primary)
- else add('Бронирование',book,primary)
+ else if(stay()?.hotel===id&&viewRooms(id))add('К своему номеру · '+stay().room,()=>enter(id,'room',stay().room),primary)
+ else if(flags.some(f=>f.status==='free')&&viewRooms(id))add('Посмотреть свободный номер',()=>{close();freeRoom()},primary)
+ else add('К стойке регистрации',()=>locate(()=>desk()),primary)
  let mode='all'
  const wrap=el('div','rw57tabs'),cards=el('div','rw57rooms')
- rows.append(wrap,cards)
+ const filter=el('input')
+ filter.type='search';filter.inputMode='numeric';filter.autocomplete='off'
+ filter.placeholder='Поиск по цифрам номера';filter.setAttribute('aria-label','Поиск номера')
+ filter.oninput=paint
+ rows.append(filter,wrap,cards)
  function paint(){
   wrap.replaceChildren();cards.replaceChildren()
+  const search=filter.value.replace(/\D/g,'')
+  const matches=flags.filter(f=>f.id.replace(/\D/g,'').includes(search))
   for(const [k,text] of [['all','Все'],['free','Свободные'],['occupied','Занятые']]){
    const test=d=>k==='all'||(k==='occupied'?['mine','occupied','booked'].includes(d.status):d.status===k)
-   const list=flags.filter(test)
-   add(text+' '+list.length,()=>{mode=k;paint()},k===mode?primary:'',!list.length,wrap)
+   const list=matches.filter(test)
+   const tab=add(text+' '+list.length,()=>{mode=k;paint()},k===mode?primary:'',k!=='all'&&!list.length,wrap)
+   tab.setAttribute('aria-pressed',String(mode===k))
    if(k!==mode)continue
+   if(!list.length){
+    const reset=add('Нет совпадений · Сбросить',()=>{filter.value='';mode='all';paint()},'',false,cards)
+    reset.style.gridColumn='1 / -1'
+   }
    for(const f of list){
     const selectRoom=()=>{
      if(viewRooms(id))return enter(id,'room',f.id)
@@ -352,6 +451,15 @@ function cycle(offset){
  const keys=Object.keys(sites[id][5])
  show(id,keys[(keys.indexOf(zone)+offset+keys.length)%keys.length])
 }
+function clearView(){
+ const clear=device.classList.toggle('clear')
+ $r('.focus').setAttribute('aria-pressed',String(clear))
+}
+function freeRoom(){
+ const next=roomFlags(id).find(f=>f.status==='free')
+ if(next)show(id,'room',next.id)
+ else roomList()
+}
 function roomStep(offset){
  const flags=roomFlags(id)
  show(id,'room',flags[(flags.findIndex(f=>f.id===currentRoom.id)+offset+flags.length)%flags.length].id)
@@ -363,7 +471,7 @@ const actions={
  manage:()=>manager546Board(id),guests:locationDesk,stats:summary,book,service:more,venue,
  rooms:roomList,roomInfo:roomDetail,zones:chooseZone,build,assets:property,
  prevRoom:()=>roomStep(-1),nextRoom:()=>roomStep(1),next:()=>cycle(1),prev:()=>cycle(-1),
- plus:()=>adjust(zoomMap+.5),minus:()=>adjust(zoomMap-.5),focus:()=>device.classList.toggle('clear')
+ plus:()=>adjust(zoomMap+.5),minus:()=>adjust(zoomMap-.5),focus:clearView,freeRoom
 }
 let zoomMap=1,tx=0,ty=0
 function transform(){
@@ -383,10 +491,10 @@ const points=new Map()
 let start,blockedUntil=0
 const distance=()=>{const [a,b]=points.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0}
 stage.addEventListener('pointerdown',e=>{
- if(id&&!e.target.closest('.backdrop')||!id&&!e.target.closest('.land'))return
+ if(id&&!e.target.closest('.backdrop,.dataCard,.caption')||!id&&!e.target.closest('.land'))return
  points.set(e.pointerId,{x:e.clientX,y:e.clientY})
- if(points.size===1)start={x:e.clientX,y:e.clientY,changed:false}
- else if(start)start.changed=true
+ if(points.size===1)start={x:e.clientX,y:e.clientY,changed:false,multiple:false}
+ else if(start){start.changed=true;start.multiple=true}
 })
 stage.addEventListener('pointermove',e=>{
  const a=points.get(e.pointerId)
@@ -404,7 +512,8 @@ function finish(e){
  if(!points.delete(e.pointerId)||!start||points.size)return
  const dx=e.clientX-start.x,dy=e.clientY-start.y
  if(start.changed)blockedUntil=performance.now()+240
- if(e.type==='pointerup'&&id&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3)cycle(dx<0?1:-1)
+ if(e.type==='pointerup'&&id&&!start.multiple&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3)cycle(dx<0?1:-1)
+ else if(e.type==='pointerup'&&id&&!start.changed&&device.classList.contains('clear'))clearView()
  start=null
 }
 stage.addEventListener('pointerup',finish)
@@ -412,7 +521,7 @@ stage.addEventListener('pointercancel',finish)
 window.addEventListener('resize',transform)
 shadow.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-a]')
- if(!btn||(!id&&performance.now()<blockedUntil&&btn.closest('.land')))return
+ if(!btn||(performance.now()<blockedUntil&&btn.closest('.land,.dataCard,.caption')))return
  const a=btn.dataset.a
  if(a.startsWith('site-'))return show(a.slice(5))
  if(a.startsWith('z-'))return show(id,a.slice(2))
@@ -462,7 +571,7 @@ new MutationObserver(records=>{
    }
  }
 }).observe(office,{attributes:true,attributeFilter:['hidden'],childList:true})
-const room={canOpen:k=>!shell.hidden&&!!sites[k]&&viewRooms(k),open:(k,r)=>enter(k,'room',r)}
+const room={canOpen:k=>!shell.hidden&&!!sites[k]&&viewRooms(k),open:(k,r)=>enter(k,'room',r),decorateDesk,keyCard}
 return {launch,leave,room,visit(k){if(shell.hidden)return false;if(!sites[k]){leave();return false}enter(k);return true}}
 })()
 const defaultTour=()=>{

@@ -8,7 +8,7 @@ function composeMobile(files, preview=false) {
  }
  const app=files.app.replace('/* GLYPHS */',()=>files.glyphs)
     .replace("'<style>/* RESORT_CSS */</style>",()=>JSON.stringify('<style>'+files.css+'</style>')+"+'")
- const art=Object.fromEntries(['coast','global','suite','bay','lazur','paraiso','cruise','heads'].map(n=>[n,(preview?'../mobile/':'')+'art/'+n+'.webp']))
+ const art=Object.fromEntries(['coast','global','guests','suite','bay','lazur','paraiso','cruise','heads'].map(n=>[n,(preview?'../mobile/':'')+'art/'+n+'.webp']))
  for(const k of ['front','hall','corridor','mansard','standard','pc','deluxe'])art[k]='photos/'+k+'.webp'
  const vars=Object.entries(art).map(([k,url])=>'--rw57-'+k+':url('+url+')').join(';')
  patch('<title>RELEXIA WORLD · 54.9</title>',(preview?'<base href="../v50/">':'')+'<title>RELEXIA WORLD · Большой Сочи</title><style>:root{'+vars+'}</style>')
@@ -24,6 +24,9 @@ function composeMobile(files, preview=false) {
  patch("function portal(tab,target=hotel){close();RW42.leave();","function portal(tab,target=hotel){close();if(['registry','hotel','live','scene','guest','bank229','build'].includes(tab)&&!document.getElementById('rwResort')?.hidden)document.body.classList.add('rw57ledger');RW42.leave();")
  patch("add('Подойти к лестнице',()=>{close();$('spots').querySelector('[data-spot=stairs]').click()},'rw43gold')","if(window.RWGuest57?.canOpen(hotel))add('Открыть свой номер',()=>window.RWGuest57.open(hotel,room),'rw43gold');else add('Подойти к лестнице',()=>{close();$('spots').querySelector('[data-spot=stairs]').click()},'rw43gold')")
  patch("add('Пройти на этаж '+roomFloor(),()=>go('hall',roomFloor()),'rw43gold')","if(window.RWGuest57?.canOpen(hotel))add('Открыть свой номер',()=>window.RWGuest57.open(hotel,p),'rw43gold');else add('Пройти на этаж '+roomFloor(),()=>go('hall',roomFloor()),'rw43gold')")
+ patch("add('Работа на стойке',work);add('Бизнес и недвижимость',business)","add('Работа на стойке',work);add('Бизнес и недвижимость',business);window.RWGuest57?.decorateDesk(hotel,available.length)")
+ patch("add('Выбрать другой номер',desk)","add('Выбрать другой номер',desk);window.RWGuest57?.keyCard(hotel,room,q,false)")
+ patch("if(window.RWGuest57?.canOpen(hotel))add('Открыть свой номер',()=>window.RWGuest57.open(hotel,room)","window.RWGuest57?.keyCard(hotel,room,q,true);if(window.RWGuest57?.canOpen(hotel))add('Открыть свой номер',()=>window.RWGuest57.open(hotel,room)")
  patch('АДЛЕР　✦　ГРЕЙС РИЦА　·　3D','БОЛЬШОЙ СОЧИ')
  patch(' const defaultTour=()=>{if(localRitsa())',app+'\n const classicTour=()=>{if(localRitsa())')
  patch("const rwCoastButton=add('Карта курортов',()=>startTour(true)","const rwCoastButton=add('Карта курортов',defaultTour")

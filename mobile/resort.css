@@ -8,8 +8,8 @@ svg{display:block;color:var(--gold);flex-shrink:0;filter:drop-shadow(0 1px 1px #
 main{margin:auto;position:relative;overflow:hidden;display:flex;flex-direction:column;background:#09253c;width:min(100%,520px,64dvh);max-width:100%;height:100%;padding-top:env(safe-area-inset-top);container-type:inline-size}
 header{position:relative;z-index:2;flex-shrink:0;width:100%;background:radial-gradient(ellipse at 30% 0%,#21435d80,transparent 58%),linear-gradient(115deg,#051427,#0b2843 45%,#01162b 85%);box-shadow:0 2px 9px #0006}
 header::after,nav::before{content:'';position:absolute;bottom:0;left:0;right:0;height:1.5px;background:linear-gradient(90deg,#885d29,#ffedbb,#af8344 52%,#fff5b4 80%,#815829)}
-.top{display:grid;align-items:center;grid-template-columns:34fr 40fr 13fr 13fr;padding:3px 2cqw 2px;height:clamp(58px,7.8dvh,74px);gap:.5cqw}
-.user{gap:1.25cqw;justify-content:start;text-align:left}
+.top{display:grid;align-items:center;grid-template-columns:34fr 40fr minmax(44px,13fr) minmax(44px,13fr);padding:3px 2cqw 2px;height:clamp(61px,7.8dvh,74px);gap:.5cqw}
+.user{min-height:44px;gap:1.25cqw;justify-content:start;text-align:left}
 .user i,.pet i{background:var(--rw57-heads) left center/300% auto no-repeat;display:block;width:min(11cqw,49px);height:min(11cqw,49px);border-radius:100%;flex-shrink:0}
 .user i{box-shadow:0 0 0 1.5px #ffe5a0,0 0 11px #ffd48354}
 .user span{min-width:0;display:block}
@@ -19,13 +19,14 @@ header::after,nav::before{content:'';position:absolute;bottom:0;left:0;right:0;h
 .pet{flex-direction:column;font-size:clamp(11px,2.9cqw,13px);line-height:1.2;font-weight:600;align-self:stretch}
 .pet i{background-position:center;width:min(12cqw,5.3dvh,51px);height:min(12cqw,5.3dvh,51px);border-radius:38%;mask-image:linear-gradient(black 75%,transparent)}
 .pet.cat i{background-position:right}
-.center{align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;gap:2px}
-.center strong{display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:clamp(12px,3.25cqw,16px);color:#ffe49e;text-shadow:0 2px 3px #060e15;letter-spacing:.015em}
-.wallet{border:1px solid #cca269;box-shadow:inset 0 1px 5px #010613,0 1px 2px #c29a6d66;background:#021426;border-radius:30px;gap:5px;width:99%;height:29px;justify-content:space-between;padding:2px 5px 2px 2px;white-space:nowrap}
-.wallet::after{content:'';position:absolute;inset:-9px -2px -5px}
+.center{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;gap:2px}
+.center strong{position:absolute;top:3%;z-index:1;pointer-events:none;display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:clamp(12px,3.25cqw,16px);color:#ffe49e;text-shadow:0 2px 3px #060e15;letter-spacing:.015em}
+.wallet{position:absolute;inset:auto 0 0;width:100%;height:44px;gap:3px;justify-content:space-between;padding:12px 6px 1px 4px;white-space:nowrap;isolation:isolate}
+.wallet b{overflow:hidden;text-overflow:ellipsis}
+.wallet::after{content:"";position:absolute;inset:13px 0 2px;border-radius:30px;border:1px solid #cca269;background:#021426;box-shadow:inset 0 1px 5px #010613,0 1px 2px #c29a6d66;z-index:-1}
 .wallet i{display:grid;place-items:center;aspect-ratio:1;border:1px solid #fff4bc;border-radius:100%;box-shadow:inset 1px 0 2px #f2a618,0 0 6px #f8ab2155;background:linear-gradient(145deg,#fffddb,#ffbd35 65%,#c97e15);color:#4d2a06;font:bold 10px Arial;text-shadow:none;height:22px}
-.clock{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#1b405b,#092038);border-top:1px solid #fff2;padding:0 1cqw 0 2.7cqw;height:38px;gap:3px}
-.clock button{min-height:40px;gap:1.6cqw;font-size:clamp(12px,3.35cqw,15px);font-weight:bold;white-space:nowrap}
+.clock{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#1b405b,#092038);border-top:1px solid #fff2;padding:0 1cqw 0 2.7cqw;height:44px;gap:3px}
+.clock button{min-height:44px;gap:1.6cqw;font-size:clamp(12px,3.35cqw,15px);font-weight:bold;white-space:nowrap}
 .clock button:last-child{width:44px}
 .clock button span{margin-left:1cqw;border-left:1px solid #ffdc9766;padding-left:2.4cqw;color:#ffe4a8}
 #stage{position:relative;flex:1;min-height:0;overflow:hidden}
@@ -35,6 +36,7 @@ nav button,.gold,.lens,.diary,.rail,.focus,.dataCard,.quick,.switch,.roomSteps,.
 nav button{flex:1;flex-direction:column;height:clamp(56px,7.6dvh,74px);gap:5px;font-weight:700;font-size:clamp(11px,3.12cqw,14px);border-color:#d6b87bc4;letter-spacing:-.02em}
 nav svg{width:clamp(24px,6.9cqw,32px);height:auto;stroke-width:2}
 nav button:first-child{flex:1.09}
+main.front nav button:first-child{flex:1.24}
 button.gold{background:linear-gradient(#fff5b9 0%,#ffd465 25%,#efad30 68%,#fcc052 90%,#ffdd8f 100%);box-shadow:inset 0 1px 1px #fff,0 1px 0 #925826,0 0 12px #f9b43655;border-color:#fff1b7;color:#241802;text-shadow:0 1px 1px #fff4a8}
 button.gold svg{color:#172335;filter:drop-shadow(0 1px 1px #fff7)}
 .world,.land,.backdrop,.art{display:block;position:absolute;inset:0;overflow:hidden;touch-action:none}
@@ -65,16 +67,23 @@ button.gold svg{color:#172335;filter:drop-shadow(0 1px 1px #fff7)}
 .large{animation:arrive .36s ease-out}
 @keyframes arrive{from{opacity:.75;scale:1.035}to{opacity:1;scale:1}}
 .backdrop .surf{clip-path:polygon(40% 75%,88% 55%,100% 56%,100% 100%,0 100%)}
+.backdrop[data-scene="global"] .surf{background:radial-gradient(ellipse 4px 1px,#fff 15%,transparent) 0 0/69px 39px,radial-gradient(ellipse 9px 1.5px,#ffffb9,transparent) 0 0/96px 29px,radial-gradient(ellipse 21px 2px,#9cffffad,transparent) 0 0/98px 64px;animation-duration:2.4s}
+.pool .backdrop[data-scene="global"] .surf{clip-path:polygon(56% 57%,97% 57%,100% 92%,8% 92%,8% 84%)}
+.spa .backdrop[data-scene="global"] .surf{clip-path:polygon(25% 63%,36% 63%,52% 81%,12% 81%)}
+@media(min-height:625px){
+ .reception .quick{margin-bottom:0}
+}
 .rail{display:flex;flex-direction:column;position:absolute;top:10px;left:1.3cqw;width:clamp(52px,14.4cqw,66px);border-color:#d5b674d9;overflow:hidden}
 .rail button{height:var(--tap);flex-direction:column;gap:3px;font-size:clamp(10.5px,2.9cqw,13px);font-weight:600;letter-spacing:-.02em}
 .rail button+button{border-top:1px solid #ffffff34}
 .rail button:nth-child(2){background:linear-gradient(45deg,#cd842945,#ffda6733);color:#ffdc91}
-.caption{position:absolute;left:max(19cqw,65px);top:12px;display:block;text-align:left;max-width:calc(100% - max(19cqw,65px) - 53px);filter:drop-shadow(0 1px 6px #021524);text-shadow:0 2px 3px #000,0 0 6px #00132f}
+.caption{position:absolute;min-height:44px;left:max(19cqw,65px);top:12px;display:block;text-align:left;max-width:calc(100% - max(19cqw,65px) - 53px);filter:drop-shadow(0 1px 6px #021524);text-shadow:0 2px 3px #000,0 0 6px #00132f}
 .caption div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .caption b{font-size:clamp(22px,6.3cqw,31px);letter-spacing:-.02em;font-weight:750}
 .caption small{display:block;margin-top:3px;font-size:clamp(13px,3.5cqw,16px);font-weight:600}
 .focus{position:absolute;right:1.6cqw;top:11px;width:44px;height:44px;border-radius:50%;background:#04172eab;border-color:#ffdd9699}
-.dataCard{position:absolute;right:2.2cqw;bottom:clamp(99px,13dvh,125px);padding:10px 11px;gap:11px;font-size:15px}
+.dataCard{position:absolute;min-height:46px;right:2.2cqw;bottom:clamp(99px,13dvh,125px);padding:10px 11px;gap:11px;font-size:15px}
+.front .backdrop[data-scene="global"]~.dataCard{top:clamp(84px,14%,110px);bottom:auto;box-shadow:0 2px 10px #0006,inset 0 1px 2px #fff3}
 .dataCard span{display:grid;grid-template-columns:auto auto;column-gap:7px;row-gap:2px;text-align:left;align-items:center}
 .dataCard b{font-size:17px}
 .dataCard svg{grid-row:span 2}
@@ -95,34 +104,58 @@ button.gold svg{color:#172335;filter:drop-shadow(0 1px 1px #fff7)}
 .switch button,.roomSteps button{min-width:44px;min-height:44px;gap:7px}
 .switch i{height:6px;width:6px;border-radius:50%;background:#fff8}
 .switch i.lit{background:#ffde81;box-shadow:0 0 6px #ffcc32;width:15px;border-radius:5px}
-.roomSteps{align-self:end;max-width:calc(100% - 60px);padding:5px 0;height:auto;border-radius:14px}
-.roomSteps button:nth-child(2){flex-direction:column;min-width:125px;max-width:43cqw;gap:3px;font-weight:bold}
+.roomSteps{display:grid;grid-template-columns:44px 1fr 44px;align-self:end;max-width:calc(100% - 60px);padding:3px 0;height:auto;border-radius:14px}
+.roomSteps .roomStatus{flex-direction:column;min-width:125px;max-width:43cqw;gap:3px;font-weight:bold}
+.roomSteps .rate{grid-column:span 3;padding:0 12px;border-bottom:1px solid #e8ce9355;font-size:14px;color:#ffe4a8;font-weight:700}
 .roomSteps span{font-size:13px;color:var(--gold)}
 .roomSteps .free span,.roomSteps .mine span{color:#98ffbd}
 .clear .rail,.clear .caption,.clear .actions,.clear .dataCard,.clear nav,.clear header,.clear .backdrop:after{display:none}
-.clear .focus{opacity:.8}
+.clear .focus{opacity:.65}.clear .backdrop{cursor:pointer}
+.clear .large{animation:none}
+@media (min-width:366px) and (max-width:404px){.thumbs.count-6 button>span:last-child{font-size:11px}}
 @media(max-height:735px){
  .rail{top:6px}.rail button{height:44px;gap:1px}.rail svg{width:21px}
- .clock{height:31px}.dataCard{bottom:92px;padding:7px 10px}.quick button{height:44px}
+ .clock{height:44px}.dataCard{bottom:92px;padding:7px 10px}.quick button{height:44px}
  .region{font-size:14px;height:31px;top:4px}
  .marker>span{padding:3px 7px;font-size:13px}.marker .stars svg{height:10px}
  .thumbs button{height:71px}
  .lens{bottom:11%}
 }
 @media(max-width:365px){
- nav{gap:2px;padding-inline:3px}nav button{font-size:10.6px}
- .thumbs button>span:last-child{font-size:10px}
+ nav{gap:2px;padding-inline:3px}nav button{font-size:11px}
+ .thumbs button>span:last-child{font-size:11px}
+ .thumbs.count-6{grid-template-columns:repeat(3,1fr);gap:4px}
+ .thumbs.count-6 button{height:clamp(50px,8.5dvh,66px)}
+ .thumbs.count-6 button>span:last-child{font-size:12px;padding:8px 0 4px}
+ .front:has(.count-6) .dataCard{bottom:calc(2 * clamp(50px,8.5dvh,66px) + 22px)}
+ .center strong svg{width:12px;height:12px}
+ .top{padding-inline:1.4cqw}
+ .user i{width:10cqw;height:10cqw}
+ .user b{font-size:11.5px}
+ .wallet{padding-right:4px}.wallet i{width:19px;height:19px}
+ .wallet b{font-size:min(4cqw,14px)!important}
+ .rail button{font-size:10.6px}
+ .region::before{inset:-8px 0}
  .center strong{letter-spacing:0;font-size:10.8px}
  .caption .stars{gap:0}.caption b{font-size:20px}
  .dataCard{font-size:12px}.dataCard svg{width:17px}
 }
 @media(max-height:600px){
  .rail button:nth-child(3),.rail button:nth-child(4),.rail button:nth-child(5){display:none}
- .region{left:52%;height:27px;font-size:12px;top:2px}
+ .region{left:50%;height:29px;font-size:12px;top:2px}
  .marker>span{font-size:12px}.marker{translate:-50% -18%}
- .quick{margin-bottom:0}.top{height:53px}.lens{bottom:7%}
+ .quick{margin-bottom:0}.top{height:61px}.lens{bottom:7%}
 }
 @media(orientation:landscape) and (max-height:550px){
  main{width:min(100%,425px);min-height:635px}.rail button{display:flex!important}:host{overflow-y:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.caption,.dataCard{touch-action:none}
+@media(max-height:600px){
+ .sea{left:18cqw}
+ .front .backdrop[data-scene="global"]~.dataCard{top:72px}
+ .thumbs.count-6 button{height:45px}
+ .thumbs.count-6 button>span:last-child{padding:10px 0 3px}
+ .backdrop[data-scene="global"] .art.large i{top:42%}
+ .roomSteps{max-width:calc(100% - 48px)}
+}

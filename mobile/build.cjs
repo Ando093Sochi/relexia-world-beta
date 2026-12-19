@@ -9,6 +9,15 @@ const originalIndex=files.index
 const proof=JSON.parse(read(path.join(__dirname,'story-proof.json')))
 assert.equal(originalIndex.split(proof.before).length,2,'Story proof patch anchor changed')
 files.index=originalIndex.replace(proof.before,()=>proof.after)
+const campaign=read(path.join(__dirname,'campaign60-core.js'))
+for(const [before,after] of [
+ ['function story449Event(s,e){',campaign+'\nfunction story449Event(s,e){if(["start60","abandon60","claim60"].includes(e.kind))return story60Event(s,e);'],
+ ["if(story449Depth===1&&e.t!=='story449')story449Observe(out,e);","if(story449Depth===1&&e.t!=='story449'){story449Observe(out,e);story60Observe(out,e);}"],
+ ['return {accounting549Period,','return {story60View,story60Episodes,accounting549Period,']
+]){
+ assert.equal(files.index.split(before).length,2,'Campaign patch anchor changed')
+ files.index=files.index.replace(before,()=>after)
+}
 const built=compose(files)
 function hashCore(s){
  const i=s.indexOf('const RW39=(()=>')
@@ -26,7 +35,7 @@ const write=(k,content)=>fs.writeFileSync(path.join(dist,k),content)
 write('index.html',built)
 const manifest=JSON.parse(read(path.join(src,'manifest.webmanifest')))
 write('manifest.webmanifest',JSON.stringify({...manifest,name:'RELEXIA WORLD · Большой Сочи',short_name:'RELEXIA',theme_color:'#071c33'}))
-write('mobile-release.json',JSON.stringify({basedOn:'56.0',variant:'59.4-mobile',economy:hash}))
+write('mobile-release.json',JSON.stringify({basedOn:'56.0',variant:'60.0-mobile',economy:hash}))
 const cache=sha(built+read(path.join(__dirname,'sw.js'))+read(path.join(dist,'manifest.webmanifest'))+fs.readdirSync(path.join(dist,'art')).map(k=>sha(fs.readFileSync(path.join(dist,'art',k)))).join('')).slice(0,14)
 const assets=['./',...fs.readdirSync(dist,{recursive:true}).filter(k=>k!=='sw.js'&&fs.statSync(path.join(dist,k)).isFile()).map(k=>'./'+k)]
 write('sw.js',read(path.join(__dirname,'sw.js')).replace('@@HASH@@',cache).replace('@@ASSETS@@',JSON.stringify(assets)))

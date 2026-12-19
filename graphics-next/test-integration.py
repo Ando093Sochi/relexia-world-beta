@@ -12,6 +12,16 @@ if len(sys.argv)>2:
  patch=json.loads(Path('mobile/story-proof.json').read_text())
  assert expected.count(patch['before'])==1
  expected=expected.replace(patch['before'],patch['after'],1)
+if len(sys.argv)>3:
+ assert sys.argv[3]=='--campaign60'
+ campaign=Path('mobile/campaign60-core.js').read_text()
+ patches=[
+ ('function story449Event(s,e){',campaign+'\nfunction story449Event(s,e){if(["start60","abandon60","claim60"].includes(e.kind))return story60Event(s,e);'),
+ ("if(story449Depth===1&&e.t!='story449')story449Observe(out,e);".replace("!=","!=="),"if(story449Depth===1&&e.t!=='story449'){story449Observe(out,e);story60Observe(out,e);}"),
+ ('return {accounting549Period,','return {story60View,story60Episodes,accounting549Period,')]
+ for before,after in patches:
+  assert expected.count(before)==1
+  expected=expected.replace(before,after,1)
 assert expected==section(s),'Unexpected economic replay core difference'
 for key in ('rw72-full-A','rw72-full-B','rw50-look','rw40-recovery-raw','rw-portfolio39-v1'):
  assert core.count(key)==s.count(key) and key in s

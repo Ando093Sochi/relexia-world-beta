@@ -677,6 +677,7 @@ function dashboard(){
  add('Недвижимость и ремонт',property)
  add('Задания и достижения',tasks)
  add('Путь к финалу',campaignRoad)
+ add('Истории предпринимателя',saga60,primary)
  add('Вся сеть · 19 объектов',allDestinations)
  add('Поездки между районами',travel)
  add('Перенос сохранения',saveHub)
@@ -751,6 +752,7 @@ function tasks(){
  const road=campaignRoadState(s,M),next=road.chapters.find(c=>c.id===road.next)
  if(next){para('Сюжет · '+road.completed+'/'+road.chapters.length+' · '+next.name);add('Продолжить сюжет',()=>campaignRoute(next.id),primary)}
  else add('Открыть финал',campaignFinal,primary)
+ add('Истории предпринимателя',saga60,primary)
  add('Дневник приключений',()=>story449Board())
  add('Путь к первому отелю',progress450Board)
  add('Сюжетная кампания',campaignHub,primary)
@@ -785,9 +787,77 @@ function campaignRoute(key){
  const routes={travel:()=>campaignTrack('travel'),career:()=>campaignTrack('career'),skills:educationHub,enterprise:businessHub,hotel:()=>campaignTrack('business'),network:hotelPortfolio,lot:()=>enter('ostrovsky'),opening:()=>enter('ostrovsky')}
  const go=routes[key];if(go)go();else campaignRoad()
 }
+// Additional narrative episodes; no fabricated balance or progress in the UI.
+function saga60(){
+ const s=S(),ids=Object.keys(M.story60Episodes),done=ids.filter(k=>M.story60View(s,k).entry?.done).length
+ sheet('RELEXIA · Истории предпринимателя',done+' / '+ids.length+' новых историй · основная кампания продолжается')
+ para('Лекси: «Твой курорт полон людей». Релекс: «Теперь решения важнее суммы на счёте». Выбирай стратегию, принимай последствия и доводи договорённости до результата.')
+ for(const id of ids){
+  const v=M.story60View(s,id),status=v.entry?.done?'завершено':v.expired?'срок истёк':v.entry?'в работе':Object.values(v.targets).some(a=>a.length)?'доступно':'нужны активы'
+  const b=add(v.title+' · '+status,()=>saga60Detail(id),v.ready?primary:'')
+  b.dataset.saga60Episode=id
+  para('Сезон '+v.season+' · '+v.host+' · '+fmt(v.reward)+' за результат')
+ }
+ add('Первый рубеж · 8 глав',campaignRoad)
+ add('К заданиям',tasks)
+}
+function saga60Detail(id){
+ const s=S(),v=M.story60View(s,id),x=v.entry
+ sheet(v.title,v.host+' · '+(x?.done?'завершено':x&&!v.expired?'до дня '+x.deadline:'выбор стратегии'))
+ para(v.intro)
+ if(x?.done){para('Выбранный путь: '+v.choices[x.choice]+' · награда '+fmt(x.paid)+' получена в день '+x.finished)}
+ else if(!x||v.expired){
+  if(v.expired)para('Срок предыдущего соглашения истёк. Доходы и расходы остались в истории, награда не начислена. Можно принять другое решение.')
+  for(const [choice,label] of Object.entries(v.choices)){
+   para(label)
+   for(const t of v.targets[choice])add(t.name,()=>{
+    sheet('Принять соглашение',label+' · '+t.name)
+    para('Срок '+v.days+' игровых суток. Открытие задания бесплатно; реальные расходы, цены и вложения остаются в штатной экономике. Вознаграждение только за выполненные условия.')
+    add('Принять стратегию',()=>{if(event('story449','start60',{id,choice,target:t.id}))saga60Detail(id)},primary)
+    add('Отмена',()=>saga60Detail(id))
+   })
+   if(!v.targets[choice].length)para('Сначала получи подходящий актив.')
+  }
+ }else{
+  para(v.choices[x.choice]+' · осталось '+Math.max(0,x.deadline-S().day)+' суток')
+  for(const g of v.goals){const p=para((g.done?'✓ ':'○ ')+g.label);p.dataset.saga60Goal=g.done?'done':'pending'}
+  for(const p of x.proof)para('День '+p.day+' · подтверждённый результат '+fmt(p.net))
+  if(v.ready)add('Завершить историю · '+fmt(v.reward),()=>{if(event('story449','claim60',{id}))saga60Detail(id)},primary)
+  else if(id==='contact')add('К знакомому',()=>saga60Contact(x.target),primary)
+  else if(id==='firm')add('Управлять предприятием',()=>firmManage(Number(x.target)),primary)
+  else if(id==='hotel')add('Управлять гостиницей',()=>hotelControl(x.target),primary)
+  else {add('Управление сетью',hotelPortfolio,primary);add('Предприятия и поставки',firmPortfolio)}
+  if(id!=='contact')add('Закрыть сутки',endDay)
+  add('Отказаться от соглашения',()=>{sheet('Прекратить историю','Вознаграждение не будет начислено. Уже понесённые расходы не возвращаются.');add('Подтвердить отказ',()=>{if(event('story449','abandon60',{id}))saga60Detail(id)},primary);add('Отмена',()=>saga60Detail(id))})
+ }
+ if(id==='firm')add('Мои предприятия',firmPortfolio)
+ if(id==='hotel'||id==='council')add('Управление гостиницами',hotelPortfolio)
+ add('Все истории',saga60)
+}
+function saga60Contact(region){
+ const s=S(),v=M.social369View(s,region)
+ if(!v)return saga60Detail('contact')
+ sheet(v.name,v.role+' · доверие '+v.trust+'%')
+ para(v.trait)
+ if(!v.local)add('Поехать в регион',travel,primary)
+ else if(!s.social369)add('Открыть знакомства',()=>{if(event('social369','start'))saga60Contact(region)},primary)
+ else if(!v.met)add('Познакомиться',()=>{if(event('social369','meet',{region}))saga60Contact(region)},primary)
+ else{
+  const op=(kind,params={})=>{if(event('social369',kind,{region,...params}))saga60Contact(region)}
+  if(v.canTalk){para(v.question);for(const [answer,label] of v.options.entries())add(label,()=>op('talk',{answer}))}
+  if(v.canAccept)add('Принять просьбу · '+v.mission,()=>op('accept'),primary)
+  if(v.accepted&&!v.done&&!v.canFinish&&s.life349?.exploreDay!==s.day&&s.day>v.accepted)add('Пройти местный маршрут',()=>{if(event('life349','explore',{kindOf:'walk'}))saga60Contact(region)},primary)
+  if(v.canFinish)add('Завершить просьбу',()=>op('finish'),primary)
+  if(v.canInvite)add('Встреча · '+v.venue+' · '+fmt(v.fee),()=>personalConfirm(v.venue,v.fee,()=>op('invite'),()=>saga60Contact(region)))
+  if(v.canPartner)add('Деловое партнёрство',()=>op('partner'),primary)
+  add('Следующий день',endDay)
+ }
+ add('Вернуться к истории',()=>saga60Detail('contact'))
+}
+
 function campaignRoad(){
  const q=campaignRoadState(S(),M)
- sheet('Путь к финалу · RELEXIA WORLD',q.completed+' / '+q.chapters.length+' глав · от гостя до владельца сети')
+ sheet('Первый рубеж · RELEXIA WORLD',q.completed+' / '+q.chapters.length+' глав · от гостя до владельца сети')
  para('Лекси: «Познакомься с курортом». Релекс: «Построй дело, которое приносит результат». Главы можно выполнять параллельно; маршрут подсказывает следующий незакрытый этап.')
  for(const c of q.chapters){
   const p=para((c.done?'✓ ':c.id===q.next?'→ ':'○ ')+c.name+' · '+c.progress+'\n'+c.task)
@@ -798,17 +868,19 @@ function campaignRoad(){
  if(q.next==='opening'||q.next==='network')add('Ускорить календарь',calendarAdvance)
  if(q.done)add('Открыть финал',campaignFinal,primary)
  para('Этапы сверяются с текущим сохранением. Продажа активов, истечение договора или задолженность могут изменить готовность финала. Никаких дополнительных денежных наград за обзор.')
+ add('Продолжение · Истории предпринимателя',saga60,primary)
  add('К историям наставников',campaignHub)
  add('К заданиям',tasks)
 }
 function campaignFinal(){
  const s=S(),q=campaignRoadState(s,M)
  if(!q.done)return campaignRoad()
- sheet('Финал · Свой курорт','Лекси и Релекс · все восемь глав выполнены')
+ sheet('Первый рубеж · Свой курорт','Лекси и Релекс · все восемь глав выполнены')
  para('Лекси: «Когда-то ты только знакомился с курортом. Теперь здесь твои гости».')
  para('Релекс: «Ты научился работать в гостинице, управлять деньгами и развивать сеть. Островский уже приносит доход. Теперь решай, куда двигаться дальше».')
  para('Прибыльных гостиниц '+q.hotels+' · предприятий '+q.firms+' · апартаментов Островского в УК '+q.lots+' · получено от проекта '+fmt(q.ostIncome))
  para('Кошелёк '+fmt(s.cash)+' · день '+s.day+'. Сохранение и действующие активы остаются в свободном мире.')
+ add('Продолжить историю предпринимателя',saga60,primary)
  add('Продолжить свободную игру',()=>{close();map()},primary)
  add('К управлению сетью',hotelPortfolio)
  add('К главам',campaignRoad)
@@ -820,6 +892,7 @@ function campaignHub(){
  sheet('Сюжетная кампания · Лекси и Релекс',completed+' / '+total+' этапов · '+tracks.filter(v=>v.done).length+' / '+tracks.length+' историй')
  if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Проверь остальные главы пути к финалу.')
  else para('Проходи истории в любом порядке. Подтверждение этапа доступно только после игрового действия. Награда выдаётся ядром один раз за завершённую историю.')
+ add('Истории предпринимателя',saga60,primary)
  add('Путь к финалу',campaignRoad,primary)
  for(const v of tracks){
   add(v.name+' · '+v.stage+' / '+v.steps.length+(v.done?' · завершено':''),()=>campaignTrack(v.id),v.ready?'rw43gold':'')
@@ -1068,6 +1141,9 @@ function firmManage(n){
    add('Отмена',()=>firmManage(n))
   },'',s.cash<need||!!bank.operatingDebt||!!bank.workout)
  }
+ if(b.active&&(d.field||b.type==='clean')&&b.contractEnd<=s.day)add('Внешний договор на 90 суток · 5 000 RC',()=>personalConfirm('Внешний договор',5000,()=>{event('biz379','contract',{n});firmManage(n)},()=>firmManage(n)),'',s.cash<5000)
+ if(b.contractEnd>s.day)para('Внешний договор действует до дня '+b.contractEnd)
+ add('Истории предпринимателя',saga60)
  const locked=!!b.hotel||b.contractEnd>s.day
  add(b.active?'Приостановить работу':'Возобновить работу',()=>{event('biz379','pause',{n});firmManage(n)},primary,b.active&&locked)
  const sale=Math.floor(b.invested*.55)

@@ -1,7 +1,7 @@
 name: Campaign 62 candidate QA
 on:
   push:
-    branches: [developer-62-2-candidate]
+    branches: [developer-62-2-candidate, finale-62-5-candidate]
 permissions:
   contents: read
 jobs:

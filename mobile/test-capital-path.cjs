@@ -181,4 +181,70 @@ if(independent){
  assert.equal(result.completed,7,'Career story remains separate; no claim of full finale')
  assert.equal(result.next,'career')
  console.log('PASS existing operations proof, business story, travel story, study, 7/8 chapters and native replay',JSON.stringify({day:s.day,cash:s.cash,chapters:result.completed,profitDays:proof.map(p=>p.day)}))
+
+ // Complete the remaining chapter with the actual team-shift journal, not synthetic proof.
+ event('story449','start',{id:'career'})
+ const careers=['maid','admin','tech','manager']
+ let actions=0,careerWages=0
+ const move=action=>{event('hotel519','act',{action});actions++}
+ function linkedShift(role){
+  if(s.career.role!==role)apply({t:'hire43',role})
+  event('hotel519','start52')
+  const view=()=>M.hotel519View(s)
+  const p=view().admin.plan
+  move('a:settle:'+(p.departing.total-p.departing.paid))
+  move('a:checkout:'+p.departing.room)
+  for(let i=0;i<3;i++){
+   const plan=view().plans[i],prefix='m:'+i+':'
+   move('s:issue:'+i)
+   for(const action of ['inspect',plan.checkout?'report':'protect','trash',...(plan.full?['strip']:[]),'surfaces','bathroom'])move(prefix+action)
+   for(const [key,n] of Object.entries(plan.need))for(let j=0;j<n;j++)move(prefix+'load:'+key)
+   for(const action of [...(plan.full?['bed']:[]),'towels','floor','supplies','check'])move(prefix+action)
+   assert(view().maid.rooms[i].ready)
+  }
+  for(const action of ['pickup','laundry:receive','laundry:sort','laundry:wash','laundry:dry','laundry:verify','laundry:return','tech:inspect','tech:isolate','tech:quote','tech:approve','tech:repair','tech:verify'])move('s:'+action)
+  move('a:confirm:'+p.departing.room)
+  // Two compatible non-overlapping allocations, payment and key issuance.
+  for(const [i,g] of p.requests.entries()){
+   const room=p.rooms[i+1].id
+   for(const action of ['book:'+g.id+':'+room,'identity:'+g.id,'pay:'+g.id+':'+g.balance,'key:'+g.id+':'+room])move('a:'+action)
+  }
+  move('a:audit')
+  for(const action of ['guest:accept','guest:deliver','guest:verify','meal:order','meal:check','meal:cook','meal:serve','meal:pay','meal:verify','manager:audit'])move('s:'+action)
+  assert(view().ready&&view().service.closed)
+  const before=s.cash,wage=M.careerPay(s,M.careerRole(role)),pay={t:'shift529',day:s.day,role}
+  apply(pay);assert.equal(s.cash-before,wage);careerWages+=wage
+  assert.throws(()=>M.step(structuredClone(s),pay),'No duplicate payroll')
+  assert(M.story449View(s,'career').ready)
+ }
+ for(const [i,role] of careers.entries()){
+  assert.equal(M.story449View(s,'career').stage,i)
+  if(i)apply({t:'day'})
+  linkedShift(role)
+  const cash=s.cash
+  event('story449','confirm',{id:'career'})
+  assert.equal(s.cash-cash,i===3?M.story449Tracks.career.reward:0)
+  assert.equal(M.story449View(s,'career').stage,i+1)
+ }
+ assert(M.story449View(s,'career').done)
+ reject('confirm','career')
+ const full=road(s,M)
+ assert.equal(full.completed,8)
+ assert(full.done&&full.clean&&full.hotels>=2&&full.firms>=1&&full.lots>=1)
+ const finaleDay=s.day
+ // Append only the required legacy portfolio initialization events to form a valid full backup.
+ for(const [flag,t] of [['bots','bots'],['expanded','expand42'],['skills45','skills45'],['estate46','estate46'],['market47','market47'],['ops48','ops48']])if(!s[flag])apply({t})
+ const finale=M.replay(JSON.parse(JSON.stringify(events)))
+ assert(road(finale,M).done)
+ assert.equal(finale.cash,s.cash)
+ assert.equal(finale.career.counts.manager,shiftStop+1)
+ fs.mkdirSync('shots',{recursive:true})
+ fs.writeFileSync('shots/campaign-completed-events.json',JSON.stringify({events,day:s.day,cash:s.cash,earned:s.build289.ost.earned}))
+ const before=s.build289.ost.earned
+ apply({t:'day'})
+ assert.equal(s.day,finaleDay+1)
+ assert(s.build289.ost.earned>before)
+ assert(road(s,M).done,'Free play remains available after finale')
+ console.log('PASS full 8/8 campaign, four complete team shifts, exact payroll, replay and free play',JSON.stringify({finaleDay,day:s.day,cash:s.cash,careerWages,actions,events:events.length,ostIncome:s.build289.ost.earned}))
 }
+

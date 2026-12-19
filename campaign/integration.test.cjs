@@ -39,3 +39,22 @@ test('finale audits 30 distinct days, tolerates seasonal losses but rejects debt
  for(let i=0;i<29;i++)close(i<5?-150:100);a.equal(engine.view(s).ready,false);close();a.equal(engine.view(s).ready,true);a.equal(engine.view(s).profitable,25);s.cash=999999;a.equal(engine.view(s).ready,false);s.cash=2000000;
  const r=engine.event(s,{kind:'claim84',day:s.day});a.equal(r.delta,250000);a.equal(engine.view(s).entry.done,true);a.throws(()=>engine.event(s,{kind:'claim84',day:s.day}));a.throws(()=>engine.event(s,{kind:'abandon84',day:s.day}));
 });
+
+test('campaign hub counts twelve main chapters independently of mentor tasks and the optional hotel story',()=>{
+ const at=html.indexOf('function campaignHub(){'),last=html.indexOf('function campaignTrack(',at);
+ a.ok(at>=0&&last>at);
+ const state={campaign73:{done:true},campaign74:{done:false},campaign72:{done:true}};
+ const titles=[],labels=[],notes=[];
+ const context={S:()=>state,M:{story449Tracks:{career:{},service:{},business:{}},story449View:()=>({stage:0,steps:[['Задание']],done:false})},sheet:(...p)=>titles.push(p),add:(label)=>labels.push(label),para:(label)=>notes.push(label),primary:'primary'};
+ for(const name of ['story72Continue','story72Home','story73Home','story74Home','story75Home','story76Home','story77Home','story78Home','story79Home','story80Home','story81Home','story82Home','story83Home','story84Home','campaignRoad','saga60','progress450Board','tasks'])context[name]=()=>{};
+ vm.runInNewContext(html.slice(at,last)+';campaignHub()',context);
+ a.equal(titles[0][1],'1 / 12 основных глав');
+ a.ok(labels.includes('✓ Новая жизнь'));
+ a.ok(labels.includes('→ Первое предприятие'));
+ a.ok(notes.includes('Истории наставников: 0 / 3 этапов'));
+ for(let i=73;i<=84;i++)state['campaign'+i]={done:true};
+ titles.length=labels.length=notes.length=0;
+ vm.runInNewContext(html.slice(at,last)+';campaignHub()',context);
+ a.equal(titles[0][1],'12 / 12 основных глав · Кампания завершена');
+ a.ok(labels.includes('Открыть итоги кампании'));
+});

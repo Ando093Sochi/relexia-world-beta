@@ -9054,13 +9054,64 @@ function tasks(){
  add('Бизнес и инвестиции',businessHub)
  add('Завершить день',endDay)
 }
+// CAMPAIGN ROAD MODEL START
+function campaignRoadState(s,M){
+ const travel=M.story449View(s,'travel'),career=M.story449View(s,'career'),business=M.story449View(s,'business')
+ const skills=Object.values(s.personal399?.skills||{}).reduce((a,v)=>a+v,0)
+ const firms=(M.biz379State(s)?.firms||[]).filter(f=>f.active&&f.days>0&&f.earned>0)
+ const hotels=Object.entries(M.econ229State(s).contracts).filter(([id,c])=>M.story449Contract(s,id)&&c.earned>0)
+ const lots=M.project258Owned(s).filter(p=>p.managed289!==false),ost=M.build289Ost(s),bank=M.bank279Summary(s)
+ const clean=!bank.operatingDebt&&!bank.arrears&&!bank.workout&&!M.ops448Liability(s)
+ const chapters=[
+  {id:'travel',name:'1. Знакомство с курортом',done:travel.done,progress:travel.stage+'/'+travel.steps.length,task:'Заверши курортный дневник Лекси.'},
+  {id:'career',name:'2. Школа гостиничного бизнеса',done:career.done,progress:career.stage+'/'+career.steps.length,task:'Заверши четыре практические смены в истории Релекса.'},
+  {id:'skills',name:'3. Развитие героя',done:skills>=1,progress:Math.min(skills,1)+'/1',task:'Пройди хотя бы один курс обучения.'},
+  {id:'enterprise',name:'4. Первый прибыльный бизнес',done:firms.length>=1,progress:Math.min(firms.length,1)+'/1',task:'Открой предприятие и добейся положительного накопленного результата после закрытия суток.'},
+  {id:'hotel',name:'5. Ответственный отельер',done:business.done,progress:business.stage+'/'+business.steps.length,task:'Заверши историю отельера: свой объект, эксплуатация и три прибыльных дня.'},
+  {id:'network',name:'6. Собственная сеть',done:hotels.length>=2,progress:Math.min(hotels.length,2)+'/2',task:'Управляй двумя действующими гостиницами в собственности или аренде с положительным накопленным результатом.'},
+  {id:'lot',name:'7. Инвестиция в Островский',done:lots.length>=1,progress:Math.min(lots.length,1)+'/1',task:'Приобрети хотя бы один проектный апартамент и оставь его в управлении.'},
+  {id:'opening',name:'8. Открытие и первый доход',done:!!(ost?.opened&&ost.earned>0&&lots.length&&clean),progress:ost?Math.min(180,ost.elapsed)+'/180 суток':'0/180 суток',task:'Дождись открытия комплекса, получи фактическое начисление и погаси просроченные и операционные обязательства.'}
+ ]
+ const completed=chapters.filter(c=>c.done).length
+ return {chapters,completed,next:chapters.find(c=>!c.done)?.id||null,done:completed===chapters.length,clean,hotels:hotels.length,firms:firms.length,lots:lots.length,ostIncome:ost?.earned||0}
+}
+// CAMPAIGN ROAD MODEL END
+function campaignRoad(){
+ const q=campaignRoadState(S(),M)
+ sheet('Путь к финалу · RELEXIA WORLD',q.completed+' / '+q.chapters.length+' глав · от гостя до владельца сети')
+ para('Лекси: «Познакомься с курортом». Релекс: «Построй дело, которое приносит результат». Главы можно выполнять параллельно; маршрут подсказывает следующий незакрытый этап.')
+ const routes={travel:()=>campaignTrack('travel'),career:()=>campaignTrack('career'),skills:educationHub,enterprise:businessHub,hotel:()=>campaignTrack('business'),network:hotelPortfolio,lot:()=>enter('ostrovsky'),opening:()=>enter('ostrovsky')}
+ for(const c of q.chapters){
+  const p=para((c.done?'✓ ':c.id===q.next?'→ ':'○ ')+c.name+' · '+c.progress+'\n'+c.task)
+  p.dataset.campaignChapter=c.id;p.dataset.campaignState=c.done?'done':'pending'
+  if(c.id===q.next)add('Продолжить · '+c.name,routes[c.id],primary)
+ }
+ if(!q.clean)add('Проверить задолженность',capitalBoard)
+ if(q.done)add('Открыть финал',campaignFinal,primary)
+ para('Этапы сверяются с текущим сохранением. Продажа активов, истечение договора или задолженность могут изменить готовность финала. Никаких дополнительных денежных наград за обзор.')
+ add('К историям наставников',campaignHub)
+ add('К заданиям',tasks)
+}
+function campaignFinal(){
+ const s=S(),q=campaignRoadState(s,M)
+ if(!q.done)return campaignRoad()
+ sheet('Финал · Свой курорт','Лекси и Релекс · все восемь глав выполнены')
+ para('Лекси: «Когда-то ты только знакомился с курортом. Теперь здесь твои гости».')
+ para('Релекс: «Ты научился работать в гостинице, управлять деньгами и развивать сеть. Островский уже приносит доход. Теперь решай, куда двигаться дальше».')
+ para('Прибыльных гостиниц '+q.hotels+' · предприятий '+q.firms+' · апартаментов Островского в УК '+q.lots+' · получено от проекта '+fmt(q.ostIncome))
+ para('Кошелёк '+fmt(s.cash)+' · день '+s.day+'. Сохранение и действующие активы остаются в свободном мире.')
+ add('Продолжить свободную игру',()=>{close();map()},primary)
+ add('К управлению сетью',hotelPortfolio)
+ add('К главам',campaignRoad)
+}
 // The campaign reads and advances the same event-sourced mentor stories as the classic UI.
 function campaignHub(){
  const tracks=Object.keys(M.story449Tracks).map(k=>M.story449View(S(),k))
  const completed=tracks.reduce((n,v)=>n+v.stage,0),total=tracks.reduce((n,v)=>n+v.steps.length,0)
  sheet('Сюжетная кампания · Лекси и Релекс',completed+' / '+total+' этапов · '+tracks.filter(v=>v.done).length+' / '+tracks.length+' историй')
- if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Продолжай свободную игру: твой капитал, карьера и имущество сохранены.')
+ if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Проверь остальные главы пути к финалу.')
  else para('Проходи истории в любом порядке. Подтверждение этапа доступно только после игрового действия. Награда выдаётся ядром один раз за завершённую историю.')
+ add('Путь к финалу',campaignRoad,primary)
  for(const v of tracks){
   add(v.name+' · '+v.stage+' / '+v.steps.length+(v.done?' · завершено':''),()=>campaignTrack(v.id),v.ready?'rw43gold':'')
   if(!v.done)para(v.host+' · '+v.steps[v.stage][0]+(v.ready?' · готово к подтверждению':''))
@@ -9097,8 +9148,26 @@ function campaignTrack(key){
     add('Пройти бесплатную прогулку',()=>{if(event('life349','explore',{kindOf:'walk'}))campaignTrack(key)},primary)
    }else if(v.stage===0||v.stage===2&&local===v.target)add('Следующий игровой день',endDay,primary)
    else add('Выбрать маршрут',travel,primary)
-  }else add('Управление и выбор объекта',()=>story449Board(key),primary)
+  }else if(key==='business'){
+   const s=S()
+   if(v.stage===0||v.retarget){
+    const hotels=Object.keys(M.econ229State(s).contracts).filter(k=>M.story449Contract(s,k))
+    for(const k of hotels)add('Выбрать · '+M.econ229Data[k].name,()=>{if(event('story449','select',{id:key,hotel:k}))campaignTrack(key)},primary)
+    if(!hotels.length)para('Сначала приобрети или арендуй гостиницу.')
+    add('Управление гостиницами',hotelPortfolio)
+    add('Инвестиционный план',investmentBoard)
+   }else if(v.stage===1){
+    const k=v.target
+    if(M.ops448Eligible(s,k)&&!M.ops448State(s,k))add('Включить учёт эксплуатации',()=>{if(event('ops448','enable',{id:k}))campaignTrack(key)},primary)
+    add('Настроить гостиницу',()=>hotelControl(k),primary)
+    add('К рабочим сменам',work)
+   }else{
+    add('Проверить результат гостиницы',()=>hotelControl(v.target),primary)
+    add('Завершить день',endDay)
+   }
+  }
  }
+ add('Путь к финалу',campaignRoad)
  add('Все истории',campaignHub)
  add('К заданиям',tasks)
 }

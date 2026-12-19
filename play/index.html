@@ -8459,17 +8459,18 @@ function projectText(){
  return p?(p.opened?'Введён в эксплуатацию':'Этап '+(p.stage+1)+' из 6'):'Проект'
 }
 const network=[['map','map','Карта'],['hotels','hotel','Отели'],['project','build','Стройка'],['staff','staff','Персонал'],['finance','cash','Финансы']]
+const mainNav=[['map','map','Карта'],['profile','staff','Герой'],['tasks','tasks','Задания'],['business','cash','Бизнес'],['phone','phone','Телефон']]
 const menuBar=arr=>arr.map(([a,k,t],i)=>cmd(a,k,t,i?'':'gold')).join('')
 function map(){
  id='';zone='front';currentRoom=null
  device.className='regional'
- bottom.innerHTML=menuBar(network)
+ bottom.innerHTML=menuBar(mainNav)
  stage.innerHTML='<div class="world"><div class="land">'+
  Object.entries(sites).map(([k,[name,n,x,y,h]])=>'<button aria-label="'+name+'" data-k="'+k+'" data-a="site-'+k+'" class="marker '+(k==='global'?'hero':'')+'" style="left:'+x+'%;top:'+y+'%;height:'+h+'%"><span>'+name+(n?medallion(n):'<small>'+(k==='ritsa'?'Гостевой дом':projectText())+'</small>')+'</span></button>').join('')+
  '<i class="sea">Чёрное море</i><div class="surf"></div></div></div>'+
  '<button class="region" data-a="regions">'+glyph('mountain',23)+'Большой Сочи'+glyph('next',15)+'</button>'+
  '<div class="lens">'+cmd('plus','plus','Приблизить')+cmd('minus','minus','Отдалить')+'</div>'+
- '<button class="diary" data-a="tasks">'+glyph('tasks',24)+'Задания</button>'
+ '<button class="diary" data-a="project">'+glyph('build',24)+'Стройка</button>'
  transform()
 }
 function zoneName(z){
@@ -8848,11 +8849,37 @@ function roomDetail(){
  add('Уборка и обслуживание',()=>portal('live',id))
 }
 function tasks(){
- sheet('Задания и достижения')
- add('Дневник приключений',()=>story449Board(),primary)
+ const s=S(),active=stay(),employee=team(),shifts=s.career.shifts||0
+ sheet('Задания и достижения','День '+s.day+' · '+(employee?'Карьера':'Отдых')+' · '+M.level(s).name)
+ if(employee){
+  para('Следующее действие\n'+(shifts?'Продолжи карьеру: выбери доступное поручение и проверь оплату.':'Первая смена: выбери работу в отеле, выполни обязанности и получи зарплату.')+'\nЗавершено смен: '+shifts)
+  add('Перейти к работе',()=>locate(work),primary)
+ }else if(active?.hotel){
+  para('Следующее действие\nУ тебя уже есть заселение. Вернись в номер или воспользуйся услугами гостиницы.')
+  const k=active.hotel
+  if(sites[k]&&viewRooms(k))add('Открыть свой номер',()=>enter(k,'room',active.room),primary)
+  else add('Вернуться в отель',()=>{close();if(!sites[k])leave();visit50(k)},primary)
+ }else{
+  para('Следующее действие\nВыбери отель, проверь свободные номера и тариф. Оплата — только после подтверждения.')
+  add('Выбрать отель для отдыха',pickHotel,primary)
+ }
+ add('Дневник приключений',()=>story449Board())
  add('Путь к первому отелю',progress450Board)
- add('Смена и поручения',()=>locate(work))
  add('Кампания',()=>portal('story'))
+ add(employee?'Отдых и отели':'Работа и карьера',employee?pickHotel:people)
+ add('Бизнес и инвестиции',businessHub)
+ add('Завершить день',endDay)
+}
+function businessHub(){
+ sheet('Бизнес и инвестиции','Кошелёк · '+fmt(S().cash))
+ add('Штаб и сеть отелей',network547Board,primary)
+ add('Недвижимость и инвестиции',property)
+ add('Строительство Островского',()=>enter('ostrovsky'))
+ add('Банк и финансы',money)
+ add('Бухгалтерия сети',accounting549Board)
+ add('Все гостиницы и курорты',allDestinations)
+ add('Персонал и карьера',people)
+ add('Путь к первому отелю',progress450Board)
 }
 function weather(){
  const t=today()
@@ -8886,7 +8913,7 @@ const actions={
  ...ost.actions,
  wingPrev:()=>selectWing(wing<2?5:wing-1),wingNext:()=>selectWing(wing%5+1),wingAll:()=>selectWing(wing?0:1),
  map,hotels:pickHotel,project:()=>show('ostrovsky'),staff:people,finance:money,tasks,
- profile,menu:dashboard,day:endDay,weather,regions:allDestinations,wallet:money,
+ profile,menu:dashboard,day:endDay,weather,regions:allDestinations,wallet:money,business:businessHub,phone:()=>api.interact('phone'),
  relex:()=>companion('relex'),lexi:()=>companion('lexi'),
  manage:()=>manager546Board(id),guests:locationDesk,stats:summary,book,service:more,venue,
  rooms:roomList,roomInfo:roomDetail,zones:chooseZone,assets:property,

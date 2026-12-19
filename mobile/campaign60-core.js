@@ -62,7 +62,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){story72Observe(s,e);
+function story60Observe(s,e){story72Observe(s,e);story73Advance(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -130,4 +130,45 @@ function story72Observe(s,e){
   rows.push({day,net:r.net});if(rows.length>=need)x.stage++;return
  }
  if(x.stage===5&&story72Repaired(s,p)>=2)x.stage=6
+}
+
+// 61.4 — New Life. Optional narrative, real progress from native events.
+const story73Goals=Object.freeze([
+ ['Приезд на курорт','Лекси','Пойдём знакомиться с курортом.','Прогуляйся по району'],
+ ['Приезд на курорт','Лекси','Здесь всё начинается со знакомства.','Познакомься с местным жителем'],
+ ['Приезд на курорт','Лекси','Сначала заслужи доверие.','Доведи доверие до 35%'],
+ ['Приезд на курорт','Лекси','У твоего нового знакомого есть просьба.','Прими просьбу'],
+ ['Первая работа','Релекс','Выбирай профессию, которая тебе интересна.','Устройся на работу'],
+ ['Первая работа','Релекс','Первая зарплата — твоё первое достижение.','Выполни оплачиваемую смену'],
+ ['Самостоятельная жизнь','Лекси','Найди место для ночлега.','Оплати жильё или номер на сутки'],
+ ['Самостоятельная жизнь','Лекси','Не забудь о договорённости с новым знакомым.','Выполни просьбу знакомого'],
+ ['Самостоятельная жизнь','Лекси','Работа работой, но поесть тоже надо.','Поешь'],
+ ['Самостоятельная жизнь','Лекси','Отдых помогает работать лучше.','Отдохни'],
+ ['Карьерный рост','Релекс','Навыки помогут получать больше.','Пройди курс выбранного направления'],
+ ['Карьерный рост','Релекс','Закрепи результат на практике.','Выполни 3 оплачиваемые смены'],
+ ['Первый капитал','Релекс','Начинай своё дело с резерва, а не с долгов.','Накопи 30 000 RC без просрочек']
+]);
+function story73Shifts(s){return Object.values(s.career.counts).reduce((a,b)=>a+b,0)}
+function story73Flags(s,x){
+ const l=life349State(s),c=s.social369?.contacts?.[x.region],p=personal399State(s),n=Math.max(0,story73Shifts(s)-x.baseline),paidNight=x.night||life349Night(s);
+ return [l.stamps.some(k=>k===x.region+':walk'||k===x.region+':tour'),!!c,(c?.trust||0)>=35,!!c?.accepted,!!s.career.role&&s.journey330?.path==='team',n>=1,!!paidNight,!!c?.done,p.meals>x.meals,p.rested>x.rested,p.skills[x.choice]>=1,n>=3,s.cash>=30000&&story60Clean(s)];
+}
+function story73Advance(s,e){
+ const x=s.campaign73;if(!x||x.done)return;
+ if(e?.t==='life349'&&e.kind==='sleep'||e?.t==='journey339'&&e.kind==='roomStay'||e?.t==='journey330'&&e.kind==='stay'||life349Night(s))x.night=true;
+ const flags=story73Flags(s,x);while(x.stage<story73Goals.length&&flags[x.stage]){x.proof.push({step:x.stage,day:s.day});x.stage++}
+}
+function story73View(s){
+ const x=s.campaign73||null,stage=x?.stage||0,g=story73Goals[stage]||['Первый капитал','Лекси и Релекс','Ты готов к первому бизнесу.','Получить награду'];
+ return {stage,total:story73Goals.length,chapter:g[0],host:g[1],intro:g[2],task:g[3],region:x?.region||world359Region(s),shifts:x?Math.max(0,story73Shifts(s)-x.baseline):0,entry:x?{...x,proof:x.proof.map(p=>({...p}))}:null,ready:!!x&&!x.done&&stage===story73Goals.length&&s.cash>=30000&&story60Clean(s),reward:3000}
+}
+function story73Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');
+ exact109(e,'t,kind,day'+(e.kind==='start73'?',choice':''));
+ if(e.kind==='start73'){
+  if(s.campaign73||!['service','business'].includes(e.choice))throw Error('Недоступная история');
+  const p=personal399State(s);s.campaign73={choice:e.choice,region:world359Region(s),stage:0,baseline:story73Shifts(s),meals:p.meals,rested:p.rested,night:life349Night(s),proof:[],done:false,paid:0,start:s.day};story73Advance(s,e);return {delta:0,desc:'История · Новая жизнь'}
+ }
+ if(e.kind!=='claim73'||!story73View(s).ready)throw Error('Выполни условия истории');
+ s.campaign73.done=true;s.campaign73.paid=3000;s.campaign73.finished=s.day;return {delta:3000,desc:'Новая жизнь · награда'}
 }

@@ -796,6 +796,7 @@ function roomDetail(){
  add('Уборка и обслуживание',()=>portal('live',id))
 }
 function tasks(){
+ const first=M.story73View(S());if(first.entry&&!first.entry.done)return story73Home()
  const s=S(),active=stay()
  sheet('Задание на сегодня','День '+s.day)
  if(team()){
@@ -963,9 +964,61 @@ function campaignFinal(){
  add('К главам',campaignRoad)
 }
 // The campaign reads and advances the same event-sourced mentor stories as the classic UI.
+function story73Home(){
+ const s=S(),v=M.story73View(s),x=v.entry
+ if(!x){
+  sheet('Новая жизнь','Сезон 1 · 5 глав')
+  para('Релекс: «Какую карьеру выберешь?»')
+  add('Гостеприимство',()=>{if(event('story449','start73',{choice:'service'}))story73Home()},primary)
+  add('Продажи и управление',()=>{if(event('story449','start73',{choice:'business'}))story73Home()})
+  add('Назад',campaignHub);return
+ }
+ sheet('Новая жизнь · '+v.chapter,Math.min(v.stage+1,v.total)+' / '+v.total)
+ const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar)
+ if(x.done){para('Сезон завершён · '+fmt(x.paid)+' получено');add('Первое предприятие',firmCompare,primary);add('К сюжету',campaignHub);return}
+ para(v.host+': «'+v.intro+'»')
+ const task=para(v.task);task.dataset.story73Stage=v.stage
+ const op=(t,kind,params={})=>{if(event(t,kind,params))story73Home()}
+ const next=()=>{if(act({t:'day'}))story73Home()}
+ const dayButton=()=>add('Следующий день',next,primary)
+ const life=M.life349State(s),contact=M.social369View(s,v.region)
+ const goLocal=()=>{
+  if(life.region===v.region)return false
+  const q=M.life349Travel(s,v.region,'bus')
+  if(q?.ready)add('Вернуться · '+fmt(q.cost),()=>personalConfirm('Поездка',q.cost,()=>op('life349','travel',{to:v.region,mode:'bus'}),story73Home),primary)
+  else{para('Поездка сегодня недоступна.');dayButton()}
+  return true
+ }
+ const workAction=()=>{
+  if(!team())add('Вступить в команду',()=>op('journey330','choose',{path:'team'}),primary)
+  else if(done())dayButton()
+  else if(s.career.role){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r),primary)}
+  else add('Выбрать профессию',todayWork,primary)
+ }
+ if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim73'),primary)
+ else if(v.stage===0){if(!goLocal()){if(life.exploreDay===s.day)dayButton();else add('Прогуляться',()=>op('life349','explore',{kindOf:'walk'}),primary)}}
+ else if(v.stage===1){if(!goLocal())add('Познакомиться · '+contact.name,()=>{if(!S().social369&&!event('social369','start'))return;op('social369','meet',{region:v.region})},primary)}
+ else if(v.stage===2){if(!goLocal()){para(contact.name+': '+contact.question);if(contact.canTalk)for(const [answer,label] of contact.options.entries())add(label,()=>op('social369','talk',{region:v.region,answer}));else dayButton()}}
+ else if(v.stage===3){if(!goLocal()){if(contact.canAccept)add('Принять просьбу',()=>op('social369','accept',{region:v.region}),primary);else dayButton()}}
+ else if(v.stage===4){if(!team())add('Вступить в команду',()=>op('journey330','choose',{path:'team'}),primary);else{
+  const roles=x.choice==='service'?['admin','maid','waiter']:['sales','manager']
+  for(const id of roles){const r=M.careerRole(id);add(r.name+' · '+fmt(M.careerPay(s,r)),()=>{if(act({t:'hire43',role:id}))story73Home()})}
+  add('Другие профессии',todayWork)
+ }}
+ else if(v.stage===5||v.stage===11){if(v.stage===11)para(Math.min(v.shifts,3)+' / 3 смен');workAction()}
+ else if(v.stage===6){const q=M.life349Housing(s),cost=life.homes.includes(life.region)?q.use:q.rent;add('Оплатить жильё · '+fmt(cost),()=>personalConfirm('Жильё на сутки',cost,()=>op('life349','sleep'),story73Home),primary,s.cash<cost);add('Забронировать номер',pickHotel)}
+ else if(v.stage===7){if(!goLocal()){if(contact.canFinish)add('Завершить просьбу',()=>op('social369','finish',{region:v.region}),primary);else if(s.day>contact.accepted&&life.exploreDay!==s.day)add('Пройти маршрут',()=>op('life349','explore',{kindOf:'walk'}),primary);else dayButton()}}
+ else if(v.stage===8||v.stage===9){const id=v.stage===8?'snack':'rest',a=M.personal399Activities[id];if(s.personal399&&M.personal399Used(s,a.slot))dayButton();else add(a.name+' · бесплатно',()=>{if(!S().personal399&&!event('personal399','start'))return;op('personal399','activity',{id})},primary)}
+ else if(v.stage===10){const q=M.personal399Course(s,x.choice);if(s.personal399&&M.personal399Used(s,'study'))dayButton();else add(q.name+' · '+fmt(q.cost),()=>personalConfirm(q.name,q.cost,()=>{if(!S().personal399&&!event('personal399','start'))return;op('personal399','study',{id:x.choice})},story73Home),primary,s.cash<q.cost)}
+ else{para('Капитал '+fmt(s.cash)+' / 30 000 RC');if(M.bank279Summary(s).arrears||M.bank279Summary(s).operatingDebt||M.bank279Summary(s).workout||M.ops448Liability(s))add('Погасить задолженность',capitalBoard,primary);else workAction()}
+ add('К сюжету',campaignHub)
+}
+
 function story72Continue(){
- const v=M.story72View(S())
+ const v=M.story72View(S()),first=M.story73View(S())
+ if(first.entry&&!first.entry.done)return story73Home()
  if(v.entry&&!v.entry.done)return story72Home()
+ if(!first.entry&&S().day<=7)return story73Home()
  const q=campaignRoadState(S(),M)
  if(!q.done&&q.next)return campaignRoute(q.next)
  if(!v.entry)return story72Home()
@@ -1026,6 +1079,7 @@ function campaignHub(){
  const completed=tracks.reduce((n,v)=>n+v.stage,0),total=tracks.reduce((n,v)=>n+v.steps.length,0)
  sheet('Сюжетная кампания',completed+' / '+total+' этапов')
  add('Продолжить сюжет',story72Continue,primary)
+ add('Новая жизнь',story73Home)
  add('Свой отель',story72Home)
  if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Проверь остальные главы пути к финалу.')
  add('Путь к финалу',campaignRoad)

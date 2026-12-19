@@ -326,6 +326,60 @@ async function run(b,width,height){
    assert.equal(restored.life349.outfit,'beach')
    assert.equal(restored.day,before.day,'Personal actions do not advance the day')
   }
+  if(width===360){
+   const get=()=>p.evaluate(()=>RELEXIA50.snapshot())
+   const sales=async()=>{
+    await tap('tasks');await row('Перейти к работе').tap()
+    await row(/^Специалист по продажам/).tap()
+    const before=await get()
+    const plan=await p.evaluate(()=>RW39.sales445Plan(RELEXIA50.snapshot(),'relexia'))
+    const press=async k=>panel.locator('[data-sales445="'+k+'"]').tap()
+    await press('audit')
+    assert.equal(await panel.locator('[data-sales445=submit]').count(),0,'Incomplete CRM does not pay')
+    for(const l of plan.leads){
+     await press('discover:'+l.id)
+     if(l.kind==='referral')await press('refer:'+l.id+':'+l.referral)
+     else{
+      await press('offer:'+l.id+':'+l.want)
+      await press('quote:'+l.id+':'+l.discount)
+      await press('terms:'+l.id+':'+(l.kind==='apt'?'virtual':'stay'))
+      await press('confirm:'+l.id)
+     }
+    }
+    await press('audit')
+    const expected=await p.evaluate(()=>{const s=RELEXIA50.snapshot();return RW39.careerPay(s,RW39.careerRole('sales'))})
+    assert.equal((await get()).cash,before.cash,'Training proposals are not revenue')
+    await press('submit')
+    await panel.waitFor()
+    const after=await get()
+    assert.equal(after.cash,before.cash+expected)
+    assert.equal(after.career.counts.sales,(before.career.counts.sales||0)+1)
+    assert.equal(after.day,before.day)
+    await dismiss()
+    await tap('map')
+    await tap('tasks')
+    await row('Перейти к следующему дню').waitFor()
+    assert.equal(await row('Перейти к работе').count(),0,'No second paid shift today')
+    await dismiss()
+    return after
+   }
+   const first=await sales()
+   await tap('day');await row('Завершить сутки').tap()
+   assert.equal(await now(),first.day+1)
+   const second=await sales()
+   await tap('profile')
+   assert((await panel.textContent()).includes('Смен за карьеру 2'))
+   await dismiss()
+   await p.evaluate(()=>RW72.flush(true))
+   await p.reload({waitUntil:'load',timeout:45000})
+   await visible('site-global')
+   const savedCareer=await get()
+   assert.equal(savedCareer.cash,second.cash)
+   assert.equal(savedCareer.career.counts.sales,2)
+   await tap('profile')
+   assert((await panel.textContent()).includes('Смен за карьеру 2'))
+   await dismiss()
+  }
   console.log('PASS',width+'x'+height,bytes,'bytes including game and visited scenes',saved?'v56 save OK':'')
  }catch(e){await shot('failure');console.error('captured',width,e);throw e}
  finally{await c.close()}

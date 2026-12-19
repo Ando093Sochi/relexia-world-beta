@@ -1243,6 +1243,27 @@ function dev66Board(id){
  draw();add('К участку',()=>dev61Detail(id),primary)
 }
 
+function dev67Board(k){
+ const s=S(),v=M.dev61View(s,k),p=v.p
+ sheet('Партнёрство · '+v.plot.name,'Финансирование только строительных этапов')
+ para('Землю, перерасход, инфраструктуру, дальнейший ремонт и эксплуатационные убытки оплачиваешь ты. Инвестор получает бессрочную долю положительной прибыли и стоимости объекта. Выкуп доли пока не предусмотрен.')
+ if(p?.partner67){
+  const a=p.partner67
+  para('Доля игрока '+(100-a.share)+'% · доля партнёра '+a.share+'%')
+  para('Оплачено инвестором '+fmt(a.paid)+' · осталось в резерве '+fmt(a.remaining)+' · выплачено прибыли '+fmt(a.distributed))
+ }else for(const share of [30,49]){
+  const q=M.dev67Quote(s,k,share)
+  if(q.commitment)para('Партнёр '+share+'% · резерв '+fmt(q.commitment)+' · твоя часть стандартной стройки '+fmt(q.own))
+  if(q.reason)para(q.reason)
+  add('Подписать договор · '+share+'%',()=>{
+   sheet('Подтверждение долевого партнёрства',v.plot.name)
+   para('Передать '+share+'% доли проекта и положительной прибыли в обмен на резерв '+fmt(q.commitment)+'? В личный кошелёк деньги не поступят.')
+   add('Подписать договор',()=>{if(event('build289','partner67',{id:k,share}))dev61Detail(k)},primary)
+   add('Отмена',()=>dev67Board(k))
+  },primary,!q.ready)
+ }
+ add('К объекту',()=>dev61Detail(k),primary)
+}
 function dev61Detail(k){
  const s=S(),v=M.dev61View(s,k),d=v.d,p=v.p
  sheet(v.plot.name,'День '+s.day+' · '+fmt(s.cash))
@@ -1290,13 +1311,15 @@ function dev61Detail(k){
    else para(v.renovated?'Реновация завершена':'Реновация до дня '+p.renovationEnd)
   }
   para('Вложено '+fmt(p.spent)+' · этапы '+p.completed.length+'/6 · среднее качество '+M.build289Quality(p)+'%')
+  if(p.partner67||c&&p.type==='hotel'&&!p.conversion65&&k!=='ritsaAnnex'&&p.opened===null&&!p.active&&!p.completed.length)add(p.partner67?'Долевое партнёрство':'Привлечь инвестора',()=>dev67Board(k),primary)
+  if(p.partner67&&p.opened!==null){const r=M.build289Daily(s,p);para('Прибыль объекта '+fmt(r.operatingNet)+' · партнёру '+fmt(r.partnerProfit)+' · игроку '+fmt(r.net))}
   if(p.opened!==null){const q=M.build289Daily(s,p);para('Работает · загрузка '+q.occupied+'/'+q.rooms+' · прогноз за сутки '+fmt(q.net)+' · накоплено '+fmt(p.earned));if(c){add('Ремонт и улучшение номеров',()=>dev62Rooms(k),primary);if(p.type==='hotel')add('Расширение и звёздность',()=>dev64Growth(k),primary)}add('Тарифы, услуги и продажи',()=>portal('build'),primary)}
   else if(p.conversion65&&!p.conversion65.done)para('Реконструкция до дня '+p.conversion65.end+' · принятые проверки '+p.completed.length+'/6')
   else if(p.active)para('Работы до дня '+p.active.end)
   else if(p.completed.length<6){
    for(const contractor of ['economy','normal','premium'])for(const material of ['normal','premium']){
     const q=M.build289Quote(s,k,contractor,material)
-    if(q)add(q.name+' · '+M.build289Contractors[contractor].name+' / '+M.build289Materials[material].name+' · '+fmt(q.price)+' · '+q.days+' дн. · '+q.quality+'%',()=>confirm(q.name,q.price,'stage',{contractor,material}),'',!q.ready)
+    if(q)add(q.name+' · '+M.build289Contractors[contractor].name+' / '+M.build289Materials[material].name+' · '+fmt(q.price)+(q.partnerPay?' · твой платёж '+fmt(q.ownPay):'')+' · '+q.days+' дн. · '+q.quality+'%',()=>confirm(q.name+(q.partnerPay?' · инвестор '+fmt(q.partnerPay):''),q.ownPay,'stage',{contractor,material}),'',!q.ready)
    }
   }else if(M.build289Quality(p)<85)add('Устранить дефекты',()=>portal('build'))
   else add('Открыть новый объект',()=>{if(event('build289','open',{id:k}))dev61Detail(k)},primary,!v.renovated)

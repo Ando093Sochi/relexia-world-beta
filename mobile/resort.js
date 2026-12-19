@@ -674,11 +674,22 @@ function capitalBoard(){
  add('Инвестиционный план',investmentBoard)
  add('Назад к бизнесу',businessHub)
 }
-function investmentBoard(){
+function investmentBoard(share=50){
  const p=M.progress450Plan(S())
- sheet('Инвестиционный план','Капитал '+fmt(p.cash)+' · '+(p.role?p.role+' · '+fmt(p.wage)+' за смену':'Профессия не выбрана'))
+ const wage=Math.max(0,Math.floor(Number(p.wage)||0))
+ const savings=Math.floor(wage*share/100)
+ sheet('Инвестиционный план','Капитал '+fmt(p.cash)+' · '+(p.role?p.role+' · '+fmt(wage)+' за смену':'Профессия не выбрана'))
+ const scenario=para('Сценарий: откладывать '+share+'% зарплаты · '+fmt(savings)+' за смену · на расходы '+fmt(wage-savings))
+ scenario.dataset.wage=wage
+ scenario.dataset.savings=savings
+ for(const ratio of [25,50,75,100])add('Откладывать '+ratio+'%',()=>investmentBoard(ratio),ratio===share?primary:'')
+ if(!wage)para('Для расчёта срока выбери профессию с оплатой смены.')
  const need=(label,target,shortfall,days)=>{
-  para(label+' · цель '+fmt(target)+' · Не хватает '+fmt(shortfall)+(days===null?'': ' · '+days+' смен без учёта расходов'))
+  const gap=Math.max(0,Math.ceil(Number(shortfall)||0))
+  const shifts=gap===0?0:savings>0?Math.ceil(gap/savings):null
+  const line=para(label+' · цель '+fmt(target)+' · Не хватает '+fmt(gap)+' · '+(shifts===null?'нет накоплений для прогноза':shifts===0?'цель достигнута':shifts+' смен при выбранном сценарии'))
+  line.dataset.savingsTarget=gap
+  line.dataset.shifts=shifts===null?'unavailable':shifts
  }
  if(p.firm){need(p.firm.name,p.firm.required,p.firm.shortfall,p.firm.workDays);add('Сравнить предприятия',firmCompare)}
  if(p.lease){need('Аренда: '+p.lease.name,p.lease.recommended,p.lease.shortfall,p.lease.workDays);para('Базовый прогноз: 30 дней '+fmt(p.lease.net30)+' · 90 дней '+fmt(p.lease.net90)+' · год '+fmt(p.lease.annual))}
@@ -689,7 +700,7 @@ function investmentBoard(){
  }
  add('Недвижимость и инвестиции',property)
  add('К рабочим сменам',work)
- para('Прогноз не гарантирует прибыль; смены рассчитаны без расходов и роста зарплаты. Сделки открываются отдельно.')
+ para('Это сценарий накоплений, а не списание денег. Расчёт учитывает только выбранную долю зарплаты, без прочих доходов, изменения ставки, обязательных платежей и выходных. Прогноз не гарантирует прибыль.')
  add('Назад к бизнесу',businessHub)
 }
 function firmQuote(type,s=S()){
@@ -713,7 +724,16 @@ function firmDetail(type){
  para('Вложение '+fmt(q.d.entry)+' · обязательный резерв '+fmt(q.reserve)+' · всего для входа '+fmt(q.required))
  para('Не хватает '+fmt(q.shortfall)+' · остаток после покупки '+fmt(S().cash-q.d.entry))
  para('Базовая цена '+fmt(q.d.price)+' · переменные расходы на единицу '+fmt(q.d.cost)+' · мощность '+q.d.cap+' в день · базовые постоянные расходы '+fmt(q.d.fixed))
- para('Реальный игровой результат зависит от загрузки, сезона, цены и расходов. Резерв остаётся в кошельке.')
+ const margin=q.d.price-q.d.cost
+ const fixed=q.d.fixed
+ const breakeven=margin>0?Math.max(0,Math.ceil(fixed/margin)):null
+ const capacity=q.d.cap
+ const info=para('Базовый вклад на единицу '+fmt(margin)+' · '+(breakeven===null?'положительной маржи нет': 'Точка безубыточности '+breakeven+' ед./день · '+(capacity>0?Math.ceil(breakeven*100/capacity)+'% мощности':'мощность не задана')))
+ info.dataset.margin=margin
+ info.dataset.fixed=fixed
+ info.dataset.breakEven=breakeven===null?'unavailable':breakeven
+ if(breakeven!==null&&breakeven>capacity)para('Внимание: базовая точка безубыточности выше мощности.')
+ para('Расчёт точки безубыточности только по базовой цене и расходам, не учитывает сезонные изменения и дополнительные обязательства. Реальный игровой результат зависит от загрузки, сезона, цены и расходов. Резерв остаётся в кошельке.')
  if(q.reason)para(q.reason)
  add('Открыть предприятие',()=>{
   if(firmQuote(type).reason)return firmDetail(type)

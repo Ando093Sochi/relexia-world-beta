@@ -62,7 +62,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
+function story60Observe(s,e){story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -223,4 +223,52 @@ function story74Observe(s,e){
  x.lastDay=day;x.clients+=r.retail+r.contract;
  if(x.stage===2&&r.retail+r.contract>0){x.stage=3;return}
  if(x.stage===4){x.net+=r.net;if(r.net>0&&b.active)x.profitDays++;if(x.profitDays>=7&&x.net>=x.cost&&b.active&&story60Clean(s))x.stage=5}
+}
+
+// 61.6 — competitive pressure and a paid customer-service coordinator.
+function story75Firm(s,n){return biz379State(s)?.firms.find(b=>b.n===n)||null}
+function story75Staff(b){return b.staff75?450:0}
+function story75Qualifies(b,choice,day){return !!b?.active&&(choice==='price'?b.rate<=100:choice==='ads'?b.adsEnd>day:choice==='staff'?!!b.staff75:false)}
+function story75Pressure(s,b){const x=s.campaign75;if(!x||x.done||x.n!==b.n)return 100;if(x.stage<2||!story75Qualifies(b,x.choice,s.day))return 72;return x.choice==='price'?96:x.choice==='ads'?95:100}
+function story75View(s){
+ const x=s.campaign75||null,b=x?story75Firm(s,x.n):null,stage=x?.stage||0,clean=story60Clean(s);
+ const goals=['Посмотри результат первых суток','Выбери ответ конкуренту','Получи прибыль за 7 суток','Получи награду'];
+ return {stage,total:3,task:goals[stage],entry:x?{...x}:null,firm:b?{...b}:null,name:b?biz379Types[b.type].name:null,conflict:!!x&&!b,clean,ready:!!x&&!x.done&&stage===3&&!!b?.active&&clean&&x.net>=x.cost,reward:9000,choices:(biz379State(s)?.firms||[]).filter(f=>f.active).map(f=>({n:f.n,name:biz379Types[f.type].name,region:f.region}))}
+}
+function story75Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');
+ const k=e.kind;exact109(e,'t,kind,day'+(['start75','hire75','dismiss75'].includes(k)?',n':k==='respond75'?',choice':''));
+ const x=s.campaign75;
+ if(k==='hire75'||k==='dismiss75'){
+  const b=story75Firm(s,e.n);if(!b||!Number.isSafeInteger(e.n))throw Error('Нет предприятия');
+  if(k==='hire75'){
+   if(!b.active||b.staff75||!story60Clean(s)||s.cash<3000+450*15)throw Error('Нужны деньги на найм и резерв зарплаты');
+   b.staff75={day:s.day};if(x&&!x.done&&x.n===b.n)x.cost+=3000;
+   return {delta:-3000,desc:'Нанят администратор клиентов · '+biz379Types[b.type].name};
+  }
+  if(!b.staff75)throw Error('Нет сотрудника');delete b.staff75;return {delta:0,desc:'Администратор клиентов уволен'};
+ }
+ if(k==='start75'){
+  if(x||!Number.isSafeInteger(e.n)||!story75Firm(s,e.n)?.active)throw Error('Выбери действующее предприятие');
+  s.campaign75={n:e.n,start:s.day,stage:0,choice:null,days:0,lastDay:0,net:0,cost:0,first:null,done:false,paid:0};return {delta:0,desc:'История · Борьба за клиентов'};
+ }
+ if(!x||x.done)throw Error('Нет действующей истории');
+ if(k==='abandon75'){delete s.campaign75;return {delta:0,desc:'История прекращена; расходы и штат сохранены'}}
+ if(k==='respond75'){
+  if(x.stage!==1&&x.stage!==2||!['price','ads','staff'].includes(e.choice)||!story75Qualifies(story75Firm(s,x.n),e.choice,s.day))throw Error('Сначала выполни выбранное действие');
+  x.choice=e.choice;x.stage=2;return {delta:0,desc:'Выбран ответ конкуренту'};
+ }
+ if(k!=='claim75'||!story75View(s).ready)throw Error('Выполни условия истории');
+ x.done=true;x.paid=9000;x.finished=s.day;return {delta:9000,desc:'Борьба за клиентов · награда'};
+}
+function story75Observe(s,e){
+ const x=s.campaign75;if(!x||x.done)return;const b=story75Firm(s,x.n);if(!b)return;
+ if(e.t==='biz379'&&e.n===x.n&&['campaign','contract'].includes(e.kind))x.cost+=e.kind==='campaign'?12000:5000;
+ if(e.t!=='day')return;
+ const day=s.day-1,r=biz379State(s)?.last.find(r=>r.n===x.n&&r.day===day);if(!r||day<=x.lastDay)return;
+ x.lastDay=day;x.net+=r.net;
+ if(x.stage===0){x.first={day,clients:r.retail+r.contract,net:r.net};x.stage=1;return}
+ if(x.stage===2&&r.net>0&&story75Qualifies(b,x.choice,day))x.days++;
+ if(x.stage===2&&x.days>=7&&x.net>=x.cost&&b.active&&story60Clean(s))x.stage=3;
+ if(x.stage===3&&x.net<x.cost)x.stage=2;
 }

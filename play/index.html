@@ -10755,26 +10755,25 @@ function story84Home(){
 }
 
 function campaignHub(){
- const tracks=Object.keys(M.story449Tracks).map(k=>M.story449View(S(),k))
- const completed=tracks.reduce((n,v)=>n+v.stage,0),total=tracks.reduce((n,v)=>n+v.steps.length,0)
- sheet('Сюжетная кампания',completed+' / '+total+' этапов')
- add('Продолжить сюжет',story72Continue,primary)
- add('Новая жизнь',story73Home)
- add('Первое предприятие',story74Home)
- add('Борьба за клиентов',story75Home)
- add('Первый кризис',story76Home)
- add('Первая гостиница',story77Home)
- add('Гостиничная сеть',story78Home)
- add('Репутация сети',story79Home)
- add('Большие переговоры',story80Home)
- add('Девелопер',story81Home)
- add('Гостиничная империя',story82Home)
- add('Совет директоров',story83Home)
- add('Наследие RELEXIA',story84Home)
- add('Свой отель',story72Home)
- if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Проверь остальные главы пути к финалу.')
+ const state=S(),tracks=Object.keys(M.story449Tracks).map(k=>M.story449View(state,k))
+ const chapters=[
+  [73,'Новая жизнь',story73Home],[74,'Первое предприятие',story74Home],[75,'Борьба за клиентов',story75Home],
+  [76,'Первый кризис',story76Home],[77,'Первая гостиница',story77Home],[78,'Гостиничная сеть',story78Home],
+  [79,'Репутация сети',story79Home],[80,'Большие переговоры',story80Home],[81,'Девелопер',story81Home],
+  [82,'Гостиничная империя',story82Home],[83,'Совет директоров',story83Home],[84,'Наследие RELEXIA',story84Home]
+ ]
+ const entry=c=>state['campaign'+c[0]],completed=chapters.filter(c=>entry(c)?.done).length
+ const finished=!!state.campaign84?.done,next=chapters.find(c=>entry(c)&&!entry(c).done)||chapters.find(c=>!entry(c)?.done)
+ sheet('Сюжетная кампания',completed+' / '+chapters.length+' основных глав'+(finished?' · Кампания завершена':''))
+ if(finished)add('Открыть итоги кампании',story84Home,primary)
+ else add('Продолжить сюжет',next?next[2]:story72Continue,primary)
+ for(const c of chapters)add((entry(c)?.done?'✓ ':!finished&&c===next?'→ ':'○ ')+c[1],c[2])
+ add((state.campaign72?.done?'✓ ':'')+'Свой отель · отдельная история',story72Home)
  add('Путь к финалу',campaignRoad)
  add('Истории предпринимателя',saga60)
+ const mentorCompleted=tracks.reduce((n,v)=>n+v.stage,0),mentorTotal=tracks.reduce((n,v)=>n+v.steps.length,0)
+ para('Истории наставников: '+mentorCompleted+' / '+mentorTotal+' этапов')
+ if(tracks.every(v=>v.done))para('Все три истории наставников завершены.')
  for(const v of tracks){
   add(v.name+' · '+v.stage+' / '+v.steps.length+(v.done?' · завершено':''),()=>campaignTrack(v.id),'')
   if(!v.done)para(v.steps[v.stage][0])

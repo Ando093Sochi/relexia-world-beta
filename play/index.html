@@ -11355,19 +11355,24 @@ function dev61Detail(k){
 }
 
 function businessHub(){
- sheet('Бизнес','Кошелёк · '+fmt(S().cash))
- add('Купить землю',()=>dev61Hub(),primary)
+ const s=S(),contracts=Object.values(M.econ229State(s).contracts).filter(c=>!c.term||s.day<c.start+c.term),firms=M.biz379State(s)?.firms||[]
+ sheet('Бизнес','День '+s.day+' · Кошелёк '+fmt(s.cash))
+ para('Договоров: '+contracts.length+' · Предприятий работают: '+firms.filter(f=>f.active).length+' / '+firms.length)
+ add('Штаб и сеть отелей',network547Board,contracts.length?primary:'')
  add('Управление гостиницами',hotelPortfolio)
  add('Мои предприятия',firmPortfolio)
- add('Сравнить предприятия',firmCompare)
+ add('Капитал и обязательства',capitalBoard)
+ add('Бухгалтерия сети',accounting549Board)
+ add('Текущая глава',story72Continue)
+ add('Завершить игровые сутки',endDay)
+ add('Купить землю',()=>dev61Hub(),!contracts.length?primary:'')
  add('Недвижимость и инвестиции',property)
  add('Банк и финансы',money)
- add('Капитал и обязательства',capitalBoard)
  const more=el('details');more.dataset.businessMore='true'
- const summary=el('summary');summary.textContent='Ещё';more.append(summary)
+ const summary=el('summary');summary.textContent='Ещё · развитие и инвестиции';more.append(summary)
  const group=el('div');group.style.cssText='display:grid;gap:8px;margin-top:8px';more.append(group);rows.append(more)
  for(const [label,fn] of [
-  ['Купить или арендовать гостиницу',hotelPortfolio],['Гостиничный портфель RELEXIA',dev69Network],['Выбрать сезон аренды',()=>seasonalLeaseBoard()],['Инвестиционный план',investmentBoard],['Штаб и сеть отелей',network547Board],['Строительство Островского',()=>enter('ostrovsky')],['Бухгалтерия сети',accounting549Board],['Все гостиницы и курорты',allDestinations],['Персонал и карьера',people],['Путь к первому отелю',progress450Board],['Сюжетная кампания',campaignHub]
+  ['Купить или арендовать гостиницу',hotelPortfolio],['Гостиничный портфель RELEXIA',dev69Network],['Сравнить предприятия',firmCompare],['Выбрать сезон аренды',()=>seasonalLeaseBoard()],['Инвестиционный план',investmentBoard],['Строительство Островского',()=>enter('ostrovsky')],['Все гостиницы и курорты',allDestinations],['Персонал и карьера',people],['Путь к первому отелю',progress450Board],['Сюжетная кампания',campaignHub]
  ])add(label,fn,'',false,group)
 }
 // All amounts come from existing domain models. Never add predicted cash to the wallet.

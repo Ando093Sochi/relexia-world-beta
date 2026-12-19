@@ -97,7 +97,7 @@ async function run(b,width,height){
   await row('Недвижимость и инвестиции').waitFor()
   assert.equal(await panel.locator('[data-business-more]').getAttribute('open'),null)
   await row('Купить землю').tap()
-  await row('Адлер').tap()
+  await row(/^Адлер$/).tap()
   await row(/^Адлер · Эконом/).tap()
   assert(await row(/^Купить ·/).isDisabled(),'Low funds show disabled purchase without hiding land')
   assert((await panel.textContent()).includes('Не хватает'))

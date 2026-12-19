@@ -1209,9 +1209,10 @@ function dev71Plan(v){
    button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(draft.mode===mode))
    dev71Title(label,button)
    const pics=el('div','rw71before');button.append(pics)
-   pics.append(dev71Picture('land',dev71LandCell(v,mode==='convert'?'old':'land'),mode==='convert'?'До реконструкции':'Участок'))
+   const approvedBeforeAfter=mode==='convert'&&v.d.marketRegion==='adler'
+   pics.append(approvedBeforeAfter?dev71Picture('growth',0,'До реконструкции'):dev71Picture('land',dev71LandCell(v,mode==='convert'?'old':'land'),mode==='convert'?'До реконструкции':'Участок'))
    dev71Text('→',pics)
-   pics.append(dev71Picture('hotels',dev71HotelCell(v,mode==='convert'?0:draft.stars),'Будущий отель'))
+   pics.append(approvedBeforeAfter?dev71Picture('growth',1,'Пример фасада после реконструкции'):dev71Picture('hotels',dev71HotelCell(v,mode==='convert'?0:draft.stars),'Будущий отель'))
   }
   dev71Title('Класс отеля',wrap)
   dev71ClassPicker(v,draft.stars,n=>{draft.stars=n;paint()},wrap,draft.mode==='convert')

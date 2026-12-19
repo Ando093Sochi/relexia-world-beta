@@ -965,6 +965,7 @@ function dev63SceneState(v,day,preview=null){
  const total=Math.max(1,Math.min(6,Number(preview?.floors||c.floors||2))),per=Math.max(2,Math.min(12,Number(preview?.perFloor||c.perFloor||6)))
  let state='land',floors=0
  if(preview){state='concept';floors=total}
+ else if(p?.conversion65&&!p.conversion65.done)state='conversion'
  else if(!cleared)state=p?.demolitionEnd?'demolition':'old'
  else if(p?.type){
   const n=p.completed.length,active=p.active?.stage
@@ -979,7 +980,7 @@ function dev63SceneState(v,day,preview=null){
  return {state,setting,floors,total,per,stars,arch,color:preview?.color||style.color||'sand',balconies:preview?.balconies??style.balconies??stars>=2,tier:d.tier||2,pool:!!p?.services?.pool&&day>=p.services.pool.end,growing:!!p?.growth64}
 }
 function dev63SVG(q){
- const {state,setting,floors,total,per,stars,tier}=q,old=state==='old'||state==='demolition',finished=['concept','facade','ready','open'].includes(state)
+ const {state,setting,floors,total,per,stars,tier}=q,old=['old','demolition','conversion'].includes(state),finished=['concept','facade','ready','open'].includes(state)
  const palette={sand:['#f4dfbc','#c4a27c','#b86842'],white:['#f3f5ef','#bac7c7','#41677d'],stone:['#cabaaa','#8f8073','#735745']}[q.color]||['#f4dfbc','#c4a27c','#b86842']
  const sky=setting==='highland'?'#f7d8ac':'#a2dbf4',grass=setting==='highland'?'#a6ad76':'#8cb967'
  const poly=(points,fill,stroke='none',sw=1)=>'<polygon points="'+points+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>'
@@ -1054,7 +1055,7 @@ function dev63SVG(q){
   }
   if(finished){out+=rect(bx+w/2-19,by-25,38,25,'#355d70',2)+rect(bx+w/2-30,by-28,60,5,'#efe5c8',2)}
  }
- if(q.growing||['demolition','foundation','shell','facade'].includes(state)){
+ if(q.growing||['demolition','conversion','foundation','shell','facade'].includes(state)){
   out+=rect(575,172,7,135,'#d7a53c')+line(579,175,579,305,'#7b632d',1)+rect(518,169,126,6,'#edc657')+line(579,169,629,193,'#a08039',2)+line(629,175,629,231,'#6a6d61',1)+rect(624,231,10,5,'#cfa744')
  }
  if(state==='open'||state==='concept'){
@@ -1071,7 +1072,7 @@ function dev63Preview(v,preview=null){
  update();rows.append(frame);return update
 }
 function dev63StylePanel(k,v){
- const p=v.p;if(!p?.custom61||p.active||p.completed.length||p.opened!==null)return
+ const p=v.p;if(!p?.custom61||p.conversion65||p.active||p.completed.length||p.opened!==null)return
  const style=p.style63||{style:v.d.region==='mountain'?'chalet':'modern',color:'sand',balconies:true}
  const select=(label,items,current)=>{para(label);const x=el('select');x.setAttribute('aria-label',label);for(const [id,title] of Object.entries(items)){const o=el('option');o.value=id;o.textContent=title;x.append(o)}x.value=current;rows.append(x);return x}
  const arch=select('Стиль фасада',M.dev63Styles,style.style),color=select('Цвет фасада',M.dev63Colors,style.color),bal=select('Балконы',{yes:'С балконами',no:'Без балконов'},style.balconies?'yes':'no')
@@ -1156,14 +1157,24 @@ function dev61Detail(k){
  const s=S(),v=M.dev61View(s,k),d=v.d,p=v.p
  sheet(v.plot.name,'День '+s.day+' · '+fmt(s.cash))
  dev63Preview(v)
- const stageNames={old:'Старое здание',demolition:'Демонтаж',land:'Свободная площадка',design:'Проектирование',foundation:'Фундамент',shell:'Возведение этажей',facade:'Фасад и отделка',ready:'Готов к открытию',open:'Гостиница работает'}
+ const stageNames={old:'Старое здание',demolition:'Демонтаж',conversion:'Реконструкция существующего дома',land:'Свободная площадка',design:'Проектирование',foundation:'Фундамент',shell:'Возведение этажей',facade:'Фасад и отделка',ready:'Готов к открытию',open:'Гостиница работает'}
  para(stageNames[dev63SceneState(v,s.day).state]+' · условная изометрическая сцена')
  const confirm=(label,cost,kind,extra={})=>personalConfirm(label,cost,()=>{event('build289',kind,{id:k,...extra});dev61Detail(k)},()=>dev61Detail(k))
  if(!v.owner){para('Нужна собственность на гостиницу Рица. Аренда не даёт права реконструировать здание.');add('Условия приобретения Рицы',()=>hotelControl('ritsa'),primary)}
  else if(!p){para('Цена объекта '+fmt(d.land));add('Приобрести участок или здание',()=>confirm('Покупка объекта',d.land,'land'),primary,s.cash<d.land)}
  else if(!v.cleared){
   if(p.demolitionEnd){para('Демонтаж завершится в день '+p.demolitionEnd);add('Закрыть сутки',endDay)}
-  else add('Заказать игровой снос · '+fmt(d.demolition),()=>confirm('Снос существующего здания',d.demolition,'demolish61'),primary,s.cash<d.demolition)
+  else {
+   if(d.tier===2&&k!=='ritsaAnnex'){
+    para('Альтернатива сносу: переоборудование дома за 28 суток.')
+    const name=el('input');name.value='RELEXIA Guest';name.maxLength=42;name.setAttribute('aria-label','Название гостевого дома');rows.append(name)
+    for(const n of [4,6]){
+     const q=M.dev65Quote(s,k,n)
+     add('Гостевой дом · '+n+' ном. · '+fmt(q.cost),()=>confirm('Переоборудование · '+n+' номеров',q.cost,'convert65',{rooms:n,name:name.value.trim()}),primary,!q.ready)
+    }
+   }
+   add('Заказать игровой снос · '+fmt(d.demolition),()=>confirm('Снос существующего здания',d.demolition,'demolish61'),'',s.cash<d.demolition)
+  }
  }else if(!p.type){
   para('Собственный проект · до '+d.maxFloors+' этажей и '+d.maxRooms+' номеров.')
   const name=el('input');name.value=k==='ritsaAnnex'?'RELEXIA Ritsa':'RELEXIA '+(M.dev62Regions[d.marketRegion]||d.name);name.maxLength=42;name.setAttribute('aria-label','Название отеля');rows.append(name)
@@ -1189,6 +1200,7 @@ function dev61Detail(k){
   }
   para('Вложено '+fmt(p.spent)+' · этапы '+p.completed.length+'/6 · среднее качество '+M.build289Quality(p)+'%')
   if(p.opened!==null){const q=M.build289Daily(s,p);para('Работает · загрузка '+q.occupied+'/'+q.rooms+' · прогноз за сутки '+fmt(q.net)+' · накоплено '+fmt(p.earned));if(c){add('Ремонт и улучшение номеров',()=>dev62Rooms(k),primary);if(p.type==='hotel')add('Расширение и звёздность',()=>dev64Growth(k),primary)}add('Тарифы, услуги и продажи',()=>portal('build'),primary)}
+  else if(p.conversion65&&!p.conversion65.done)para('Реконструкция до дня '+p.conversion65.end+' · принятые проверки '+p.completed.length+'/6')
   else if(p.active)para('Работы до дня '+p.active.end)
   else if(p.completed.length<6){
    for(const contractor of ['economy','normal','premium'])for(const material of ['normal','premium']){

@@ -1,0 +1,28 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const html=fs.readFileSync('play/index.html','utf8'),start=html.indexOf('const RW39=(()=>')
+const M=vm.runInNewContext(html.slice(start,html.indexOf('</script>',start))+';RW39',{window:{},structuredClone,console})
+let s=M.fresh()
+const step=e=>{s=M.step(s,e)},op=(kind,params={})=>step({t:'build289',kind,day:s.day,...params})
+const reject=(kind,params={})=>assert.throws(()=>M.step(structuredClone(s),{t:'build289',kind,day:s.day,...params}))
+const days=n=>{for(let i=0;i<n;i++)step({t:'day'})}
+step({t:'start330'});step({t:'scope219'});for(let n=250;n<=258;n++)step({t:'ownership'+n})
+step({t:'balance419'});step({t:'journey330',kind:'choose',day:s.day,path:'team'});op('start')
+s.cash=300000000 // isolated funding fixture
+const id='adler_2',p=()=>s.build289.projects[id],params={id,rooms:6,name:'RELEXIA Guest'}
+reject('convert65',params);op('land',{id})
+assert.equal(M.dev65Quote(s,id,6).ready,true)
+reject('convert65',{...params,rooms:12})
+const q=M.dev65Quote(s,id,6),before=s.cash
+assert(q.cost<6*M.dev61Sites[id].unitCost*.45)
+op('convert65',params);assert.equal(before-s.cash,q.cost)
+assert.equal(p().opened,null);assert.equal(p().completed.length,0)
+reject('convert65',params);reject('demolish61',{id});reject('stage',{id,contractor:'normal',material:'normal'});reject('open',{id})
+days(7);assert.equal(p().completed.length,2)
+days(14);assert.equal(p().completed.length,4);reject('open',{id})
+days(7);assert.equal(p().completed.length,6);assert.equal(p().opened,null)
+assert.equal(M.dev61Plot(s,id).rooms,6);assert.equal(M.build289Quality(p()),88)
+op('open',{id});days(1);assert.equal(p().earned,p().last.net)
+assert(M.dev64Quote(s,id,'expand').ready)
+op('land',{id:'adler_1'});reject('convert65',{id:'adler_1',rooms:4,name:'Test'})
+op('land',{id:'central_2'});op('demolish61',{id:'central_2'});reject('convert65',{id:'central_2',rooms:4,name:'Test'})
+console.log('PASS existing home conversion, cost, three acceptance milestones, mutually exclusive demolition, manual opening, revenue and expansion')

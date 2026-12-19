@@ -1,0 +1,10 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('play/index.html','utf8');
+const start=html.indexOf('const RW39=(()=>'),end=html.indexOf('</script>',start);
+a.ok(start>=0&&end>start);
+const M=vm.runInNewContext(html.slice(start,end)+';RW39',{structuredClone,console,window:{}});
+const event=(s,kind,extra={})=>M.step(s,{t:'story449',kind,day:s.day,...extra});
+const fresh=()=>{const s=M.fresh();s.journey330={path:'guest'};s.campaign79={done:true};s.cash=100000000;s.ownership258=true;return s;};
+test('real game model loads both chapters and gates developer',()=>{let s=fresh();a.equal(M.story81View(s,true).choices.length,0);a.ok(M.story80View(s,true).choices.length>0);s.campaign80={done:true};a.ok(M.story81View(s,true).choices.length>0);});
+test('native purchase and design drive developer progression',()=>{let s=fresh();s.campaign80={done:true};const id='adler_1';s=event(s,'start81',{id});a.equal(M.story81View(s).stage,0);s=M.step(s,{t:'build289',kind:'start',day:s.day});s=M.step(s,{t:'build289',kind:'land',day:s.day,id});a.equal(M.story81View(s).stage,1);s=M.step(s,{t:'build289',kind:'design61',day:s.day,id,type:'hotel',name:'Test Hotel',floors:1,perFloor:4,stars:3});a.equal(M.story81View(s).stage,2);s=M.step(s,{t:'build289',kind:'partner67',day:s.day,id,share:30});a.equal(M.story81View(s).stage,3);a.throws(()=>event(s,'claim81'));});
+test('embedded campaign modules are identical to the standalone testable source',()=>{for(const [file,fn,next] of [['developer.cjs','createDeveloperCampaign','function createNegotiations'],['negotiations.cjs','createNegotiations','const story80Engine']]){const standalone=fs.readFileSync('campaign/'+file,'utf8').split("if(typeof module")[0].trim();const at=html.indexOf('function '+fn+'('),last=html.indexOf(next,at);a.equal(html.slice(at,last).trim(),standalone);}});

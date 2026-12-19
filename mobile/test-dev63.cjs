@@ -1,0 +1,42 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const html=fs.readFileSync('play/index.html','utf8'),start=html.indexOf('const RW39=(()=>')
+const M=vm.runInNewContext(html.slice(start,html.indexOf('</script>',start))+';RW39',{window:{},structuredClone,console})
+const src=fs.readFileSync('mobile/resort.js','utf8'),a=src.indexOf('// DEV63 RENDER START'),b=src.indexOf('// DEV63 RENDER END')
+const {dev63SceneState,dev63SVG}=vm.runInNewContext(src.slice(a,b)+';({dev63SceneState,dev63SVG})')
+let s=M.fresh(),events=[]
+const step=e=>{s=M.step(s,e);events.push(e)},op=(kind,params={})=>step({t:'build289',kind,day:s.day,...params})
+const reject=(kind,params={})=>assert.throws(()=>M.step(structuredClone(s),{t:'build289',kind,day:s.day,...params}))
+step({t:'start330'});step({t:'scope219'});for(let n=250;n<=258;n++)step({t:'ownership'+n})
+step({t:'balance419'});step({t:'journey330',kind:'choose',day:s.day,path:'team'});op('start')
+s.cash=300000000 // isolated fixture, not a live save
+const id='adler_2',view=()=>M.dev61View(s,id),scene=()=>dev63SceneState(view(),s.day)
+const check=state=>{assert.equal(scene().state,state);assert(dev63SVG(scene()).includes('<svg'));assert(dev63SVG(scene()).includes('data-scene="'+state+'"'))}
+check('old');op('land',{id});check('old')
+op('demolish61',{id});check('demolition')
+for(let i=0;i<view().d.demolitionDays;i++)step({t:'day'})
+check('land')
+op('design61',{id,type:'hotel',name:'RELEXIA Test',floors:3,perFloor:8,stars:4})
+check('design');const cash=s.cash
+op('style63',{id,style:'modern',color:'white',balconies:true})
+assert.equal(s.cash,cash);assert.equal(view().p.style63.style,'modern')
+reject('style63',{id,style:'<script>',color:'white',balconies:true})
+reject('style63',{id,style:'modern',color:'white',balconies:'yes'})
+assert.equal(scene().floors,0)
+const concept=dev63SceneState(view(),s.day,{floors:3,perFloor:8,stars:4,style:'modern',color:'white',balconies:true})
+assert.equal(concept.floors,3);assert.equal(concept.state,'concept')
+assert(dev63SVG(concept).includes('data-floors="3"'))
+for(let i=0;i<6;i++){
+ const q=M.build289Quote(s,id,'normal','normal')
+ op('stage',{id,contractor:'normal',material:'normal'})
+ reject('style63',{id,style:'classic',color:'sand',balconies:false})
+ for(let d=0;d<q.days;d++)step({t:'day'})
+ if(i===1)check('foundation')
+ if(i===2){check('shell');assert.equal(scene().floors,3)}
+ if(i===4)check('facade')
+}
+check('ready');op('open',{id});check('open')
+assert.equal(scene().floors,3)
+const mountain=dev63SceneState(M.dev61View(s,'mountain_1'),s.day)
+assert.equal(mountain.setting,'mountain');assert(dev63SVG(mountain).includes('data-setting="mountain"'))
+assert.notEqual(dev63SVG(mountain),dev63SVG(scene()))
+console.log('PASS construction scene states, exact floors, cosmetic validation, zero-cost choice, demolition and open state')

@@ -958,6 +958,130 @@ function campaignTrack(key){
  add('Все истории',campaignHub)
  add('К заданиям',tasks)
 }
+// DEV63 RENDER START
+function dev63SceneState(v,day,preview=null){
+ const {d,p,cleared}=v,c=p?.custom61||{},style=p?.style63||{}
+ const setting=d.region==='mountain'?'mountain':d.region==='armenia'?'highland':d.marketRegion==='central'||d.marketRegion==='sirius'?'urban':'coast'
+ const total=Math.max(1,Math.min(6,Number(preview?.floors||c.floors||2))),per=Math.max(2,Math.min(12,Number(preview?.perFloor||c.perFloor||6)))
+ let state='land',floors=0
+ if(preview){state='concept';floors=total}
+ else if(!cleared)state=p?.demolitionEnd?'demolition':'old'
+ else if(p?.type){
+  const n=p.completed.length,active=p.active?.stage
+  if(p.opened!==null){state='open';floors=total}
+  else if(n===6){state='ready';floors=total}
+  else if(n>=4||active===4||active===5){state='facade';floors=total}
+  else if(n>=3||active===2||active===3){state='shell';floors=n>=3?total:Math.max(1,Math.min(total-1,Math.ceil(total/2)))}
+  else if(n>=1||active===1){state='foundation'}
+  else state='design'
+ }
+ const stars=Number(preview?.stars??c.stars??2),arch=preview?.style||style.style||(setting==='mountain'?'chalet':stars>=4?'modern':'classic')
+ return {state,setting,floors,total,per,stars,arch,color:preview?.color||style.color||'sand',balconies:preview?.balconies??style.balconies??stars>=2,tier:d.tier||2}
+}
+function dev63SVG(q){
+ const {state,setting,floors,total,per,stars,tier}=q,old=state==='old'||state==='demolition',finished=['concept','facade','ready','open'].includes(state)
+ const palette={sand:['#f4dfbc','#c4a27c','#b86842'],white:['#f3f5ef','#bac7c7','#41677d'],stone:['#cabaaa','#8f8073','#735745']}[q.color]||['#f4dfbc','#c4a27c','#b86842']
+ const sky=setting==='highland'?'#f7d8ac':'#a2dbf4',grass=setting==='highland'?'#a6ad76':'#8cb967'
+ const poly=(points,fill,stroke='none',sw=1)=>'<polygon points="'+points+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>'
+ const rect=(x,y,w,h,fill,rx=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'"/>'
+ const line=(x,y,a,b,color,width=1)=>'<path d="M'+x+' '+y+' L'+a+' '+b+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round"/>'
+ const ellipse=(x,y,rx,ry,fill)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+fill+'"/>'
+ let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 428" role="img" aria-label="Игровая сцена строительства" data-scene="'+state+'" data-setting="'+setting+'" data-floors="'+floors+'" style="display:block;width:100%;height:auto;border-radius:12px;overflow:hidden"><defs><linearGradient id="devSky" x2="0" y2="1"><stop stop-color="'+sky+'"/><stop offset="1" stop-color="#f6f7dc"/></linearGradient><linearGradient id="devSea" x2="0" y2="1"><stop stop-color="#5ab5d4"/><stop offset="1" stop-color="#277c9e"/></linearGradient><linearGradient id="devGround" x2="0" y2="1"><stop stop-color="#a8d078"/><stop offset="1" stop-color="'+grass+'"/></linearGradient></defs>'
+ out+=rect(0,0,760,428,'url(#devSky)')
+ if(setting==='mountain'||setting==='highland'){
+  out+=poly('0,179 125,39 220,139 345,20 462,135 548,48 760,173 760,245 0,245',setting==='mountain'?'#799b9c':'#bc9576')
+  out+=poly('74,96 125,39 177,98 131,82 109,99 100,83','#e5f1ee')+poly('284,88 345,20 403,90 350,64 331,83 319,66','#f2f6f1')
+  out+=poly('0,177 80,129 220,184 390,123 530,179 690,111 760,159 760,245 0,245','#628b68')
+ }else{
+  out+=rect(0,130,760,125,'url(#devSea)')+poly('0,129 130,95 250,126 380,91 510,122 640,85 760,118 760,151 0,151','#6e9a80')
+  for(let i=0;i<6;i++)out+=line(40+i*125,155+i%2*14,94+i*125,155+i%2*14,'#cce8e7',2)
+ }
+ // Background context remains clearly fictional and region-specific.
+ for(let i=0;i<9;i++){
+  const x=18+i*86,y=174+(i%3)*10,h=setting==='urban'?38+(i%4)*16:22+(i%3)*8
+  out+=rect(x,y-h,42,h,'#dfd9c6',1)+poly(x+','+(y-h)+' '+(x+21)+','+(y-h-12)+' '+(x+42)+','+(y-h),'#9b795a')
+  for(let j=0;j<3;j++)out+=rect(x+5+j*13,y-h+7,7,10,'#7faaa9')
+ }
+ out+=poly('0,235 500,156 760,235 760,428 0,428','#718374')
+ out+=poly('0,279 502,189 760,285 760,345 490,245 0,342','#606d73')
+ out+=line(0,311,499,217,'#e0dbba',3)+line(499,217,760,315,'#e0dbba',3)
+ out+=poly('74,279 412,217 683,311 347,390','url(#devGround)','#f8e7aa',3)
+ out+=poly('74,279 347,390 347,402 74,291','#69884c')+poly('347,390 683,311 683,323 347,402','#536f41')
+ const plot=poly('108,283 411,231 644,313 343,373','none','#f8e8ad',2);out+=plot
+ const tree=(x,y,n=1)=>{
+  let t=ellipse(x+8,y,17*n,5*n,'#456c4b50')+rect(x-2*n,y-30*n,4*n,30*n,'#795842',1)
+  if(setting==='mountain'||setting==='highland'){for(let i=0;i<3;i++)t+=poly((x-13*n+i*3*n)+','+(y-11*n-i*11*n)+' '+x+','+(y-41*n-i*8*n)+' '+(x+13*n-i*3*n)+','+(y-11*n-i*11*n),['#3d7951','#4e9360','#70a36b'][i])}
+  else for(let i=0;i<5;i++){const dx=[-20,-13,0,14,20][i]*n,dy=[-12,-24,-26,-21,-8][i]*n;t+=poly(x+','+(y-30*n)+' '+(x+dx)+','+(y-30*n+dy)+' '+(x+dx*.7)+','+(y-25*n),'#4d9552')}
+  return t
+ }
+ for(const [x,y,n] of [[100,282,.9],[145,269,.8],[590,297,1],[635,314,.9],[310,360,.7],[265,340,.8]])out+=tree(x,y,n)
+ const bx=226,by=318,w=260,depth=65,skew=31
+ const slab=(y,front,side,top)=>poly(bx+','+y+' '+(bx+w)+','+y+' '+(bx+w+depth)+','+(y-skew)+' '+(bx+depth)+','+(y-skew),top)+poly(bx+','+y+' '+(bx+w)+','+y+' '+(bx+w)+','+(y+7)+' '+bx+','+(y+7),front)+poly((bx+w)+','+y+' '+(bx+w+depth)+','+(y-skew)+' '+(bx+w+depth)+','+(y-skew+7)+' '+(bx+w)+','+(y+7),side)
+ if(old){
+  out+=ellipse(389,327,165,18,'#37563b55')
+  out+=rect(246,246,218,72,'#b5a48c')+poly('464,246 526,218 526,290 464,318','#8e8272')
+  out+=poly('225,249 356,201 490,249 545,221 417,174 296,217','#9d7861')
+  for(let i=0;i<5;i++)out+=rect(258+i*40,261,23,29,i%2?'#62767b':'#879197',2)
+  out+=rect(345,290,25,28,'#665c4f')
+  if(state==='demolition')for(let i=0;i<9;i++)out+=poly((225+i*30)+',330 '+(240+i*30)+',317 '+(253+i*30)+',330','#a28b71')
+ }else if(state==='foundation'||state==='design'){
+  out+=slab(318,'#a5a49b','#8b8b83',state==='design'?'#ded0a9':'#b8b7ae')
+  for(let i=0;i<5;i++)out+=line(248+i*48,318,313+i*48,287,'#777e7a',1)
+  for(let i=0;i<3;i++)out+=line(226+i*21,318-i*10,486+i*21,318-i*10,'#777e7a',1)
+ }else if(floors){
+  const fh=total>=5?26:34,top=by-floors*fh
+  out+=ellipse(386,328,168,18,'#37563b55')
+  out+=rect(bx,top,w,floors*fh,finished?palette[0]:'#b7b9b5')
+  out+=poly((bx+w)+','+top+' '+(bx+w+depth)+','+(top-skew)+' '+(bx+w+depth)+','+(by-skew)+' '+(bx+w)+','+by,finished?palette[1]:'#909893')
+  for(let f=0;f<floors;f++){
+   const y=by-(f+1)*fh
+   out+=line(bx,y,bx+w,y,finished?'#fff5dc':'#6d7773',3)+line(bx+w,y,bx+w+depth,y-skew,finished?'#e7d0ac':'#76817b',3)
+   const gap=(w-20)/per
+   for(let j=0;j<per;j++){
+    const x=bx+10+j*gap+gap*.12,ww=gap*.72
+    if(finished){
+     out+=rect(x,y+7,ww,fh-15,'#467a90',1)+line(x+ww*.5,y+7,x+ww*.5,y+fh-8,'#b3d2d3',1)
+     if(q.balconies&&f>0){out+=rect(x-3,y+fh-8,ww+6,3,'#f3e8cc');out+=line(x-2,y+fh-13,x+ww+2,y+fh-13,'#6d9295',1)}
+    }else{out+=rect(x,y+6,ww,fh-10,'#727f7c');out+=line(x,y+6,x+ww,y+fh-4,'#aeb4ab',1)}
+   }
+   for(let j=0;j<3;j++){const x=bx+w+7+j*19,yy=y-4-j*9;out+=poly(x+','+(yy+8)+' '+(x+13)+','+(yy+2)+' '+(x+13)+','+(yy+fh-9)+' '+x+','+(yy+fh-3),finished?'#426f82':'#697c78')}
+  }
+  out+=slab(top,finished?palette[0]:'#999d99',finished?palette[1]:'#7a8580',finished?'#d8d1bd':'#b8bfba')
+  if(finished&&q.arch!=='modern'){
+   const peak=top-29
+   out+=poly(bx-8+','+top+' '+(bx+w/2)+','+peak+' '+(bx+w+8)+','+top, palette[2])
+   out+=poly((bx+w/2)+','+peak+' '+(bx+w/2+depth)+','+(peak-skew)+' '+(bx+w+depth+8)+','+(top-skew)+' '+(bx+w+8)+','+top,q.arch==='chalet'?'#6c4a38':'#a55d43')
+  }
+  if(finished){out+=rect(bx+w/2-19,by-25,38,25,'#355d70',2)+rect(bx+w/2-30,by-28,60,5,'#efe5c8',2)}
+ }
+ if(['demolition','foundation','shell','facade'].includes(state)){
+  out+=rect(575,172,7,135,'#d7a53c')+line(579,175,579,305,'#7b632d',1)+rect(518,169,126,6,'#edc657')+line(579,169,629,193,'#a08039',2)+line(629,175,629,231,'#6a6d61',1)+rect(624,231,10,5,'#cfa744')
+ }
+ if(state==='open'||state==='concept'){
+  if(state==='concept'&&stars>=4&&tier>=2){out+=poly('505,331 567,315 610,331 549,348','#f3e7c7')+poly('514,331 568,319 601,331 549,344','#55bcdb')+line(522,331,568,321,'#b6edf3',2)}
+  out+=poly('353,340 381,334 399,340 370,346','#e3dfd1')+rect(352,333,27,6,'#e8e9dc',2)
+ }
+ out+='</svg>';return out
+}
+// DEV63 RENDER END
+let dev63PreviewSerial=0
+function dev63Preview(v,preview=null){
+ const frame=el('div');frame.dataset.dev63='scene';frame.style.cssText='width:100%;max-width:760px;align-self:center;overflow:hidden;border:1px solid #d5b87588;border-radius:13px;background:#10293e'
+ const uid='dev63-'+(++dev63PreviewSerial);const update=(draft=preview)=>{const q=dev63SceneState(v,S().day,draft);frame.innerHTML=dev63SVG(q).replace(/devSky|devSea|devGround/g,k=>uid+'-'+k)}
+ update();rows.append(frame);return update
+}
+function dev63StylePanel(k,v){
+ const p=v.p;if(!p?.custom61||p.active||p.completed.length||p.opened!==null)return
+ const style=p.style63||{style:v.d.region==='mountain'?'chalet':'modern',color:'sand',balconies:true}
+ const select=(label,items,current)=>{para(label);const x=el('select');x.setAttribute('aria-label',label);for(const [id,title] of Object.entries(items)){const o=el('option');o.value=id;o.textContent=title;x.append(o)}x.value=current;rows.append(x);return x}
+ const arch=select('Стиль фасада',M.dev63Styles,style.style),color=select('Цвет фасада',M.dev63Colors,style.color),bal=select('Балконы',{yes:'С балконами',no:'Без балконов'},style.balconies?'yes':'no')
+ const draft=()=>({...p.custom61,style:arch.value,color:color.value,balconies:bal.value==='yes'})
+ const update=dev63Preview(v,draft())
+ for(const x of [arch,color,bal])x.addEventListener('change',()=>update(draft()))
+ para('Вариант фасада сохраняется бесплатно до первого строительного этапа. Это визуальная настройка, не надбавка к цене.')
+ add('Сохранить фасад',()=>{if(event('build289','style63',{id:k,style:arch.value,color:color.value,balconies:bal.value==='yes'}))dev61Detail(k)},primary)
+}
+
 function dev61Hub(region=null){
  const s=S()
  sheet('RELEXIA · Строительство собственных отелей','Игровые участки · кошелёк '+fmt(s.cash))
@@ -972,6 +1096,7 @@ function dev61Hub(region=null){
  para(M.dev62Regions[region]+' · три ценовых категории')
  for(const [k,d] of Object.entries(M.dev61Sites).filter(([id,d])=>d.marketRegion===region).sort((a,b)=>a[1].tier-b[1].tier)){
   const v=M.dev61View(s,k)
+  dev63Preview(v)
   add(d.name+' · '+(v.p?'приобретён':fmt(d.land)),()=>dev61Detail(k))
   para((d.demolition?'Существующее здание под снос · '+fmt(d.demolition):'Свободный участок')+' · максимум '+d.maxRooms+' номеров')
  }
@@ -1006,6 +1131,9 @@ function dev62Rooms(id){
 function dev61Detail(k){
  const s=S(),v=M.dev61View(s,k),d=v.d,p=v.p
  sheet(v.plot.name,'День '+s.day+' · '+fmt(s.cash))
+ dev63Preview(v)
+ const stageNames={old:'Старое здание',demolition:'Демонтаж',land:'Свободная площадка',design:'Проектирование',foundation:'Фундамент',shell:'Возведение этажей',facade:'Фасад и отделка',ready:'Готов к открытию',open:'Гостиница работает'}
+ para(stageNames[dev63SceneState(v,s.day).state]+' · условная изометрическая сцена')
  const confirm=(label,cost,kind,extra={})=>personalConfirm(label,cost,()=>{event('build289',kind,{id:k,...extra});dev61Detail(k)},()=>dev61Detail(k))
  if(!v.owner){para('Нужна собственность на гостиницу Рица. Аренда не даёт права реконструировать здание.');add('Условия приобретения Рицы',()=>hotelControl('ritsa'),primary)}
  else if(!p){para('Цена объекта '+fmt(d.land));add('Приобрести участок или здание',()=>confirm('Покупка объекта',d.land,'land'),primary,s.cash<d.land)}
@@ -1020,11 +1148,14 @@ function dev61Detail(k){
   const floors=selector('Этажей',Array.from({length:d.maxFloors},(_,i)=>[i+1,i+1]))
   const per=selector('Номеров на этаже',Array.from({length:11},(_,i)=>[i+2,i+2]))
   const stars=selector('Целевой уровень комфорта',k==='ritsaAnnex'?[[4,'4 звезды (игровая цель)']]:M.dev62Classes.map((c,i)=>[i,c.name]))
-  const preview=para('');const redraw=()=>{const n=Number(floors.value)*Number(per.value),cost=n*Math.round(d.unitCost*M.dev62Classes[Number(stars.value)].cost/100);preview.textContent=n+' номеров · ориентир шести этапов '+fmt(cost)+(n>d.maxRooms?' · превышен лимит участка':'');submit.disabled=n>d.maxRooms||name.value.trim().length<2}
+  para('Архитектурный эскиз. Дополнительные услуги не включены в стоимость строительства.')
+  const artUpdate=dev63Preview(v,{floors:1,perFloor:2,stars:0})
+  const preview=para('');const redraw=()=>{const n=Number(floors.value)*Number(per.value),cost=n*Math.round(d.unitCost*M.dev62Classes[Number(stars.value)].cost/100);preview.textContent=n+' номеров · ориентир шести этапов '+fmt(cost)+(n>d.maxRooms?' · превышен лимит участка':'');submit.disabled=n>d.maxRooms||name.value.trim().length<2;artUpdate({floors:Number(floors.value),perFloor:Number(per.value),stars:Number(stars.value)})}
   const submit=add('Утвердить архитектурную концепцию',()=>{if(event('build289','design61',{id:k,type:type.value,name:name.value.trim(),floors:Number(floors.value),perFloor:Number(per.value),stars:Number(stars.value)}))dev61Detail(k)},primary)
   for(const x of [name,floors,per,stars])x.addEventListener('input',redraw);redraw()
  }else{
   const c=p.custom61
+  dev63StylePanel(k,v)
   para(c?c.name+' · '+c.floors+' этажей × '+c.perFloor+' номеров · '+M.dev62Classes[c.stars].name:v.plot.rooms+' номеров')
   if(c)for(let f=c.floors;f>=1;f--)para('Этаж '+f+' · '+Array.from({length:c.perFloor},()=> '▣').join(' '))
   if(k==='ritsaAnnex'){

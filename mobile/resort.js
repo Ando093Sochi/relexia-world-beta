@@ -397,14 +397,76 @@ function summary(){
  add('Номера и загрузка',roomList)
 }
 // Mobile hotel dashboard: read native contracts and forecasts without creating an alternative ledger.
+// DEV69 PORTFOLIO START
+function dev69Portfolio(s,M){
+ const own=[],contracts=[]
+ for(const [id,c] of Object.entries(M.econ229State(s).contracts)){
+  if(!M.econ229Data[id]||c.term&&s.day>=c.start+c.term)continue
+  const d=M.econ229Data[id],q=M.econ229Daily(s,id,c)
+  contracts.push({id,key:id,name:d.name,region:M.life349Regions[M.network269Region(id)]?.name||'',mode:c.mode,net:q.amount||0,earned:c.earned||0})
+ }
+ for(const [id,p] of Object.entries(s.build289?.projects||{})){
+  if(!Object.hasOwn(M.dev61Sites,id))continue
+  const v=M.dev61View(s,id),d=v.plot,open=p.opened!==null,q=open?M.build289Daily(s,p):null
+  own.push({id,key:'dev:'+id,name:d.name,region:M.dev62Regions[v.d.marketRegion]||M.life349Regions[v.d.region]?.name||'',local:v.d.region,open,rooms:open?q.rooms:0,available:open?q.available:0,occupied:open?q.occupied:0,net:open?q.net:0,gross:open?q.gross+q.serviceGross:0,partner:open?q.partnerProfit:0,earned:p.earned||0,last:p.last?.net??null,stars:p.custom61?.stars??null,mode:p.type,spent:p.spent,stage:p.completed.length})
+ }
+ const sum=(rows,k)=>rows.reduce((n,r)=>n+(r[k]||0),0)
+ const open=own.filter(x=>x.open)
+ return {own,contracts,working:open.length,pipeline:own.length-open.length,rooms:sum(open,'rooms'),available:sum(open,'available'),occupied:sum(open,'occupied'),ownNet:sum(open,'net'),contractNet:sum(contracts,'net'),net:sum(open,'net')+sum(contracts,'net'),earned:sum(open,'earned')+sum(contracts,'earned')}
+}
+// DEV69 PORTFOLIO END
+function dev69Network(){
+ const s=S(),q=dev69Portfolio(s,M)
+ sheet('Гостиничный портфель RELEXIA','День '+s.day+' · единая финансовая сводка')
+ para('Действующие договоры '+q.contracts.length+' · собственные работающие проекты '+q.working+' · строящиеся площадки '+q.pipeline)
+ para('Прогноз результата по договорам '+fmt(q.contractNet)+' · собственные проекты '+fmt(q.ownNet)+' · всего '+fmt(q.net))
+ para('Накопленный результат по действующим объектам '+fmt(q.earned))
+ para('Номерной фонд новых объектов '+q.rooms+' · доступно '+q.available+' · прогноз занято '+q.occupied)
+ para('Это сводка действующих моделей, не отдельное начисление. Живой ресепшен и операционный учёт существующих гостиниц не дублируются.')
+ for(const x of q.own){
+  add(x.name+' · '+x.region+' · '+(x.open?'работает':'строительство'),()=>x.open?dev69Control(x.id):dev61Detail(x.id),x.open?primary:'')
+  para(x.open?x.occupied+'/'+x.rooms+' · прогноз прибыли '+fmt(x.net)+(x.last===null?'':' · последнее закрытие '+fmt(x.last)):'Вложено '+fmt(x.spent)+' · этапы '+x.stage+'/6')
+ }
+ for(const x of q.contracts){
+  add(x.name+' · '+x.region+' · '+({owner:'Собственность',lease:'Аренда',manager:'Управление',units:'Апартаменты'}[x.mode]||x.mode),()=>hotelControl(x.id))
+  para('Прогноз результата договора '+fmt(x.net)+' · накоплено '+fmt(x.earned))
+ }
+ if(!q.own.length&&!q.contracts.length)para('Пока нет действующих гостиниц и строительных проектов.')
+ add('Рынок земли',()=>dev61Hub(),primary)
+ add('Все гостиницы',hotelPortfolio)
+ add('Назад к бизнесу',businessHub)
+}
+function dev69Control(id){
+ const s=S(),v=M.dev61View(s,id),p=v.p
+ if(!p||p.opened===null)return dev61Detail(id)
+ const q=M.build289Daily(s,p)
+ sheet('Управление · '+v.plot.name,'Собственный объект · день '+s.day)
+ dev63Preview(v)
+ para('Номера '+q.rooms+' · доступно '+q.available+' · прогноз занято '+q.occupied+' · средний тариф '+fmt(q.adr))
+ para('Прогноз за сутки: выручка '+fmt(q.gross+q.serviceGross)+' · расходы '+fmt(q.variable+q.fixed+q.owners+q.serviceCost)+' · партнёру '+fmt(q.partnerProfit)+' · игроку '+fmt(q.net))
+ if(p.last)para('Последнее закрытие: '+fmt(p.last.net)+' · накоплено '+fmt(p.earned))
+ para('Тарифная политика')
+ for(const rate of [80,100,120])add(rate+'% базовой цены',()=>{if(event('build289','rate',{id,value:rate}))dev69Control(id)},rate===p.rate?primary:'',rate===p.rate)
+ let gross=0,net=0
+ for(let i=0;i<30;i++){const r=M.build289Daily({...s,day:s.day+i},p);gross+=r.gross+r.serviceGross;net+=r.net}
+ para('Прогноз 30 суток при текущих настройках: выручка '+fmt(gross)+' · результат игрока '+fmt(net)+'. Без будущих инвестиций и платежей по кредитам.')
+ if(p.custom61){add('Номерной фонд и ремонт',()=>dev62Rooms(id),primary);if(p.type==='hotel')add('Развитие и инфраструктура',()=>dev64Growth(id))}
+ add('Детали объекта и финансирование',()=>dev61Detail(id))
+ add('Следующие сутки',endDay)
+ add('Гостиничный портфель',dev69Network,primary)
+}
+
 function hotelPortfolio(){
  const s=S(),contracts=M.econ229State(s).contracts,local=today().region
  sheet('Управление гостиницами','День '+s.day+' · собственность, аренда и рыночный обзор')
  const items=Object.entries(M.econ229Data).map(([k,d])=>{
   const c=contracts[k],active=!!(c&&(!c.term||s.day<c.start+c.term))
   return {k,name:d.name,region:M.life349Regions[M.network269Region(k)]?.name||'',local:M.network269Region(k)===local,active,status:active?({owner:'Собственность',lease:'Аренда',manager:'Управление',units:'Апартаменты'}[c.mode]||c.mode):'Без договора'}
- }).sort((a,b)=>Number(b.active)-Number(a.active))
- hotelDirectory(items,hotelControl,{contracts:true})
+ })
+ for(const x of dev69Portfolio(s,M).own)items.push({k:x.key,name:x.name,region:x.region,local:x.local===local,active:x.open,status:x.open?'Свой проект':'Строительство'})
+ items.sort((a,b)=>Number(b.active)-Number(a.active))
+ add('Гостиничный портфель RELEXIA',dev69Network,primary)
+ hotelDirectory(items,k=>k.startsWith('dev:')?dev69Control(k.slice(4)):hotelControl(k),{contracts:true})
  add('Назад к бизнесу',businessHub)
 }
 function hotelControl(k){
@@ -1343,7 +1405,7 @@ function dev61Detail(k){
   para('Вложено '+fmt(p.spent)+' · этапы '+p.completed.length+'/6 · среднее качество '+M.build289Quality(p)+'%')
   if(p.partner67||p.buyout68||c&&p.type==='hotel'&&!p.conversion65&&k!=='ritsaAnnex'&&p.opened===null&&!p.active&&!p.completed.length)add(p.partner67?'Долевое партнёрство':'Привлечь инвестора',()=>dev67Board(k),primary)
   if(p.partner67&&p.opened!==null){const r=M.build289Daily(s,p);para('Прибыль объекта '+fmt(r.operatingNet)+' · партнёру '+fmt(r.partnerProfit)+' · игроку '+fmt(r.net))}
-  if(p.opened!==null){const q=M.build289Daily(s,p);para('Работает · загрузка '+q.occupied+'/'+q.rooms+' · прогноз за сутки '+fmt(q.net)+' · накоплено '+fmt(p.earned));if(c){add('Ремонт и улучшение номеров',()=>dev62Rooms(k),primary);if(p.type==='hotel'){add('Расширение и звёздность',()=>dev64Growth(k),primary);add('Кредит под залог гостиницы',()=>dev68Bank(k))}}add('Тарифы, услуги и продажи',()=>portal('build'),primary)}
+  if(p.opened!==null){add('Управление гостиницей',()=>dev69Control(k),primary);const q=M.build289Daily(s,p);para('Работает · загрузка '+q.occupied+'/'+q.rooms+' · прогноз за сутки '+fmt(q.net)+' · накоплено '+fmt(p.earned));if(c){add('Ремонт и улучшение номеров',()=>dev62Rooms(k),primary);if(p.type==='hotel'){add('Расширение и звёздность',()=>dev64Growth(k),primary);add('Кредит под залог гостиницы',()=>dev68Bank(k))}}add('Тарифы, услуги и продажи',()=>portal('build'),primary)}
   else if(p.conversion65&&!p.conversion65.done)para('Реконструкция до дня '+p.conversion65.end+' · принятые проверки '+p.completed.length+'/6')
   else if(p.active)para('Работы до дня '+p.active.end)
   else if(p.completed.length<6){
@@ -1367,6 +1429,7 @@ function businessHub(){
  add('Управление гостиницами',hotelPortfolio,primary)
  add('Выбрать сезон аренды',()=>seasonalLeaseBoard())
  add('Купить или арендовать гостиницу',()=>portal('hotel'))
+ add('Гостиничный портфель RELEXIA',dev69Network,primary)
  add('Штаб и сеть отелей',network547Board,primary)
  add('Недвижимость и инвестиции',property)
  add('Строительство собственных отелей',dev61Hub,primary)

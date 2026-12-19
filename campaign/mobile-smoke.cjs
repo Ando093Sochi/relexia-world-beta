@@ -12,7 +12,7 @@ const assert=require('node:assert/strict');
  const row=name=>panel.getByRole('button',{name,exact:true});
  const initial=await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash}));
  await tasks.tap();await row('Сюжетная кампания').tap();
- for(const chapter of ['Большие переговоры','Девелопер','Гостиничная империя','Совет директоров']){
+ for(const chapter of ['Большие переговоры','Девелопер','Гостиничная империя','Совет директоров','Наследие RELEXIA']){
    await row(chapter).tap();
    await row('К сюжету').waitFor();
    assert((await panel.textContent()).includes(chapter));
@@ -21,6 +21,6 @@ const assert=require('node:assert/strict');
  const final=await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash}));
  assert.deepEqual(final,initial,'Viewing locked chapters must not charge the player or advance time');
  assert.deepEqual(errors,[]);
- console.log('360×800: all four chapter screens reachable; no balance/date changes or page errors');
+ console.log('360×800: all five chapter screens reachable; no balance/date changes or page errors');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -18,3 +18,7 @@ test('empire reward requires 14 consecutive profitable days, resets on losses an
  const day=net=>{s.project.last={day:s.day,net:100};s.rows=['a','b','c'].map(id=>({id,amount:net}));s.day++;engine.observe(s,{t:'day'});};
  for(let i=0;i<13;i++)day(100);a.equal(engine.view(s).ready,false);day(-1000);a.equal(engine.view(s).entry.proof.length,0);for(let i=0;i<14;i++)day(100);a.equal(engine.view(s).ready,true);s.cash=0;a.equal(engine.view(s).ready,false);s.cash=2000000;a.equal(engine.event(s,{kind:'claim82',day:s.day}).delta,100000);a.throws(()=>engine.event(s,{kind:'claim82',day:s.day}));
 });
+
+test('board requires empire, rejects unfunded plan and preserves cash when approving',()=>{
+ let s=fresh();a.equal(M.story83View(s).available,false);s.campaign82={done:true};s=event(s,'start83');a.equal(M.story83View(s).stage,0);a.throws(()=>event(s,'plan83',{reserve:1000000000,investment:1,limit:1000}));const cash=s.cash;s=event(s,'plan83',{reserve:1000000,investment:100000,limit:10000});a.equal(s.cash,cash);a.equal(M.story83View(s).stage,1);a.throws(()=>event(s,'claim83'));
+});

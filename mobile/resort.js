@@ -1246,12 +1246,16 @@ function dev66Board(id){
 function dev67Board(k){
  const s=S(),v=M.dev61View(s,k),p=v.p
  sheet('Партнёрство · '+v.plot.name,'Финансирование только строительных этапов')
- para('Землю, перерасход, инфраструктуру, дальнейший ремонт и эксплуатационные убытки оплачиваешь ты. Инвестор получает бессрочную долю положительной прибыли и стоимости объекта. Выкуп доли пока не предусмотрен.')
+ para('Землю, перерасход, инфраструктуру, дальнейший ремонт и эксплуатационные убытки оплачиваешь ты. Инвестор получает бессрочную долю положительной прибыли и стоимости объекта. После открытия возможен выкуп доли по учётной стоимости с премией 10%.')
  if(p?.partner67){
   const a=p.partner67
   para('Доля игрока '+(100-a.share)+'% · доля партнёра '+a.share+'%')
   para('Оплачено инвестором '+fmt(a.paid)+' · осталось в резерве '+fmt(a.remaining)+' · выплачено прибыли '+fmt(a.distributed))
- }else for(const share of [30,49]){
+  const q=M.dev68BuyoutQuote(s,k)
+  if(q.price)para('Выкуп '+fmt(q.price)+' · после сделки 100% прибыли и собственности твои')
+  if(q.reason)para(q.reason)
+  add('Выкупить долю',()=>personalConfirm('Выкуп доли '+a.share+'%',q.price,()=>{event('build289','buyout68',{id:k});dev61Detail(k)},()=>dev67Board(k)),primary,!q.ready)
+ }else if(p?.buyout68){para('Доля выкуплена · '+fmt(p.buyout68.price)+' · собственность игрока 100%')}else for(const share of [30,49]){
   const q=M.dev67Quote(s,k,share)
   if(q.commitment)para('Партнёр '+share+'% · резерв '+fmt(q.commitment)+' · твоя часть стандартной стройки '+fmt(q.own))
   if(q.reason)para(q.reason)
@@ -1263,6 +1267,32 @@ function dev67Board(k){
   },primary,!q.ready)
  }
  add('К объекту',()=>dev61Detail(k),primary)
+}
+function dev68Bank(k){
+ const s=S(),v=M.dev61View(s,k),p=v.p
+ sheet('Залог · '+v.plot.name,'Банковский кредит · действующая гостиница')
+ if(!s.bank279){add('Открыть банк',()=>{if(event('bank279','start'))dev68Bank(k)},primary);add('К объекту',()=>dev61Detail(k));return}
+ const debt=s.bank279.loans.find(l=>l.collateral?.id==='dev68:'+k&&M.bank279Debt(l)>0)
+ if(debt){para('Действующий залог · долг '+fmt(M.bank279Debt(debt)));add('Платежи и рефинансирование',money,primary);add('К объекту',()=>dev61Detail(k));return}
+ const value=M.bank279Collateral(s,'dev68:'+k,null)
+ if(!value){para('Залог доступен только при 100% собственности на введённый отель.');add('К объекту',()=>dev61Detail(k));return}
+ para('Учётная стоимость '+fmt(value)+' · предельная сумма '+fmt(Math.floor(value*.5)))
+ para('Банк проверяет историю дохода, обязательства, резерв первого платежа и покрытие платежа прибылью отеля. Ставки игровые.')
+ const selector=(label,items,current)=>{para(label);const x=el('select');x.setAttribute('aria-label',label);for(const [v,t] of items){const o=el('option');o.value=v;o.textContent=t;x.append(o)}x.value=current;rows.append(x);return x}
+ const bank=selector('Банк',Object.entries(M.bank279Banks).map(([id,b])=>[id,b.name]),'capital'),term=selector('Срок',[360,720,1080].map(n=>[n,n+' суток']),1080)
+ const amount=el('input');amount.type='number';amount.min=100000;amount.max=Math.floor(value*.5);amount.step=100000;amount.value=100000;amount.setAttribute('aria-label','Сумма кредита');rows.append(amount)
+ const result=para('')
+ const quote=()=>M.dev68LoanQuote(S(),k,bank.value,Number(term.value),Number(amount.value))
+ const draw=()=>{const q=quote();result.textContent=q.amount?fmt(q.amount)+' · '+q.rate+'% годовых · комиссия '+fmt(q.fee)+' · первый платёж '+fmt(q.firstPayment)+' · '+(q.reason||'доступно'):q.reason;submit.disabled=!q.ready}
+ const submit=add('Оформить кредит под залог',()=>{
+  const q=quote();if(!q.ready)return
+  sheet('Подтвердить залог гостиницы',v.plot.name)
+  para('Кредит '+fmt(q.amount)+' · в кошелёк '+fmt(q.amount-q.fee)+' · ставка '+q.rate+'% · первый платёж '+fmt(q.firstPayment)+'. Возникает реальный игровой долг.')
+  add('Подтвердить кредит',()=>{if(event('bank279','pledge68',{id:k,bank:q.bank,term:q.term,amount:q.amount}))dev68Bank(k)},primary)
+  add('Отмена',()=>dev68Bank(k))
+ },primary)
+ for(const x of [bank,term,amount])x.addEventListener('input',draw);draw()
+ add('К объекту',()=>dev61Detail(k))
 }
 function dev61Detail(k){
  const s=S(),v=M.dev61View(s,k),d=v.d,p=v.p
@@ -1311,9 +1341,9 @@ function dev61Detail(k){
    else para(v.renovated?'Реновация завершена':'Реновация до дня '+p.renovationEnd)
   }
   para('Вложено '+fmt(p.spent)+' · этапы '+p.completed.length+'/6 · среднее качество '+M.build289Quality(p)+'%')
-  if(p.partner67||c&&p.type==='hotel'&&!p.conversion65&&k!=='ritsaAnnex'&&p.opened===null&&!p.active&&!p.completed.length)add(p.partner67?'Долевое партнёрство':'Привлечь инвестора',()=>dev67Board(k),primary)
+  if(p.partner67||p.buyout68||c&&p.type==='hotel'&&!p.conversion65&&k!=='ritsaAnnex'&&p.opened===null&&!p.active&&!p.completed.length)add(p.partner67?'Долевое партнёрство':'Привлечь инвестора',()=>dev67Board(k),primary)
   if(p.partner67&&p.opened!==null){const r=M.build289Daily(s,p);para('Прибыль объекта '+fmt(r.operatingNet)+' · партнёру '+fmt(r.partnerProfit)+' · игроку '+fmt(r.net))}
-  if(p.opened!==null){const q=M.build289Daily(s,p);para('Работает · загрузка '+q.occupied+'/'+q.rooms+' · прогноз за сутки '+fmt(q.net)+' · накоплено '+fmt(p.earned));if(c){add('Ремонт и улучшение номеров',()=>dev62Rooms(k),primary);if(p.type==='hotel')add('Расширение и звёздность',()=>dev64Growth(k),primary)}add('Тарифы, услуги и продажи',()=>portal('build'),primary)}
+  if(p.opened!==null){const q=M.build289Daily(s,p);para('Работает · загрузка '+q.occupied+'/'+q.rooms+' · прогноз за сутки '+fmt(q.net)+' · накоплено '+fmt(p.earned));if(c){add('Ремонт и улучшение номеров',()=>dev62Rooms(k),primary);if(p.type==='hotel'){add('Расширение и звёздность',()=>dev64Growth(k),primary);add('Кредит под залог гостиницы',()=>dev68Bank(k))}}add('Тарифы, услуги и продажи',()=>portal('build'),primary)}
   else if(p.conversion65&&!p.conversion65.done)para('Реконструкция до дня '+p.conversion65.end+' · принятые проверки '+p.completed.length+'/6')
   else if(p.active)para('Работы до дня '+p.active.end)
   else if(p.completed.length<6){

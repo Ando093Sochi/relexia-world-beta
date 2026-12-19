@@ -8865,10 +8865,59 @@ function tasks(){
  }
  add('Дневник приключений',()=>story449Board())
  add('Путь к первому отелю',progress450Board)
- add('Кампания',()=>portal('story'))
+ add('Сюжетная кампания',campaignHub,primary)
+ add('Ранние сюжетные задания',()=>portal('story'))
  add(employee?'Отдых и отели':'Работа и карьера',employee?pickHotel:people)
  add('Бизнес и инвестиции',businessHub)
  add('Завершить день',endDay)
+}
+// The campaign reads and advances the same event-sourced mentor stories as the classic UI.
+function campaignHub(){
+ const tracks=Object.keys(M.story449Tracks).map(k=>M.story449View(S(),k))
+ const completed=tracks.reduce((n,v)=>n+v.stage,0),total=tracks.reduce((n,v)=>n+v.steps.length,0)
+ sheet('Сюжетная кампания · Лекси и Релекс',completed+' / '+total+' этапов · '+tracks.filter(v=>v.done).length+' / '+tracks.length+' историй')
+ if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Продолжай свободную игру: твой капитал, карьера и имущество сохранены.')
+ else para('Проходи истории в любом порядке. Подтверждение этапа доступно только после игрового действия. Награда выдаётся ядром один раз за завершённую историю.')
+ for(const v of tracks){
+  add(v.name+' · '+v.stage+' / '+v.steps.length+(v.done?' · завершено':''),()=>campaignTrack(v.id),v.ready?'rw43gold':'')
+  if(!v.done)para(v.host+' · '+v.steps[v.stage][0]+(v.ready?' · готово к подтверждению':''))
+ }
+ add('Путь к первому отелю',progress450Board)
+ add('К заданиям',tasks)
+}
+function campaignTrack(key){
+ const v=M.story449View(S(),key)
+ if(!v)return campaignHub()
+ sheet(v.host+' · '+v.name,v.stage+' / '+v.steps.length+' · '+v.intro)
+ for(let i=0;i<v.steps.length;i++)para((i<v.stage?'✓ ':i===v.stage?'→ ':'○ ')+v.steps[i][0])
+ if(v.done)para('История завершена. Награда '+fmt(v.paid)+' уже получена.')
+ else if(!v.active){
+  para('Награда за завершение: '+fmt(v.reward)+'.')
+  add('Принять историю',()=>{if(event('story449','start',{id:key}))campaignTrack(key)},primary)
+ }else{
+  para(v.steps[v.stage][1])
+  para('Подтверждения '+v.proof.length+' / '+v.need)
+  for(const p of v.proof)para('✓ '+p.label+' · день '+p.day)
+  if(v.ready&&!v.retarget){
+   add(v.stage===v.steps.length-1?'Завершить историю и получить награду':'Подтвердить этап',()=>{if(event('story449','confirm',{id:key}))campaignTrack(key)},primary)
+  }else if(key==='career'){
+   if(!team())add('Вступить в команду',switchPath,primary)
+   else if(done())add('Следующий игровой день',endDay,primary)
+   else{
+    const role=['maid','admin','tech','manager'][v.stage]
+    para('Нужная профессия: '+M.careerRole(role).name+' · '+fmt(M.careerPay(S(),M.careerRole(role)))+' за смену')
+    add('К рабочим сменам',work,primary)
+   }
+  }else if(key==='travel'){
+   const s=S(),local=today().region
+   if((v.stage===0||v.stage===2&&local===v.target)&&s.life349?.exploreDay!==s.day){
+    add('Пройти бесплатную прогулку',()=>{if(event('life349','explore',{kindOf:'walk'}))campaignTrack(key)},primary)
+   }else if(v.stage===0||v.stage===2&&local===v.target)add('Следующий игровой день',endDay,primary)
+   else add('Выбрать маршрут',travel,primary)
+  }else add('Управление и выбор объекта',()=>story449Board(key),primary)
+ }
+ add('Все истории',campaignHub)
+ add('К заданиям',tasks)
 }
 function businessHub(){
  sheet('Бизнес и инвестиции','Кошелёк · '+fmt(S().cash))
@@ -8880,6 +8929,7 @@ function businessHub(){
  add('Все гостиницы и курорты',allDestinations)
  add('Персонал и карьера',people)
  add('Путь к первому отелю',progress450Board)
+ add('Сюжетная кампания',campaignHub)
 }
 function weather(){
  const t=today()

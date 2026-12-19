@@ -4473,6 +4473,17 @@ function dev62Upgrade(s,e){
  build289Record(build289State(s),s.day,e.kind,-q.cost,desc);return {delta:-q.cost,desc}
 }
 
+const dev63Styles=Object.freeze({classic:'Классический',modern:'Современный',chalet:'Шале'})
+const dev63Colors=Object.freeze({sand:'Песочный',white:'Белый',stone:'Каменный'})
+function dev63Style(s,e){
+ exact109(e,'t,kind,day,id,style,color,balconies')
+ const v=dev61View(s,e.id),p=v?.p
+ if(e.day!==s.day||!v?.owner||!p?.custom61||p.active||p.completed.length||p.opened!==null||!Object.hasOwn(dev63Styles,e.style)||!Object.hasOwn(dev63Colors,e.color)||typeof e.balconies!=='boolean')throw Error('Фасад можно выбрать до начала стройки')
+ p.style63={style:e.style,color:e.color,balconies:e.balconies}
+ const desc='Архитектура · '+dev63Styles[e.style]+' · '+dev63Colors[e.color]
+ build289Record(build289State(s),s.day,e.kind,0,desc);return {delta:0,desc}
+}
+
 const build289Plots=Object.freeze({...dev61Sites,hill:{name:'Южный склон · учебный участок',rooms:12,land:2400000,unitCost:1800000,price:3400000,adr:3500},city:{name:'Городской квартал · учебный участок',rooms:24,land:6500000,unitCost:2400000,price:4700000,adr:4700},coast:{name:'Морской квартал · учебный участок',rooms:40,land:14000000,unitCost:3100000,price:6200000,adr:6200}});
 const build289Stages=[{name:'Проектирование и условные разрешения',share:8,days:12},{name:'Фундамент и инженерная подготовка',share:17,days:25},{name:'Коробка и кровля',share:30,days:45},{name:'Инженерные сети',share:20,days:30},{name:'Отделка и мебель',share:20,days:35},{name:'Приёмка и пробный запуск',share:5,days:12}];
 const build289Contractors={economy:{name:'Эконом',cost:85,time:125,quality:78},normal:{name:'Стандарт',cost:100,time:100,quality:89},premium:{name:'Премиум',cost:115,time:85,quality:98}};
@@ -4488,7 +4499,7 @@ function build289Record(x,day,kind,amount,desc){x.history.push({day,kind,amount,
 function build289Season(day){let m=econ229Calendar(day).month;return {load:[40,42,45,55,66,79,90,93,76,58,43,45][m-1],rate:[75,75,80,90,100,120,145,150,115,90,75,90][m-1]};}
 function build289Daily(s,p){let d=dev61Plot(s,p.id),season=dev61Season(p.id,s.day),rooms=d.rooms,quality=build289Quality(p),load=Math.max(0,Math.min(95,season.load+Math.round((quality-85)/2)-Math.round((p.rate-100)*.3))),soldN=Object.keys(p.sold).length,metrics=dev62RoomMetrics(s,p,rooms),occupied=Math.min(metrics.available,Math.round(metrics.available*load/100)),adr=Math.round(Math.round(d.adr*season.rate*p.rate/10000)*metrics.rate/100),gross=occupied*adr,variable=Math.round(gross*.25),fixed=rooms*180+3000,owners=Math.round(gross*soldN/rooms*.3),serviceGross=0,serviceCost=0;for(let [id,r] of Object.entries(p.services)){if(s.day<r.end)continue;let v=build289Services[id],guests=Math.round(occupied*(id==='restaurant'?.55:.18)),rev=guests*v.check;serviceGross+=rev;serviceCost+=Math.round(rev*v.variable/100)+v.fixed;}return {day:s.day,rooms,available:metrics.available,occupied,adr,load,gross,variable,fixed,owners,serviceGross,serviceCost,net:gross+serviceGross-variable-fixed-owners-serviceCost};}
 function build289Ost(s){let x=build289State(s);if(!x)return null;let o=x.ost,elapsed=s.day-o.start,stage=Math.min(6,Math.floor(elapsed/30)),opened=elapsed>=180,held=project258Owned(s).filter(p=>p.managed289!==false).length,season=build289Season(s.day),adr=Math.round(3632*season.rate/100),load=season.load,managed=86-project258Owned(s).filter(p=>p.managed289===false).length,gross=Math.round(managed*load/100*adr),commission=Math.round(gross*.05),ownerPool=Math.floor((gross-commission)*.287),income=opened&&managed?Math.floor(ownerPool*held/managed):0;return {stage,elapsed,opened,held,managed,adr,load,gross:opened?gross:0,commission:opened?commission:0,ownerPool:opened?ownerPool:0,income,earned:o.earned,last:o.last,opening:o.start+180};}
-function build289Event(s,e){if(e.kind==='upgradeRoom62')return dev62Upgrade(s,e);if(['demolish61','design61','renovate61'].includes(e.kind))return dev61Event(s,e);const keys={start:'',land:'id',design:'id,type',stage:'id,contractor,material',fix:'id',presell:'id,room',refund:'id,room',open:'id',rate:'id,value',service:'id,service',ostManage:'room,managed'};if(e.day!==s.day||!Object.hasOwn(keys,e.kind))throw Error('Недоступная операция девелопмента');exact109(e,'t,kind,day'+(keys[e.kind]?','+keys[e.kind]:''));let x=build289State(s),delta=0,desc='';if(e.kind==='start'){if(x||!s.ownership258)throw Error('Раздел недоступен');s.build289={projects:{},npcCash:300000000,history:[],ost:{start:s.day,earned:0,last:null}};s.econ229??=econ229State(s);return {delta,desc:'Открыт девелопмент · 28'};}if(!x)throw Error('Открой девелопмент');let id=e.id,d=Object.hasOwn(build289Plots,id)?dev61Plot(s,id):null,p=d?x.projects[id]:null;if(Object.hasOwn(dev61Sites,id)){const v=dev61View(s,id);if(!v.owner)throw Error('Сначала приобрети Рицу в собственность');if(e.kind==='design')throw Error('Используй индивидуальный проект');if(e.kind==='stage'&&!v.cleared)throw Error('Сначала освободи участок');if(e.kind==='open'&&!v.renovated)throw Error('Сначала заверши реновацию первого корпуса');}const spend=cost=>{if(!Number.isSafeInteger(cost)||cost<0||s.cash<cost||econ229State(s).debt||bank279State(s)?.workout)throw Error('Недостаточно свободных средств или антикризисный режим');delta-=cost;};if(e.kind==='ostManage'){let q=build289Ost(s),u=project258Owned(s).find(v=>v.id===e.room);if(!q.opened||!u||typeof e.managed!=='boolean'||(u.managed289!==false)===e.managed)throw Error('Договор Островского недоступен');u.managed289=e.managed;desc='Островский · '+e.room+' · '+(e.managed?'в управление':'выведен из УК');}else if(e.kind==='land'){if(!d||p)throw Error('Участок недоступен');spend(d.land);x.projects[id]={id,type:null,spent:d.land,completed:[],active:null,opened:null,sold:{},services:{},rate:100,earned:0,last:null,lastSale:0,fixes:0};desc='Куплен учебный участок '+d.name;}else{if(!p)throw Error('Участок не приобретён');switch(e.kind){case 'design':if(p.type||!['hotel','apart'].includes(e.type))throw Error('Проект уже утверждён');p.type=e.type;desc='Утверждена концепция '+e.type;break;case 'stage':{let q=build289Quote(s,id,e.contractor,e.material);if(!q?.ready)throw Error('Этап недоступен');spend(q.price);p.spent+=q.price;p.active={stage:q.stage,end:s.day+q.days,quality:q.quality,price:q.price,contractor:e.contractor,material:e.material,delay:q.delay};desc='Оплачен этап '+q.name;break;}case 'fix':{if(p.opened!==null||p.active||p.completed.length!==6||build289Quality(p)>=85||p.fixes>=2)throw Error('Устранение дефектов недоступно');let cost=Math.ceil(d.rooms*d.unitCost*.035);spend(cost);p.spent+=cost;p.fixes++;p.active={stage:6,end:s.day+10,quality:0,price:cost};desc='Оплачено устранение дефектов';break;}case 'presell':{if(p.room62?.[e.room]&&s.day<p.room62[e.room].end)throw Error('Номер на ремонте');if(p.type!=='apart'||p.completed.length<2||!Number.isInteger(e.room)||e.room<1||e.room>d.rooms||Object.hasOwn(p.sold,e.room)||Object.keys(p.sold).length>=Math.floor(d.rooms*.7)||p.lastSale&&s.day-p.lastSale<7)throw Error('Предложение инвестору недоступно');let price=p.opened!==null?Math.round(d.price*(dev62RoomRates[p.room62?.[e.room]?.level||0])/100):Math.floor(d.price*.85);if(x.npcCash<price)throw Error('Бюджет инвесторов исчерпан');x.npcCash-=price;p.sold[e.room]={price,day:s.day};p.lastSale=s.day;if(p.opened!==null)delta=price;desc=p.opened!==null?'Продан готовый апартамент':'Предпродажа · средства на условном эскроу';break;}case 'refund':{let r=Object.hasOwn(p.sold,e.room)?p.sold[e.room]:null;if(p.opened!==null||!r||!Number.isInteger(e.room))throw Error('Возврат недоступен');x.npcCash+=r.price;delete p.sold[e.room];desc='Возвращены средства инвестору из эскроу';break;}case 'open':if(p.opened!==null||p.active||p.completed.length!==6||build289Quality(p)<85)throw Error('Не пройдена приёмка или есть дефекты');if(econ229State(s).debt||bank279State(s)?.workout)throw Error('Сначала устрани финансовые ограничения');p.opened=s.day;delta=build289Escrow(p);desc='Гостиница введена в эксплуатацию · эскроу раскрыт';break;case 'rate':if(p.opened===null||![80,100,120].includes(e.value)||e.value===p.rate)throw Error('Тариф недоступен');p.rate=e.value;desc='Изменена тарифная политика';break;case 'service':{let v=Object.hasOwn(build289Services,e.service)?build289Services[e.service]:null;if(!v||p.opened===null||Object.hasOwn(p.services,e.service))throw Error('Подразделение недоступно');spend(v.cost);p.services[e.service]={cost:v.cost,end:s.day+v.days};desc='Заказано оборудование · '+v.name;break;}}}build289Record(x,s.day,e.kind,delta,desc);return {delta,desc};}
+function build289Event(s,e){if(e.kind==='style63')return dev63Style(s,e);if(e.kind==='upgradeRoom62')return dev62Upgrade(s,e);if(['demolish61','design61','renovate61'].includes(e.kind))return dev61Event(s,e);const keys={start:'',land:'id',design:'id,type',stage:'id,contractor,material',fix:'id',presell:'id,room',refund:'id,room',open:'id',rate:'id,value',service:'id,service',ostManage:'room,managed'};if(e.day!==s.day||!Object.hasOwn(keys,e.kind))throw Error('Недоступная операция девелопмента');exact109(e,'t,kind,day'+(keys[e.kind]?','+keys[e.kind]:''));let x=build289State(s),delta=0,desc='';if(e.kind==='start'){if(x||!s.ownership258)throw Error('Раздел недоступен');s.build289={projects:{},npcCash:300000000,history:[],ost:{start:s.day,earned:0,last:null}};s.econ229??=econ229State(s);return {delta,desc:'Открыт девелопмент · 28'};}if(!x)throw Error('Открой девелопмент');let id=e.id,d=Object.hasOwn(build289Plots,id)?dev61Plot(s,id):null,p=d?x.projects[id]:null;if(Object.hasOwn(dev61Sites,id)){const v=dev61View(s,id);if(!v.owner)throw Error('Сначала приобрети Рицу в собственность');if(e.kind==='design')throw Error('Используй индивидуальный проект');if(e.kind==='stage'&&!v.cleared)throw Error('Сначала освободи участок');if(e.kind==='open'&&!v.renovated)throw Error('Сначала заверши реновацию первого корпуса');}const spend=cost=>{if(!Number.isSafeInteger(cost)||cost<0||s.cash<cost||econ229State(s).debt||bank279State(s)?.workout)throw Error('Недостаточно свободных средств или антикризисный режим');delta-=cost;};if(e.kind==='ostManage'){let q=build289Ost(s),u=project258Owned(s).find(v=>v.id===e.room);if(!q.opened||!u||typeof e.managed!=='boolean'||(u.managed289!==false)===e.managed)throw Error('Договор Островского недоступен');u.managed289=e.managed;desc='Островский · '+e.room+' · '+(e.managed?'в управление':'выведен из УК');}else if(e.kind==='land'){if(!d||p)throw Error('Участок недоступен');spend(d.land);x.projects[id]={id,type:null,spent:d.land,completed:[],active:null,opened:null,sold:{},services:{},rate:100,earned:0,last:null,lastSale:0,fixes:0};desc='Куплен учебный участок '+d.name;}else{if(!p)throw Error('Участок не приобретён');switch(e.kind){case 'design':if(p.type||!['hotel','apart'].includes(e.type))throw Error('Проект уже утверждён');p.type=e.type;desc='Утверждена концепция '+e.type;break;case 'stage':{let q=build289Quote(s,id,e.contractor,e.material);if(!q?.ready)throw Error('Этап недоступен');spend(q.price);p.spent+=q.price;p.active={stage:q.stage,end:s.day+q.days,quality:q.quality,price:q.price,contractor:e.contractor,material:e.material,delay:q.delay};desc='Оплачен этап '+q.name;break;}case 'fix':{if(p.opened!==null||p.active||p.completed.length!==6||build289Quality(p)>=85||p.fixes>=2)throw Error('Устранение дефектов недоступно');let cost=Math.ceil(d.rooms*d.unitCost*.035);spend(cost);p.spent+=cost;p.fixes++;p.active={stage:6,end:s.day+10,quality:0,price:cost};desc='Оплачено устранение дефектов';break;}case 'presell':{if(p.room62?.[e.room]&&s.day<p.room62[e.room].end)throw Error('Номер на ремонте');if(p.type!=='apart'||p.completed.length<2||!Number.isInteger(e.room)||e.room<1||e.room>d.rooms||Object.hasOwn(p.sold,e.room)||Object.keys(p.sold).length>=Math.floor(d.rooms*.7)||p.lastSale&&s.day-p.lastSale<7)throw Error('Предложение инвестору недоступно');let price=p.opened!==null?Math.round(d.price*(dev62RoomRates[p.room62?.[e.room]?.level||0])/100):Math.floor(d.price*.85);if(x.npcCash<price)throw Error('Бюджет инвесторов исчерпан');x.npcCash-=price;p.sold[e.room]={price,day:s.day};p.lastSale=s.day;if(p.opened!==null)delta=price;desc=p.opened!==null?'Продан готовый апартамент':'Предпродажа · средства на условном эскроу';break;}case 'refund':{let r=Object.hasOwn(p.sold,e.room)?p.sold[e.room]:null;if(p.opened!==null||!r||!Number.isInteger(e.room))throw Error('Возврат недоступен');x.npcCash+=r.price;delete p.sold[e.room];desc='Возвращены средства инвестору из эскроу';break;}case 'open':if(p.opened!==null||p.active||p.completed.length!==6||build289Quality(p)<85)throw Error('Не пройдена приёмка или есть дефекты');if(econ229State(s).debt||bank279State(s)?.workout)throw Error('Сначала устрани финансовые ограничения');p.opened=s.day;delta=build289Escrow(p);desc='Гостиница введена в эксплуатацию · эскроу раскрыт';break;case 'rate':if(p.opened===null||![80,100,120].includes(e.value)||e.value===p.rate)throw Error('Тариф недоступен');p.rate=e.value;desc='Изменена тарифная политика';break;case 'service':{let v=Object.hasOwn(build289Services,e.service)?build289Services[e.service]:null;if(!v||p.opened===null||Object.hasOwn(p.services,e.service))throw Error('Подразделение недоступно');spend(v.cost);p.services[e.service]={cost:v.cost,end:s.day+v.days};desc='Заказано оборудование · '+v.name;break;}}}build289Record(x,s.day,e.kind,delta,desc);return {delta,desc};}
 function build289Close(s){let x=build289State(s);if(!x)return 0;let delta=0;for(let p of Object.values(x.projects)){if(p.active&&s.day+1>=p.active.end){let a=p.active;p.active=null;if(a.stage===6){for(let r of p.completed)r.quality=Math.min(100,r.quality+12);build289Record(x,s.day,'fixDone',0,'Дефекты устранены');}else{p.completed.push(a);build289Record(x,s.day,'stageDone',0,build289Stages[a.stage].name+' завершён');}}if(p.opened!==null){let r=build289Daily(s,p);p.last=r;p.earned+=r.net;delta+=r.net;}}let o=build289Ost(s);if(o.opened){x.ost.last={day:s.day,gross:o.gross,commission:o.commission,ownerPool:o.ownerPool,income:o.income};x.ost.earned+=o.income;delta+=o.income;}return delta;}
 
 // 26 — optional competitive expansion in the main economy. All counterparties fictional.
@@ -5586,7 +5597,7 @@ function progress450Plan(s){
  return {cash,wage,role:role?.name||null,credit,liability,first,firm:firm?{...firm,shortfall:shortfall(firm.required),workDays:workDays(firm.required)}:null,lease:lease?{...lease,shortfall:shortfall(lease.recommended),workDays:workDays(lease.recommended)}:null,leases,unitCount:units.length,owned:registry252Rows(s).reduce((a,r)=>a+r.owned,0),firmsOwned:biz379State(s)?.firms?.length||0};
 }
 
-return {dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,accounting549Adjust,manager546State,manager546Leader,manager546Report,wellness545Products,wellness545Unit,wellness545State,wellness545ProductsFor,wellness545Price,wellness545Slots,wellness545Guests,wellness545Free,wellness545PassQuote,wellness545Report,rest544Plans,rest544Meals,rest544Life,rest544Plan,rest544Guests,rest544Forecast,rest544Report,rest543Suppliers,rest543Price,rest543Unit,rest543MenuKeys,rest543Value,rest543ForecastCost,rest543Margin,rest542Clock,rest542Duration,rest542Ready,rest542CanStart,rest542KitchenSlots,rest541Stock,rest541Menu,rest541Cost,rest541State,rest541Guests,rest541Capacity,rest541CanCook,rest541Used,needs539Choice,needs539Prices,needs539Plan,seasonWork53Quote,progress450Plan,progress450Lease,story449Tracks,story449View,story449Contract,ops448Eligible,ops448State,ops448Outage,ops448Fraction,ops448Liability,ops448ShiftQuote,manager447Plan,manager447Replay,service446Hotels,service446Plan,service446Replay,sales445Offices,sales445Plan,sales445Replay,tech444Specialists,tech444Hotels,tech444Plan,tech444Replay,laundry443Location,laundry443Types,laundry443Plan,laundry443Replay,house442Items,house442Plan,house442Replay,admin441Categories,admin441Plan,admin441Replay,maid440Items,maid440Labels,maid440Plan,maid440Replay,maid511Shift,season53Profile,season53Rooms,hotel519View,hotel519Replay,hotel519Plans,balance419Summary,balance419Reserve,balance419Overhead,personal399State,personal399Activities,personal399Courses,personal399Course,personal399Rate,personal399Used,personal399Achievements,phone389Inbox,phone389Receipts,phone389Hotels,biz379Types,biz379State,biz379Daily,biz379Eligible,biz379Internal,biz379Value,social369People,social369View,social369ScoutCost,world359Today,world359Task,world359Factor,world359Events,life349State,life349Travel,life349Housing,life349Night,life349Regions,life349Cars,life349Clothes,journey339State,journey339Open,journey339Rooms,journey339Quote,journey339Offers,journey339Mission,journey339Services,journey330State,journey330Quote,live319Hotel,live319Eligible,live319Capacity,live319ZonesFor,live319Plan,live319Phases,live319Zones,guest309State,guest309Eligible,guest309AllRooms,guest309Rooms,guest309Rate,guest309Free,guest309Quote,guest309Types,tour299Products,tour299Plans,tour299State,tour299Eligible,tour299Daily,tour299Channels,build289Plots,build289Stages,build289Contractors,build289Materials,build289Services,build289State,build289Quote,build289Value,build289Quality,build289Escrow,build289Daily,build289Ost,bank279State,bank279Banks,bank279Terms,bank279Quote,bank279Mortgage,bank279Summary,bank279Locked,bank279Debt,bank279Arrears,bank279FundIndex,network269State,network269Ids,network269Regions,network269Region,network269Summary,network269Quote,network269Company,network269HireQuote,network269Rivals,network269Plans,project258Price,project258Owned,project258Legacy,project258LegacyValue,sales257Offices,sales257Questions,sales257Read,sales257Available,sales257Live,sales257Quote,condition256Quote,condition256Value,condition256Weight,market255Read,market255Price,ledger254Read,contract253Plans,contract253Penalty,hotel253Penalty,legacy252Value,registry252Ids,registry252New,registry252Catalog,registry252Owned,registry252Rows,cruise252Budget,unitAllowed250,ritsa250,ritsaRooms251,ritsaRoom251,ritsaCount250,oldRitsaValue250,hotels,activeHotels,activeGrace219,scope219Portfolio,fresh,replay,step,price,income,owned,awards,botOwner,roomPrice,worth,quote,freeAsset,saleQuote,auctionBids,baseValue,auctionOnly,levels,level,unlocked,achievements,grace,careers,careerRole,careerRank,careerCase,careerPay,workGame44,validWork44,order52,validOrder52,skillRows45,skillRates45,propertyIncome45,incomeBreakdown45,asset46,assetEconomy46,improvement46,estateIncome46,tariffs47,season47,staffing48,opsInfo48,adQuote48,quests55,final55,ready55,strategy56,brief57,offers57,scenes58,quality76,reputation77,review77,market78,tariffQuotes78,segments78,external79,forecast79,network80,managedDay82,managerActions82,proposal83,candidates84,employee84,qualification85,teamForecast85,optimize86,directorToken87,directorReport87,renewalToken88,renewal88,alerts89,journal90,rewards105,proof105,case107,npc107,pnl108,slots107,roster108,rate108,rw11State,rw11People,rw11Talk,rw11Stories,rw11Career,rw11Campaigns,rw11Goals,rw11GoalResult,rw12State,rw12Climate,rw12Demand,rw12Wear,rw12Games,rw12Chapters,rw12Challenge,rw13State,rw13Quote,rw13Finance,rw13Month,rw13Ops,rw13Roles,rw13Concepts,rw13Catalog,rw13Project,rw13Stages,rw13Rooms,rw14State,rw14Ranks,rw14Tasks,rw14Owners,rw14Vendors,rw14Crises,rw14Review,rw14Grid,rw14Layout,rw14Dims,rw14Order,rw14Site,rw14Business,rw14Demand,rw14BizOptions,cityPlaces179,cityTransport179,cityCases179,cityAudit179,cityContracts179,cityAssets179,cityState179,cityQuote179,cityAssetQuote179,cityReport179,citySeason179,cityFactor179,hold18Rivals,hold18Owners,hold18Plans,hold18State,hold18Quote,h189Managers,h189Programs,h189Companies,h189Policies,h189State,h189Market,h189Company,h189Forecast,h189Report,global191Zones,global191State,lazur192Zones,lazur192State,cruise193Zones,cruise193State,grace199Ids,grace199New,grace199Zones,grace199Progress,grace199State,grace199Forecast,grace199Missions,grace199AssetQuote,grace199Owned,grace199Income,grace199Slots,econ229Data,econ229State,econ229Has,econ229Legacy,econ229Forecast,econ229Year,econ229Quote,econ229Calendar,econ229Daily,econ229Open,econ229Value,ops239Eligible,ops239Gap,ops239RepairPrice,ops239Daily,econ229StaticDaily,hr249Roles,hr249Salary,hr249Seed,hr249On,hr249Metrics};})();
+return {dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,accounting549Adjust,manager546State,manager546Leader,manager546Report,wellness545Products,wellness545Unit,wellness545State,wellness545ProductsFor,wellness545Price,wellness545Slots,wellness545Guests,wellness545Free,wellness545PassQuote,wellness545Report,rest544Plans,rest544Meals,rest544Life,rest544Plan,rest544Guests,rest544Forecast,rest544Report,rest543Suppliers,rest543Price,rest543Unit,rest543MenuKeys,rest543Value,rest543ForecastCost,rest543Margin,rest542Clock,rest542Duration,rest542Ready,rest542CanStart,rest542KitchenSlots,rest541Stock,rest541Menu,rest541Cost,rest541State,rest541Guests,rest541Capacity,rest541CanCook,rest541Used,needs539Choice,needs539Prices,needs539Plan,seasonWork53Quote,progress450Plan,progress450Lease,story449Tracks,story449View,story449Contract,ops448Eligible,ops448State,ops448Outage,ops448Fraction,ops448Liability,ops448ShiftQuote,manager447Plan,manager447Replay,service446Hotels,service446Plan,service446Replay,sales445Offices,sales445Plan,sales445Replay,tech444Specialists,tech444Hotels,tech444Plan,tech444Replay,laundry443Location,laundry443Types,laundry443Plan,laundry443Replay,house442Items,house442Plan,house442Replay,admin441Categories,admin441Plan,admin441Replay,maid440Items,maid440Labels,maid440Plan,maid440Replay,maid511Shift,season53Profile,season53Rooms,hotel519View,hotel519Replay,hotel519Plans,balance419Summary,balance419Reserve,balance419Overhead,personal399State,personal399Activities,personal399Courses,personal399Course,personal399Rate,personal399Used,personal399Achievements,phone389Inbox,phone389Receipts,phone389Hotels,biz379Types,biz379State,biz379Daily,biz379Eligible,biz379Internal,biz379Value,social369People,social369View,social369ScoutCost,world359Today,world359Task,world359Factor,world359Events,life349State,life349Travel,life349Housing,life349Night,life349Regions,life349Cars,life349Clothes,journey339State,journey339Open,journey339Rooms,journey339Quote,journey339Offers,journey339Mission,journey339Services,journey330State,journey330Quote,live319Hotel,live319Eligible,live319Capacity,live319ZonesFor,live319Plan,live319Phases,live319Zones,guest309State,guest309Eligible,guest309AllRooms,guest309Rooms,guest309Rate,guest309Free,guest309Quote,guest309Types,tour299Products,tour299Plans,tour299State,tour299Eligible,tour299Daily,tour299Channels,build289Plots,build289Stages,build289Contractors,build289Materials,build289Services,build289State,build289Quote,build289Value,build289Quality,build289Escrow,build289Daily,build289Ost,bank279State,bank279Banks,bank279Terms,bank279Quote,bank279Mortgage,bank279Summary,bank279Locked,bank279Debt,bank279Arrears,bank279FundIndex,network269State,network269Ids,network269Regions,network269Region,network269Summary,network269Quote,network269Company,network269HireQuote,network269Rivals,network269Plans,project258Price,project258Owned,project258Legacy,project258LegacyValue,sales257Offices,sales257Questions,sales257Read,sales257Available,sales257Live,sales257Quote,condition256Quote,condition256Value,condition256Weight,market255Read,market255Price,ledger254Read,contract253Plans,contract253Penalty,hotel253Penalty,legacy252Value,registry252Ids,registry252New,registry252Catalog,registry252Owned,registry252Rows,cruise252Budget,unitAllowed250,ritsa250,ritsaRooms251,ritsaRoom251,ritsaCount250,oldRitsaValue250,hotels,activeHotels,activeGrace219,scope219Portfolio,fresh,replay,step,price,income,owned,awards,botOwner,roomPrice,worth,quote,freeAsset,saleQuote,auctionBids,baseValue,auctionOnly,levels,level,unlocked,achievements,grace,careers,careerRole,careerRank,careerCase,careerPay,workGame44,validWork44,order52,validOrder52,skillRows45,skillRates45,propertyIncome45,incomeBreakdown45,asset46,assetEconomy46,improvement46,estateIncome46,tariffs47,season47,staffing48,opsInfo48,adQuote48,quests55,final55,ready55,strategy56,brief57,offers57,scenes58,quality76,reputation77,review77,market78,tariffQuotes78,segments78,external79,forecast79,network80,managedDay82,managerActions82,proposal83,candidates84,employee84,qualification85,teamForecast85,optimize86,directorToken87,directorReport87,renewalToken88,renewal88,alerts89,journal90,rewards105,proof105,case107,npc107,pnl108,slots107,roster108,rate108,rw11State,rw11People,rw11Talk,rw11Stories,rw11Career,rw11Campaigns,rw11Goals,rw11GoalResult,rw12State,rw12Climate,rw12Demand,rw12Wear,rw12Games,rw12Chapters,rw12Challenge,rw13State,rw13Quote,rw13Finance,rw13Month,rw13Ops,rw13Roles,rw13Concepts,rw13Catalog,rw13Project,rw13Stages,rw13Rooms,rw14State,rw14Ranks,rw14Tasks,rw14Owners,rw14Vendors,rw14Crises,rw14Review,rw14Grid,rw14Layout,rw14Dims,rw14Order,rw14Site,rw14Business,rw14Demand,rw14BizOptions,cityPlaces179,cityTransport179,cityCases179,cityAudit179,cityContracts179,cityAssets179,cityState179,cityQuote179,cityAssetQuote179,cityReport179,citySeason179,cityFactor179,hold18Rivals,hold18Owners,hold18Plans,hold18State,hold18Quote,h189Managers,h189Programs,h189Companies,h189Policies,h189State,h189Market,h189Company,h189Forecast,h189Report,global191Zones,global191State,lazur192Zones,lazur192State,cruise193Zones,cruise193State,grace199Ids,grace199New,grace199Zones,grace199Progress,grace199State,grace199Forecast,grace199Missions,grace199AssetQuote,grace199Owned,grace199Income,grace199Slots,econ229Data,econ229State,econ229Has,econ229Legacy,econ229Forecast,econ229Year,econ229Quote,econ229Calendar,econ229Daily,econ229Open,econ229Value,ops239Eligible,ops239Gap,ops239RepairPrice,ops239Daily,econ229StaticDaily,hr249Roles,hr249Salary,hr249Seed,hr249On,hr249Metrics};})();
 if(typeof module!=='undefined')module.exports=RW39;
 // Read-only acquisition estimate: today's operating income, not a forward forecast.
 const RW103=(()=>{
@@ -9497,6 +9508,130 @@ function campaignTrack(key){
  add('Все истории',campaignHub)
  add('К заданиям',tasks)
 }
+// DEV63 RENDER START
+function dev63SceneState(v,day,preview=null){
+ const {d,p,cleared}=v,c=p?.custom61||{},style=p?.style63||{}
+ const setting=d.region==='mountain'?'mountain':d.region==='armenia'?'highland':d.marketRegion==='central'||d.marketRegion==='sirius'?'urban':'coast'
+ const total=Math.max(1,Math.min(6,Number(preview?.floors||c.floors||2))),per=Math.max(2,Math.min(12,Number(preview?.perFloor||c.perFloor||6)))
+ let state='land',floors=0
+ if(preview){state='concept';floors=total}
+ else if(!cleared)state=p?.demolitionEnd?'demolition':'old'
+ else if(p?.type){
+  const n=p.completed.length,active=p.active?.stage
+  if(p.opened!==null){state='open';floors=total}
+  else if(n===6){state='ready';floors=total}
+  else if(n>=4||active===4||active===5){state='facade';floors=total}
+  else if(n>=3||active===2||active===3){state='shell';floors=n>=3?total:Math.max(1,Math.min(total-1,Math.ceil(total/2)))}
+  else if(n>=1||active===1){state='foundation'}
+  else state='design'
+ }
+ const stars=Number(preview?.stars??c.stars??2),arch=preview?.style||style.style||(setting==='mountain'?'chalet':stars>=4?'modern':'classic')
+ return {state,setting,floors,total,per,stars,arch,color:preview?.color||style.color||'sand',balconies:preview?.balconies??style.balconies??stars>=2,tier:d.tier||2}
+}
+function dev63SVG(q){
+ const {state,setting,floors,total,per,stars,tier}=q,old=state==='old'||state==='demolition',finished=['concept','facade','ready','open'].includes(state)
+ const palette={sand:['#f4dfbc','#c4a27c','#b86842'],white:['#f3f5ef','#bac7c7','#41677d'],stone:['#cabaaa','#8f8073','#735745']}[q.color]||['#f4dfbc','#c4a27c','#b86842']
+ const sky=setting==='highland'?'#f7d8ac':'#a2dbf4',grass=setting==='highland'?'#a6ad76':'#8cb967'
+ const poly=(points,fill,stroke='none',sw=1)=>'<polygon points="'+points+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>'
+ const rect=(x,y,w,h,fill,rx=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'"/>'
+ const line=(x,y,a,b,color,width=1)=>'<path d="M'+x+' '+y+' L'+a+' '+b+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round"/>'
+ const ellipse=(x,y,rx,ry,fill)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+fill+'"/>'
+ let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 428" role="img" aria-label="Игровая сцена строительства" data-scene="'+state+'" data-setting="'+setting+'" data-floors="'+floors+'" style="display:block;width:100%;height:auto;border-radius:12px;overflow:hidden"><defs><linearGradient id="devSky" x2="0" y2="1"><stop stop-color="'+sky+'"/><stop offset="1" stop-color="#f6f7dc"/></linearGradient><linearGradient id="devSea" x2="0" y2="1"><stop stop-color="#5ab5d4"/><stop offset="1" stop-color="#277c9e"/></linearGradient><linearGradient id="devGround" x2="0" y2="1"><stop stop-color="#a8d078"/><stop offset="1" stop-color="'+grass+'"/></linearGradient></defs>'
+ out+=rect(0,0,760,428,'url(#devSky)')
+ if(setting==='mountain'||setting==='highland'){
+  out+=poly('0,179 125,39 220,139 345,20 462,135 548,48 760,173 760,245 0,245',setting==='mountain'?'#799b9c':'#bc9576')
+  out+=poly('74,96 125,39 177,98 131,82 109,99 100,83','#e5f1ee')+poly('284,88 345,20 403,90 350,64 331,83 319,66','#f2f6f1')
+  out+=poly('0,177 80,129 220,184 390,123 530,179 690,111 760,159 760,245 0,245','#628b68')
+ }else{
+  out+=rect(0,130,760,125,'url(#devSea)')+poly('0,129 130,95 250,126 380,91 510,122 640,85 760,118 760,151 0,151','#6e9a80')
+  for(let i=0;i<6;i++)out+=line(40+i*125,155+i%2*14,94+i*125,155+i%2*14,'#cce8e7',2)
+ }
+ // Background context remains clearly fictional and region-specific.
+ for(let i=0;i<9;i++){
+  const x=18+i*86,y=174+(i%3)*10,h=setting==='urban'?38+(i%4)*16:22+(i%3)*8
+  out+=rect(x,y-h,42,h,'#dfd9c6',1)+poly(x+','+(y-h)+' '+(x+21)+','+(y-h-12)+' '+(x+42)+','+(y-h),'#9b795a')
+  for(let j=0;j<3;j++)out+=rect(x+5+j*13,y-h+7,7,10,'#7faaa9')
+ }
+ out+=poly('0,235 500,156 760,235 760,428 0,428','#718374')
+ out+=poly('0,279 502,189 760,285 760,345 490,245 0,342','#606d73')
+ out+=line(0,311,499,217,'#e0dbba',3)+line(499,217,760,315,'#e0dbba',3)
+ out+=poly('74,279 412,217 683,311 347,390','url(#devGround)','#f8e7aa',3)
+ out+=poly('74,279 347,390 347,402 74,291','#69884c')+poly('347,390 683,311 683,323 347,402','#536f41')
+ const plot=poly('108,283 411,231 644,313 343,373','none','#f8e8ad',2);out+=plot
+ const tree=(x,y,n=1)=>{
+  let t=ellipse(x+8,y,17*n,5*n,'#456c4b50')+rect(x-2*n,y-30*n,4*n,30*n,'#795842',1)
+  if(setting==='mountain'||setting==='highland'){for(let i=0;i<3;i++)t+=poly((x-13*n+i*3*n)+','+(y-11*n-i*11*n)+' '+x+','+(y-41*n-i*8*n)+' '+(x+13*n-i*3*n)+','+(y-11*n-i*11*n),['#3d7951','#4e9360','#70a36b'][i])}
+  else for(let i=0;i<5;i++){const dx=[-20,-13,0,14,20][i]*n,dy=[-12,-24,-26,-21,-8][i]*n;t+=poly(x+','+(y-30*n)+' '+(x+dx)+','+(y-30*n+dy)+' '+(x+dx*.7)+','+(y-25*n),'#4d9552')}
+  return t
+ }
+ for(const [x,y,n] of [[100,282,.9],[145,269,.8],[590,297,1],[635,314,.9],[310,360,.7],[265,340,.8]])out+=tree(x,y,n)
+ const bx=226,by=318,w=260,depth=65,skew=31
+ const slab=(y,front,side,top)=>poly(bx+','+y+' '+(bx+w)+','+y+' '+(bx+w+depth)+','+(y-skew)+' '+(bx+depth)+','+(y-skew),top)+poly(bx+','+y+' '+(bx+w)+','+y+' '+(bx+w)+','+(y+7)+' '+bx+','+(y+7),front)+poly((bx+w)+','+y+' '+(bx+w+depth)+','+(y-skew)+' '+(bx+w+depth)+','+(y-skew+7)+' '+(bx+w)+','+(y+7),side)
+ if(old){
+  out+=ellipse(389,327,165,18,'#37563b55')
+  out+=rect(246,246,218,72,'#b5a48c')+poly('464,246 526,218 526,290 464,318','#8e8272')
+  out+=poly('225,249 356,201 490,249 545,221 417,174 296,217','#9d7861')
+  for(let i=0;i<5;i++)out+=rect(258+i*40,261,23,29,i%2?'#62767b':'#879197',2)
+  out+=rect(345,290,25,28,'#665c4f')
+  if(state==='demolition')for(let i=0;i<9;i++)out+=poly((225+i*30)+',330 '+(240+i*30)+',317 '+(253+i*30)+',330','#a28b71')
+ }else if(state==='foundation'||state==='design'){
+  out+=slab(318,'#a5a49b','#8b8b83',state==='design'?'#ded0a9':'#b8b7ae')
+  for(let i=0;i<5;i++)out+=line(248+i*48,318,313+i*48,287,'#777e7a',1)
+  for(let i=0;i<3;i++)out+=line(226+i*21,318-i*10,486+i*21,318-i*10,'#777e7a',1)
+ }else if(floors){
+  const fh=total>=5?26:34,top=by-floors*fh
+  out+=ellipse(386,328,168,18,'#37563b55')
+  out+=rect(bx,top,w,floors*fh,finished?palette[0]:'#b7b9b5')
+  out+=poly((bx+w)+','+top+' '+(bx+w+depth)+','+(top-skew)+' '+(bx+w+depth)+','+(by-skew)+' '+(bx+w)+','+by,finished?palette[1]:'#909893')
+  for(let f=0;f<floors;f++){
+   const y=by-(f+1)*fh
+   out+=line(bx,y,bx+w,y,finished?'#fff5dc':'#6d7773',3)+line(bx+w,y,bx+w+depth,y-skew,finished?'#e7d0ac':'#76817b',3)
+   const gap=(w-20)/per
+   for(let j=0;j<per;j++){
+    const x=bx+10+j*gap+gap*.12,ww=gap*.72
+    if(finished){
+     out+=rect(x,y+7,ww,fh-15,'#467a90',1)+line(x+ww*.5,y+7,x+ww*.5,y+fh-8,'#b3d2d3',1)
+     if(q.balconies&&f>0){out+=rect(x-3,y+fh-8,ww+6,3,'#f3e8cc');out+=line(x-2,y+fh-13,x+ww+2,y+fh-13,'#6d9295',1)}
+    }else{out+=rect(x,y+6,ww,fh-10,'#727f7c');out+=line(x,y+6,x+ww,y+fh-4,'#aeb4ab',1)}
+   }
+   for(let j=0;j<3;j++){const x=bx+w+7+j*19,yy=y-4-j*9;out+=poly(x+','+(yy+8)+' '+(x+13)+','+(yy+2)+' '+(x+13)+','+(yy+fh-9)+' '+x+','+(yy+fh-3),finished?'#426f82':'#697c78')}
+  }
+  out+=slab(top,finished?palette[0]:'#999d99',finished?palette[1]:'#7a8580',finished?'#d8d1bd':'#b8bfba')
+  if(finished&&q.arch!=='modern'){
+   const peak=top-29
+   out+=poly(bx-8+','+top+' '+(bx+w/2)+','+peak+' '+(bx+w+8)+','+top, palette[2])
+   out+=poly((bx+w/2)+','+peak+' '+(bx+w/2+depth)+','+(peak-skew)+' '+(bx+w+depth+8)+','+(top-skew)+' '+(bx+w+8)+','+top,q.arch==='chalet'?'#6c4a38':'#a55d43')
+  }
+  if(finished){out+=rect(bx+w/2-19,by-25,38,25,'#355d70',2)+rect(bx+w/2-30,by-28,60,5,'#efe5c8',2)}
+ }
+ if(['demolition','foundation','shell','facade'].includes(state)){
+  out+=rect(575,172,7,135,'#d7a53c')+line(579,175,579,305,'#7b632d',1)+rect(518,169,126,6,'#edc657')+line(579,169,629,193,'#a08039',2)+line(629,175,629,231,'#6a6d61',1)+rect(624,231,10,5,'#cfa744')
+ }
+ if(state==='open'||state==='concept'){
+  if(state==='concept'&&stars>=4&&tier>=2){out+=poly('505,331 567,315 610,331 549,348','#f3e7c7')+poly('514,331 568,319 601,331 549,344','#55bcdb')+line(522,331,568,321,'#b6edf3',2)}
+  out+=poly('353,340 381,334 399,340 370,346','#e3dfd1')+rect(352,333,27,6,'#e8e9dc',2)
+ }
+ out+='</svg>';return out
+}
+// DEV63 RENDER END
+let dev63PreviewSerial=0
+function dev63Preview(v,preview=null){
+ const frame=el('div');frame.dataset.dev63='scene';frame.style.cssText='width:100%;max-width:760px;align-self:center;overflow:hidden;border:1px solid #d5b87588;border-radius:13px;background:#10293e'
+ const uid='dev63-'+(++dev63PreviewSerial);const update=(draft=preview)=>{const q=dev63SceneState(v,S().day,draft);frame.innerHTML=dev63SVG(q).replace(/devSky|devSea|devGround/g,k=>uid+'-'+k)}
+ update();rows.append(frame);return update
+}
+function dev63StylePanel(k,v){
+ const p=v.p;if(!p?.custom61||p.active||p.completed.length||p.opened!==null)return
+ const style=p.style63||{style:v.d.region==='mountain'?'chalet':'modern',color:'sand',balconies:true}
+ const select=(label,items,current)=>{para(label);const x=el('select');x.setAttribute('aria-label',label);for(const [id,title] of Object.entries(items)){const o=el('option');o.value=id;o.textContent=title;x.append(o)}x.value=current;rows.append(x);return x}
+ const arch=select('Стиль фасада',M.dev63Styles,style.style),color=select('Цвет фасада',M.dev63Colors,style.color),bal=select('Балконы',{yes:'С балконами',no:'Без балконов'},style.balconies?'yes':'no')
+ const draft=()=>({...p.custom61,style:arch.value,color:color.value,balconies:bal.value==='yes'})
+ const update=dev63Preview(v,draft())
+ for(const x of [arch,color,bal])x.addEventListener('change',()=>update(draft()))
+ para('Вариант фасада сохраняется бесплатно до первого строительного этапа. Это визуальная настройка, не надбавка к цене.')
+ add('Сохранить фасад',()=>{if(event('build289','style63',{id:k,style:arch.value,color:color.value,balconies:bal.value==='yes'}))dev61Detail(k)},primary)
+}
+
 function dev61Hub(region=null){
  const s=S()
  sheet('RELEXIA · Строительство собственных отелей','Игровые участки · кошелёк '+fmt(s.cash))
@@ -9511,6 +9646,7 @@ function dev61Hub(region=null){
  para(M.dev62Regions[region]+' · три ценовых категории')
  for(const [k,d] of Object.entries(M.dev61Sites).filter(([id,d])=>d.marketRegion===region).sort((a,b)=>a[1].tier-b[1].tier)){
   const v=M.dev61View(s,k)
+  dev63Preview(v)
   add(d.name+' · '+(v.p?'приобретён':fmt(d.land)),()=>dev61Detail(k))
   para((d.demolition?'Существующее здание под снос · '+fmt(d.demolition):'Свободный участок')+' · максимум '+d.maxRooms+' номеров')
  }
@@ -9545,6 +9681,9 @@ function dev62Rooms(id){
 function dev61Detail(k){
  const s=S(),v=M.dev61View(s,k),d=v.d,p=v.p
  sheet(v.plot.name,'День '+s.day+' · '+fmt(s.cash))
+ dev63Preview(v)
+ const stageNames={old:'Старое здание',demolition:'Демонтаж',land:'Свободная площадка',design:'Проектирование',foundation:'Фундамент',shell:'Возведение этажей',facade:'Фасад и отделка',ready:'Готов к открытию',open:'Гостиница работает'}
+ para(stageNames[dev63SceneState(v,s.day).state]+' · условная изометрическая сцена')
  const confirm=(label,cost,kind,extra={})=>personalConfirm(label,cost,()=>{event('build289',kind,{id:k,...extra});dev61Detail(k)},()=>dev61Detail(k))
  if(!v.owner){para('Нужна собственность на гостиницу Рица. Аренда не даёт права реконструировать здание.');add('Условия приобретения Рицы',()=>hotelControl('ritsa'),primary)}
  else if(!p){para('Цена объекта '+fmt(d.land));add('Приобрести участок или здание',()=>confirm('Покупка объекта',d.land,'land'),primary,s.cash<d.land)}
@@ -9559,11 +9698,14 @@ function dev61Detail(k){
   const floors=selector('Этажей',Array.from({length:d.maxFloors},(_,i)=>[i+1,i+1]))
   const per=selector('Номеров на этаже',Array.from({length:11},(_,i)=>[i+2,i+2]))
   const stars=selector('Целевой уровень комфорта',k==='ritsaAnnex'?[[4,'4 звезды (игровая цель)']]:M.dev62Classes.map((c,i)=>[i,c.name]))
-  const preview=para('');const redraw=()=>{const n=Number(floors.value)*Number(per.value),cost=n*Math.round(d.unitCost*M.dev62Classes[Number(stars.value)].cost/100);preview.textContent=n+' номеров · ориентир шести этапов '+fmt(cost)+(n>d.maxRooms?' · превышен лимит участка':'');submit.disabled=n>d.maxRooms||name.value.trim().length<2}
+  para('Архитектурный эскиз. Дополнительные услуги не включены в стоимость строительства.')
+  const artUpdate=dev63Preview(v,{floors:1,perFloor:2,stars:0})
+  const preview=para('');const redraw=()=>{const n=Number(floors.value)*Number(per.value),cost=n*Math.round(d.unitCost*M.dev62Classes[Number(stars.value)].cost/100);preview.textContent=n+' номеров · ориентир шести этапов '+fmt(cost)+(n>d.maxRooms?' · превышен лимит участка':'');submit.disabled=n>d.maxRooms||name.value.trim().length<2;artUpdate({floors:Number(floors.value),perFloor:Number(per.value),stars:Number(stars.value)})}
   const submit=add('Утвердить архитектурную концепцию',()=>{if(event('build289','design61',{id:k,type:type.value,name:name.value.trim(),floors:Number(floors.value),perFloor:Number(per.value),stars:Number(stars.value)}))dev61Detail(k)},primary)
   for(const x of [name,floors,per,stars])x.addEventListener('input',redraw);redraw()
  }else{
   const c=p.custom61
+  dev63StylePanel(k,v)
   para(c?c.name+' · '+c.floors+' этажей × '+c.perFloor+' номеров · '+M.dev62Classes[c.stars].name:v.plot.rooms+' номеров')
   if(c)for(let f=c.floors;f>=1;f--)para('Этаж '+f+' · '+Array.from({length:c.perFloor},()=> '▣').join(' '))
   if(k==='ritsaAnnex'){

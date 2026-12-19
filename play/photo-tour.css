@@ -1,0 +1,30 @@
+#rwPhotoTour{position:fixed;inset:0;z-index:2147482001;background:#0d1926;color:#f5f0e5;font:500 15px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;overflow:auto;--gold:#e4ca94;--line:#ffffff26;overscroll-behavior:contain}
+#rwPhotoTour[hidden],#rwPhotoTour [hidden]{display:none!important}
+#rwPhotoTour *{box-sizing:border-box}
+#rwPhotoTour button{font:600 14px/1.2 system-ui,sans-serif;color:inherit;background:#203347;border:1px solid var(--line);border-radius:11px;min-height:44px;padding:10px 12px;margin:0;cursor:pointer;touch-action:manipulation;white-space:normal}
+#rwPhotoTour button:active{background:#374c61}#rwPhotoTour button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#rwPhotoTour .ptHeader{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:#101f2f;padding:max(12px,env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line);height:auto}
+#rwPhotoTour .ptBrand{margin-right:auto;min-width:0}#rwPhotoTour .ptBrand span{display:block;color:var(--gold);letter-spacing:.13em;font-weight:700;font-size:13px}#rwPhotoTour .ptBrand small{font-size:10px;letter-spacing:.06em;color:#bcc8d3}
+#rwPhotoTour .ptCash{color:var(--gold);white-space:nowrap}#rwPhotoTour .ptClose{font-size:25px;padding:0;width:44px;flex-shrink:0}
+#rwPhotoTour .ptMain{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,365px);flex:1;min-height:0}
+#rwPhotoTour .ptStage{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;background:#080e15;padding:14px}
+#rwPhotoTour .ptFigure{position:relative;width:min(100%,calc((100dvh - 100px) * var(--ratio)));max-width:100%;margin:0;overflow:hidden;border-radius:12px;background:#182331}
+#rwPhotoTour .ptFigure img{display:block;width:100%;height:100%;object-fit:contain}
+#rwPhotoTour .ptSpot{position:absolute;transform:translate(-50%,-50%);border:1px solid #fff9;background:#152536d9;color:#fff4d8;box-shadow:0 3px 14px #0008;white-space:nowrap}
+#rwPhotoTour .ptSpot:before{content:'›';font-size:22px;color:var(--gold);margin-right:7px;vertical-align:-1px}
+#rwPhotoTour .ptMissing{padding:20px}
+#rwPhotoTour .ptPanel{overflow:auto;padding:22px;display:flex;flex-direction:column;gap:12px;background:#142435;border-left:1px solid var(--line);min-width:0}
+#rwPhotoTour .ptEyebrow{font-size:10px;letter-spacing:.13em;color:var(--gold);font-weight:700}
+#rwPhotoTour h1{font-size:25px;line-height:1.13;color:#fff7e6;margin:0}
+#rwPhotoTour .ptNote{color:#c3ccd5;font-size:13px;margin:0}
+#rwPhotoTour .ptActions{display:grid;gap:8px}#rwPhotoTour .ptPrimary{background:var(--gold);color:#182a38;border-color:#e4ca94}
+#rwPhotoTour .ptFloors{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#rwPhotoTour .ptFloors button[aria-pressed=true]{background:var(--gold);color:#152435}
+#rwPhotoTour .ptRooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#rwPhotoTour .ptRoom{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#rwPhotoTour .ptRoom strong{font-size:16px;color:#ffe8b7}#rwPhotoTour .ptRoom small{font-size:11px;color:#c5d0da}
+#rwPhotoTour .ptRoomInfo{padding:12px;border:1px solid var(--line);border-radius:9px;color:var(--gold)}
+#rwPhotoTour .ptBottom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+#rwPhotoTour .ptBottom button{font-size:12px;padding:8px 4px}
+#isle #ritsaPhotoLaunch{background:#213b4d;color:#ffe0a2;white-space:nowrap}
+@media(max-width:740px){#rwPhotoTour .ptMain{display:flex;flex-direction:column;min-height:auto}#rwPhotoTour .ptStage{padding:8px;flex:0 0 auto}#rwPhotoTour .ptFigure{width:min(100%,calc(min(52dvh,480px) * var(--ratio)))}#rwPhotoTour .ptPanel{overflow:visible;padding:13px 15px max(16px,env(safe-area-inset-bottom));gap:9px;border-left:0}#rwPhotoTour h1{font-size:21px}#rwPhotoTour .ptHeader{padding-left:12px;padding-right:12px}#rwPhotoTour .ptBottom{margin-top:0}#rwPhotoTour .ptActions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:520px) and (min-width:741px){#rwPhotoTour .ptPanel{padding:12px;gap:8px}}

@@ -20,9 +20,21 @@ const assert=require('node:assert/strict');
    assert((await panel.textContent()).includes(chapter));
    await row('К сюжету').tap();
  }
+ await page.locator('#cancel43').tap();
+ await page.locator('#rwResort [data-a="business"]').first().tap();
+ await row('Штаб и сеть отелей').waitFor();
+ assert((await panel.textContent()).includes('Договоров: 0'));
+ for(const name of ['Управление гостиницами','Мои предприятия','Капитал и обязательства','Бухгалтерия сети','Текущая глава','Завершить игровые сутки'])assert(await row(name).isVisible(),name);
+ await row('Бухгалтерия сети').tap();
+ await row('Назад в офис').tap();
+ await row('Бухгалтерия · месячные отчёты').waitFor();
+ await page.locator('#cancel43').tap();
+ await page.locator('#rwResort [data-a="business"]').first().tap();
+ await row('Завершить игровые сутки').tap();
+ await row('Завершить сутки').waitFor();
  const final=await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash}));
- assert.deepEqual(final,initial,'Viewing locked chapters must not charge the player or advance time');
+ assert.deepEqual(final,initial,'Viewing locked chapters, business and day confirmation must not change balance or date');
  assert.deepEqual(errors,[]);
- console.log('360×800: main chapter progress and status visible; all five chapter screens reachable; no balance/date changes or page errors');
+ console.log('360×800: main chapter progress and status visible; all five chapter screens reachable; business shortcuts and day confirmation verified; no balance/date changes or page errors');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

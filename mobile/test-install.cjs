@@ -1,0 +1,36 @@
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']})
+ const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+ try{
+  const p=await c.newPage(),errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const url=process.env.MOBILE_URL||'http://127.0.0.1:8191/play/'
+  await p.goto(url)
+  const manifest=await p.evaluate(async()=>{const l=document.querySelector('link[rel=manifest]');if(!l)throw Error('Missing manifest');return (await fetch(l.href)).json()})
+  assert.equal(manifest.display,'standalone');assert.equal(manifest.id,'./');assert.equal(manifest.scope,'./');assert.equal(manifest.start_url,'./')
+  assert(manifest.icons.some(i=>i.sizes==='192x192'));assert(manifest.icons.some(i=>i.sizes==='512x512'))
+  for(const i of manifest.icons){assert((await p.request.get(new URL(i.src,url).href)).ok())}
+  await p.waitForFunction(()=>navigator.serviceWorker.controller,{},{timeout:60000})
+  const registration=await p.evaluate(async()=>({scope:(await navigator.serviceWorker.ready).scope,controlled:!!navigator.serviceWorker.controller}))
+  assert.equal(registration.scope,url);assert(registration.controlled)
+  await p.locator('#rw330dialog[open] [data-choice=guest]').tap()
+  await p.locator('#rwResort [data-a=site-global]').waitFor()
+  await p.locator('#rwResort [data-a=site-global]').tap()
+  await p.locator('#rwResort [data-a=z-reception]').waitFor()
+  await p.evaluate(()=>RW72.flush(true))
+  const snapshot=()=>p.evaluate(()=>({cash:RELEXIA50.snapshot().cash,day:RW109Bridge.read().day,events:RW54.snapshot().parts.portfolio.events}))
+  const initial=await snapshot()
+  await c.setOffline(true)
+  await p.reload({waitUntil:'load',timeout:45000})
+  await p.locator('#rwResort [data-a=site-global]').waitFor()
+  assert.deepEqual(await snapshot(),initial)
+  await p.locator('#rwResort [data-a=site-global]').tap()
+  await p.locator('#rwResort [data-a=z-reception]').tap()
+  await p.locator('#rwResort main.reception').waitFor()
+  const offlineArt=await p.evaluate(async()=>{const r=await fetch('./art/global.webp');return r.ok&&(await r.blob()).size>0})
+  assert(offlineArt);assert.deepEqual(errors,[])
+  console.log('PASS standalone manifest, icons, controlled scope, offline reload, scene, preserved saved game')
+ }finally{await c.close();await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

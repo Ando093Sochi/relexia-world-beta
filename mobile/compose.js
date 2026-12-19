@@ -34,7 +34,7 @@ function composeMobile(files, preview=false) {
  patch("if(S().journey330?.path&&localRitsa()&&ritsa()&&!intro.open)setTimeout(defaultTour,60)","if(S().journey330?.path&&!intro.open)defaultTour()")
  patch("function visit50(id){if(id==='ostrovsky')","function visit50(id){if(window.RWVisit57?.(id))return;if(id==='ostrovsky')")
  patch(" const launch=add('Рица 3D'", " window.RWVisit57=resort57.visit;window.RWGuest57=resort57.room\n const launch=add('Рица 3D'")
- patch("if('serviceWorker' in navigator&&location.protocol==='https:')",preview?'if(false)':"if('serviceWorker' in navigator&&location.protocol==='https:')")
+ patch("if('serviceWorker' in navigator&&location.protocol==='https:')",preview?'if(false)':"if('serviceWorker' in navigator&&isSecureContext&&location.protocol!=='file:')")
  patch('</body>\n</html>','<style>'+files.game+'</style></body>\n</html>')
  return s
 }

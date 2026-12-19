@@ -1,0 +1,64 @@
+name: Publish tested RELEXIA app
+on:
+  push:
+    branches: [mobile-app-release]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-app-release.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build stable app path without replacing classic
+        run: |
+          node mobile/build.cjs v50 play
+          python3 graphics-next/test-integration.py play
+          node mobile/pack.cjs play RELEXIA-Ostrovsky-57.2.1.html
+      - name: Existing game and graphics regression
+        run: |
+          node graphics-next/test.cjs
+          node graphics-next/test-photo.cjs
+          node graphics-next/test-hall.cjs
+          node graphics-next/test-materials.cjs
+          node graphics-next/test-render.cjs play
+          node graphics-next/test-bay.cjs play
+          python3 graphics-next/test-city.py play
+          node graphics-next/test-rooms.cjs
+          node graphics-next/test-duo.cjs play
+          node graphics-next/test-staff.cjs play
+          node graphics-next/test-portfolio.cjs play
+      - name: Mobile, saves, construction and installation
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8191/play/ -o /dev/null && break; sleep 1; done
+          MOBILE_URL=http://127.0.0.1:8191/play/ node mobile/test-install.cjs
+          PREVIOUS_URL=http://127.0.0.1:8191/v50/ MOBILE_URL=http://127.0.0.1:8191/play/ node mobile/test.cjs
+          MOBILE_URL=http://127.0.0.1:8191/play/ node mobile/test-ost.cjs
+      - name: Save verified app to release branch
+        run: |
+          test "$(git branch --show-current)" = mobile-app-release
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f play
+          git commit -m "release: RELEXIA WORLD 57.2.1 installable app"
+          git push origin HEAD:mobile-app-release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-app-release
+          path: |
+            RELEXIA-Ostrovsky-57.2.1.html
+            shots/
+          retention-days: 7

@@ -799,6 +799,7 @@ function tasks(){
  const first=M.story73View(S());if(first.entry&&!first.entry.done)return story73Home()
  const second=M.story74View(S());if(second.entry&&!second.entry.done)return story74Home()
  const third=M.story75View(S());if(third.entry&&!third.entry.done)return story75Home()
+ const fourth=M.story76View(S());if(fourth.entry&&!fourth.entry.done)return story76Home()
  const s=S(),active=stay()
  sheet('Задание на сегодня','День '+s.day)
  if(team()){
@@ -1087,7 +1088,7 @@ function story75Home(){
  sheet('Борьба за клиентов',Math.min(v.stage+1,3)+' / 3 · '+(v.name||'Предприятие'));
  const bar=el('progress');bar.max=3;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
  const op=(t,kind,params={})=>{if(event(t,kind,params))story75Home()},next=()=>{if(act({t:'day'}))story75Home()};
- if(x.done){para('Конкурентное испытание завершено · '+fmt(x.paid)+' получено');if(b)add('Управлять предприятием',()=>firmManage(b.n),primary);add('К сюжету',campaignHub);return}
+ if(x.done){para('Конкурентное испытание завершено · '+fmt(x.paid)+' получено');add('Первый кризис',story76Home,primary);if(b)add('Управлять предприятием',()=>firmManage(b.n));add('К сюжету',campaignHub);return}
  const task=para(v.task);task.dataset.story75Stage=v.stage;
  if(v.conflict)para('Предприятие продано. Можно выбрать другое.');
  else if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim75'),primary);
@@ -1137,12 +1138,53 @@ function story75Personnel(n){
  add('Назад',()=>firmManage(n));
 }
 
+function story76Home(){
+ const s=S(),v=M.story76View(s),x=v.entry,b=v.firm;
+ if(!x){
+  sheet('Первый кризис','Сезон 2 · Испытание бизнеса');
+  para('Релекс: «Спрос падает. Хватит ли твоего резерва?»');
+  if(s.campaign75&&!s.campaign75.done)add('Завершить конкурентное испытание',story75Home,primary);
+  else for(const a of v.choices)add(a.name+' · '+M.life349Regions[a.region].name,()=>{if(event('story449','start76',{n:a.n}))story76Home()},primary);
+  if(!v.choices.length)add('Открыть предприятие',story74Home,primary);
+  add('К сюжету',campaignHub);return;
+ }
+ sheet('Первый кризис',Math.min(v.stage+1,4)+' / 4 · '+(v.name||'Предприятие'));
+ const bar=el('progress');bar.max=4;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
+ const op=(t,kind,params={})=>{if(event(t,kind,params))story76Home()},next=()=>{if(act({t:'day'}))story76Home()};
+ if(x.done){para('Кризис преодолён · '+fmt(x.paid)+' получено');if(b)add('Управлять предприятием',()=>firmManage(b.n),primary);add('К сюжету',campaignHub);return}
+ const task=para(v.task);task.dataset.story76Stage=v.stage;
+ if(v.conflict){para('Предприятие продано.');add('Выбрать другое предприятие',()=>op('story449','abandon76'),primary)}
+ else if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim76'),primary);
+ else if(!v.clean)add('Погасить задолженность',capitalBoard,primary);
+ else if(v.stage===0){para('Лекси: «Обычных клиентов станет на 35% меньше в ближайшие 14 суток».');add('Следующий день',next,primary)}
+ else if(v.stage===1){
+  para('Оборудование сломалось. Что делать?');
+  add('Срочный ремонт · '+fmt(12000),()=>personalConfirm('Ремонт сегодня',12000,()=>op('story449','repair76',{choice:'fast'}),story76Home),primary,s.cash<12000);
+  add('Обычный ремонт · '+fmt(5000),()=>personalConfirm('Ремонт за 4 суток',5000,()=>op('story449','repair76',{choice:'slow'}),story76Home),'',s.cash<5000);
+  para('До ремонта обычные продажи ограничены ещё на 35%.');
+  if(s.cash<5000&&!team())add('Следующий день',next);
+ }else{
+  const q=M.biz379Daily(s,b);para('Результат кризиса '+fmt(x.net-x.cost)+' · прогноз сегодня '+fmt(q.net));
+  if(v.stage===2)para('До восстановления спроса '+Math.max(0,x.start+14-s.day)+' суток · ремонт '+Math.max(0,x.repairEnd-s.day)+' суток');
+  else para('Прибыльные сутки '+Math.min(7,x.days)+'/7 · покрыть расходы '+fmt(Math.max(0,x.cost-x.net)));
+  if(!b.active)add('Возобновить работу',()=>op('biz379','pause',{n:b.n}),primary);
+  else add('Следующий день',next,primary);
+ }
+ if(team()&&s.career.role){if(!done()){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r))}else if(v.stage===1||!v.clean)add('Следующий день',next)}
+ else if(team()&&!done())add('Выбрать профессию',todayWork);
+ else if(!team())add('Вступить в команду',()=>op('journey330','choose',{path:'team'}));
+ if(b)add('Управлять предприятием',()=>firmManage(b.n));
+ add('К сюжету',campaignHub);
+}
+
 function story72Continue(){
- const v=M.story72View(S()),first=M.story73View(S()),second=M.story74View(S()),third=M.story75View(S())
+ const v=M.story72View(S()),first=M.story73View(S()),second=M.story74View(S()),third=M.story75View(S()),fourth=M.story76View(S())
  if(first.entry&&!first.entry.done)return story73Home()
  if(second.entry&&!second.entry.done)return story74Home()
  if(third.entry&&!third.entry.done)return story75Home()
+ if(fourth.entry&&!fourth.entry.done)return story76Home()
  if(v.entry&&!v.entry.done)return story72Home()
+ if(third.entry?.done&&!fourth.entry&&fourth.choices.length)return story76Home()
  if(second.entry?.done&&!third.entry&&third.choices.length)return story75Home()
  if(first.entry?.done&&!second.entry)return story74Home()
  if(!first.entry&&S().day<=7)return story73Home()
@@ -1209,6 +1251,7 @@ function campaignHub(){
  add('Новая жизнь',story73Home)
  add('Первое предприятие',story74Home)
  add('Борьба за клиентов',story75Home)
+ add('Первый кризис',story76Home)
  add('Свой отель',story72Home)
  if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Проверь остальные главы пути к финалу.')
  add('Путь к финалу',campaignRoad)
@@ -1979,6 +2022,7 @@ function firmManage(n){
  if(b.contractEnd>s.day)para('Внешний договор действует до дня '+b.contractEnd)
  add('Сотрудники · '+(b.staff75?'1':'0'),()=>story75Personnel(n))
  if(M.story75View(s).entry?.n===n&&!M.story75View(s).entry.done)add('К сюжету',story75Home)
+ if(M.story76View(s).entry?.n===n&&!M.story76View(s).entry.done)add('К кризису',story76Home)
  add('Истории предпринимателя',saga60)
  const locked=!!b.hotel||b.contractEnd>s.day
  add(b.active?'Приостановить работу':'Возобновить работу',()=>{event('biz379','pause',{n});firmManage(n)},primary,b.active&&locked)

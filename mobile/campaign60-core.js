@@ -62,7 +62,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
+function story60Observe(s,e){story76Observe(s,e);story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -243,7 +243,7 @@ function story75Event(s,e){
   const b=story75Firm(s,e.n);if(!b||!Number.isSafeInteger(e.n))throw Error('Нет предприятия');
   if(k==='hire75'){
    if(!b.active||b.staff75||!story60Clean(s)||s.cash<3000+450*15)throw Error('Нужны деньги на найм и резерв зарплаты');
-   b.staff75={day:s.day};if(x&&!x.done&&x.n===b.n)x.cost+=3000;
+   b.staff75={day:s.day};if(x&&!x.done&&x.n===b.n)x.cost+=3000;const crisis=s.campaign76;if(crisis&&!crisis.done&&crisis.n===b.n)crisis.cost+=3000;
    return {delta:-3000,desc:'Нанят администратор клиентов · '+biz379Types[b.type].name};
   }
   if(!b.staff75)throw Error('Нет сотрудника');delete b.staff75;return {delta:0,desc:'Администратор клиентов уволен'};
@@ -271,4 +271,35 @@ function story75Observe(s,e){
  if(x.stage===2&&r.net>0&&story75Qualifies(b,x.choice,day))x.days++;
  if(x.stage===2&&x.days>=7&&x.net>=x.cost&&b.active&&story60Clean(s))x.stage=3;
  if(x.stage===3&&x.net<x.cost)x.stage=2;
+}
+
+// 61.7 — First Crisis. Demand shock and repairs affect the existing enterprise ledger.
+function story76Firm(s,n){return biz379State(s)?.firms.find(b=>b.n===n)||null}
+function story76Pressure(s,b){const x=s.campaign76;if(!x||x.n!==b.n||x.done)return 100;const seasonal=s.day<x.start+14?65:100,broken=x.stage>=1&&(x.repairEnd===null||s.day<x.repairEnd);return broken?Math.floor(seasonal*.65):seasonal}
+function story76View(s){
+ const x=s.campaign76||null,b=x?story76Firm(s,x.n):null,stage=x?.stage||0,clean=story60Clean(s);
+ return {stage,total:4,task:['Закрой первые сутки кризиса','Выбери ремонт','Переживи падение спроса','Получить прибыль за 7 суток и покрыть потери','Получить награду'][stage],entry:x?{...x}:null,firm:b?{...b}:null,name:b?biz379Types[b.type].name:null,conflict:!!x&&!b,clean,ready:!!x&&!x.done&&stage===4&&!!b?.active&&clean&&x.net>=x.cost,reward:12000,choices:(biz379State(s)?.firms||[]).filter(f=>f.active).map(f=>({n:f.n,name:biz379Types[f.type].name,region:f.region}))}
+}
+function story76Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');const k=e.kind;exact109(e,'t,kind,day'+(k==='start76'?',n':k==='repair76'?',choice':''));const x=s.campaign76;
+ if(k==='start76'){
+  if(x||!Number.isSafeInteger(e.n)||!story76Firm(s,e.n)?.active||s.campaign75&&!s.campaign75.done)throw Error('Выбери действующее предприятие после конкурентного испытания');
+  s.campaign76={n:e.n,start:s.day,stage:0,repairEnd:null,choice:null,days:0,lastDay:0,net:0,cost:0,done:false,paid:0};return {delta:0,desc:'История · Первый кризис'};
+ }
+ if(!x||x.done)throw Error('Нет действующей истории');const b=story76Firm(s,x.n);
+ if(k==='abandon76'){if(b)throw Error('Сначала спаси предприятие; можно отказаться после его продажи');delete s.campaign76;return {delta:0,desc:'История прекращена после продажи предприятия'}}
+ if(k==='repair76'){
+  if(x.stage!==1||!b||!['fast','slow'].includes(e.choice))throw Error('Ремонт недоступен');const cost=e.choice==='fast'?12000:5000;if(s.cash<cost||!story60Clean(s))throw Error('Недостаточно средств или есть просрочки');x.choice=e.choice;x.repairEnd=s.day+(e.choice==='fast'?0:4);x.cost+=cost;x.stage=2;return {delta:-cost,desc:'Аварийный ремонт · '+biz379Types[b.type].name};
+ }
+ if(k!=='claim76'||!story76View(s).ready)throw Error('Выполни условия истории');x.done=true;x.paid=12000;x.finished=s.day;return {delta:12000,desc:'Первый кризис · награда'};
+}
+function story76Observe(s,e){
+ const x=s.campaign76;if(!x||x.done)return;const b=story76Firm(s,x.n);if(!b)return;
+ if(e.t==='biz379'&&e.n===x.n&&['campaign','contract','upgrade'].includes(e.kind))x.cost+=e.kind==='campaign'?12000:e.kind==='contract'?5000:Math.ceil(biz379Types[b.type].entry*.65);
+ if(e.t!=='day')return;const day=s.day-1,r=biz379State(s)?.last.find(r=>r.n===x.n&&r.day===day);if(!r||day<=x.lastDay)return;x.lastDay=day;x.net+=r.net;
+ if(x.stage===0){x.stage=1;return}
+ if(x.stage===2&&s.day>=x.start+14&&s.day>=x.repairEnd){x.stage=3;return}
+ if(x.stage===3&&r.net>0&&b.active&&story60Clean(s))x.days++;
+ if(x.stage===3&&x.days>=7&&x.net>=x.cost&&b.active&&story60Clean(s))x.stage=4;
+ if(x.stage===4&&x.net<x.cost)x.stage=3;
 }

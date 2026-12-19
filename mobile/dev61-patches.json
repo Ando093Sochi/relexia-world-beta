@@ -25,7 +25,7 @@
   ],
   [
     "return {story60View,story60Episodes,accounting549Period,",
-    "return {story75View,story74View,story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,"
+    "return {story76View,story75View,story74View,story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,"
   ],
   [
     "occupied=Math.round(rooms*load/100),adr=Math.round(d.adr*season.rate*p.rate/10000),gross=occupied*adr",
@@ -114,5 +114,17 @@
   [
     "let net=gross-cost-fixed-marketing;return {day:s.day,cap,internal,retail,contract,price,wholesale,gross,cost,fixed,marketing,net,...(s.balance419?{overhead}:{})};",
     "fixed+=staff;let net=gross-cost-fixed-marketing;return {day:s.day,cap,internal,retail,contract,price,wholesale,gross,cost,fixed,marketing,net,...(s.balance419?{overhead}:{}),...(s.campaign75||staff?{competition,staff}:{})};"
+  ],
+  [
+    "function story449Event(s,e){if([\"start75\",\"respond75\",\"claim75\",\"abandon75\",\"hire75\",\"dismiss75\"].includes(e.kind))",
+    "function story449Event(s,e){if([\"start76\",\"repair76\",\"claim76\",\"abandon76\"].includes(e.kind))return story76Event(s,e);if([\"start75\",\"respond75\",\"claim75\",\"abandon75\",\"hire75\",\"dismiss75\"].includes(e.kind))"
+  ],
+  [
+    "*(competition/100)*(staff?1.08:1),price=",
+    "*(competition/100)*(story76Pressure(s,b)/100)*(staff?1.08:1),price="
+  ],
+  [
+    "...(s.campaign75||staff?{competition,staff}:{})};",
+    "...(s.campaign75||staff?{competition,staff}:{}),...(s.campaign76?{crisis:story76Pressure(s,b)}:{})};"
   ]
 ]

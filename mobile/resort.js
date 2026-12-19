@@ -960,9 +960,9 @@ function firmQuote(type,s=S()){
  return {type,d,reserve,required:d.entry+reserve,shortfall:Math.max(0,d.entry+reserve-s.cash),reason}
 }
 // Forecast a new firm's operating cash curve, without mutating state or buying it.
-function firmHorizon(s,type){
+function firmHorizon(s,type,firm=null){
  const region=M.life349State(s).region
- const f={type,region,level:1,rate:100,active:true,adsEnd:0,contractEnd:0,hotel:null}
+ const f=firm||{type,region,level:1,rate:100,active:true,adsEnd:0,contractEnd:0,hotel:null}
  let total=0,min=0,net30=0
  for(let i=0;i<90;i++){
   total+=M.biz379Daily({...s,day:s.day+i},f).net
@@ -1048,9 +1048,23 @@ function firmManage(n){
  para('Прогноз сегодня: выручка '+fmt(q.gross)+' · переменные расходы '+fmt(q.cost)+' · постоянные '+fmt(q.fixed)+' · реклама '+fmt(q.marketing)+' · результат '+fmt(q.net))
  if(last)para('Последние закрытые сутки · день '+last.day+' · результат '+fmt(last.net))
  para('Накопленный операционный результат '+fmt(b.earned)+' за '+b.days+' суток · вложено '+fmt(b.invested))
- for(const rate of [80,90,100,110,120]){
-  const projected=M.biz379Daily(s,{...b,rate})
-  add(rate+'% базовой цены · '+fmt(projected.price)+' · прогноз '+fmt(projected.net),()=>{event('biz379','price',{n,rate});firmManage(n)},'',b.rate===rate)
+ const scenarios=[80,90,100,110,120].map(rate=>({rate,daily:M.biz379Daily(s,{...b,rate}),horizon:firmHorizon(s,b.type,{...b,rate})}))
+ const best=scenarios.slice().sort((a,b)=>b.horizon.net90-a.horizon.net90)[0]
+ para('Лучший из пяти тарифов по прогнозу на 90 суток: '+best.rate+'% · '+fmt(best.horizon.net90))
+ for(const x of scenarios){
+  add(x.rate+'% базовой цены · '+fmt(x.daily.price)+' · сутки '+fmt(x.daily.net)+' · 90 суток '+fmt(x.horizon.net90),()=>{event('biz379','price',{n,rate:x.rate});firmManage(n)},'',b.rate===x.rate)
+ }
+ if(b.level===1){
+  const cost=Math.ceil(d.entry*.65),reserve=Math.ceil(M.balance419Reserve(s,d)*1.65)
+  const before=firmHorizon(s,b.type,b),after=firmHorizon(s,b.type,{...b,level:2})
+  const need=cost+Math.max(reserve,after.peakDeficit),bank=M.bank279Summary(s)
+  para('Расширение: вложение '+fmt(cost)+' · резерв '+fmt(Math.max(reserve,after.peakDeficit))+' · прибыль 90 суток '+fmt(before.net90)+' → '+fmt(after.net90)+' · прирост '+fmt(after.net90-before.net90))
+  add('Расширить предприятие · '+fmt(cost),()=>{
+   sheet('Расширение предприятия','Стоимость '+fmt(cost)+' · прогноз не гарантирует прибыль')
+   para('Мощность '+d.cap+' → '+(d.cap*2)+' · постоянные расходы увеличатся')
+   add('Подтвердить расширение',()=>{const now=S(),live=M.biz379State(now)?.firms.find(f=>f.n===n);if(live?.level===1&&now.cash>=need)event('biz379','upgrade',{n});firmManage(n)},primary)
+   add('Отмена',()=>firmManage(n))
+  },'',s.cash<need||!!bank.operatingDebt||!!bank.workout)
  }
  const locked=!!b.hotel||b.contractEnd>s.day
  add(b.active?'Приостановить работу':'Возобновить работу',()=>{event('biz379','pause',{n});firmManage(n)},primary,b.active&&locked)

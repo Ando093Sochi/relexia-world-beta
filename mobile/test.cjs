@@ -517,9 +517,16 @@ async function run(b,width,height){
     const closed=s.biz379.last.find(f=>f.n===n),earned=s.biz379.firms.find(f=>f.n===n).earned
     step('biz379','pause',{n})
     const paused=RW39.biz379Daily(s,s.biz379.firms.find(f=>f.n===n))
+    const upgradeCost=Math.ceil(d.entry*.65),upgradeReserve=Math.ceil(reserve*1.65)
+    const upgradeRejected=reject(()=>step('biz379','upgrade',{n}))
+    // Detached lifecycle fixture only: fund the separate upgrade boundary.
+    s.cash=upgradeCost+upgradeReserve
+    const upgradeCash=s.cash
+    step('biz379','upgrade',{n})
+    const upgradeSpent=upgradeCash-s.cash,level=s.biz379.firms.find(f=>f.n===n).level
     const saleCash=s.cash
     step('biz379','sell',{n})
-    return {failed,duplicate,bankCash,afterDeposit,afterWithdraw,before,after,entry:d.entry,reserve,openingPrice:openingForecast.price,forecast,closed,earned,paused,refund:s.cash-saleCash,remaining:s.biz379.firms.length}
+    return {failed,duplicate,bankCash,afterDeposit,afterWithdraw,before,after,entry:d.entry,reserve,openingPrice:openingForecast.price,forecast,closed,earned,paused,upgradeRejected,upgradeSpent,level,refund:s.cash-saleCash,remaining:s.biz379.firms.length}
    })
    assert(enterprise.failed,'Reserve shortfall rejects purchase')
    assert(enterprise.duplicate,'Duplicate regional enterprise rejected')
@@ -532,7 +539,9 @@ async function run(b,width,height){
    assert.equal(enterprise.earned,enterprise.closed.net)
    assert.equal(enterprise.paused.gross,0)
    assert(enterprise.paused.net<=0)
-   assert.equal(enterprise.refund,Math.floor(enterprise.entry*.55))
+   assert.equal(enterprise.level,2)
+   assert.equal(enterprise.upgradeSpent,Math.ceil(enterprise.entry*.65))
+   assert.equal(enterprise.refund,Math.floor((enterprise.entry+Math.ceil(enterprise.entry*.65))*.55))
    assert.equal(enterprise.remaining,0)
    assert.deepEqual(await get(),beforeBusiness,'Detached investment test cannot change the player save')
    console.log('Enterprise lifecycle',enterprise)

@@ -144,3 +144,5 @@
 ### 59.2 · Самостоятельный рост бизнеса
 
 В карточке предприятия добавлен прогноз на 30 и 90 игровых суток, максимальный накопленный кассовый провал и капитал входа с покрытием такого провала (не меньше штатного резерва). При неприбыльном первом месяце есть предупреждение. Базовые правила не менялись. В дополнение к прежнему маршруту тестируется вариант без рабочих смен после первой прибыли предприятия; только штатные события и воспроизведение журнала. Этот сценарий не является полным прохождением кампании.
+
+59.2 correction: business-only run with a single unexpanded firm failed at day 1001. Keep the no-wages and no-debt gate, add explicit reinvestment into level 2 and a 90-day tariff comparison. Mobile firm management now exposes these existing native events and the cash reserve needed for expansion. Actual result pending CI.

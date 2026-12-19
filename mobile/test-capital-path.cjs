@@ -59,6 +59,25 @@ for(let n=0;n<1000;n++){
  }
  if(purchased&&!firstProfit&&s.biz379.firms[0].earned>0){firstProfit=true;mark('First enterprise profit')}
  if(firstProfit){
+  if(independent&&!firstHotel){
+   const b=s.biz379.firms[0]
+   const forecast=(f,days=90)=>{
+    let net=0,min=0
+    for(let i=0;i<days;i++){net+=M.biz379Daily({...s,day:s.day+i},f).net;min=Math.min(min,net)}
+    return {net,deficit:-min}
+   }
+   const best=f=>[80,90,100,110,120].map(rate=>({rate,...forecast({...f,rate})})).sort((a,b)=>b.net-a.net)[0]
+   const current=best(b)
+   if(b.rate!==current.rate)event('biz379','price',{n:b.n,rate:current.rate})
+   if(b.level===1){
+    const future=best({...b,level:2}),cost=Math.ceil(d.entry*.65),reserve=Math.ceil(M.balance419Reserve(s,d)*1.65)
+    if(s.cash>=cost+Math.max(reserve,future.deficit)+15000&&future.net-current.net>cost){
+     event('biz379','upgrade',{n:b.n})
+     if(b.rate!==future.rate)event('biz379','price',{n:b.n,rate:future.rate})
+     mark('Enterprise expanded')
+    }
+   }
+  }
   for(const id of ['ritsa','nairi']){
    const current=M.econ229State(s).contracts[id]
    if(current){
@@ -90,6 +109,7 @@ console.log('Economic path',JSON.stringify({independent,milestones,wages,lowest,
 if(independent){
  assert(shiftStop!==null,'Enterprise phase reached')
  assert.equal(s.career.counts.manager,shiftStop,'No wage shifts during independent business phase')
+ assert.equal(s.biz379.firms[0].level,2,'Reinvested earnings in expanded capacity')
 }
 assert(purchased&&firstProfit,'Starting wages can finance profitable enterprise')
 assert(firstHotel&&secondHotel,'Two leases can be reached without injected cash')

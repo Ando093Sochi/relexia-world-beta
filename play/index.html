@@ -5672,7 +5672,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){story72Observe(s,e);story73Advance(s,e);
+function story60Observe(s,e){story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -5783,7 +5783,59 @@ function story73Event(s,e){
  s.campaign73.done=true;s.campaign73.paid=3000;s.campaign73.finished=s.day;return {delta:3000,desc:'Новая жизнь · награда'}
 }
 
-function story449Event(s,e){if(["start73","claim73"].includes(e.kind))return story73Event(s,e);if(["start72","abandon72","claim72"].includes(e.kind))return story72Event(s,e);if(["start60","abandon60","claim60"].includes(e.kind))return story60Event(s,e);if(!s.journey330?.path||e.day!==s.day||!Object.hasOwn(story449Tracks,e.id))throw Error('Поручение недоступно');exact109(e,'t,kind,day,id'+(e.kind==='select'?',hotel':''));const t=story449Tracks[e.id];let x=s.story449?.[e.id];if(e.kind==='start'){if(x)throw Error('Цепочка уже принята');s.story449??={};s.story449[e.id]={stage:0,proof:[],history:[],target:null,origin:null,paid:0,started:s.day};return {delta:0,desc:t.host+' · '+t.name+' принято'};}if(!x||x.stage>=t.steps.length)throw Error('Цепочка недоступна');if(e.kind==='select'){if(e.id!=='business'||x.stage!==0&&!story449View(s,e.id).retarget||!Object.hasOwn(econ229Data,e.hotel)||!story449Contract(s,e.hotel))throw Error('Нужен действующий договор гостиницы');x.stage=0;x.target=e.hotel;x.proof=[{day:s.day,label:econ229Data[e.hotel].name}];return {delta:0,desc:'Выбран объект для наставничества · '+econ229Data[e.hotel].name};}if(e.kind==='verifyOps'){if(e.id!=='business'||x.stage!==1||x.proof.length||!story449Contract(s,x.target)||!ops448Eligible(s,x.target)||!ops448State(s,x.target))throw Error('Нет действующего учёта эксплуатации для подтверждения');x.proof.push({day:s.day,label:'Проверено действующее ответственное управление'});return {delta:0,desc:'Подтверждена действующая эксплуатация · '+econ229Data[x.target].name};}if(e.kind!=='confirm'||!story449View(s,e.id).ready)throw Error('Сначала выполни действие в игре');if(e.id==='business'&&!story449Contract(s,x.target))throw Error('Договор закончился; выбери новый объект');x.history.push({stage:x.stage,proof:x.proof.slice(),day:s.day});x.proof=[];x.stage++;let delta=0;if(x.stage===t.steps.length){delta=t.reward;x.paid=delta;}return {delta,desc:t.host+' · '+(delta?'Цепочка завершена: '+t.badge:t.steps[x.stage-1][0]+' завершено')};}
+// 61.5 — First Enterprise. Every sale and expense is taken from the existing business ledger.
+const story74Goals=Object.freeze([
+ ['Первое предприятие','Релекс','Не открывайся на последние деньги.','Накопи капитал и резерв'],
+ ['Первое предприятие','Релекс','Теперь у тебя будет собственное дело.','Открой предприятие'],
+ ['Первые клиенты','Лекси','Первые продажи важнее красивой вывески.','Обслужи первых клиентов'],
+ ['Своя стратегия','Релекс','Как будем привлекать клиентов?','Выбери цену, рекламу или договор'],
+ ['Устойчивый бизнес','Релекс','Оборот ещё не прибыль. Проверь результат.','Получить прибыль за 7 суток']
+]);
+function story74Firm(s,x){return x?.n?biz379State(s)?.firms.find(b=>b.n===x.n)||null:null}
+function story74Quote(s,type){const d=biz379Types[type];if(!Object.hasOwn(biz379Types,type))return null;const reserve=balance419Reserve(s,d)+15000;return {type,name:d.name,entry:d.entry,reserve,required:d.entry+reserve}}
+function story74View(s){
+ const x=s.campaign74||null,stage=x?.stage||0,b=story74Firm(s,x),q=x?story74Quote(s,x.type):null,g=story74Goals[stage]||['Устойчивый бизнес','Лекси и Релекс','Ты построил работающее предприятие.','Получить награду'];
+ const conflict=!!x&&x.n!==0&&!b,clean=story60Clean(s),region=x?.region||world359Region(s);
+ return {stage,total:story74Goals.length,chapter:g[0],host:g[1],intro:g[2],task:g[3],region,quote:q,firm:b?{...b}:null,entry:x?{...x}:null,conflict,clean,ready:!!x&&!x.done&&stage===5&&!!b?.active&&clean&&x.net>=x.cost,reward:6000,choices:Object.keys(biz379Types).map(type=>({...story74Quote(s,type),available:!(biz379State(s)?.firms||[]).some(b=>b.region===region&&b.type===type)})),existing:(biz379State(s)?.firms||[]).map(b=>({n:b.n,type:b.type,region:b.region,name:biz379Types[b.type].name}))};
+}
+function story74Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');
+ exact109(e,'t,kind,day'+(e.kind==='start74'?',type,n':''));
+ if(e.kind==='start74'){
+  if(s.campaign74||!Object.hasOwn(biz379Types,e.type)||!Number.isSafeInteger(e.n)||e.n<0)throw Error('Выбери предприятие');
+  const b=e.n?biz379State(s)?.firms.find(b=>b.n===e.n&&b.type===e.type):null,region=b?.region||world359Region(s);
+  if(e.n&&!b||!e.n&&(biz379State(s)?.firms||[]).some(b=>b.region===region&&b.type===e.type))throw Error('Выбери доступное предприятие');
+  s.campaign74={type:e.type,n:e.n,region,start:s.day,stage:0,clients:0,profitDays:0,net:0,cost:0,strategy:null,lastDay:0,done:false,paid:0};story74Observe(s,e);return {delta:0,desc:'История · Первое предприятие'};
+ }
+ const x=s.campaign74;if(!x||x.done)throw Error('Нет действующей истории');
+ if(e.kind==='abandon74'){delete s.campaign74;return {delta:0,desc:'История прекращена; бизнес и расходы сохранены'}}
+ if(e.kind==='keep74'){
+  if(x.stage!==3||!story74Firm(s,x)?.active)throw Error('Сначала получи первых клиентов');
+  x.strategy='price';x.stage=4;return {delta:0,desc:'Стратегия · сохранить текущий тариф'};
+ }
+ if(e.kind!=='claim74'||!story74View(s).ready)throw Error('Выполни условия истории');
+ x.done=true;x.paid=6000;x.finished=s.day;return {delta:6000,desc:'Первое предприятие · награда'};
+}
+function story74Observe(s,e){
+ const x=s.campaign74;if(!x||x.done||x.stage>=5)return;
+ // A purchased business is identified by its immutable native enterprise number.
+ if(!x.n&&e.t==='biz379'&&e.kind==='open'&&e.type===x.type){const b=biz379State(s)?.firms.find(b=>b.type===x.type&&b.region===x.region);if(b)x.n=b.n}
+ const b=story74Firm(s,x);if(x.n&&!b)return;
+ if(x.stage===0&&(b||s.cash>=story74Quote(s,x.type).required&&story60Clean(s)))x.stage=1;
+ if(x.stage===1&&b)x.stage=2;
+ if(!b)return;
+ if(x.stage===3&&e.t==='biz379'&&e.n===x.n&&b.active&&['price','campaign','contract'].includes(e.kind)){
+  x.strategy={price:'price',campaign:'ads',contract:'contract'}[e.kind];x.cost={price:0,campaign:12000,contract:5000}[e.kind];x.stage=4;return;
+ }
+ if(x.stage===4&&e.t==='biz379'&&e.n===x.n&&['campaign','contract'].includes(e.kind))x.cost+=e.kind==='campaign'?12000:5000;
+ if(e.t!=='day')return;
+ const day=s.day-1,r=biz379State(s)?.last.find(r=>r.n===x.n&&r.day===day);if(!r||day<=x.lastDay)return;
+ x.lastDay=day;x.clients+=r.retail+r.contract;
+ if(x.stage===2&&r.retail+r.contract>0){x.stage=3;return}
+ if(x.stage===4){x.net+=r.net;if(r.net>0&&b.active)x.profitDays++;if(x.profitDays>=7&&x.net>=x.cost&&b.active&&story60Clean(s))x.stage=5}
+}
+
+function story449Event(s,e){if(["start74","keep74","claim74","abandon74"].includes(e.kind))return story74Event(s,e);if(["start73","claim73"].includes(e.kind))return story73Event(s,e);if(["start72","abandon72","claim72"].includes(e.kind))return story72Event(s,e);if(["start60","abandon60","claim60"].includes(e.kind))return story60Event(s,e);if(!s.journey330?.path||e.day!==s.day||!Object.hasOwn(story449Tracks,e.id))throw Error('Поручение недоступно');exact109(e,'t,kind,day,id'+(e.kind==='select'?',hotel':''));const t=story449Tracks[e.id];let x=s.story449?.[e.id];if(e.kind==='start'){if(x)throw Error('Цепочка уже принята');s.story449??={};s.story449[e.id]={stage:0,proof:[],history:[],target:null,origin:null,paid:0,started:s.day};return {delta:0,desc:t.host+' · '+t.name+' принято'};}if(!x||x.stage>=t.steps.length)throw Error('Цепочка недоступна');if(e.kind==='select'){if(e.id!=='business'||x.stage!==0&&!story449View(s,e.id).retarget||!Object.hasOwn(econ229Data,e.hotel)||!story449Contract(s,e.hotel))throw Error('Нужен действующий договор гостиницы');x.stage=0;x.target=e.hotel;x.proof=[{day:s.day,label:econ229Data[e.hotel].name}];return {delta:0,desc:'Выбран объект для наставничества · '+econ229Data[e.hotel].name};}if(e.kind==='verifyOps'){if(e.id!=='business'||x.stage!==1||x.proof.length||!story449Contract(s,x.target)||!ops448Eligible(s,x.target)||!ops448State(s,x.target))throw Error('Нет действующего учёта эксплуатации для подтверждения');x.proof.push({day:s.day,label:'Проверено действующее ответственное управление'});return {delta:0,desc:'Подтверждена действующая эксплуатация · '+econ229Data[x.target].name};}if(e.kind!=='confirm'||!story449View(s,e.id).ready)throw Error('Сначала выполни действие в игре');if(e.id==='business'&&!story449Contract(s,x.target))throw Error('Договор закончился; выбери новый объект');x.history.push({stage:x.stage,proof:x.proof.slice(),day:s.day});x.proof=[];x.stage++;let delta=0;if(x.stage===t.steps.length){delta=t.reward;x.paid=delta;}return {delta,desc:t.host+' · '+(delta?'Цепочка завершена: '+t.badge:t.steps[x.stage-1][0]+' завершено')};}
 function story449Observe(s,e){if(!s.story449)return;for(const id of Object.keys(story449Tracks)){const v=story449View(s,id),x=s.story449[id];if(!x||v.done||v.ready)continue;let label=null,day=s.day;
  if(id==='career'){const wanted=['shift440','shift441','shift444','shift447'][v.stage];if(e.t===wanted||wanted==='shift447'&&e.t==='shift448'&&e.role==='manager'||e.t==='shift529'&&({shift440:'maid',shift441:'admin',shift444:'tech',shift447:'manager'})[wanted]===e.role)label=['Подготовленный номер','Смена ресепшен','Принятый ремонт','Закрытая смена управления'][v.stage];}
  if(id==='travel'&&e.t==='life349'){if(v.stage===0&&e.kind==='explore'){x.origin=life349State(s).region;label=life349Regions[x.origin].name+' · прогулка';}if(v.stage===1&&e.kind==='travel'&&e.to!==x.origin){x.target=e.to;label=life349Regions[e.to].name+' · прибытие';}if(v.stage===2&&e.kind==='explore'&&life349State(s).region===x.target)label=life349Regions[x.target].name+' · прогулка';}
@@ -5844,7 +5896,7 @@ function progress450Plan(s){
  return {cash,wage,role:role?.name||null,credit,liability,first,firm:firm?{...firm,shortfall:shortfall(firm.required),workDays:workDays(firm.required)}:null,lease:lease?{...lease,shortfall:shortfall(lease.recommended),workDays:workDays(lease.recommended)}:null,leases,unitCount:units.length,owned:registry252Rows(s).reduce((a,r)=>a+r.owned,0),firmsOwned:biz379State(s)?.firms?.length||0};
 }
 
-return {story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,accounting549Adjust,manager546State,manager546Leader,manager546Report,wellness545Products,wellness545Unit,wellness545State,wellness545ProductsFor,wellness545Price,wellness545Slots,wellness545Guests,wellness545Free,wellness545PassQuote,wellness545Report,rest544Plans,rest544Meals,rest544Life,rest544Plan,rest544Guests,rest544Forecast,rest544Report,rest543Suppliers,rest543Price,rest543Unit,rest543MenuKeys,rest543Value,rest543ForecastCost,rest543Margin,rest542Clock,rest542Duration,rest542Ready,rest542CanStart,rest542KitchenSlots,rest541Stock,rest541Menu,rest541Cost,rest541State,rest541Guests,rest541Capacity,rest541CanCook,rest541Used,needs539Choice,needs539Prices,needs539Plan,seasonWork53Quote,progress450Plan,progress450Lease,story449Tracks,story449View,story449Contract,ops448Eligible,ops448State,ops448Outage,ops448Fraction,ops448Liability,ops448ShiftQuote,manager447Plan,manager447Replay,service446Hotels,service446Plan,service446Replay,sales445Offices,sales445Plan,sales445Replay,tech444Specialists,tech444Hotels,tech444Plan,tech444Replay,laundry443Location,laundry443Types,laundry443Plan,laundry443Replay,house442Items,house442Plan,house442Replay,admin441Categories,admin441Plan,admin441Replay,maid440Items,maid440Labels,maid440Plan,maid440Replay,maid511Shift,season53Profile,season53Rooms,hotel519View,hotel519Replay,hotel519Plans,balance419Summary,balance419Reserve,balance419Overhead,personal399State,personal399Activities,personal399Courses,personal399Course,personal399Rate,personal399Used,personal399Achievements,phone389Inbox,phone389Receipts,phone389Hotels,biz379Types,biz379State,biz379Daily,biz379Eligible,biz379Internal,biz379Value,social369People,social369View,social369ScoutCost,world359Today,world359Task,world359Factor,world359Events,life349State,life349Travel,life349Housing,life349Night,life349Regions,life349Cars,life349Clothes,journey339State,journey339Open,journey339Rooms,journey339Quote,journey339Offers,journey339Mission,journey339Services,journey330State,journey330Quote,live319Hotel,live319Eligible,live319Capacity,live319ZonesFor,live319Plan,live319Phases,live319Zones,guest309State,guest309Eligible,guest309AllRooms,guest309Rooms,guest309Rate,guest309Free,guest309Quote,guest309Types,tour299Products,tour299Plans,tour299State,tour299Eligible,tour299Daily,tour299Channels,build289Plots,build289Stages,build289Contractors,build289Materials,build289Services,build289State,build289Quote,build289Value,build289Quality,build289Escrow,build289Daily,build289Ost,bank279State,bank279Banks,bank279Terms,bank279Quote,bank279Mortgage,bank279Summary,bank279Locked,bank279Debt,bank279Arrears,bank279FundIndex,network269State,network269Ids,network269Regions,network269Region,network269Summary,network269Quote,network269Company,network269HireQuote,network269Rivals,network269Plans,project258Price,project258Owned,project258Legacy,project258LegacyValue,sales257Offices,sales257Questions,sales257Read,sales257Available,sales257Live,sales257Quote,condition256Quote,condition256Value,condition256Weight,market255Read,market255Price,ledger254Read,contract253Plans,contract253Penalty,hotel253Penalty,legacy252Value,registry252Ids,registry252New,registry252Catalog,registry252Owned,registry252Rows,cruise252Budget,unitAllowed250,ritsa250,ritsaRooms251,ritsaRoom251,ritsaCount250,oldRitsaValue250,hotels,activeHotels,activeGrace219,scope219Portfolio,fresh,replay,step,price,income,owned,awards,botOwner,roomPrice,worth,quote,freeAsset,saleQuote,auctionBids,baseValue,auctionOnly,levels,level,unlocked,achievements,grace,careers,careerRole,careerRank,careerCase,careerPay,workGame44,validWork44,order52,validOrder52,skillRows45,skillRates45,propertyIncome45,incomeBreakdown45,asset46,assetEconomy46,improvement46,estateIncome46,tariffs47,season47,staffing48,opsInfo48,adQuote48,quests55,final55,ready55,strategy56,brief57,offers57,scenes58,quality76,reputation77,review77,market78,tariffQuotes78,segments78,external79,forecast79,network80,managedDay82,managerActions82,proposal83,candidates84,employee84,qualification85,teamForecast85,optimize86,directorToken87,directorReport87,renewalToken88,renewal88,alerts89,journal90,rewards105,proof105,case107,npc107,pnl108,slots107,roster108,rate108,rw11State,rw11People,rw11Talk,rw11Stories,rw11Career,rw11Campaigns,rw11Goals,rw11GoalResult,rw12State,rw12Climate,rw12Demand,rw12Wear,rw12Games,rw12Chapters,rw12Challenge,rw13State,rw13Quote,rw13Finance,rw13Month,rw13Ops,rw13Roles,rw13Concepts,rw13Catalog,rw13Project,rw13Stages,rw13Rooms,rw14State,rw14Ranks,rw14Tasks,rw14Owners,rw14Vendors,rw14Crises,rw14Review,rw14Grid,rw14Layout,rw14Dims,rw14Order,rw14Site,rw14Business,rw14Demand,rw14BizOptions,cityPlaces179,cityTransport179,cityCases179,cityAudit179,cityContracts179,cityAssets179,cityState179,cityQuote179,cityAssetQuote179,cityReport179,citySeason179,cityFactor179,hold18Rivals,hold18Owners,hold18Plans,hold18State,hold18Quote,h189Managers,h189Programs,h189Companies,h189Policies,h189State,h189Market,h189Company,h189Forecast,h189Report,global191Zones,global191State,lazur192Zones,lazur192State,cruise193Zones,cruise193State,grace199Ids,grace199New,grace199Zones,grace199Progress,grace199State,grace199Forecast,grace199Missions,grace199AssetQuote,grace199Owned,grace199Income,grace199Slots,econ229Data,econ229State,econ229Has,econ229Legacy,econ229Forecast,econ229Year,econ229Quote,econ229Calendar,econ229Daily,econ229Open,econ229Value,ops239Eligible,ops239Gap,ops239RepairPrice,ops239Daily,econ229StaticDaily,hr249Roles,hr249Salary,hr249Seed,hr249On,hr249Metrics};})();
+return {story74View,story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,accounting549Adjust,manager546State,manager546Leader,manager546Report,wellness545Products,wellness545Unit,wellness545State,wellness545ProductsFor,wellness545Price,wellness545Slots,wellness545Guests,wellness545Free,wellness545PassQuote,wellness545Report,rest544Plans,rest544Meals,rest544Life,rest544Plan,rest544Guests,rest544Forecast,rest544Report,rest543Suppliers,rest543Price,rest543Unit,rest543MenuKeys,rest543Value,rest543ForecastCost,rest543Margin,rest542Clock,rest542Duration,rest542Ready,rest542CanStart,rest542KitchenSlots,rest541Stock,rest541Menu,rest541Cost,rest541State,rest541Guests,rest541Capacity,rest541CanCook,rest541Used,needs539Choice,needs539Prices,needs539Plan,seasonWork53Quote,progress450Plan,progress450Lease,story449Tracks,story449View,story449Contract,ops448Eligible,ops448State,ops448Outage,ops448Fraction,ops448Liability,ops448ShiftQuote,manager447Plan,manager447Replay,service446Hotels,service446Plan,service446Replay,sales445Offices,sales445Plan,sales445Replay,tech444Specialists,tech444Hotels,tech444Plan,tech444Replay,laundry443Location,laundry443Types,laundry443Plan,laundry443Replay,house442Items,house442Plan,house442Replay,admin441Categories,admin441Plan,admin441Replay,maid440Items,maid440Labels,maid440Plan,maid440Replay,maid511Shift,season53Profile,season53Rooms,hotel519View,hotel519Replay,hotel519Plans,balance419Summary,balance419Reserve,balance419Overhead,personal399State,personal399Activities,personal399Courses,personal399Course,personal399Rate,personal399Used,personal399Achievements,phone389Inbox,phone389Receipts,phone389Hotels,biz379Types,biz379State,biz379Daily,biz379Eligible,biz379Internal,biz379Value,social369People,social369View,social369ScoutCost,world359Today,world359Task,world359Factor,world359Events,life349State,life349Travel,life349Housing,life349Night,life349Regions,life349Cars,life349Clothes,journey339State,journey339Open,journey339Rooms,journey339Quote,journey339Offers,journey339Mission,journey339Services,journey330State,journey330Quote,live319Hotel,live319Eligible,live319Capacity,live319ZonesFor,live319Plan,live319Phases,live319Zones,guest309State,guest309Eligible,guest309AllRooms,guest309Rooms,guest309Rate,guest309Free,guest309Quote,guest309Types,tour299Products,tour299Plans,tour299State,tour299Eligible,tour299Daily,tour299Channels,build289Plots,build289Stages,build289Contractors,build289Materials,build289Services,build289State,build289Quote,build289Value,build289Quality,build289Escrow,build289Daily,build289Ost,bank279State,bank279Banks,bank279Terms,bank279Quote,bank279Mortgage,bank279Summary,bank279Locked,bank279Debt,bank279Arrears,bank279FundIndex,network269State,network269Ids,network269Regions,network269Region,network269Summary,network269Quote,network269Company,network269HireQuote,network269Rivals,network269Plans,project258Price,project258Owned,project258Legacy,project258LegacyValue,sales257Offices,sales257Questions,sales257Read,sales257Available,sales257Live,sales257Quote,condition256Quote,condition256Value,condition256Weight,market255Read,market255Price,ledger254Read,contract253Plans,contract253Penalty,hotel253Penalty,legacy252Value,registry252Ids,registry252New,registry252Catalog,registry252Owned,registry252Rows,cruise252Budget,unitAllowed250,ritsa250,ritsaRooms251,ritsaRoom251,ritsaCount250,oldRitsaValue250,hotels,activeHotels,activeGrace219,scope219Portfolio,fresh,replay,step,price,income,owned,awards,botOwner,roomPrice,worth,quote,freeAsset,saleQuote,auctionBids,baseValue,auctionOnly,levels,level,unlocked,achievements,grace,careers,careerRole,careerRank,careerCase,careerPay,workGame44,validWork44,order52,validOrder52,skillRows45,skillRates45,propertyIncome45,incomeBreakdown45,asset46,assetEconomy46,improvement46,estateIncome46,tariffs47,season47,staffing48,opsInfo48,adQuote48,quests55,final55,ready55,strategy56,brief57,offers57,scenes58,quality76,reputation77,review77,market78,tariffQuotes78,segments78,external79,forecast79,network80,managedDay82,managerActions82,proposal83,candidates84,employee84,qualification85,teamForecast85,optimize86,directorToken87,directorReport87,renewalToken88,renewal88,alerts89,journal90,rewards105,proof105,case107,npc107,pnl108,slots107,roster108,rate108,rw11State,rw11People,rw11Talk,rw11Stories,rw11Career,rw11Campaigns,rw11Goals,rw11GoalResult,rw12State,rw12Climate,rw12Demand,rw12Wear,rw12Games,rw12Chapters,rw12Challenge,rw13State,rw13Quote,rw13Finance,rw13Month,rw13Ops,rw13Roles,rw13Concepts,rw13Catalog,rw13Project,rw13Stages,rw13Rooms,rw14State,rw14Ranks,rw14Tasks,rw14Owners,rw14Vendors,rw14Crises,rw14Review,rw14Grid,rw14Layout,rw14Dims,rw14Order,rw14Site,rw14Business,rw14Demand,rw14BizOptions,cityPlaces179,cityTransport179,cityCases179,cityAudit179,cityContracts179,cityAssets179,cityState179,cityQuote179,cityAssetQuote179,cityReport179,citySeason179,cityFactor179,hold18Rivals,hold18Owners,hold18Plans,hold18State,hold18Quote,h189Managers,h189Programs,h189Companies,h189Policies,h189State,h189Market,h189Company,h189Forecast,h189Report,global191Zones,global191State,lazur192Zones,lazur192State,cruise193Zones,cruise193State,grace199Ids,grace199New,grace199Zones,grace199Progress,grace199State,grace199Forecast,grace199Missions,grace199AssetQuote,grace199Owned,grace199Income,grace199Slots,econ229Data,econ229State,econ229Has,econ229Legacy,econ229Forecast,econ229Year,econ229Quote,econ229Calendar,econ229Daily,econ229Open,econ229Value,ops239Eligible,ops239Gap,ops239RepairPrice,ops239Daily,econ229StaticDaily,hr249Roles,hr249Salary,hr249Seed,hr249On,hr249Metrics};})();
 if(typeof module!=='undefined')module.exports=RW39;
 // Read-only acquisition estimate: today's operating income, not a forward forecast.
 const RW103=(()=>{
@@ -9594,6 +9646,7 @@ function roomDetail(){
 }
 function tasks(){
  const first=M.story73View(S());if(first.entry&&!first.entry.done)return story73Home()
+ const second=M.story74View(S());if(second.entry&&!second.entry.done)return story74Home()
  const s=S(),active=stay()
  sheet('Задание на сегодня','День '+s.day)
  if(team()){
@@ -9772,7 +9825,7 @@ function story73Home(){
  }
  sheet('Новая жизнь · '+v.chapter,Math.min(v.stage+1,v.total)+' / '+v.total)
  const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar)
- if(x.done){para('Сезон завершён · '+fmt(x.paid)+' получено');add('Первое предприятие',firmCompare,primary);add('К сюжету',campaignHub);return}
+ if(x.done){para('Сезон завершён · '+fmt(x.paid)+' получено');add('Первое предприятие',story74Home,primary);add('К сюжету',campaignHub);return}
  para(v.host+': «'+v.intro+'»')
  const task=para(v.task);task.dataset.story73Stage=v.stage
  const op=(t,kind,params={})=>{if(event(t,kind,params))story73Home()}
@@ -9811,10 +9864,71 @@ function story73Home(){
  add('К сюжету',campaignHub)
 }
 
+function story74Home(){
+ const s=S(),v=M.story74View(s),x=v.entry,b=v.firm,q=v.quote;
+ if(!x){
+  sheet('Первое предприятие','Сезон 2 · '+fmt(s.cash));
+  para('Релекс: «Выбирай, на чём будешь зарабатывать».');
+  const choose=(type,n)=>{if(event('story449','start74',{type,n}))story74Home()};
+  const choices=v.choices.filter(c=>c.available).sort((a,b)=>a.required-b.required);
+  for(const a of choices.slice(0,3))add(a.name+' · '+fmt(a.required),()=>choose(a.type,0));
+  if(choices.length>3)compactMore(choices.slice(3).map(a=>[a.name+' · '+fmt(a.required),()=>choose(a.type,0)]),'Другие предприятия');
+  if(v.existing.length)compactMore(v.existing.map(a=>[a.name+' · '+M.life349Regions[a.region].name,()=>choose(a.type,a.n)]),'Мои предприятия');
+  para('Стоимость входа с резервом. Начало истории бесплатно.');
+  add('Назад',campaignHub);return;
+ }
+ sheet(v.chapter,'Первое предприятие · '+Math.min(v.stage+1,v.total)+' / '+v.total);
+ const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
+ para(q.name+' · '+M.life349Regions[v.region].name);
+ const op=(t,kind,params={})=>{if(event(t,kind,params))story74Home()},next=()=>{if(act({t:'day'}))story74Home()};
+ const workAction=(cls=primary)=>{
+  if(!team())add('Вступить в команду',()=>op('journey330','choose',{path:'team'}),cls);
+  else if(done()){if(cls===primary)add('Следующий день',next,primary)}
+  else if(s.career.role){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r),cls)}
+  else add('Выбрать профессию',todayWork,cls);
+ };
+ if(x.done){para('История завершена · '+fmt(x.paid)+' получено');if(b)add('Управлять предприятием',()=>firmManage(b.n),primary);add('К сюжету',campaignHub);return}
+ para(v.host+': «'+v.intro+'»');const task=para(v.task);task.dataset.story74Stage=v.stage;
+ if(v.conflict)para('Предприятие продано. Можно выбрать другое.');
+ else if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim74'),primary);
+ else if(!v.clean){add('Погасить задолженность',capitalBoard,primary);workAction('');}
+ else if(v.stage===0||v.stage===1){
+  para('Капитал '+fmt(s.cash)+' / '+fmt(q.required));
+  if(v.stage===0||s.cash<q.required)workAction();
+  else if(M.life349State(s).region!==v.region){const trip=M.life349Travel(s,v.region,'bus');if(trip?.ready)add('Поехать в регион · '+fmt(trip.cost),()=>personalConfirm('Поездка',trip.cost,()=>op('life349','travel',{to:v.region,mode:'bus'}),story74Home),primary);else add('Следующий день',next,primary)}
+  else {const reason=firmQuote(x.type).reason;if(reason)para(reason);add('Открыть · '+fmt(q.entry),()=>personalConfirm('Открытие предприятия',q.entry,()=>{if(S().cash<q.required||firmQuote(x.type).reason)return story74Home();if(!M.biz379State(S())&&!event('biz379','start'))return;op('biz379','open',{type:x.type})},story74Home),primary,!!reason)}
+ }
+ else if(!b.active)add('Возобновить работу',()=>op('biz379','pause',{n:b.n}),primary);
+ else if(v.stage===2){para('Продажи '+x.clients);add('Следующий день',next,primary);workAction('')}
+ else if(v.stage===3){
+  para('Продажи '+x.clients);
+  add('Выбрать тариф',story74Prices,primary);
+  add('Реклама · 12 000 RC',()=>personalConfirm('Рекламная кампания',12000,()=>op('biz379','campaign',{n:b.n}),story74Home),'',b.adsEnd>s.day||s.cash<12000);
+  if(x.type==='clean'||M.biz379Types[x.type].field)add('Договор на 90 суток · 5 000 RC',()=>personalConfirm('Долгосрочный договор',5000,()=>op('biz379','contract',{n:b.n}),story74Home),'',b.contractEnd>s.day||s.cash<5000);
+  if(s.cash<12000)workAction('');
+ }
+ else if(v.stage===4){
+  para('Прибыльные сутки '+Math.min(7,x.profitDays)+'/7 · продажи '+x.clients);
+  para('Результат стратегии '+fmt(x.net-x.cost)+' · прогноз сегодня '+fmt(M.biz379Daily(s,b).net));
+  add('Следующий день',next,primary);workAction('');add('Изменить тариф',story74Prices);
+ }
+ if(b&&!v.conflict)add('Управлять предприятием',()=>firmManage(b.n));
+ compactMore([['Сменить предприятие',()=>{sheet('Сменить предприятие?');para('Предприятие и расходы сохранятся.');add('Подтвердить',()=>op('story449','abandon74'),primary);add('Отмена',story74Home)}]],'Ещё');
+ add('К сюжету',campaignHub);
+}
+function story74Prices(){
+ const s=S(),v=M.story74View(s),b=v.firm;if(!b?.active||![3,4].includes(v.stage))return story74Home();
+ sheet('Тариф',v.quote.name);
+ for(const rate of [80,90,100,110,120]){const r=M.biz379Daily(s,{...b,rate});add(fmt(r.price)+' · прогноз '+fmt(r.net)+(b.rate===rate?' · текущий':''),()=>{if(b.rate===rate){if(v.stage===3&&event('story449','keep74'))story74Home();else story74Home()}else if(event('biz379','price',{n:b.n,rate}))story74Home()},b.rate===rate?primary:'')}
+ add('Назад',story74Home);
+}
+
 function story72Continue(){
- const v=M.story72View(S()),first=M.story73View(S())
+ const v=M.story72View(S()),first=M.story73View(S()),second=M.story74View(S())
  if(first.entry&&!first.entry.done)return story73Home()
+ if(second.entry&&!second.entry.done)return story74Home()
  if(v.entry&&!v.entry.done)return story72Home()
+ if(first.entry?.done&&!second.entry)return story74Home()
  if(!first.entry&&S().day<=7)return story73Home()
  const q=campaignRoadState(S(),M)
  if(!q.done&&q.next)return campaignRoute(q.next)
@@ -9877,6 +9991,7 @@ function campaignHub(){
  sheet('Сюжетная кампания',completed+' / '+total+' этапов')
  add('Продолжить сюжет',story72Continue,primary)
  add('Новая жизнь',story73Home)
+ add('Первое предприятие',story74Home)
  add('Свой отель',story72Home)
  if(tracks.every(v=>v.done))para('Все три истории наставников завершены. Проверь остальные главы пути к финалу.')
  add('Путь к финалу',campaignRoad)

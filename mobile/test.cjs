@@ -97,6 +97,15 @@ async function run(b,width,height){
   assert((await cheapest.innerText()).includes('Резерв'))
   await cheapest.tap()
   assert(await row('Открыть предприятие').isDisabled(),'Starting capital cannot fund a firm')
+  const forecast=panel.locator('[data-firm-forecast]')
+  await forecast.waitFor()
+  const type=await forecast.getAttribute('data-firm-forecast')
+  const expectedForecast=await p.evaluate(type=>{
+   const s=RELEXIA50.snapshot()
+   return RW39.biz379Daily(s,{type,region:RW39.life349State(s).region,level:1,rate:100,active:true,adsEnd:0,contractEnd:0,hotel:null})
+  },type)
+  for(const key of ['gross','cost','fixed','marketing','net'])
+   assert.equal(Number(await forecast.getAttribute('data-'+key)),expectedForecast[key],'Native daily forecast '+key)
   const economics=panel.locator('[data-break-even]')
   const margin=Number(await economics.getAttribute('data-margin'))
   const fixed=Number(await economics.getAttribute('data-fixed'))
@@ -400,6 +409,54 @@ async function run(b,width,height){
    const savedCareer=await get()
    assert.equal(savedCareer.cash,second.cash)
    assert.equal(savedCareer.career.counts.sales,2)
+   // Continue the economic scenario on a detached fixture, not the player save.
+   const beforeBusiness=await get()
+   const enterprise=await p.evaluate(()=>{
+    let s=structuredClone(RELEXIA50.snapshot())
+    const step=(t,kind,params={})=>{s=RW39.step(s,{t,kind,day:s.day,...params})}
+    const type='clean',d=RW39.biz379Types[type],reserve=RW39.balance419Reserve(s,d)
+    const reject=fn=>{try{fn();return false}catch{return true}}
+    // Explicit test-only capital fixture, not a shortcut available to the player.
+    s.cash=d.entry+reserve-1
+    if(!s.biz379)step('biz379','start')
+    const failed=reject(()=>step('biz379','open',{type}))
+    s.cash=d.entry+reserve+100000
+    if(!s.bank279)step('bank279','start')
+    const bankCash=s.cash
+    step('bank279','deposit',{amount:10000,bank:'capital',term:90})
+    const afterDeposit=s.cash
+    step('bank279','withdraw',{deposit:s.bank279.deposits.at(-1).id})
+    const afterWithdraw=s.cash
+    const before=s.cash
+    step('biz379','open',{type})
+    const after=s.cash,b=s.biz379.firms.at(-1),n=b.n
+    const duplicate=reject(()=>step('biz379','open',{type}))
+    const openingForecast=RW39.biz379Daily(s,b)
+    step('biz379','price',{n,rate:90})
+    const forecast=RW39.biz379Daily(s,s.biz379.firms.find(f=>f.n===n))
+    s=RW39.step(s,{t:'day'})
+    const closed=s.biz379.last.find(f=>f.n===n),earned=s.biz379.firms.find(f=>f.n===n).earned
+    step('biz379','pause',{n})
+    const paused=RW39.biz379Daily(s,s.biz379.firms.find(f=>f.n===n))
+    const saleCash=s.cash
+    step('biz379','sell',{n})
+    return {failed,duplicate,bankCash,afterDeposit,afterWithdraw,before,after,entry:d.entry,reserve,openingPrice:openingForecast.price,forecast,closed,earned,paused,refund:s.cash-saleCash,remaining:s.biz379.firms.length}
+   })
+   assert(enterprise.failed,'Reserve shortfall rejects purchase')
+   assert(enterprise.duplicate,'Duplicate regional enterprise rejected')
+   assert.equal(enterprise.afterDeposit,enterprise.bankCash-10000)
+   assert.equal(enterprise.afterWithdraw,enterprise.bankCash)
+   assert.equal(enterprise.before-enterprise.after,enterprise.entry)
+   assert(enterprise.after>=enterprise.reserve)
+   assert.equal(enterprise.forecast.price,Math.round(enterprise.openingPrice*.9))
+   assert.equal(enterprise.closed.net,enterprise.closed.gross-enterprise.closed.cost-enterprise.closed.fixed-enterprise.closed.marketing)
+   assert.equal(enterprise.earned,enterprise.closed.net)
+   assert.equal(enterprise.paused.gross,0)
+   assert(enterprise.paused.net<=0)
+   assert.equal(enterprise.refund,Math.floor(enterprise.entry*.55))
+   assert.equal(enterprise.remaining,0)
+   assert.deepEqual(await get(),beforeBusiness,'Detached investment test cannot change the player save')
+   console.log('Enterprise lifecycle',enterprise)
    await tap('profile')
    assert((await panel.textContent()).includes('Смен за карьеру 2'))
    await dismiss()

@@ -513,7 +513,7 @@ function profile(){
  add('Карьера и смены',careerHub)
  add('Смартфон',()=>api.interact('phone'))
  add(team()?'Перейти в гости':'Стать сотрудником',switchPath)
- add('Перенос сохранения',()=>portal('save'))
+ add('Перенос сохранения',saveHub)
 }
 function careerHub(){
  const s=S()
@@ -656,6 +656,18 @@ function seasonalLeaseBoard(offset=0){
  if(!list.length)para('Нет доступных вариантов с положительным базовым годовым прогнозом.')
  add('Назад к бизнесу',businessHub)
 }
+function saveHub(){
+ const s=S(),h=RW72.health()
+ sheet('Сохранение и перенос','День '+s.day+' · кошелёк '+fmt(s.cash))
+ para(h.blocked?'Автозапись остановлена: скачай резервную копию.':h.health==='ok'?'Локальная копия №'+h.seq+' сохранена.':'Состояние локальной копии: '+h.health)
+ add('Сохранить сейчас',()=>{RW72.flush(true);saveHub()},primary,h.blocked)
+ add('Скачать сохранение JSON',()=>document.getElementById('rw54export').click(),primary)
+ para('Храни JSON отдельно. Он содержит весь игровой журнал. Удаление приложения или данных браузера может удалить локальные копии.')
+ add('Восстановить из файла',()=>document.getElementById('rw54import').click())
+ para('Импорт заменяет прогресс только после проверки формата и твоего подтверждения.')
+ add('Предыдущие копии и диагностика',()=>portal('save'))
+ add('К главному меню',dashboard)
+}
 function dashboard(){
  sheet('RELEXIA WORLD','День '+S().day+' · '+M.life349Regions[today().region].name)
  add('Завершить день',endDay,primary)
@@ -667,7 +679,7 @@ function dashboard(){
  add('Путь к финалу',campaignRoad)
  add('Вся сеть · 19 объектов',allDestinations)
  add('Поездки между районами',travel)
- add('Перенос сохранения',()=>portal('save'))
+ add('Перенос сохранения',saveHub)
  add('Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);dashboard()})
  add('Мир и рабочие смены',leave)
  add('Все разделы игры',()=>portal('all'))
@@ -909,6 +921,8 @@ function capitalBoard(){
  add('Назад к бизнесу',businessHub)
 }
 function investmentBoard(share=50){
+ // DOM onclick handlers may pass a PointerEvent; only explicit percentage choices are valid.
+ if(![25,50,75,100].includes(share))share=50
  const p=M.progress450Plan(S())
  const wage=Math.max(0,Math.floor(Number(p.wage)||0))
  const savings=Math.floor(wage*share/100)

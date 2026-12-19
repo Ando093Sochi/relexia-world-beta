@@ -28,6 +28,8 @@ const assert=require('node:assert/strict');
  await row('Бухгалтерия сети').tap();
  await row('Назад в офис').tap();
  await row('Бухгалтерия · месячные отчёты').waitFor();
+ assert((await panel.textContent()).includes('Требуют внимания: 0 / 0'));
+ assert((await panel.textContent()).includes('Добавьте первый объект'));
  await page.locator('#cancel43').tap();
  await page.locator('#rwResort [data-a="business"]').first().tap();
  await row('Завершить игровые сутки').tap();

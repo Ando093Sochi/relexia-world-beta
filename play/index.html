@@ -9114,6 +9114,11 @@ function firmDetail(type){
  para('Вложение '+fmt(q.d.entry)+' · обязательный резерв '+fmt(q.reserve)+' · всего для входа '+fmt(q.required))
  para('Не хватает '+fmt(q.shortfall)+' · остаток после покупки '+fmt(S().cash-q.d.entry))
  para('Базовая цена '+fmt(q.d.price)+' · переменные расходы на единицу '+fmt(q.d.cost)+' · мощность '+q.d.cap+' в день · базовые постоянные расходы '+fmt(q.d.fixed))
+ const forecast=M.biz379Daily(S(),{type,region:M.life349State(S()).region,level:1,rate:100,active:true,adsEnd:0,contractEnd:0,hotel:null})
+ para('Прогноз нового предприятия на текущие сутки при базовой цене:')
+ const preview=para('Продажи '+forecast.retail+' из '+forecast.cap+' · выручка '+fmt(forecast.gross)+' · переменные расходы '+fmt(forecast.cost)+' · постоянные '+fmt(forecast.fixed)+' · реклама '+fmt(forecast.marketing)+' · прибыль '+fmt(forecast.net))
+ preview.dataset.firmForecast=type
+ for(const key of ['gross','cost','fixed','marketing','net'])preview.dataset[key]=forecast[key]
  const margin=q.d.price-q.d.cost
  const fixed=q.d.fixed
  const breakeven=margin>0?Math.max(0,Math.ceil(fixed/margin)):null
@@ -9125,13 +9130,22 @@ function firmDetail(type){
  if(breakeven!==null&&breakeven>capacity)para('Внимание: базовая точка безубыточности выше мощности.')
  para('Расчёт точки безубыточности только по базовой цене и расходам, не учитывает сезонные изменения и дополнительные обязательства. Реальный игровой результат зависит от загрузки, сезона, цены и расходов. Резерв остаётся в кошельке.')
  if(q.reason)para(q.reason)
- add('Открыть предприятие',()=>{
+ add('Открыть предприятие',()=>firmConfirm(type),primary,!!q.reason)
+ add('Назад к предприятиям',firmCompare)
+}
+function firmConfirm(type){
+ const q=firmQuote(type)
+ if(q.reason)return firmDetail(type)
+ sheet('Подтверждение сделки',q.d.name+' · '+M.life349Regions[M.life349State(S()).region].name)
+ para('Будет списано '+fmt(q.d.entry)+' · остаток '+fmt(S().cash-q.d.entry)+' · необходимый резерв '+fmt(q.reserve))
+ para('Резерв остаётся в кошельке. Прибыль не гарантирована, в убыточный день возможны расходы.')
+ add('Подтвердить за '+fmt(q.d.entry),()=>{
   if(firmQuote(type).reason)return firmDetail(type)
   if(!M.biz379State(S())&&!event('biz379','start'))return firmDetail(type)
   if(event('biz379','open',{type}))firmPortfolio()
   else firmDetail(type)
- },primary,!!q.reason)
- add('Назад к предприятиям',firmCompare)
+ },primary)
+ add('Отмена',()=>firmDetail(type))
 }
 function firmPortfolio(){
  const s=S(),firms=M.biz379State(s)?.firms||[]
@@ -9139,11 +9153,36 @@ function firmPortfolio(){
  if(!firms.length)para('Предприятий пока нет. Сравни условия открытия и накопи резерв.')
  for(const b of firms){
   const q=M.biz379Daily(s,b)
-  para(M.biz379Types[b.type].name+' · '+(b.active?'работает':'приостановлено')+' · '+M.life349Regions[b.region].name+' · вложено '+fmt(b.invested)+' · прогноз дня '+fmt(q.net)+' · накоплено '+fmt(b.earned))
+  add(M.biz379Types[b.type].name+' · '+(b.active?'работает':'приостановлено')+' · прогноз '+fmt(q.net),()=>firmManage(b.n))
+  para(M.life349Regions[b.region].name+' · вложено '+fmt(b.invested)+' · накоплено '+fmt(b.earned))
  }
  add('Управлять предприятиями',()=>portal('business'),primary)
  add('Сравнить предприятия',firmCompare)
  add('Назад к бизнесу',businessHub)
+}
+function firmManage(n){
+ const s=S(),z=M.biz379State(s),b=z?.firms.find(f=>f.n===n)
+ if(!b)return firmPortfolio()
+ const d=M.biz379Types[b.type],q=M.biz379Daily(s,b),last=z.last.find(f=>f.n===n)
+ sheet(d.name,M.life349Regions[b.region].name+' · '+(b.active?'работает':'приостановлено')+' · уровень '+b.level)
+ para('Прогноз сегодня: выручка '+fmt(q.gross)+' · переменные расходы '+fmt(q.cost)+' · постоянные '+fmt(q.fixed)+' · реклама '+fmt(q.marketing)+' · результат '+fmt(q.net))
+ if(last)para('Последние закрытые сутки · день '+last.day+' · результат '+fmt(last.net))
+ para('Накопленный операционный результат '+fmt(b.earned)+' за '+b.days+' суток · вложено '+fmt(b.invested))
+ for(const rate of [80,90,100,110,120]){
+  const projected=M.biz379Daily(s,{...b,rate})
+  add(rate+'% базовой цены · '+fmt(projected.price)+' · прогноз '+fmt(projected.net),()=>{event('biz379','price',{n,rate});firmManage(n)},'',b.rate===rate)
+ }
+ const locked=!!b.hotel||b.contractEnd>s.day
+ add(b.active?'Приостановить работу':'Возобновить работу',()=>{event('biz379','pause',{n});firmManage(n)},primary,b.active&&locked)
+ const sale=Math.floor(b.invested*.55)
+ add('Продать предприятие · '+fmt(sale),()=>{
+  sheet('Продажа предприятия',d.name+' · поступит '+fmt(sale))
+  add('Подтвердить продажу',()=>{if(event('biz379','sell',{n}))firmPortfolio();else firmManage(n)},primary)
+  add('Отмена',()=>firmManage(n))
+ },'',locked)
+ if(locked)para('Для продажи или остановки сначала завершите договор и отключите внутреннюю поставку.')
+ add('Расширенные операции',()=>portal('business'))
+ add('Назад к предприятиям',firmPortfolio)
 }
 function weather(){
  const t=today()

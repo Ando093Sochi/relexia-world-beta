@@ -106,3 +106,36 @@ html #rw389dialog .p389card,.rw57ledger #rw229main .e229card{border-color:#68819
 #isle .ostCrop .art i{position:absolute;inset:0;background:var(--image) var(--x) var(--y) /200% 450%;scale:1.02}
 #isle .ostCrop .art.photo i{background:var(--image) center/cover}
 #isle .ostWork .current{font-weight:bold;background:#20435f;border-radius:8px;padding:6px;color:#ffdc95}
+
+/* 61.2: approved raster illustrations; native money, states and actions. */
+#isle .rw71picture{position:relative;display:block;width:100%;aspect-ratio:7/4;overflow:hidden;border-radius:10px;background:#08243e;isolation:isolate}
+#isle .rw71picture img{position:absolute!important;width:300%!important;height:calc(var(--rw71rows)*100%)!important;max-width:none!important;max-height:none!important;left:calc(-100%*var(--rw71col));top:calc(-100%*var(--rw71row));object-fit:fill!important;margin:0!important;display:block;pointer-events:none}
+#isle .rw71hero{width:100%;border-radius:13px;border:1px solid #b5d8fa66;overflow:hidden}
+#isle .rw71hero .rw71picture{border-radius:0}
+#isle .rw71regions{display:flex;gap:7px;overflow-x:auto;max-width:100%;padding:2px 0 7px;scrollbar-width:thin}
+#isle .rw71regions button.rw71region{flex:0 0 auto;width:auto;min-height:44px;padding:8px 13px;border-radius:22px;white-space:nowrap;font-size:13px}
+#isle .rw71landlist{display:grid;gap:9px;width:100%;min-width:0}
+#isle .rw71landcard{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center;gap:9px;padding:7px;min-width:0;background:linear-gradient(145deg,#244965,#082540);border:1px solid #94bcdb88;border-radius:17px}
+#isle .rw71landcard .rw71picture{aspect-ratio:7/4}
+#isle .rw71landinfo{display:flex;flex-direction:column;gap:4px;min-width:0}
+#isle .rw71title{display:block;color:#ffdf9a;font:bold 16px/1.2 Arial;margin:2px 0}
+#isle .rw71text{display:block;color:#f0f7ff;font:500 13px/1.2 Arial;overflow-wrap:anywhere}
+#isle .rw71landinfo button{width:100%;min-height:44px;padding:8px 4px;margin:2px 0 0;text-align:center;border-radius:10px;font-size:14px}
+#isle .rw71plan{display:grid;gap:9px;width:100%;min-width:0;padding:9px;background:#0b2943;border:1px solid #91b3cd66;border-radius:14px}
+#isle .rw71formats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#isle .rw71formats:has(>button:only-child){grid-template-columns:1fr}
+#isle .rw71formats button.rw71format,#isle button.rw71class{display:flex;flex-direction:column;gap:6px;min-width:0;width:100%;padding:5px;border:1px solid #9db9d888;border-radius:11px;background:#13354f;text-align:center;align-items:stretch}
+#isle .rw71format .rw71title{font-size:13px;overflow-wrap:anywhere}
+#isle .rw71before{display:grid;grid-template-columns:minmax(0,1fr) 13px minmax(0,1fr);gap:3px;align-items:center;width:100%}
+#isle .rw71before>.rw71text{color:#ffdc91;text-align:center;font-size:15px}
+#isle .rw71reconstruct{padding:5px;border-radius:12px;border:1px solid #d5b87588}
+#isle .rw71classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#isle .rw71classes:has(>button:only-child){grid-template-columns:minmax(0,1fr)}
+#isle .rw71classes:has(>button:only-child) button{max-width:200px}
+#isle button.rw71selected{border:2px solid #ffdf86!important;background:linear-gradient(#1b486c,#102b46)!important;box-shadow:0 0 7px #ffdb6c55!important;color:white!important}
+#isle .rw71regions button.rw71selected{background:linear-gradient(#ffe69e,#f4b032)!important;color:#14263c!important}
+#isle .rw71class .rw71text{font-size:12px;text-align:center;color:#fff4d8}
+#isle .rw71growth{display:flex;gap:6px;overflow-x:auto;min-width:0;max-width:100%;padding:2px 0 6px;scrollbar-width:thin}
+#isle .rw71step{display:flex;flex:0 0 calc(25% - 5px);min-width:70px;flex-direction:column;gap:4px;align-items:center;padding:3px;border:1px solid #a2c6de66;background:#13354f;border-radius:9px}
+#isle .rw71step .rw71text{text-align:center;font-size:11px;color:#ffdf9a}
+@media(max-width:350px){#isle .rw71landcard{gap:6px;padding:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#isle .rw71title{font-size:15px}#isle .rw71text{font-size:12px}#isle .rw71format .rw71title{font-size:12px}#isle .rw71classes{gap:4px}}

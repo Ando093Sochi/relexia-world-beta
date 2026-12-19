@@ -13,3 +13,13 @@ jobs:
         with:
           node-version: '22'
       - run: node --test campaign/integration.test.cjs
+      - name: Mobile runtime and campaign navigation
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8191/play/ -o /dev/null && break; sleep 1; done
+          MOBILE_URL=http://127.0.0.1:8191/play/ node campaign/mobile-smoke.cjs

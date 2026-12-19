@@ -62,7 +62,7 @@ function story60Event(s,e){
  x.done=true;x.paid=d.reward;x.finished=s.day
  return {delta:d.reward,desc:d.title+' · вознаграждение за подтверждённый результат'}
 }
-function story60Observe(s,e){story76Observe(s,e);story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
+function story60Observe(s,e){story77Advance(s,e);story76Observe(s,e);story75Observe(s,e);story74Observe(s,e);story72Observe(s,e);story73Advance(s,e);
  if(!s.campaign60||e.t!=='day')return
  const day=s.day-1
  for(const [id,x] of Object.entries(s.campaign60)){
@@ -302,4 +302,40 @@ function story76Observe(s,e){
  if(x.stage===3&&r.net>0&&b.active&&story60Clean(s))x.days++;
  if(x.stage===3&&x.days>=7&&x.net>=x.cost&&b.active&&story60Clean(s))x.stage=4;
  if(x.stage===4&&x.net<x.cost)x.stage=3;
+}
+
+// 61.8 — first lease. The owner dialogue chooses policy, never changes native rent or gives free assets.
+function story77Lease(s,id){const c=econ229State(s).contracts[id];return c?.mode==='lease'&&c.term>0&&s.day<c.start+c.term?c:null}
+function story77Offer(s,id){if(!Object.hasOwn(econ229Data,id))return null;const c=story77Lease(s,id),q=progress450Lease(s,id);if(!q||!c&&q.blocked)return null;return {...q,existing:!!c,required:c?0:q.recommended+50000}}
+function story77Tariff(c,choice){return !!c?.ops239&&(choice==='value'?c.ops239.price<=100:choice==='premium'?c.ops239.price>=110:false)}
+function story77View(s,list=false){
+ const x=s.campaign77||null,stage=x?.stage||0,c=x?story77Lease(s,x.id):null,clean=story60Clean(s),conflict=!!x&&(x.contractStart!==null?(!c||c.start!==x.contractStart):!!econ229State(s).contracts[x.id]&&!c);
+ const goals=['Осмотри гостиницу и выполни задание','Согласуй стратегию с собственником','Подпиши договор аренды с резервом','Включи управление и учёт расходов','Установи согласованный тариф','Получи прибыль за 7 суток без просрочек','Получи награду'];
+ return {stage,total:6,task:goals[stage],entry:x?{...x}:null,quote:x&&stage<=2?story77Offer(s,x.id):null,contract:c?{...c}:null,conflict,clean,ready:!!x&&!x.done&&stage===6&&!!c&&!conflict&&clean&&story77Tariff(c,x.choice)&&!!c.ops448&&x.net>0,reward:18000,choices:!x&&list?Object.keys(econ229Data).map(id=>story77Offer(s,id)).filter(Boolean).sort((a,b)=>a.required-b.required):[]}
+}
+function story77Advance(s,e){
+ const x=s.campaign77;if(!x||x.done)return;const id=x.id,c=story77Lease(s,id);
+ if(x.contractStart!==null&&(!c||c.start!==x.contractStart))return;
+ if(x.stage===0&&econ229Open(s,id))x.stage=1;
+ if(x.stage===2&&c){x.contractStart=c.start;x.stage=3}
+ if(x.stage===3&&c?.ops239&&c.ops448)x.stage=4;
+ if(x.stage===4&&story77Tariff(c,x.choice)&&e.t==='ops239'&&e.id===id&&e.kind==='policy'&&e.what==='price')x.stage=5;
+ if(x.stage>=5&&e.t==='day'){
+  const day=s.day-1,r=c?.ops448?.last;if(!r||r.day!==day||day<=x.lastDay)return;x.lastDay=day;x.net+=r.cashAmount;
+  if(r.amount>0&&r.cashAmount>0&&!r.utilityDebt&&!r.deferred&&!r.outage&&story77Tariff(c,x.choice)&&story60Clean(s))x.profitDays++;
+  if(x.profitDays>=7&&x.net>0&&story77Tariff(c,x.choice)&&story60Clean(s))x.stage=6;
+  else x.stage=5;
+ }
+}
+function story77Event(s,e){
+ if(!s.journey330?.path||e.day!==s.day)throw Error('История недоступна');const k=e.kind;exact109(e,'t,kind,day'+(k==='start77'?',id':k==='agree77'?',choice':''));const x=s.campaign77;
+ if(k==='start77'){
+  if(x||!story77Offer(s,e.id)||s.campaign76&&!s.campaign76.done)throw Error('Выбери доступную аренду после кризиса');
+  s.campaign77={id:e.id,stage:0,choice:null,contractStart:null,start:s.day,profitDays:0,net:0,lastDay:0,paid:0,done:false};story77Advance(s,e);return {delta:0,desc:'История · Первая гостиница'};
+ }
+ if(!x||x.done)throw Error('Нет действующей истории');
+ if(k==='abandon77'){delete s.campaign77;return {delta:0,desc:'История прекращена; договор и расходы сохранены'}}
+ if(k==='agree77'){if(x.stage!==1||!econ229Open(s,x.id)||!['value','premium'].includes(e.choice))throw Error('Сначала осмотри гостиницу');x.choice=e.choice;x.stage=2;story77Advance(s,e);return {delta:0,desc:'Собственник · согласована ценовая стратегия'}}
+ if(k==='keep77'){if(x.stage!==4||!story77Tariff(story77Lease(s,x.id),x.choice)||!econ229Open(s,x.id))throw Error('Тариф не согласован');x.stage=5;return {delta:0,desc:'Утверждён действующий тариф'}}
+ if(k!=='claim77'||!story77View(s).ready)throw Error('Выполни условия истории');x.done=true;x.paid=18000;x.finished=s.day;return {delta:18000,desc:'Первая гостиница · награда'};
 }

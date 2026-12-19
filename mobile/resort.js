@@ -395,8 +395,97 @@ function profile(){
   try{localStorage.setItem('rw57-display',player)}catch{}
   header();close()
  },primary)
+ const life=M.life349State(s)
+ para('Регион · '+M.life349Regions[life.region].name+' · Баланс '+fmt(s.cash))
+ add('Личный распорядок',personalHub,primary)
+ add('Обучение и навыки',educationHub)
+ add('Гараж и транспорт',garageHub)
+ add('Жильё',housingHub)
+ add('Гардероб',wardrobeHub)
+ add('Внешность',look)
+ add('Путешествия',travel)
+ add('Карьера и смены',work)
+ add('Смартфон',()=>api.interact('phone'))
  add(team()?'Перейти в гости':'Стать сотрудником',switchPath)
  add('Перенос сохранения',()=>portal('save'))
+}
+// Native state and event handlers own all purchases, prices and progression.
+function personalConfirm(title,cost,commit,back){
+ sheet(title,cost?'Стоимость '+fmt(cost)+' · после оплаты '+fmt(S().cash-cost):'Бесплатное действие')
+ add(cost?'Подтвердить за '+fmt(cost):'Подтвердить бесплатно',commit,primary,S().cash<cost)
+ add('Отмена',back)
+}
+function personalHub(){
+ const s=S(),x=M.personal399State(s)
+ sheet('Личный распорядок','День '+s.day+' · '+fmt(s.cash))
+ if(!s.personal399){
+  para('Необязательный режим: отдых, питание и навыки повышают оплату смен. Включение бесплатно; работа не блокируется.')
+  add('Включить личный распорядок',()=>{if(event('personal399','start'))personalHub()},primary)
+ }else{
+  for(const [name,value] of [['Энергия',x.energy],['Сытость',x.food],['Настроение',x.mood]]){
+   const p=para(name+' · '+value+'/100'),bar=el('progress');bar.max=100;bar.value=value;bar.setAttribute('aria-label',name);bar.style.width='100%';p.append(bar)
+  }
+  para('Бонус к оплате смены '+M.personal399Rate(s,s.career.role)+'% · получено премий '+fmt(x.bonus))
+  for(const [id,a] of Object.entries(M.personal399Activities)){
+   const used=M.personal399Used(s,a.slot)
+   add(a.name+' · '+(a.cost?fmt(a.cost):'бесплатно')+(used?' · сегодня выполнено':''),()=>personalConfirm(a.name,a.cost,()=>{event('personal399','activity',{id});personalHub()},personalHub),'',used||s.cash<a.cost)
+  }
+  para('Закрытие суток: энергия +'+(M.life349Night(s)?50:25)+' · сытость −18. Оплаченное жильё даёт дополнительный отдых.')
+  para('Расходы на распорядок и обучение '+fmt(x.spent))
+  for(const a of M.personal399Achievements(s))para((a.done?'✓ ':'○ ')+a.name)
+ }
+ add('Обучение и навыки',educationHub)
+ add('Назад к герою',profile)
+}
+function educationHub(){
+ const s=S()
+ sheet('Обучение и навыки','Один курс в игровые сутки · каждый навык до 3 уровня')
+ if(!s.personal399){
+  para('Сначала включи личный распорядок.')
+  add('Включить личный распорядок',()=>{if(event('personal399','start'))educationHub()},primary)
+ }else for(const id of Object.keys(M.personal399Courses)){
+  const q=M.personal399Course(s,id)
+  add(q.name+' · '+q.level+'/3'+(q.level===3?' · завершено':' · '+fmt(q.cost)),()=>personalConfirm(q.name,q.cost,()=>{event('personal399','study',{id});educationHub()},educationHub),'',!q.ready)
+  para('Профессии: '+M.personal399Courses[id].roles.map(k=>M.careerRole(k).name).join(', '))
+ }
+ para('Каждый уровень даёт +2% к оплате подходящей профессии. Хорошее самочувствие даёт ещё +4%.')
+ add('К рабочим сменам',work)
+ add('Назад к герою',profile)
+}
+function garageHub(){
+ const s=S(),x=M.life349State(s)
+ sheet('Гараж и транспорт',fmt(s.cash))
+ if(x.car){
+  const c=M.life349Cars[x.car.id],value=Math.floor(c.price*.7*x.car.condition/100)
+  para(c.name+' · состояние '+x.car.condition+'% · пробег '+x.car.km+' км')
+  add('Обслуживание · '+fmt(c.service),()=>personalConfirm('Обслуживание автомобиля',c.service,()=>{event('life349','serviceCar');garageHub()},garageHub),primary,x.car.condition>=90||s.cash<c.service)
+  add('Продать автомобиль · '+fmt(value),()=>{sheet('Продажа автомобиля','Ты получишь '+fmt(value));add('Подтвердить продажу',()=>{event('life349','sellCar');garageHub()},primary);add('Отмена',garageHub)})
+ }else for(const [id,c] of Object.entries(M.life349Cars)){
+  add('Купить · '+c.name+' · '+fmt(c.price),()=>personalConfirm(c.name,c.price,()=>{event('life349','buyCar',{id});garageHub()},garageHub),'',s.cash<c.price)
+  para('Расход на 1 км '+fmt(c.km)+' · обслуживание '+fmt(c.service))
+ }
+ add('Выбрать маршрут',travel,primary)
+ add('Назад к герою',profile)
+}
+function housingHub(){
+ const s=S(),x=M.life349State(s),q=M.life349Housing(s),owned=x.homes.includes(x.region),cost=owned?q.use:q.rent
+ sheet('Жильё',M.life349Regions[x.region].name+' · '+fmt(s.cash))
+ para('В собственности: '+(x.homes.map(k=>M.life349Regions[k].name).join(', ')||'нет'))
+ add('Купить жильё · '+fmt(q.buy),()=>personalConfirm('Личное жильё',q.buy,()=>{event('life349','buyHome');housingHub()},housingHub),'',owned||s.cash<q.buy)
+ add((owned?'Ночевать дома':'Снять жильё на сутки')+' · '+fmt(cost),()=>personalConfirm('Размещение на сутки',cost,()=>{event('life349','sleep');housingHub()},housingHub),primary,M.life349Night(s)||s.cash<cost)
+ if(M.life349Night(s))para('Размещение сегодня уже оплачено.')
+ add('Выбрать гостиницу',pickHotel)
+ add('Назад к герою',profile)
+}
+function wardrobeHub(){
+ const s=S(),x=M.life349State(s)
+ sheet('Гардероб','Текущий образ · '+M.life349Clothes[x.outfit].name)
+ for(const [id,c] of Object.entries(M.life349Clothes)){
+  const owned=x.clothes.includes(id),cost=owned?0:c.price
+  add(c.name+' · '+(x.outfit===id?'надето':owned?'в гардеробе':fmt(cost)),()=>personalConfirm(c.name,cost,()=>{event('life349','clothes',{id});wardrobeHub()},wardrobeHub),'',x.outfit===id||s.cash<cost)
+ }
+ add('Внешность',look)
+ add('Назад к герою',profile)
 }
 function dashboard(){
  sheet('RELEXIA WORLD','День '+S().day+' · '+M.life349Regions[today().region].name)

@@ -7603,6 +7603,24 @@ function network547Summary(s,M){
  return {rows,wholeCount:whole.length,openCount:rows.filter(r=>r.open).length,activeManagers:whole.filter(r=>r.auto&&r.leader!==null&&!r.outage&&r.open&&!r.ran).length,gross:sum(whole,'gross'),opex:sum(whole,'opex'),amount:sum(rows,'amount'),projectedCash:sum(rows,'projectedCash'),services:sum(whole,'services'),earned:sum(rows,'earned'),debt:sum(rows,'debt'),last:(state.last||[]).reduce((n,r)=>n+num(r.amount),0),days:num(state.days),total:num(state.total),budget:sum(whole.filter(r=>r.auto&&r.buy),'budget'),remainingBudget:whole.filter(r=>r.auto&&r.buy&&r.leader!==null&&r.open&&!r.outage&&!r.ran).reduce((n,r)=>n+Math.max(0,r.budget-r.spent),0),spent:sum(whole,'spent'),closed:network548Closed(s,M)};
 }
 
+function network547Alerts(rows){
+ const out=[]
+ for(const r of rows){
+  const reasons=[],push=(code,label,priority)=>reasons.push({code,label,priority})
+  if(r.outage)push('outage','Авария / отключение',100)
+  if(r.debt>0)push('debt','Коммунальная задолженность',90)
+  if(r.amount<0)push('loss','Отрицательный прогноз за сутки',70)
+  if(r.whole&&r.open){
+   if(r.leader===null)push('leader','Нет управляющего на смене',60)
+   if(r.pending>0)push('queue','Ожидают обслуживания: '+r.pending,50)
+   if(r.dirty>0)push('dirty','Номеров требуют уборки: '+r.dirty,40)
+   if(Number.isFinite(r.rooms)&&r.rooms>0&&Number.isFinite(r.sold)&&r.sold/r.rooms<0.35)push('occupancy','Загрузка по модели ниже 35%',20)
+  }
+  if(reasons.length)out.push({...r,reasons,priority:Math.max(...reasons.map(x=>x.priority))})
+ }
+ return out.sort((a,b)=>b.priority-a.priority||b.debt-a.debt||a.amount-b.amount||a.name.localeCompare(b.name,'ru'))
+}
+
 function network548Board(){
  const s=S(),q=network548Closed(s,M);
  sheet('Финансовый отчёт · закрытые сутки','День '+q.day+' · отчёт по существующим начислениям, без повторных выплат.');
@@ -7644,8 +7662,23 @@ function accounting549Board(){
 let network547Sort='amount';
 function network547Board(){
  const s=S(),q=network547Summary(s,M),modes={owner:'Собственность',lease:'Аренда',manager:'Договор управления',units:'Апартаменты'};
- sheet('Офис собственника · 54.9','Единый обзор действующих договоров. Игровые RC. Офис не проводит начисления и не создаёт новый кошелёк.');
+ sheet('Офис собственника','Единый обзор действующих договоров. Игровые RC. Офис не проводит начисления и не создаёт новый кошелёк.');
  para('Общий кошелёк '+fmt(s.cash)+' · день '+s.day+' · договоров '+q.rows.length+' · гостиниц целиком '+q.wholeCount+' · работают '+q.openCount);
+ const alerts=network547Alerts(q.rows);
+ const heading=para('Требуют внимания: '+alerts.length+' / '+q.rows.length);heading.dataset.ownerAlerts='true';
+ if(!alerts.length)para(q.rows.length?'По текущим показателям замечаний нет.':'Добавьте первый объект, чтобы отслеживать его показатели.');
+ if(alerts.length){
+  para('Сначала аварии и долги, затем убытки и операционные задачи. Низкая загрузка — ориентир по текущему спросу, не авария.');
+  for(const a of alerts){
+   const z=el('section');z.className='rw441zone';rows.append(z);
+   const name=el('strong');name.textContent=a.name;z.append(name);
+   const p=el('p');p.textContent=a.reasons.map(r=>r.label).join(' · ');z.append(p);
+   if(a.debt>0||a.amount<0){const n=el('p');n.textContent='Долг '+fmt(a.debt)+' · прогноз '+fmt(a.amount);z.append(n);}
+   if(a.whole&&a.reasons.some(r=>['outage','leader','queue','dirty'].includes(r.code)))add('Штаб · '+a.name,()=>manager546Board(a.id),'rw43gold',false,z);
+   add('Управление · '+a.name,()=>portal('hotel',a.id),'',false,z);
+  }
+ }
+
  para('Управляющие с доступной автосменой '+q.activeManagers+' · лимиты автозакупок '+fmt(q.budget)+' · доступно к автозакупкам '+fmt(Math.min(q.remainingBudget,Math.max(0,s.cash)))+' · закупки управляющих сегодня '+fmt(q.spent)+' · коммунальный долг '+fmt(q.debt));
  para('Гостиницы целиком: модельная выручка '+fmt(q.gross)+' · операционные расходы '+fmt(q.opex)+'.');
  para('Результат игрока по всем договорам сегодня: '+fmt(q.amount)+' · прогноз перечисления с отсрочками '+fmt(q.projectedCash)+'. Отдельный поток служб за сегодня '+fmt(q.services)+' (часть уже проведена через кошелёк, не прибавляется повторно).');

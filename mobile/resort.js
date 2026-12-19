@@ -976,7 +976,7 @@ function dev63SceneState(v,day,preview=null){
   else state='design'
  }
  const stars=Number(preview?.stars??c.stars??2),arch=preview?.style||style.style||(setting==='mountain'?'chalet':stars>=4?'modern':'classic')
- return {state,setting,floors,total,per,stars,arch,color:preview?.color||style.color||'sand',balconies:preview?.balconies??style.balconies??stars>=2,tier:d.tier||2}
+ return {state,setting,floors,total,per,stars,arch,color:preview?.color||style.color||'sand',balconies:preview?.balconies??style.balconies??stars>=2,tier:d.tier||2,pool:!!p?.services?.pool&&day>=p.services.pool.end,growing:!!p?.growth64}
 }
 function dev63SVG(q){
  const {state,setting,floors,total,per,stars,tier}=q,old=state==='old'||state==='demolition',finished=['concept','facade','ready','open'].includes(state)
@@ -1054,11 +1054,11 @@ function dev63SVG(q){
   }
   if(finished){out+=rect(bx+w/2-19,by-25,38,25,'#355d70',2)+rect(bx+w/2-30,by-28,60,5,'#efe5c8',2)}
  }
- if(['demolition','foundation','shell','facade'].includes(state)){
+ if(q.growing||['demolition','foundation','shell','facade'].includes(state)){
   out+=rect(575,172,7,135,'#d7a53c')+line(579,175,579,305,'#7b632d',1)+rect(518,169,126,6,'#edc657')+line(579,169,629,193,'#a08039',2)+line(629,175,629,231,'#6a6d61',1)+rect(624,231,10,5,'#cfa744')
  }
  if(state==='open'||state==='concept'){
-  if(state==='concept'&&stars>=4&&tier>=2){out+=poly('505,331 567,315 610,331 549,348','#f3e7c7')+poly('514,331 568,319 601,331 549,344','#55bcdb')+line(522,331,568,321,'#b6edf3',2)}
+  if(q.pool||state==='concept'&&stars>=4&&tier>=2){out+=poly('505,331 567,315 610,331 549,348','#f3e7c7')+poly('514,331 568,319 601,331 549,344','#55bcdb')+line(522,331,568,321,'#b6edf3',2)}
   out+=poly('353,340 381,334 399,340 370,346','#e3dfd1')+rect(352,333,27,6,'#e8e9dc',2)
  }
  out+='</svg>';return out
@@ -1128,6 +1128,30 @@ function dev62Rooms(id){
  add('Следующие сутки',endDay)
  add('К гостинице',()=>dev61Detail(id),primary)
 }
+function dev64Growth(k){
+ const s=S(),v=M.dev61View(s,k),p=v.p,d=v.plot
+ if(!p?.custom61||p.opened===null)return dev61Detail(k)
+ sheet('Развитие · '+d.name,'Работающая гостиница · '+fmt(s.cash))
+ dev63Preview(v)
+ para(M.dev62Classes[p.custom61.stars].name+' · '+d.rooms+' номеров · '+p.custom61.floors+' этажей')
+ if(p.growth64)para('Работы до дня '+p.growth64.end+' · временно закрыто 25% доступных номеров')
+ for(const kind of ['class','expand']){
+  const q=M.dev64Quote(s,k,kind),title=kind==='expand'?'Добавить этаж':'Повысить категорию'
+  para(title+(kind==='class'&&q.target<=5?' → '+M.dev62Classes[q.target].name:kind==='expand'&&q.rooms?' → '+q.rooms+' номеров':''))
+  if(q.cost)para(fmt(q.cost)+' · '+q.days+' суток · 25% фонда временно закрыто')
+  if(q.reason)para(q.reason)
+  add(title,()=>personalConfirm(title,q.cost,()=>{event('build289',kind==='expand'?'expand64':'class64',{id:k});dev64Growth(k)},()=>dev64Growth(k)),primary,!q.ready)
+ }
+ para('Инфраструктура · стоимость оснащения и срок ввода')
+ for(const [key,d] of Object.entries(M.build289Services)){
+  const r=p.services[key]
+  if(r)para(d.name+' · '+(s.day>=r.end?'работает':'открытие в день '+r.end))
+  else add(d.name+' · '+fmt(d.cost)+' · '+d.days+' суток',()=>personalConfirm('Открыть '+d.name,d.cost,()=>{event('build289','service',{id:k,service:key});dev64Growth(k)},()=>dev64Growth(k)),'',s.cash<d.cost)
+ }
+ add('Улучшить номера',()=>dev62Rooms(k),primary)
+ add('Следующие сутки',endDay)
+ add('К гостинице',()=>dev61Detail(k))
+}
 function dev61Detail(k){
  const s=S(),v=M.dev61View(s,k),d=v.d,p=v.p
  sheet(v.plot.name,'День '+s.day+' · '+fmt(s.cash))
@@ -1164,7 +1188,7 @@ function dev61Detail(k){
    else para(v.renovated?'Реновация завершена':'Реновация до дня '+p.renovationEnd)
   }
   para('Вложено '+fmt(p.spent)+' · этапы '+p.completed.length+'/6 · среднее качество '+M.build289Quality(p)+'%')
-  if(p.opened!==null){const q=M.build289Daily(s,p);para('Работает · загрузка '+q.occupied+'/'+q.rooms+' · прогноз за сутки '+fmt(q.net)+' · накоплено '+fmt(p.earned));if(c)add('Ремонт и улучшение номеров',()=>dev62Rooms(k),primary);add('Тарифы, услуги и продажи',()=>portal('build'),primary)}
+  if(p.opened!==null){const q=M.build289Daily(s,p);para('Работает · загрузка '+q.occupied+'/'+q.rooms+' · прогноз за сутки '+fmt(q.net)+' · накоплено '+fmt(p.earned));if(c){add('Ремонт и улучшение номеров',()=>dev62Rooms(k),primary);if(p.type==='hotel')add('Расширение и звёздность',()=>dev64Growth(k),primary)}add('Тарифы, услуги и продажи',()=>portal('build'),primary)}
   else if(p.active)para('Работы до дня '+p.active.end)
   else if(p.completed.length<6){
    for(const contractor of ['economy','normal','premium'])for(const material of ['normal','premium']){

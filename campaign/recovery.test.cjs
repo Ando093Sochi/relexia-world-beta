@@ -882,3 +882,31 @@ test('65.0 · advance cancellation does not create conflict; respectful distance
  a.equal(g.s.foundation.npc.artem.trust,trust)
  a.equal(g.s.cash,cash);g.reload()
 })
+
+test('65.1 · autonomous circle, bounded history and deterministic replay',()=>{
+ const g=game();to13(g);g.pick('review','price.overload')
+ g.pick('enable','extra13.socialcircle')
+ const circle=()=>g.s.foundation.stage13.social651
+ a.equal(Object.keys(circle().pairs).length,28)
+ const initial=JSON.stringify(circle().pairs),cash=g.s.cash
+ for(let i=0;i<35;i++)g.day()
+ a.notEqual(JSON.stringify(circle().pairs),initial)
+ a.ok(circle().history.some(r=>r.kind==='friendship'||r.kind==='rivalry'))
+ a.ok(circle().history.length<=24)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('65.1 · group invitation decline is voluntary and no fake meeting',()=>{
+ const g=game();to13(g);g.pick('review','price.overload')
+ g.pick('enable','extra13.socialcircle')
+ for(let i=0;i<14&&!g.scene('extra13.groupinvite');i++)g.day()
+ a.ok(g.scene('extra13.groupinvite'))
+ const cash=g.s.cash,trust=g.s.foundation.npc.artem.trust
+ g.pick('decline','extra13.groupinvite')
+ a.equal(g.s.foundation.stage13.social651.invite.status,'declined')
+ a.equal(g.s.foundation.npc.artem.trust,trust);a.equal(g.s.cash,cash);g.reload()
+})
+test('65.1 · opt out leaves social simulation absent',()=>{
+ const g=game();to13(g);g.pick('review','price.overload');g.pick('keep','extra13.socialcircle')
+ for(let i=0;i<14;i++)g.day()
+ a.equal(g.s.foundation.stage13.social651,undefined);g.reload()
+})

@@ -1,7 +1,7 @@
 name: Story candidate isolated QA
 on:
   push:
-    branches: [story-chapters-13-15-self, story-chapter-13-refinement, story-social-65-complete, story-campaign-complete]
+    branches: [story-chapters-13-15-self, story-chapter-13-refinement, story-social-65-complete, story-campaign-complete, premium-ui-67]
 permissions:
   contents: read
 jobs:
@@ -33,8 +33,9 @@ jobs:
           node campaign/social-mobile.cjs
           node campaign/continuation-mobile.cjs
           node mobile/test-install.cjs
+          if [ "$GITHUB_REF_NAME" = premium-ui-67 ]; then node campaign/premium-mobile.cjs; fi
   webkit:
-    if: github.ref_name == 'story-social-65-complete' || github.ref_name == 'story-campaign-complete'
+    if: github.ref_name == 'story-social-65-complete' || github.ref_name == 'story-campaign-complete' || github.ref_name == 'premium-ui-67'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:

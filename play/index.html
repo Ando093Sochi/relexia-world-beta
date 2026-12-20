@@ -12253,7 +12253,7 @@ function sound(ok=false,hz=440){if(!prefs.audio)return;try{ac??=new AudioContext
 function toast(msg){pop.hidden=false;pop.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>pop.hidden=true,3200)}
 function close(){cancelMaidAction50();panel.hidden=true;pop.hidden=true;keys.clear();goal=null;drag=null;canvas.focus({preventScroll:true})}
 $('cancel43').onclick=close;panel.onclick=e=>{if(e.target===panel)close()}
-function sheet(title,text){cancelMaidAction50();goal=null;drag=null;keys.clear();pop.hidden=true;prev=null;panel.hidden=false;$('sheetTitle').textContent=title;rows.classList.remove('premium67');rows.replaceChildren();if(text)para(text);panel.firstChild.scrollTop=0;$('cancel43').focus({preventScroll:true})}
+function sheet(title,text){cancelMaidAction50();goal=null;drag=null;keys.clear();pop.hidden=true;prev=null;panel.hidden=false;$('sheetTitle').textContent=title;rows.classList.remove('premium67','premium67menu');rows.replaceChildren();if(text)para(text);panel.firstChild.scrollTop=0;$('cancel43').focus({preventScroll:true})}
 function para(text){let p=el('p');p.textContent=text;rows.append(p);return p}
 function add(label,fn,cls='',disabled=false,target=rows){let b=el('button',cls);b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=fn;target.append(b);return b}
 function select(items,change){let a=el('select');for(let [id,name]of items)a.append(new Option(name,id));a.onchange=()=>change(a.value);rows.append(a);return a}
@@ -13643,8 +13643,22 @@ function look(){
  add('Сохранить',close,'primary');
 }
 function menu(){
- sheet('RELEXIA WORLD · 54.7','Коснись метки или веди пальцем по экрану. На компьютере используй WASD и E. День заканчивается только по твоему решению.')
- add('Офис собственника · гостиничная сеть',network547Board,'rw43gold');add('Изображение и производительность',options50);add('Курорты · все объекты',atlas50);for(let m of moduleList)add(m.label||m.id,()=>m.open(RELEXIA50));add('Завершить день',endDay,'rw43gold');add('Внешность',look);add('Личная жизнь и учёба',()=>portal('personal'));add('Путь к первому отелю · 45.0',progress450Board,'rw43gold');add('Дневник приключений · 44.9',()=>story449Board(),'rw43gold');add('Сюжет и приключения',()=>portal('story'));add('Гостиничная сцена',()=>portal('scene'));add('Сохранить или перенести игру',()=>portal('save'),'primary');add('Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);menu()});add('Все разделы 42.9',()=>portal('all'));if(renderFps)para('Последний замер сцены · '+renderFps+' кадр/с');para('Сезон 1 · тестовая версия. Планировки и перемещения условны. RC не обмениваются на деньги.')
+ sheet('Меню','');rows.classList.add('premium67menu');
+ const top=el('div','premium67quick');rows.append(top);
+ add('Мои отели',network547Board,'rw43gold',false,top);
+ add('Курорты',atlas50,'',false,top);
+ add('Сюжет',()=>portal('story'),'',false,top);
+ add('Персонаж',look,'',false,top);
+ add('Сохранения',()=>portal('save'),'',false,top);
+ add('Следующий день',endDay,'rw43gold',false,top);
+ const group=(title)=>{const d=el('details','premium67group'),s=el('summary');s.textContent=title;d.append(s);const b=el('div','premium67groupbody');d.append(b);rows.append(d);return b};
+ const life=group('Жизнь и приключения');
+ add('Личная жизнь и учёба',()=>portal('personal'),'',false,life);add('Первый отель',progress450Board,'',false,life);add('Дневник',()=>story449Board(),'',false,life);add('Гостиничная сцена',()=>portal('scene'),'',false,life);
+ const extras=group('Другие разделы');for(let m of moduleList)add(m.label||m.id,()=>m.open(RELEXIA50),'',false,extras);add('Все разделы',()=>portal('all'),'',false,extras);
+ const settings=group('Настройки и помощь');
+ add('Графика',options50,'',false,settings);add('Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);menu()},'',false,settings);
+ const help=el('p');help.textContent='Коснись метки или веди пальцем по экрану. На компьютере используй WASD и E. День заканчивается только по твоему решению. Планировки и перемещения условны. RC не обмениваются на деньги.';settings.append(help);
+ if(renderFps){let p=el('p');p.textContent='Производительность · '+renderFps+' кадр/с';settings.append(p)}
 }
 $('face').onclick=look;$('when').onclick=endDay;$('purse').onclick=()=>{portal('home');$('rw389dialog').querySelector('[data-phone=app-wallet]')?.click()};$('rw42return').textContent='Вернуться в мир';
 for(let [ico,title,fn]of [['map','Карта',travel],['jobs','Работа',work],['phone','Телефон',()=>portal('home')],['firm','Бизнес',business],['menu','Меню',menu]]){let b=add('',fn,'',false,root.querySelector('.dock'));b.dataset.dock=ico;b.innerHTML=icon(ico)+title}
@@ -17506,5 +17520,13 @@ html #rw389dialog .p389card,.rw57ledger #rw229main .e229card{border-color:#68819
 #isle:has(.premium67dialogue) .rows button[data-answer]{border-radius:12px;min-height:48px;text-align:left;background:#1a3043;border-color:#a5bdd42e;box-shadow:none}
 #isle:has(.premium67dialogue) .rows button[data-answer]:first-of-type{border-color:#d4b37080}
 @media(max-height:650px){#isle .premium67portrait{max-height:29dvh}#isle .premium67{gap:7px}}
+
+#isle .premium67menu{display:grid;gap:10px}
+#isle .premium67quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#isle .premium67quick button{min-width:0;min-height:56px;text-align:center;padding:10px 6px;border-radius:14px;box-shadow:none}
+#isle .premium67group{background:#ffffff08;border:1px solid #c9ab6a35;border-radius:13px;padding:0 12px;color:#f4e4c6}
+#isle .premium67group summary{min-height:48px;display:list-item;padding:14px 0;cursor:pointer;font-weight:600}
+#isle .premium67groupbody{display:grid;gap:7px;padding-bottom:12px}
+#isle .premium67groupbody button{min-height:44px;box-shadow:none}
 </style></body>
 </html>

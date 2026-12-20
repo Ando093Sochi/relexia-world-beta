@@ -33,7 +33,7 @@ const assert=require('node:assert/strict');
  await panel.locator('[data-owner-finance="true"]').waitFor();
  assert((await panel.textContent()).includes('Условный остаток после договоров'));
  assert((await panel.textContent()).includes('Коммунальный долг сейчас'));
- assert(await row('Капитал и обязательства').isVisible());
+ assert(await row('Банк и обязательства').isVisible());
  await page.locator('#cancel43').tap();
  await page.locator('#rwResort [data-a="business"]').first().tap();
  await row('Завершить игровые сутки').tap();

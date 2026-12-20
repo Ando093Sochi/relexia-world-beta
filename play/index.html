@@ -6356,13 +6356,15 @@ function story635Event(s,e){
 }
 // BEGIN foundation636
 // Canonical source. Run node campaign/embed-foundation.cjs after editing.
-function createFoundation({calendar, region, profiles, events, legacy, chapters=15}) {
+function createFoundation({calendar, region, profiles, events, legacy, facts={}, observeLife, chapters=15}) {
  const metrics=['trust','sympathy','respect','closeness','romance','resentment'];
  const valid=id=>typeof id==='string' && /^[a-z][a-z0-9._-]*$/.test(id) && !(id in Object.prototype);
  const index=new Map(), required=new Map();
  function validateTerms(terms=[]){
   for(const [op,key,a,b] of terms){
-   check(['any','not','day','phase','date','region','available','relation','memory','promise','flag','done','chapter','legacyChapter'].includes(op),'Unknown condition '+op);
+   check(['fact','since','any','not','day','phase','date','region','available','relation','memory','promise','flag','done','chapter','legacyChapter'].includes(op),'Unknown condition '+op);
+   if(op==='fact')check(Object.hasOwn(facts,key),'Unknown game fact '+key);
+   if(op==='since')check(index.has(key)&&Number.isSafeInteger(a),'Invalid relative date');
    if(op==='any')key.forEach(validateTerms);
    if(op==='not')validateTerms(key);
    if(['relation','memory','available'].includes(op))check(Object.hasOwn(profiles,key),'Unknown NPC '+key);
@@ -6424,6 +6426,8 @@ function createFoundation({calendar, region, profiles, events, legacy, chapters=
  function matches(s,x,terms=[]){
   return terms.every(([op,key,a,b])=>{
    switch(op){
+    case 'fact':return facts[key](s,x,a,b);
+    case 'since':return !!x.done[key]&&s.day>=x.done[key].day+a&&s.day<=x.done[key].day+(b??Infinity);
     case 'any':return key.some(group=>matches(s,x,group));
     case 'not':return !matches(s,x,key);
     case 'day':return s.day>=key&&s.day<=(a??Infinity);
@@ -6530,11 +6534,13 @@ function createFoundation({calendar, region, profiles, events, legacy, chapters=
   // Only the native RW39 transaction applies cash, never the observer or the view.
   return {delta:o.reward??0,desc:v.title+' · '+o.label};
  }
- function observe(s,e){
+ function observe(s,e,before){
   const importing=e.t==='story449'&&['personal632','adventure633','message635'].includes(e.kind);
   const fired=triggers.filter(d=>Object.entries(d.on).every(([k,v])=>e[k]===v));
-  if(!importing&&!fired.length&&!(s.foundation&&e.t==='day'))return;
+  const watching=observeLife&&s.foundation?.done['life.arrival'];
+  if(!watching&&!importing&&!fired.length&&!(s.foundation&&e.t==='day'))return;
   const x=state(s);
+  if(watching)observeLife(s,x,e,before);
   if(importing&&s.foundation)recordLegacy(s,x);
   if(e.t==='day'){
    for(const [id,p] of Object.entries(x.promises)){
@@ -6552,9 +6558,11 @@ function createFoundation({calendar, region, profiles, events, legacy, chapters=
 
 function foundationData({personal,adventure,inbox}){
  const profiles={
-  marina:{name:'Марина',character:'Внимательная, ценит точность',interests:'Море, городские истории',job:'Редактор',schedule:[0,2]},
+  lexi:{name:'Лекси',guide:true,schedule:[0,1,2]},
+  relex:{name:'Релекс',guide:true,schedule:[0,1,2]},
+  marina:{name:'Марина',character:'Внимательная, ценит точность',interests:'Искусство, путешествия, рестораны',job:'Редактор',schedule:[0,2]},
   artem:{name:'Артём',character:'Общительный, любит собирать друзей',interests:'Фотография, горы',job:'Фотограф',schedule:[0,1,2]},
-  denis:{name:'Денис',character:'Независимый, остро реагирует на несправедливость',interests:'Маршруты, выставки',job:'Гид',schedule:[0,1]}
+  denis:{name:'Денис',character:'Независимый, остро реагирует на несправедливость',interests:'Автомобили, маршруты, бизнес',job:'Гид',schedule:[0,1]}
  };
  function legacy(s){
   const rows=[];
@@ -6673,7 +6681,103 @@ function foundationData({personal,adventure,inbox}){
    ]}
   ],true);
  }
- return {profiles,events,legacy};
+ // Native facts are read at selection time as well as when rendering the sheet.
+ const facts={
+  hotel:s=>!!s.journey330?.lastStay,
+  stayed:s=>!!(s.journey330?.lastStay||s.life349?.homeDay||s.life349?.homes?.length),
+  walked:s=>!!s.life349?.exploreDay,
+  active:(s,x)=>x.triggered.independent>=x.done['life.day']?.day,
+  prior:s=>!!(s.personal632?.arrival||s.adventure633?.invitation||s.journey330?.stays||s.life349?.history?.length),
+  known:(s,x,key)=>!!x.npc[key].memory.length,
+  tired:s=>s.personal399?.energy<40||s.personal399?.food<30,
+  // more facts
+ };
+ function observeLife(s,x,e,before){
+  const t=x.triggered;
+  if(['personal399','life349','journey339','world359','story449'].includes(e.t)&&
+   ['explore','travel','sleep','activity','study','roomStay','service','mission','visit','daily634','message635','personal632','adventure633'].includes(e.kind)
+   ||e.t.startsWith('shift')&&s.career.shifts)t.independent=s.day;
+  // action receipts
+ }
+ const D=(key,choice)=>['done',key,choice],N=(...terms)=>['not',terms],F=(key,arg)=>['fact',key,arg],
+  OR=(...terms)=>['any',terms.map(t=>[t])],later=(key,n=1,max)=>['since',key,n,max],
+  gate=(o,...when)=>({...o,when}),delay=(days,...list)=>['after',days,list],flag=id=>['flag',id],
+  V=(id,lines,options,...when)=>({id,lines,options,when}),O=option,B=bond,
+  scene=(chapter,id,title,people,when,variants,meta={})=>events.push({chapter,id,title,people,when,variants,type:'side',...meta}),
+  main={type:'main'},sms={phone:true},lex=['lexi'],rel=['relex'],mar=['marina'],duo=['artem','denis'];
+ const intentions=[
+  O('rest','Хочу отдыхать','Лекси · Оставь сумку у стойки и сходи к морю. На прогулку билет не нужен.'),
+  O('earn','Хочу заработать','Релекс · На смену можно выйти и без брони. Давай посмотрим, где сегодня нужны руки.'),
+  O('build','Хочу построить бизнес','Релекс · Для начала загляни в отель как гость. Посмотри, за что сам готов заплатить.'),
+  O('new','Хочу начать новую жизнь','Лекси · У меня в первый день был один план. Найти дорогу к морю, а обратно пойти другим путём.')
+ ];
+ scene(1,'life.arrival','Новая жизнь',lex,[],[
+  V('return',['Лекси · Смотрю, у тебя уже есть своя история. Давай решим, на что выкроить время сейчас.'],intentions,F('prior')),
+  V('train',['Адлер. Двери вагона открываются, в лицо бьёт тёплый воздух. Впереди целый город. Ни ключей в кармане, ни смены по графику.',
+   'Лекси · Видишь море между домами? Я по нему в первый день ориентировалась.',
+   'Релекс · А у тебя на сегодня какие планы? Завтра можно всё переиграть.'],intentions)
+ ],main);
+ const roof=[
+  O('quiet','Нужна тишина. Вечером останусь дома','Лекси · Тогда с утра открой окно. Тут поезда слышно раньше будильника.',flag('quiet')),
+  O('walk','Оставлю вещи и выйду к морю','Релекс · У палатки с гранатовым соком сверни за угол. Дальше уже слышно волны.',flag('outside'))
+ ];
+ scene(1,'life.keys','Где жить?',lex,[D('life.arrival'),F('stayed')],[
+  V('hotel',['Лекси · Давай проверим ключ и этаж, пока стойка рядом. У тебя уже был опыт заселения. Что сделаешь после распаковки?'],roof,F('hotel')),
+  V('home',['Сумка наконец на полу. На столе остался круг от чужой чашки.','Лекси · Теперь у тебя есть адрес. Уже придумал, как проведёшь вечер?'],roof)
+ ],main);
+ scene(1,'life.city','В переулке пахнет кофе',rel,[D('life.arrival'),F('walked')],[
+  V('owner',['Релекс · Посмотри на две веранды через дорогу. У одной очередь, вторая пустая. Куда заглянешь?'],[
+   O('service','Посмотрю, как принимают гостей','У входа в полную кофейню хозяйка уже знает, кто пьёт без сахара.',flag('service.eye')),
+   O('view','Мне бы столик с видом','С пустой веранды видно, как садятся самолёты. Здесь хорошо встречаться без суеты.',flag('terrace'))
+  ],D('life.arrival','build')),
+  V('coast',['За поворотом гул машин стихает. На парапете сохнут акварели, у гостиницы разгружают ящики с персиками.',
+   'Релекс · Я обычно срезаю через двор. Только сегодня там музыканты. Куда пойдём?'],[
+   O('sea','К художникам у воды','Художник даёт посмотреть набросок старого причала. Узнаёшь поворот, где вышел к морю.',flag('watercolor')),
+   O('street','Через двор, послушаем','Вместо концерта здесь репетиция. Барабанщик оставляет тебе адрес летней сцены.',flag('music')),
+   O('hotel','Посмотрим, как живёт отель','У стойки одна семья сдаёт ключи, вторая уже приехала. Администратор переставляет таблички на чемоданах.',flag('service.eye'))
+  ])
+ ],main);
+ scene(1,'life.sketch','Рисунок на чеке',mar,[D('life.arrival'),['memory','marina','personal632.arrival']],[
+  V('helped',['Марина · Спасибо за телефон. Я уже мысленно прощалась со всеми фотографиями из поездок. А вот этот маяк я вчера рисовала на обороте чека.','Она переворачивает листок. На другой стороне заказ на две порции хинкали.'],[
+   O('talk','Покажешь, откуда рисовала?','Марина · С дальней скамейки. Там даже в ливень сухо.',B('marina',{closeness:2},'Мы искали точку для рисунка.')),
+   O('later','Сейчас спешу. Напишешь вечером?','Марина · Договорились. Только сначала заряжу телефон.',delay(1,message('marina','Нашла ещё один вид на маяк. Увидимся у воды?'))),
+   O('pass','Спасибо за рисунок. Хорошей прогулки!','Марина машет рукой и возвращается к альбому.',flag('marina.space'))
+  ],['flag','phoneFound']),
+  V('left',['Позже у киоска снова видишь девушку. Телефон нашёлся в складке сумки.','Марина · Это я тут всех на уши поставила. Прости, что задержала.'],[
+   O('talk','Я тоже вечно теряю ключи. Как тебя зовут?','Марина · Марина. Давай вместе посмеёмся над этим за кофе.',B('marina',{sympathy:1},'Мы разговорились у киоска.')),
+   O('pass','Рад, что всё нашлось. Удачи!','Вы расходитесь без обид.',flag('marina.space'))
+  ])
+ ]);
+ scene(1,'life.lens','Свет на капоте',duo,[D('life.city'),N(['memory','artem','adventure633.invitation']),N(D('pier.meet'))],[
+  V('lens',['У парковки один парень ловит в объектив отражение гор, второй протирает капот.','Артём · Ещё секунду, Денис! Облако пройдёт.','Денис · Пока ты ловишь облако, я уже два заказа мог взять. Ты с камерой дружишь?'],[
+   O('light','Подержу отражатель. Куда направить?','Артём · Прямо сюда! Я в горах обычно один с этим мучаюсь. Дам тебе маршрут.',B('artem',{trust:1},'Мой добровольный ассистент.')),
+   O('drive','А сколько уходит на дорогу в горы?','Денис · Смотря сколько нас. Давай прикинем вместе, когда выберем маршрут.',B('denis',{respect:2},'Ты сразу спросил про расходы.')),
+   O('pass','Я пешком, ребята. Удачной съёмки!','Артём успевает поймать свет. Ты продолжаешь прогулку один.')
+  ])
+ ]);
+ scene(1,'life.day','Первый самостоятельный день',lex,[D('life.keys'),D('life.city')],[
+  V('busy',['Лекси · Ты уже на ногах с утра. Как насчёт перекуса? К вечеру даже любимая работа утомляет.'],[
+   O('pause','Сначала передохну','В распорядке есть бесплатный отдых и перекус.'),
+   O('go','Сначала закончу дела','Проверь силы перед следующей сменой. От них зависит надбавка.')
+  ],F('tired')),
+  V('free',['На экране телефона свободный день. На соседней улице открывается кафе, из гостиницы выходят люди после ночной смены.',
+   'Лекси · Если захочешь, включи личный распорядок. Я обычно сначала завтракаю. А ты?'],[
+    O('job','Посмотрю, где сегодня нужна помощь','Релекс оставил адреса в разделе работы.'),
+    O('city','Выйду без маршрута','Можно навестить знакомых, съездить в другой район или просто пройтись.'),
+    O('home','Хочу хоть раз никуда не спешить','Лекси · Отдыхать тоже надо уметь. Оставлю тебе время до завтра.')
+   ])
+ ],main);
+ scene(1,'life.plan','Мой новый путь',rel,[later('life.day'),F('active')],[
+  V('next',['Утром на подоконнике лежат мелочь, ключи и вчерашний чек. Город уже кажется знакомым.',
+   'Релекс · Я могу оставить тебе пару адресов. О чём хочется узнать первым?'],[
+   O('career','Где набирают людей в команду?','В телефоне останутся предложения смен.'),
+   O('business','Как здесь открывают своё дело?','Релекс советует познакомиться с Сергеем.'),
+   O('travel','Куда съездить на выходных?','Артём собирает компанию в горы.'),
+   O('people','Где собираются местные?','На набережной сегодня встречаются у перил.'),
+   O('wait','Дай мне ещё немного осмотреться','Лекси · Не торопись. Тут и одному есть чем заняться.')
+  ])
+ ],main);
+ return {profiles,events,legacy,facts,observeLife};
 }
 // END foundation636
 const foundation636=createFoundation({
@@ -6700,7 +6804,7 @@ function story449Observe(s,e){if(!s.story449)return;for(const id of Object.keys(
  if(label)x.proof.push({day,label});
 }}
 let story449Depth=0;
-function step(s,e){story449Depth++;try{const out=step449Core(s,e);if(story449Depth===1&&e.t!=='story449'){story449Observe(out,e);story60Observe(out,e);}if(story449Depth===1)foundation636.observe(out,e);return out;}finally{story449Depth--;}}
+function step(s,e){story449Depth++;try{const out=step449Core(s,e);if(story449Depth===1&&e.t!=='story449'){story449Observe(out,e);story60Observe(out,e);}if(story449Depth===1)foundation636.observe(out,e,s);return out;}finally{story449Depth--;}}
 
 function step449Core(s,e){if(e?.t==='shift529'){exact109(e,'t,day,role');const v=hotel519View(s);if(e.day!==s.day||!v?.service||!v.ready||v.paid||v.role!==e.role||s.career.role!==e.role)throw Error('Командная смена не закрыта');const r=careerRole(e.role),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);const out=step(s,{t:'shift44',role:e.role,answers,rules:52});out.hotel519.paid=true;return out}if(e?.hotel51===true&&['shift440','shift441'].includes(e.t)){exact109(e,'t,day,role,hotel51');const v=hotel519View(s);if(e.day!==s.day||!v?.ready||v.paid||v.role!==e.role||s.career.role!==e.role||e.t!==(e.role==='maid'?'shift440':'shift441'))throw Error('Командная смена не закрыта');const r=careerRole(e.role),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);const out=step(s,{t:'shift44',role:e.role,answers,rules:52});out.hotel519.paid=true;return out}if(e?.t==='shift448')return ops448Shift(s,e);if(e?.t==='shift447'){if(Object.keys(e).sort().join(',')!=='day,hotel,role,t,trace'||e.day!==s.day||e.role!=='manager'||s.career.role!=='manager')throw Error('Некорректная смена');if(!manager447Replay(s,e.hotel,e.trace).ready)throw Error('Смена управляющего не закрыта');const r=careerRole('manager'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'manager',answers,rules:52});}if(e?.t==='shift446'){if(Object.keys(e).sort().join(',')!=='day,hotel,role,t,trace'||e.day!==s.day||e.role!=='admin'||s.career.role!=='admin')throw Error('Некорректная смена');if(!service446Replay(s,e.hotel,e.trace).ready)throw Error('Смена сервиса не закрыта');const r=careerRole('admin'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'admin',answers,rules:52});}if(e?.t==='shift445'){if(Object.keys(e).sort().join(',')!=='day,office,role,t,trace'||e.day!==s.day||e.role!=='sales'||s.career.role!=='sales')throw Error('Некорректная смена');if(!sales445Replay(s,e.office,e.trace).ready)throw Error('Смена продаж не закрыта');const r=careerRole('sales'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'sales',answers,rules:52});}if(e?.t==='shift444'){if(Object.keys(e).sort().join(',')!=='day,hotel,role,t,trace'||e.day!==s.day||e.role!=='tech'||s.career.role!=='tech')throw Error('Некорректная смена');if(!tech444Replay(s,e.hotel,e.trace).ready)throw Error('Смена техника не закрыта');const r=careerRole('tech'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'tech',answers,rules:52});}if(e?.t==='shift443'){if(Object.keys(e).sort().join(',')!=='day,role,t,trace'||e.day!==s.day||e.role!=='houseman'||s.career.role!=='houseman')throw Error('Некорректная смена');if(!laundry443Replay(s,e.trace).ready)throw Error('Смена прачечной не закрыта');const r=careerRole('houseman'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'houseman',answers,rules:52});}if(e?.t==='shift442'){if(Object.keys(e).sort().join(',')!=='day,role,t,trace'||e.day!==s.day||e.role!=='houseman'||s.career.role!=='houseman')throw Error('Некорректная смена');if(!house442Replay(s,e.trace).ready)throw Error('Смена хаусмена не закрыта');const r=careerRole('houseman'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'houseman',answers,rules:52});}if(e?.t==='shift441'){if(Object.keys(e).sort().join(',')!=='day,role,t,trace'||e.day!==s.day||e.role!=='admin'||s.career.role!=='admin')throw Error('Некорректная смена');if(!admin441Replay(s,e.trace).ready)throw Error('Смена администратора не закрыта');const r=careerRole('admin'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'admin',answers,rules:52});}if(e?.t==='shift440'){if(e.day!==s.day||e.role!=='maid'||s.career.role!=='maid')throw Error('Некорректная смена');const shape=Object.keys(e).sort().join(',');if(shape==='day,role,t,trace'){if(!maid440Replay(s,e.trace).ready)throw Error('Уборка не прошла контроль')}else if(shape==='day,role,t,traces'){if(!maid511Shift(s,e.traces).ready)throw Error('Не все номера прошли контроль')}else throw Error('Некорректный журнал смены');const r=careerRole('maid'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'maid',answers,rules:52});}if(!e||typeof e!=='object')throw Error('Некорректная операция');const h=hotel(e.h);if(h&&['room','whole','buy','offer','auction'].includes(e.t)&&!oldBuy250(s,h,e.t==='room'?(e.u??''):e.u))throw Error('Этот объект покупается только через разрешённый рынок');if(h&&s.ownership258&&h.id==='ostrovsky'&&e.t==='sell')throw Error('Используй добровольный выкуп архивного актива');if(h&&s.ownership250&&h.id==='ritsa'&&e.t==='sell')throw Error('Для старой Рицы используй добровольный выкуп');if(h&&econ229Has(s,h.id)&&['room','whole','buy','offer','auction'].includes(e.t))throw Error('Объект уже в новой экономике');if(h&&!unlocked(s,h))throw Error('Объект откроется на следующем уровне');let delta=0,desc='',approved83=null;if(e.approval83!==undefined){if(e.approval83!==true||e.t!=='repair46')throw Error('Некорректное согласование');approved83=validateOffice83(s,h,e);if(!approved83.canApprove)throw Error('Недостаточно бюджета согласований или денег');}if(e.manager82!==undefined){if(e.manager82!==true||!h||!managerActions82(s,h).some(x=>x.t===e.t&&x.rate===e.rate&&x.mode===e.mode&&e.u===undefined))throw Error('Действие управляющего недоступно');}if(s.journey330&&s.journey330.path!=='team'&&['hire43','shift43','shift44','work61','event57','daily57','weekly57'].includes(e.t))throw Error('Сначала вступи в команду Релекса и Лекси');switch(e.t){case 'seasonWork53':{exact109(e,'t,kind,day,id,role');if(e.day!==s.day||s.journey330?.path!=='team'||s.career.day===s.day&&s.career.shifts>0)throw Error('Сезонное поручение недоступно');if(e.kind==='cancel'){if(s.seasonWork53?.day!==s.day||s.seasonWork53.paid||s.seasonWork53.id!==e.id||s.seasonWork53.role!==e.role)throw Error('Нет активного поручения');s.seasonWork53=null;desc='Сезонное поручение отменено';break;}const q=seasonWork53Quote(s,e.id,e.role);if(e.kind!=='accept'||!q||s.seasonWork53?.day===s.day||s.career.role!==e.role)throw Error('Сезонное поручение недоступно');s.seasonWork53={...q,paid:false};desc='Сезонное поручение сети: '+econ229Data[e.id].name+' · '+careerRole(e.role).name;break;}case 'start330':{if(Object.keys(e).join(',')!=='t'||s.log.length||s.career.zero||s.journey330)throw Error('Новый старт уже выполнен');s.career.zero=true;s.journey330={path:null,joined:false,stays:0,spent:0,lastStay:null};desc='Знакомство с Лекси и Релексом';break;}case 'balance419':{if(Object.keys(e).join(',')!=='t'||!s.ownership258||s.balance419)throw Error('Баланс уже включён или недоступен');s.balance419={start:s.day,days:[],wages:0};desc='Экономический баланс 41.9';break;}case 'personal399':{const r=personal399Event(s,e);delta=r.delta;desc=r.desc;break;}case 'phone389':{const r=phone389Event(s,e);delta=r.delta;desc=r.desc;break;}case 'biz379':{const r=biz379Event(s,e);delta=r.delta;desc=r.desc;break;}case 'social369':{const r=social369Event(s,e);delta=r.delta;desc=r.desc;break;}case 'story449':{const r=story449Event(s,e);delta=r.delta;desc=r.desc;break;}case 'world359':{const r=world359Event(s,e);delta=r.delta;desc=r.desc;break;}case 'life349':{const r=life349Event(s,e);delta=r.delta;desc=r.desc;break;}case 'journey339':{const r=journey339Event(s,e);delta=r.delta;desc=r.desc;break;}case 'journey330':{const r=journey330Event(s,e);delta=r.delta;desc=r.desc;break;}case 'settleLegacy252':{if(!s.ownership252||!registry252New(e.id)||Object.keys(e).sort().join(',')!=='id,t'||!legacy252Value(s,e.id))throw Error('Нет архивного актива');delta=legacy252Value(s,e.id);s.whole=s.whole.filter(v=>v!==e.id);s.rooms=s.rooms.filter(v=>!v.startsWith(e.id+':'));if(s.grace199?.assets)delete s.grace199.assets[e.id];desc='Добровольный выкуп старых учебных активов '+e.id;break;}case 'live319':{const a=live319Event(s,e);delta=a.delta;desc=a.desc;break;}case 'season53':{exact109(e,'t,day');if(e.day!==s.day||!s.journey330?.path||s.season53)throw Error('Календарь уже активен или недоступен');s.season53={start:s.day};desc='Включена суточная сезонность';break;}case 'hotel519':{desc=hotel519Event(s,e);break;}case 'guest309':{const a=guest309Event(s,e);delta=a.delta;desc=a.desc;break;}case 'tour299':{const a=tour299Event(s,e);delta=a.delta;desc=a.desc;break;}case 'build289':{const a=build289Event(s,e);delta=a.delta;desc=a.desc;break;}case 'bank279':{const a=bank279Event(s,e);delta=a.delta;desc=a.desc;break;}case 'network269':{const a=network269Event(s,e);delta=a.delta;desc=a.desc;break;}case 'ownership258':{if(!s.ownership257||s.ownership258||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.8 недоступна');project258Migrate(s);desc='25.8 · проектные инвестиции и реальные источники';break;}case 'project258':{const a=project258Event(s,e);delta=a.delta;desc=a.desc;break;}case 'settleProject258':{if(!s.ownership258||Object.keys(e).join(',')!=='t'||!project258Legacy(s))throw Error('Нет архивного актива');delta=project258LegacyValue(s);s.whole=s.whole.filter(v=>v!=='ostrovsky');s.rooms=s.rooms.filter(v=>!v.startsWith('ostrovsky:'));if(s.grace199?.assets)delete s.grace199.assets.ostrovsky;desc='Добровольный выкуп архивного учебного Островского';break;}case 'ownership257':{if(!s.ownership256||s.ownership257||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.7 недоступна');s.ownership257=true;desc='25.7 · виртуальные отделы продаж';break;}case 'ownership256':{if(!s.ownership255||s.ownership256||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.6 недоступна');s.ownership256=true;desc='25.6 · состояние и модернизация';break;}case 'ownership255':{if(!s.ownership254||s.ownership255||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.5 недоступна');s.ownership255=true;desc='25.5 · вторичный рынок';break;}case 'ownership254':{if(!s.ownership253||s.ownership254||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.4 недоступна');s.ownership254=true;desc='25.4 · раздельный финансовый учёт';break;}case 'ownership253':{if(!s.ownership252||s.ownership253||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.3 недоступна');s.ownership253=true;desc='25.3 · договоры управления';break;}case 'ownership252':{if(!s.ownership251||s.ownership252||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.2 недоступна');migrateRegistry252(s);for(const b of s.bots||[])for(const id of registry252Ids.filter(registry252New)){const h=hotel(id);b.cash+=b.whole.includes(id)?Math.floor(baseValue(h,undefined,s)*.9):owned(b,id).reduce((n,k)=>n+Math.floor(baseValue(h,k.split(':')[1],s)*.9),0);b.whole=b.whole.filter(v=>v!==id);b.rooms=b.rooms.filter(v=>!v.startsWith(id+':'));}s.ownership252=true;desc='25.2 · общий реестр апартаментов';break;}case 'ownership251':{if(!s.ownership250||s.ownership251||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.1 недоступна');migrateRitsa251(s);s.ownership251=true;desc='25.1 · индивидуальный реестр Рицы';break;}case 'ownership250':{if(s.ownership250||Object.keys(e).join(',')!=='t')throw Error('Миграция уже выполнена');s.ownership250=true;for(const b of s.bots||[]){b.cash+=oldRitsaValue250(b,s);releaseRitsa250(b);}if(s.negotiation?.h==='ritsa')s.negotiation=null;desc='25.0 · новые правила собственности; старые активы игрока сохранены';break;}case 'settleRitsa250':{if(!s.ownership250||Object.keys(e).join(',')!=='t'||!s.whole.includes('ritsa')&&!owned(s,'ritsa').length)throw Error('Нет старых активов Рицы');delta=oldRitsaValue250(s,s);releaseRitsa250(s);desc='Добровольный выкуп прежних учебных активов Рицы';break;}case 'hr249':{const r=hr249Event(s,e);delta=r.delta;desc=r.desc;break;}case 'ops448':{const r=ops448Event(s,e);delta=r.delta;desc=r.desc;break;}case 'ops239':{const r=ops239Event(s,e);delta=r.delta;desc=r.desc;break;}case 'econ229':{const r=econ229Event(s,e);delta=r.delta;desc=r.desc;break;}case 'scope219':{delta=retire219(s,e);desc='Обновление состава сети · архивный выкуп';break;}case 'graceAsset199':{const r=grace199AssetEvent(s,e);delta=r.delta;desc=r.desc;break;}case 'grace199':{desc=grace199Event(s,e);break;}case 'cruise193':{desc=cruise193Event(s,e);break;}case 'lazur192':{desc=lazur192Event(s,e);break;}case 'global191':{desc=global191Event(s,e);break;}case 'hold189':{desc=h189Event(s,e);break;}case 'hold18':{desc=hold18Event(s,e);break;}case 'city179':{const r=cityEvent179(s,e);delta=r.delta;desc=r.desc;break;}case 'rw149':{desc=rw14Event(s,e);break;}case 'rw139':{desc=rw13Event(s,e);break;}case 'rw129':{const r=rw12Event(s,e);delta=r.delta;desc=r.desc;break;}case 'rw119':{desc=rw11Event(s,e);break;}case 'brand109':{exact109(e,'t,name');if(!s.rooms.length&&!s.whole.length)throw Error('Сначала приобрети недвижимость');if(typeof e.name!=='string'||e.name!==e.name.trim()||e.name.length<2||e.name.length>36||!/^[-\p{L}\p{N} .&]+$/u.test(e.name)||s.brand109===e.name)throw Error('Название должно содержать 2–36 букв, цифр, пробелов или дефисов');s.brand109=e.name;desc='Бренд сети: '+e.name;break;}case 'life107':{const r=life107(s,e);delta=r.delta;desc=r.desc;break;}case 'ops108':{desc=ops108(s,e);break;}case 'career112':{if(s.career112||Object.keys(s.work61||{}).length)throw Error('Заверши текущие смены перед обновлением');s.career112=true;return s;}case 'track90':{trackAlert90(s,e);desc='Директор: сигнал взят на контроль';break;}case 'renew88':{approveRenewal88(s,e);desc='Директор: утверждён следующий финансовый план';break;}case 'team87':{assignTeam87(s,e);desc='Директор: согласован состав команды';break;}case 'efficiency85':{enableEfficiency85(s);desc='Включено развитие управляющих';break;}case 'hire84':{hire84(s,h,e);desc='Нанят управляющий '+h.name+' · '+e.name;break;}case 'officeBudget83':{officeBudget83(s,e);desc='Установлен бюджет согласований: '+e.limit;break;}case 'decline83':{const q=validateOffice83(s,h,e);recordOffice83(s,h,q,'declined');desc='Отклонена заявка на ремонт '+h.name;break;}case 'assign82':{if(!managerEligible82(s,h)||!['Релекс','Лекси'].includes(e.name)||!Number.isSafeInteger(e.limit)||e.limit<0||e.limit>1000000)throw Error('Назначение недоступно');s.managers82??={};const old=s.managers82[h.id];s.managers82[h.id]={...old,name:e.name,limit:e.limit,enabled:true,history:old?.history||[]};desc='Назначен управляющий '+h.name+' · '+e.name;break;}case 'dismiss82':{if(!h||!s.managers82?.[h.id]?.enabled)throw Error('Управляющий не назначен');s.managers82[h.id].enabled=false;desc='Управляющий снят: '+h.name;break;}case 'report82':{const r=managerReport82(s,h);const pay=payroll84(s,h,r);delta=pay?-pay:0;desc='Доклад управляющего '+h.name+' · '+r.note+(r.payroll84?' · зарплата '+pay+' RC':'');break;}case 'plan81':{if(s.plan81?.active)throw Error('Сначала заверши или закрой текущий план');const q=network80(s).find(x=>x.id===e.id);if(!q)throw Error('План недоступен');s.plan81??={active:null,history:[]};s.plan81.active={id:q.id,name:q.name,start:s.day,rates:q.rates.slice(),forecast:q.curve.slice(),predicted:q.net,actual:[],rent:0,repair:0,other:0,rateDays:0,ownershipChanged:false};desc='Принят финансовый план: '+q.name;break;}case 'cancel81':{if(!s.plan81?.active)throw Error('Нет действующего плана');closePlan81(s,'cancelled');desc='Финансовый план закрыт';break;}case 'dynamic79':{if(!s.competition78||s.dynamic79)throw Error('Динамический рынок недоступен');s.dynamic79={start:s.day,last:null};desc='Включены динамические цены внешнего рынка';break;}case 'competition78':{if(s.competition78||!s.reputation77||!activeHotels(s).every(x=>s.whole.includes(x.id)))throw Error('Общий рынок недоступен');s.competition78={start:s.day};desc='Включён общий рынок туристов';break;}case 'reputation77':{if(s.reputation77||!s.market47||!activeHotels(s).every(x=>s.whole.includes(x.id)))throw Error('Режим репутации недоступен');s.reputation77={start:s.day,rows:{}};desc='Включена игровая репутация сети';break;}case 'audit76':{const q=quality76(s);if(!q.ready||q.done||e.week!==q.week||!Number.isInteger(e.answer)||e.answer<0||e.answer>=q.scenario[2].length)throw Error('Аттестация недоступна');const ok=e.answer===q.scenario[3];s.quality76??=[];s.quality76.push({week:q.week,day:s.day,ok,avg:q.avg,min:q.min,answer:e.answer});desc=(ok?'Аттестация пройдена: ':'Аттестация не пройдена: ')+q.scenario[0];break;}case 'work61':{
  const r=careerRole(e.role),c=s.career,d=e.d;if(!r||c.role!==r.id||c.last[r.id]===s.day||(c.day===s.day&&c.shifts>=(s.balance419?1:3)))throw Error('Смена недоступна');
@@ -7757,6 +7861,7 @@ function socialCards636(root,s,button){
  const details=node('details');details.className='p389card';
  details.append(node('summary','Друзья и знакомые'));
  for(const [id,p] of Object.entries(v.profiles)){
+  if(p.guide||p.newcomer&&!v.npc[id].memory.length)continue;
   const r=v.npc[id],d=node('details');
   d.append(node('summary',p.name+' · '+p.job),node('p',p.character+' · '+p.interests),
    node('small','На связи · '+p.schedule.map(i=>M.slots107[i].slice(0,5)).join(' / ')),
@@ -7767,13 +7872,14 @@ function socialCards636(root,s,button){
  }
  for(const p of M.daily634View(s).contacts)details.append(node('p',p.name+' · '+M.life349Regions[p.region].name+' · доверие '+p.trust));
  root.append(details);
+ button('Начало новой жизни','life',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-life'))})
  for(const p of Object.values(v.promises))if(p.status==='open')root.append(node('p','Напоминание · '+p.title+' до конца дня '+p.due));
  if(v.available.some(e=>!e.phone&&e.id.startsWith('pier.')))button('К встрече у причала','pier',()=>{
   phoneClose(true);window.dispatchEvent(new Event('rw-pier'));
  });
 }
 function phoneRender(){let d=$('rw389dialog');if(!d?.open)return;let s=B().read(),x=s.journey330,w=M.world359Today(s),v=M.bank279Summary(s),inbox=M.phone389Inbox(s),unread=inbox.filter(a=>!a.read).length,root=$('rw389body');if(!x?.path){phoneClose();return;}let day=w.cal.date+'.'+String(w.cal.month).padStart(2,'0')+'.'+w.cal.year;$('rw389date').textContent=day+' · '+M.life349Regions[w.region].name;$('rw389balance').textContent=fmt(s.cash);$('rw389name').textContent=phoneTab==='home'?'RELEXIA · смартфон':phoneApps.find(a=>a[0]===phoneTab)?.[2]||'RELEXIA';root.replaceChildren();let text=(t,tag='p')=>root.append(node(tag,t)),button=(label,key,fn,disabled=false)=>phoneBtn(root,label,key,fn,disabled),portal=(label,key,tab,id)=>button(label,key,()=>phonePortal(tab,id));
-if(phoneTab==='home'){text('Все приложения работают с одним игровым кошельком.','small');let grid=node('div');grid.className='p389grid';for(let [id,icon,label] of phoneApps){let b=phoneBtn(grid,'','app-'+id,()=>phoneGo(id));b.append(node('span',icon),node('strong',label+(id==='messages'&&unread?' · '+unread:'')));}root.append(grid);text('Локальные сервисы игры. Без отправки сообщений, денег или данных в интернет.','small');}
+if(phoneTab==='home'){button('Начало новой жизни','life',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-life'))});text('Все приложения работают с одним игровым кошельком.','small');let grid=node('div');grid.className='p389grid';for(let [id,icon,label] of phoneApps){let b=phoneBtn(grid,'','app-'+id,()=>phoneGo(id));b.append(node('span',icon),node('strong',label+(id==='messages'&&unread?' · '+unread:'')));}root.append(grid);text('Локальные сервисы игры. Без отправки сообщений, денег или данных в интернет.','small');}
 else if(phoneTab==='personal'){personalWorld(root,s,button);}
 else if(phoneTab==='messages'){text('Новых: '+unread+' · сообщения дня и сюжетная переписка','small');socialCards636(root,s,button);for(let a of inbox){let c=node('article');c.className='p389card';c.append(node('strong',a.from+(a.read?'':' · новое')),node('p',a.text));if(a.ask){
  const e=a.ask;
@@ -9903,7 +10009,7 @@ function map(){
  '<i class="sea">Чёрное море</i><div class="surf"></div></div></div>'+
  '<button class="region" data-a="regions">'+glyph('mountain',23)+'Большой Сочи'+glyph('next',15)+'</button>'+
  '<div class="lens">'+cmd('plus','plus','Приблизить')+cmd('minus','minus','Отдалить')+'</div>'+
- '<button class="diary" data-a="project">'+glyph('build',24)+'Стройка</button>'
+ '<button class="diary" data-a="project">'+glyph('build',24)+'Стройка</button>'+storyTile()
  transform()
 }
 function zoneName(z){
@@ -10632,6 +10738,7 @@ function tasks(){
  const eighth=M.story80View(S()),ninth=M.story81View(S()),tenth=M.story82View(S()),eleventh=M.story83View(S());if(eighth.entry&&!eighth.entry.done)return story80Home();if(ninth.entry&&!ninth.entry.done)return story81Home();if(tenth.entry&&!tenth.entry.done)return story82Home();if(eleventh.entry&&!eleventh.entry.done)return story83Home();if(M.story84View(S()).entry&&!M.story84View(S()).entry.done)return story84Home();
  const s=S(),active=stay()
  sheet('Задание на сегодня','День '+s.day)
+ add('Начало новой жизни',lifeStory,primary)
  add('Сюжетная кампания',campaignHub,primary)
  add('События жизни',()=>daily634Board())
  if(team()){
@@ -11520,23 +11627,129 @@ function daily634Board(){
  for(const x of v.history.slice(-7).reverse()){const z=el('details');z.className='rw441zone';const a=el('summary');a.textContent='День '+x.day+' · '+M.life349Regions[x.region].name+' · '+x.title;z.append(a);const p=el('p');p.textContent=x.label+' — '+x.result;z.append(p);rows.append(z);}
  add('К сюжету',campaignHub,primary);
 }
-function foundationBoard(pier=true){
+const chapterNames=['','Новая жизнь','Первые знакомства','Первые деньги']
+function storyHint(s,v){
+ const d=s.foundation?.done||{},c=v.campaign.done
+ if(!c){
+  if(!d['life.arrival'])return 'Новая жизнь'
+  if(!d['life.keys'])return 'Где жить?'
+  if(!d['life.city'])return 'Знакомство с городом'
+  if(!d['life.day'])return 'Свободный день'
+  if(!v.available.some(e=>e.id==='life.plan'))return s.foundation.triggered.independent>=d['life.day'].day?'Планы на завтра':'Выбери занятие'
+ }
+ if(c===3)return 'Дальше · курортная жизнь'
+ return v.available.find(e=>e.type==='main')?.title||chapterNames[c+1]
+}
+function storyTile(){
+ const s=S(),v=M.foundationView(s),p=Object.values(v.promises).find(p=>p.status==='open')
+ const unread=M.phone389Inbox(s).filter(a=>!a.read).length
+ const line=(unread?'✉ '+unread+' · ':'')+(p? v.profiles[p.who].name+' до д. '+p.due:M.life349Regions[today().region].name+' · глава '+Math.min(3,v.campaign.done+1))
+ return '<button data-a="lifeStory" style="position:absolute;bottom:2%;left:2.5%;width:55%;min-height:49px;display:grid;align-content:center;justify-items:start;text-align:left;background:#09253ff5;border:1px solid #d5b16a;border-radius:15px;color:#ffe1a3;padding:6px 10px;font:700 14px/1.2 Arial"><span>'+plain(storyHint(s,v))+'</span><small style="color:#e0f2ff;font-weight:400">'+plain(line)+'</small></button>'
+}
+function storyPhoto(path,alt){
+ const pic=el('img');pic.alt=alt;pic.src=path;pic.style.cssText='width:100%;height:clamp(92px,17vh,154px);object-fit:cover;border-radius:14px'
+ rows.append(pic)
+}
+function housing637(){
+ const s=S(),x=M.life349State(s),q=M.life349Housing(s),own=x.homes.includes(x.region),cost=own?q.use:q.rent
+ sheet('Где жить?',M.life349Regions[x.region].name+' · '+fmt(s.cash)+' · одна ночь')
+ if(M.life349Night(s)){para('Ночь уже оплачена. Второй раз платить не нужно.');add('Вернуться',lifeStory);return}
+ const offer=(title,fee,path,note,t,kind,args={})=>{
+  const pay=()=>{if(event(t,kind,args))lifeStory()}
+  add(title+' · '+fmt(fee),()=>{
+   sheet(title,note);storyPhoto(path,title)
+   para('В кошельке '+fmt(s.cash)+' · стоимость '+fmt(fee))
+   if(fee<=s.cash){
+    para('После оплаты останется '+fmt(s.cash-fee))
+    add('Подтвердить за '+fmt(fee),pay,primary)
+   }else{para('Не хватает '+fmt(fee-s.cash));add('Работа без брони',work)}
+   add('Другие варианты',housing637)
+  })
+ }
+ offer(own?'Моя квартира':'Арендованная квартира',cost,'art/coast.webp','Вид района · одна ночь без гостиничных услуг.','life349','sleep')
+ if(!own)offer('Апартаменты · купить',q.buy,'art/coast.webp','Вид района · собственное жильё в регионе. Ночёвка оплачивается отдельно, '+fmt(q.use)+'.','life349','buyHome')
+ for(const k of Object.keys(M.econ229Data).filter(k=>region(k)===x.region)){
+  const rooms=M.journey339Rooms(s,k),room=rooms[0]
+  if(!room)continue
+  const fee=M.journey339Quote(s,k,room),cat=k==='ritsa'?M.ritsaRoom251(room).category:null
+  const photo=cat?'photos/'+cat+'.webp':['global','lazur','paraiso','cruise'].includes(k)?'art/'+k+'.webp':'art/coast.webp'
+  if(fee!=null)offer((cat?'Гостевой дом · ':'Отель · ')+M.econ229Data[k].name,fee,photo,
+   (cat?M.ritsa250[cat].name:'Обзор локации')+' · № '+room+' · до конца игровых суток. Услуги оплачиваются отдельно.','journey339','roomStay',{hotel:k,room})
+ }
+ para('Лекси · Если не хватает денег, можно выйти на смену без брони или взять поручение Релекса.')
+ add('Подработать',work);add('Посмотреть отели и другие номера',pickHotel);add('Назад',lifeStory)
+}
+function walk637(){
+ const s=S(),r=M.life349Regions[today().region]
+ sheet(r.name,r.spot+' · одна прогулка в день. На карте можно сразу открыть отель и его помещения.')
+ storyPhoto('art/coast.webp',r.name)
+ if(s.life349?.exploreDay!==s.day)for(const [kindOf,label,cost] of [['walk','Пойти пешком',0],['tour','Взять экскурсию',3500]])
+  add(label+' · '+(cost?fmt(cost):'бесплатно'),()=>personalConfirm(r.spot,cost,()=>{if(event('life349','explore',{kindOf}))lifeStory()},walk637),primary,cost>s.cash)
+ else para('Ты уже гулял сегодня. Следующая прогулка завтра.')
+ if(today().region==='adler'){
+  add('Ресторан Global',()=>enter('global','restaurant'))
+  add('Зона отдыха у бассейна',()=>enter('global','pool'))
+  add('Улица у «Рицы»',()=>enter('ritsa','front'))
+ }
+ add('Гостиницы',pickHotel);add('Назад',lifeStory)
+}
+function legacy637(kind){
+ const s=S(),ep=kind==='personal632'?M.personal632View(s).current:M.adventure633View(s).current
+ if(!ep||ep.ready===false)return adventure633Board()
+ sheet(ep.title,ep.scene)
+ for(const o of ep.options)add(o.label,()=>{if(event('story449',kind,{id:ep.id,choice:o.id}))lifeStory()},primary)
+ add('В другой раз',lifeStory)
+}
+function lifeStory(){foundationBoard(false)}
+function dailyLinks637(s,v){
+ const d=s.foundation?.done||{},r=today().region
+ if(!d['life.arrival'])return
+ if(!v.campaign.done){
+  if(!d['life.keys']&&!v.available.some(e=>e.id==='life.keys'))add('Сравнить жильё',housing637,primary)
+  if(d['life.day']){
+   const x=M.personal399State(s)
+   para((s.personal399?'Энергия '+x.energy+' · сытость '+x.food+' · настроение '+x.mood:'Личный распорядок пока выключен')+' · '+fmt(s.cash))
+   if(!v.available.some(e=>e.id==='life.plan'))para(s.foundation.triggered.independent>=d['life.day'].day?'Утром можно будет определиться с планами.':'Проведи время по-своему. Подойдёт даже бесплатный перекус, прогулка или разговор.')
+   add('Еда, отдых и занятия',personalHub)
+  }
+  if(d['life.arrival'].choice==='earn'||d['life.day'])add('Посмотреть работу',work)
+  if(d['life.arrival'].choice==='build')add('Заглянуть в гостиницы',pickHotel)
+ }
+ if(!s.personal632?.arrival&&r==='adler'&&s.life349?.exploreDay)add('На набережной ищут телефон',()=>legacy637('personal632'))
+ if(v.campaign.done<2)add(M.life349Regions[r].spot,walk637)
+ // other links
+ add('Карта и транспорт',travel)
+ add('Завершить день',endDay)
+}
+
+window.addEventListener('rw-life',lifeStory)
+function foundationBoard(pier=true,focus=''){
  const s=S(),v=M.foundationView(s);
  const belongs=e=>e.id.startsWith('pier.')===pier;
- const available=v.available.filter(belongs);
- sheet(pier?'Встреча у причала':'Сюжетные задания','День '+s.day+' · '+M.slots107[v.phase]);
+ const options=v.available.filter(belongs),ch=Math.min(v.campaign.done+1,3)
+ const current=options.find(e=>e.id===focus)||options.find(e=>e.type==='main')||options.find(e=>e.chapter===ch)||options[0]
+ const available=pier?options:current?[current]:[];
+ sheet(pier?'Встреча у причала':ch+' · '+chapterNames[ch],'День '+s.day+' · '+M.life349Regions[today().region].name+' · '+fmt(s.cash));
+ if(!pier&&v.campaign.done===3)para('Первые три главы пройдены. Далее — «Курортная жизнь». Глава 4 пока недоступна. Можно жить в городе и продолжать встречи.');
  const story=v.history.filter(h=>h.title&&belongs(h)),last=story.at(-1);
  if(last?.result)para(last.result);
  for(const p of Object.values(v.promises))para(p.title+' · '+({open:'до конца дня '+p.due,kept:'выполнено',broken:'срок пропущен'})[p.status]);
  for(const e of available){
   const title=para((e.chapter?'Глава '+e.chapter+' · ':'')+e.title);
+  if(!pier){
+   title.style.cssText='color:#ffdc8f;font-weight:bold'
+   if(e.id==='life.arrival')storyPhoto('art/coast.webp','Побережье')
+  }
   title.dataset.foundation=e.id;title.dataset.variant=e.variant;
   for(const line of e.lines)para(line);
   for(const o of e.options)add(o.label,()=>{
    if(event('story449','choose636',{id:e.id,variant:e.variant,choice:o.id}))foundationBoard(pier);
   }).dataset.answer=o.id;
  }
- if(!pier&&!available.length)para(v.campaign.free?'Кампания завершена. Можно продолжить свободную игру.':'Задание завершено.');
+ if(!pier){
+  dailyLinks637(s,v)
+  for(const other of options)if(other!==current)add(other.title,()=>foundationBoard(false,other.id))
+ }
  if(pier&&!available.length&&last)para(last.day===s.day&&['pier.meet','pier.shot'].includes(last.id)?'Завтра проверь сообщения в телефоне.':'Встреча завершена. Можно продолжить свободную игру.');
  if(story.length){
   const d=el('details');d.className='rw441zone';d.style.background='#153454';d.style.color='#f2f7ff';const a=el('summary');a.textContent='История решений';d.append(a);
@@ -11561,7 +11774,7 @@ function campaignHub(){
  if(finished)add('Открыть итоги кампании',story84Home,primary)
  else add('Продолжить сюжет',next?next[2]:story72Continue,primary)
  const extra=M.foundationView?.(state)
- if(extra?.available.some(e=>!e.id.startsWith('pier.')))add('Сюжетные задания · '+extra.campaign.done+' / '+extra.campaign.total,()=>foundationBoard(false))
+ if(extra)add('Начало новой жизни · '+storyHint(state,extra),lifeStory,primary)
  add('Встреча у причала',()=>foundationBoard())
  add('Личная история · Марина',()=>personal632Board(),primary)
  add('Приключения · Артём и Денис',()=>adventure633Board())
@@ -12390,7 +12603,7 @@ function roomStep(offset){
 const actions={
  ...ost.actions,
  wingPrev:()=>selectWing(wing<2?5:wing-1),wingNext:()=>selectWing(wing%5+1),wingAll:()=>selectWing(wing?0:1),
- map,hotels:pickHotel,project:()=>show('ostrovsky'),staff:people,finance:money,tasks,
+ lifeStory,map,hotels:pickHotel,project:()=>show('ostrovsky'),staff:people,finance:money,tasks,
  profile,menu:dashboard,day:endDay,weather,regions:allDestinations,wallet:money,business:businessHub,phone:()=>api.interact('phone'),
  relex:()=>companion('relex'),lexi:()=>companion('lexi'),
  manage:()=>hotelControl(id),guests:locationDesk,stats:summary,book,service:more,venue,

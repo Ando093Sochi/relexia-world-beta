@@ -317,7 +317,7 @@ for(const [variant,entry,exit,reply] of [['helped','listen','print','print'],['b
   a.deepEqual(M.replay(journal).foundation,s.foundation);
   decide('pier.shot',exit);
   a.equal(s.foundation.pending.length,1);
-  a.equal(M.foundationView(s).available.length,0);
+  a.deepEqual(Array.from(M.foundationView(s).available,e=>e.id),['life.arrival']);
   const count=s.foundation.messages.length;
   act(day636);
   a.equal(s.foundation.pending.length,0);
@@ -349,7 +349,7 @@ test('promise fulfilled once; alternate exit skips second dialogue and emits a s
  a.equal(s.foundation.npc.artem.trust,2);
  a.equal(s.foundation.promises['pier.pin'].status,'kept');
  a.equal(s.foundation.messages.length,2);
- a.equal(M.foundationView(s).available.length,0);
+ a.deepEqual(Array.from(M.foundationView(s).available,e=>e.id),['life.arrival']);
 });
 
 test('legacy promise cancellation overrides an earlier favour; map sharing is remembered',()=>{
@@ -377,7 +377,7 @@ test('synthetic data only: 15 chapter gates, native action/date/phase, optional 
  events.push({...make(1),id:'extra',type:'side'});
  const opts={profiles:{artem:{schedule:[1]}},legacy:()=>[],events};
  a.throws(()=>createFoundation({...opts,events:[make(1),make(1)]}));
- const src=html.slice(start,end).replace('const events=[];\n // Chapters', 'const events='+JSON.stringify(events)+';\n // Chapters');
+ const src=html.slice(start,end).replace('return {profiles,events,legacy,facts,observeLife};', 'return {profiles,events:'+JSON.stringify(events)+',legacy};');
  a.ok(src.includes('test.15'));
  const model=vm.runInNewContext(src+';RW39',{structuredClone,console,window:{}});
  const log=[...start636,{t:'life107',kind:'start',day:1}];

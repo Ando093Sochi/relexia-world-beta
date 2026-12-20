@@ -1,11 +1,13 @@
 // Canonical source. Run node campaign/embed-foundation.cjs after editing.
-function createFoundation({calendar, region, profiles, events, legacy, chapters=15}) {
+function createFoundation({calendar, region, profiles, events, legacy, facts={}, observeLife, chapters=15}) {
  const metrics=['trust','sympathy','respect','closeness','romance','resentment'];
  const valid=id=>typeof id==='string' && /^[a-z][a-z0-9._-]*$/.test(id) && !(id in Object.prototype);
  const index=new Map(), required=new Map();
  function validateTerms(terms=[]){
   for(const [op,key,a,b] of terms){
-   check(['any','not','day','phase','date','region','available','relation','memory','promise','flag','done','chapter','legacyChapter'].includes(op),'Unknown condition '+op);
+   check(['fact','since','any','not','day','phase','date','region','available','relation','memory','promise','flag','done','chapter','legacyChapter'].includes(op),'Unknown condition '+op);
+   if(op==='fact')check(Object.hasOwn(facts,key),'Unknown game fact '+key);
+   if(op==='since')check(index.has(key)&&Number.isSafeInteger(a),'Invalid relative date');
    if(op==='any')key.forEach(validateTerms);
    if(op==='not')validateTerms(key);
    if(['relation','memory','available'].includes(op))check(Object.hasOwn(profiles,key),'Unknown NPC '+key);
@@ -67,6 +69,8 @@ function createFoundation({calendar, region, profiles, events, legacy, chapters=
  function matches(s,x,terms=[]){
   return terms.every(([op,key,a,b])=>{
    switch(op){
+    case 'fact':return facts[key](s,x,a,b);
+    case 'since':return !!x.done[key]&&s.day>=x.done[key].day+a&&s.day<=x.done[key].day+(b??Infinity);
     case 'any':return key.some(group=>matches(s,x,group));
     case 'not':return !matches(s,x,key);
     case 'day':return s.day>=key&&s.day<=(a??Infinity);
@@ -173,11 +177,13 @@ function createFoundation({calendar, region, profiles, events, legacy, chapters=
   // Only the native RW39 transaction applies cash, never the observer or the view.
   return {delta:o.reward??0,desc:v.title+' · '+o.label};
  }
- function observe(s,e){
+ function observe(s,e,before){
   const importing=e.t==='story449'&&['personal632','adventure633','message635'].includes(e.kind);
   const fired=triggers.filter(d=>Object.entries(d.on).every(([k,v])=>e[k]===v));
-  if(!importing&&!fired.length&&!(s.foundation&&e.t==='day'))return;
+  const watching=observeLife&&s.foundation?.done['life.arrival'];
+  if(!watching&&!importing&&!fired.length&&!(s.foundation&&e.t==='day'))return;
   const x=state(s);
+  if(watching)observeLife(s,x,e,before);
   if(importing&&s.foundation)recordLegacy(s,x);
   if(e.t==='day'){
    for(const [id,p] of Object.entries(x.promises)){
@@ -195,9 +201,11 @@ function createFoundation({calendar, region, profiles, events, legacy, chapters=
 
 function foundationData({personal,adventure,inbox}){
  const profiles={
-  marina:{name:'Марина',character:'Внимательная, ценит точность',interests:'Море, городские истории',job:'Редактор',schedule:[0,2]},
+  lexi:{name:'Лекси',guide:true,schedule:[0,1,2]},
+  relex:{name:'Релекс',guide:true,schedule:[0,1,2]},
+  marina:{name:'Марина',character:'Внимательная, ценит точность',interests:'Искусство, путешествия, рестораны',job:'Редактор',schedule:[0,2]},
   artem:{name:'Артём',character:'Общительный, любит собирать друзей',interests:'Фотография, горы',job:'Фотограф',schedule:[0,1,2]},
-  denis:{name:'Денис',character:'Независимый, остро реагирует на несправедливость',interests:'Маршруты, выставки',job:'Гид',schedule:[0,1]}
+  denis:{name:'Денис',character:'Независимый, остро реагирует на несправедливость',interests:'Автомобили, маршруты, бизнес',job:'Гид',schedule:[0,1]}
  };
  function legacy(s){
   const rows=[];
@@ -316,7 +324,103 @@ function foundationData({personal,adventure,inbox}){
    ]}
   ],true);
  }
- return {profiles,events,legacy};
+ // Native facts are read at selection time as well as when rendering the sheet.
+ const facts={
+  hotel:s=>!!s.journey330?.lastStay,
+  stayed:s=>!!(s.journey330?.lastStay||s.life349?.homeDay||s.life349?.homes?.length),
+  walked:s=>!!s.life349?.exploreDay,
+  active:(s,x)=>x.triggered.independent>=x.done['life.day']?.day,
+  prior:s=>!!(s.personal632?.arrival||s.adventure633?.invitation||s.journey330?.stays||s.life349?.history?.length),
+  known:(s,x,key)=>!!x.npc[key].memory.length,
+  tired:s=>s.personal399?.energy<40||s.personal399?.food<30,
+  // more facts
+ };
+ function observeLife(s,x,e,before){
+  const t=x.triggered;
+  if(['personal399','life349','journey339','world359','story449'].includes(e.t)&&
+   ['explore','travel','sleep','activity','study','roomStay','service','mission','visit','daily634','message635','personal632','adventure633'].includes(e.kind)
+   ||e.t.startsWith('shift')&&s.career.shifts)t.independent=s.day;
+  // action receipts
+ }
+ const D=(key,choice)=>['done',key,choice],N=(...terms)=>['not',terms],F=(key,arg)=>['fact',key,arg],
+  OR=(...terms)=>['any',terms.map(t=>[t])],later=(key,n=1,max)=>['since',key,n,max],
+  gate=(o,...when)=>({...o,when}),delay=(days,...list)=>['after',days,list],flag=id=>['flag',id],
+  V=(id,lines,options,...when)=>({id,lines,options,when}),O=option,B=bond,
+  scene=(chapter,id,title,people,when,variants,meta={})=>events.push({chapter,id,title,people,when,variants,type:'side',...meta}),
+  main={type:'main'},sms={phone:true},lex=['lexi'],rel=['relex'],mar=['marina'],duo=['artem','denis'];
+ const intentions=[
+  O('rest','Хочу отдыхать','Лекси · Оставь сумку у стойки и сходи к морю. На прогулку билет не нужен.'),
+  O('earn','Хочу заработать','Релекс · На смену можно выйти и без брони. Давай посмотрим, где сегодня нужны руки.'),
+  O('build','Хочу построить бизнес','Релекс · Для начала загляни в отель как гость. Посмотри, за что сам готов заплатить.'),
+  O('new','Хочу начать новую жизнь','Лекси · У меня в первый день был один план. Найти дорогу к морю, а обратно пойти другим путём.')
+ ];
+ scene(1,'life.arrival','Новая жизнь',lex,[],[
+  V('return',['Лекси · Смотрю, у тебя уже есть своя история. Давай решим, на что выкроить время сейчас.'],intentions,F('prior')),
+  V('train',['Адлер. Двери вагона открываются, в лицо бьёт тёплый воздух. Впереди целый город. Ни ключей в кармане, ни смены по графику.',
+   'Лекси · Видишь море между домами? Я по нему в первый день ориентировалась.',
+   'Релекс · А у тебя на сегодня какие планы? Завтра можно всё переиграть.'],intentions)
+ ],main);
+ const roof=[
+  O('quiet','Нужна тишина. Вечером останусь дома','Лекси · Тогда с утра открой окно. Тут поезда слышно раньше будильника.',flag('quiet')),
+  O('walk','Оставлю вещи и выйду к морю','Релекс · У палатки с гранатовым соком сверни за угол. Дальше уже слышно волны.',flag('outside'))
+ ];
+ scene(1,'life.keys','Где жить?',lex,[D('life.arrival'),F('stayed')],[
+  V('hotel',['Лекси · Давай проверим ключ и этаж, пока стойка рядом. У тебя уже был опыт заселения. Что сделаешь после распаковки?'],roof,F('hotel')),
+  V('home',['Сумка наконец на полу. На столе остался круг от чужой чашки.','Лекси · Теперь у тебя есть адрес. Уже придумал, как проведёшь вечер?'],roof)
+ ],main);
+ scene(1,'life.city','В переулке пахнет кофе',rel,[D('life.arrival'),F('walked')],[
+  V('owner',['Релекс · Посмотри на две веранды через дорогу. У одной очередь, вторая пустая. Куда заглянешь?'],[
+   O('service','Посмотрю, как принимают гостей','У входа в полную кофейню хозяйка уже знает, кто пьёт без сахара.',flag('service.eye')),
+   O('view','Мне бы столик с видом','С пустой веранды видно, как садятся самолёты. Здесь хорошо встречаться без суеты.',flag('terrace'))
+  ],D('life.arrival','build')),
+  V('coast',['За поворотом гул машин стихает. На парапете сохнут акварели, у гостиницы разгружают ящики с персиками.',
+   'Релекс · Я обычно срезаю через двор. Только сегодня там музыканты. Куда пойдём?'],[
+   O('sea','К художникам у воды','Художник даёт посмотреть набросок старого причала. Узнаёшь поворот, где вышел к морю.',flag('watercolor')),
+   O('street','Через двор, послушаем','Вместо концерта здесь репетиция. Барабанщик оставляет тебе адрес летней сцены.',flag('music')),
+   O('hotel','Посмотрим, как живёт отель','У стойки одна семья сдаёт ключи, вторая уже приехала. Администратор переставляет таблички на чемоданах.',flag('service.eye'))
+  ])
+ ],main);
+ scene(1,'life.sketch','Рисунок на чеке',mar,[D('life.arrival'),['memory','marina','personal632.arrival']],[
+  V('helped',['Марина · Спасибо за телефон. Я уже мысленно прощалась со всеми фотографиями из поездок. А вот этот маяк я вчера рисовала на обороте чека.','Она переворачивает листок. На другой стороне заказ на две порции хинкали.'],[
+   O('talk','Покажешь, откуда рисовала?','Марина · С дальней скамейки. Там даже в ливень сухо.',B('marina',{closeness:2},'Мы искали точку для рисунка.')),
+   O('later','Сейчас спешу. Напишешь вечером?','Марина · Договорились. Только сначала заряжу телефон.',delay(1,message('marina','Нашла ещё один вид на маяк. Увидимся у воды?'))),
+   O('pass','Спасибо за рисунок. Хорошей прогулки!','Марина машет рукой и возвращается к альбому.',flag('marina.space'))
+  ],['flag','phoneFound']),
+  V('left',['Позже у киоска снова видишь девушку. Телефон нашёлся в складке сумки.','Марина · Это я тут всех на уши поставила. Прости, что задержала.'],[
+   O('talk','Я тоже вечно теряю ключи. Как тебя зовут?','Марина · Марина. Давай вместе посмеёмся над этим за кофе.',B('marina',{sympathy:1},'Мы разговорились у киоска.')),
+   O('pass','Рад, что всё нашлось. Удачи!','Вы расходитесь без обид.',flag('marina.space'))
+  ])
+ ]);
+ scene(1,'life.lens','Свет на капоте',duo,[D('life.city'),N(['memory','artem','adventure633.invitation']),N(D('pier.meet'))],[
+  V('lens',['У парковки один парень ловит в объектив отражение гор, второй протирает капот.','Артём · Ещё секунду, Денис! Облако пройдёт.','Денис · Пока ты ловишь облако, я уже два заказа мог взять. Ты с камерой дружишь?'],[
+   O('light','Подержу отражатель. Куда направить?','Артём · Прямо сюда! Я в горах обычно один с этим мучаюсь. Дам тебе маршрут.',B('artem',{trust:1},'Мой добровольный ассистент.')),
+   O('drive','А сколько уходит на дорогу в горы?','Денис · Смотря сколько нас. Давай прикинем вместе, когда выберем маршрут.',B('denis',{respect:2},'Ты сразу спросил про расходы.')),
+   O('pass','Я пешком, ребята. Удачной съёмки!','Артём успевает поймать свет. Ты продолжаешь прогулку один.')
+  ])
+ ]);
+ scene(1,'life.day','Первый самостоятельный день',lex,[D('life.keys'),D('life.city')],[
+  V('busy',['Лекси · Ты уже на ногах с утра. Как насчёт перекуса? К вечеру даже любимая работа утомляет.'],[
+   O('pause','Сначала передохну','В распорядке есть бесплатный отдых и перекус.'),
+   O('go','Сначала закончу дела','Проверь силы перед следующей сменой. От них зависит надбавка.')
+  ],F('tired')),
+  V('free',['На экране телефона свободный день. На соседней улице открывается кафе, из гостиницы выходят люди после ночной смены.',
+   'Лекси · Если захочешь, включи личный распорядок. Я обычно сначала завтракаю. А ты?'],[
+    O('job','Посмотрю, где сегодня нужна помощь','Релекс оставил адреса в разделе работы.'),
+    O('city','Выйду без маршрута','Можно навестить знакомых, съездить в другой район или просто пройтись.'),
+    O('home','Хочу хоть раз никуда не спешить','Лекси · Отдыхать тоже надо уметь. Оставлю тебе время до завтра.')
+   ])
+ ],main);
+ scene(1,'life.plan','Мой новый путь',rel,[later('life.day'),F('active')],[
+  V('next',['Утром на подоконнике лежат мелочь, ключи и вчерашний чек. Город уже кажется знакомым.',
+   'Релекс · Я могу оставить тебе пару адресов. О чём хочется узнать первым?'],[
+   O('career','Где набирают людей в команду?','В телефоне останутся предложения смен.'),
+   O('business','Как здесь открывают своё дело?','Релекс советует познакомиться с Сергеем.'),
+   O('travel','Куда съездить на выходных?','Артём собирает компанию в горы.'),
+   O('people','Где собираются местные?','На набережной сегодня встречаются у перил.'),
+   O('wait','Дай мне ещё немного осмотреться','Лекси · Не торопись. Тут и одному есть чем заняться.')
+  ])
+ ],main);
+ return {profiles,events,legacy,facts,observeLife};
 }
 
 if(typeof module!=='undefined')module.exports={createFoundation,foundationData};

@@ -232,3 +232,204 @@ test('daily life remembers named regional acquaintances, migrates old saves and 
  a.ok(re);a.ok(re.current.scene.includes(name));s=choose(s,re,'talk');a.equal(M.daily634View(s).contacts[0].trust,4);a.equal(s.cash,cash);
  s.day+=3;s=M.step(s,{t:'life349',kind:'travel',day:s.day,to:'mountain',mode:'bus'});a.equal(M.daily634View(s).contacts[0].region,'adler');a.notEqual(M.daily634View(s).current?.id,'reunion');
 });
+
+test('story smartphone invitations are persistent, unlock from actual episodes and accept only one valid response',()=>{
+ let s=fresh();const cash=s.cash,day=s.day,reply=(state,id,choice)=>M.step(state,{t:'story449',kind:'message635',day:state.day,id,choice});
+ let q=M.story635Inbox(s);a.equal(q.length,1);a.equal(q[0].id,'artem_invite');a.equal(q[0].read,false);
+ a.ok(M.phone389Inbox(s).some(m=>m.id==='story-artem_invite'));
+ a.throws(()=>reply(s,'marina_followup','warm'));a.throws(()=>reply(s,'artem_invite','fake'));
+ s=reply(s,'artem_invite','accept');a.equal(s.adventure633.invitation.choice,'join');
+ a.equal(M.story635Inbox(s).find(m=>m.id==='artem_invite').read,true);
+ a.throws(()=>reply(s,'artem_invite','accept'));
+ s=M.step(s,{t:'story449',kind:'personal632',day:s.day,id:'arrival',choice:'help'});
+ q=M.story635Inbox(s);a.ok(q.some(m=>m.id==='marina_followup'&&!m.read));
+ s=reply(s,'marina_followup','warm');a.equal(s.cash,cash);a.equal(s.day,day);
+ a.equal(M.story635Inbox(s).find(m=>m.id==='marina_followup').reply,'warm');
+ a.ok(M.story635Inbox(s).find(m=>m.id==='marina_followup').response);
+ const copy=JSON.stringify(s);M.story635Inbox(s);a.equal(JSON.stringify(s),copy);
+ s.day++;a.equal(M.story635Inbox(s).find(m=>m.id==='marina_followup').read,true);
+ a.equal(M.story635Inbox(JSON.parse(JSON.stringify(s))).find(m=>m.id==='marina_followup').reply,'warm');
+});
+
+test('smartphone replies change later story dialogue without requiring a second save',()=>{
+ let s=fresh();s=M.step(s,{t:'story449',kind:'personal632',day:s.day,id:'arrival',choice:'help'});
+ let warm=M.step(structuredClone(s),{t:'story449',kind:'message635',day:s.day,id:'marina_followup',choice:'warm'});
+ let later=M.step(s,{t:'story449',kind:'message635',day:s.day,id:'marina_followup',choice:'later'});
+ warm.campaign73={done:true};later.campaign73={done:true};
+ a.ok(M.personal632View(warm).current.scene.includes('тёплый ответ'));
+ a.ok(M.personal632View(later).current.scene.includes('отложить встречу'));
+});
+
+const old635=require('./legacy-635.json').events;
+const start636=old635.slice(0,-2);
+const storyAction=(kind,id,choice,day=1)=>({t:'story449',kind,id,choice,day});
+const pick636=(s,id,choice,model=M)=>{
+ const scene=model.foundationView(s).available.find(e=>e.id===id);
+ a.ok(scene,'Expected available event '+id);
+ return {...storyAction('choose636',id,choice,s.day),variant:scene.variant};
+};
+const day636={t:'day'};
+
+test('foundation embedded source equals campaign source; legacy v1 and candidate journals remain deterministic',()=>{
+ const source=fs.readFileSync('campaign/foundation.cjs','utf8').split('if(typeof module')[0].trim();
+ a.equal(html.split('// BEGIN foundation636')[1].split('// END foundation636')[0].trim(),source);
+ const fresh=M.fresh();a.equal(M.foundationView(fresh).available.length,0);
+ const old=M.replay(old635);
+ a.equal(old.cash,20000);a.equal(old.day,1);
+ a.equal(M.daily634View(old).contacts[0].name,'София');
+ a.equal(M.foundationView(old).npc.marina.trust,2);
+ const candidate=[...old635,storyAction('message635','marina_followup','warm'),storyAction('message635','artem_invite','accept')];
+ const restored=M.replay(candidate),snapshot=JSON.stringify(restored);
+ a.equal(M.story635Inbox(restored).find(m=>m.id==='marina_followup').replyLabel,'Буду рад увидеться');
+ a.equal(restored.adventure633.invitation.choice,'join');
+ a.equal(restored.foundation.npc.artem.trust,2);
+ a.equal(restored.foundation.npc.marina.sympathy,2);
+ M.phone389Inbox(restored);M.foundationView(restored);
+ a.equal(JSON.stringify(restored),snapshot);
+ const legacyCopy=JSON.parse(snapshot);delete legacyCopy.foundation;
+ a.equal(M.foundationView(legacyCopy).npc.marina.trust,2);
+ a.equal(legacyCopy.foundation,undefined);
+ a.equal(JSON.stringify(M.replay(candidate)),snapshot);
+});
+
+for(const [variant,entry,exit,reply] of [['helped','listen','print','print'],['broken','apology','repair','repair'],['neutral','timer','timer','timer']]){
+ test('pier '+variant+': two decisions, gates, delay, messages, unique receipts and replay',()=>{
+  const journal=[...(variant==='neutral'?start636:old635)];
+  let s=M.replay(journal);
+  function act(e){s=M.step(s,e);journal.push(e)}
+  const decide=(id,o)=>act(pick636(s,id,o));
+  decide('pier.invite',variant==='broken'?'promise':'come');
+  if(variant==='broken'){
+   const stale=pick636(s,'pier.send','send');
+   a.equal(s.foundation.promises['pier.pin'].status,'open');
+   a.ok(!M.foundationView(s).available.some(e=>e.id==='pier.meet'));
+   act(day636);a.equal(s.foundation.promises['pier.pin'].status,'broken');
+   a.equal(s.foundation.npc.artem.resentment,2);
+   a.throws(()=>M.step(s,{...stale,day:s.day}));
+  }
+  const action=pick636(s,'pier.meet',entry);
+  a.equal(action.variant,variant);
+  a.throws(()=>M.step(s,{...action,variant:'fake'}));
+  a.throws(()=>M.step(s,{...action,day:s.day+1}));
+  a.throws(()=>M.step(s,{...action,reward:999999}));
+  a.throws(()=>M.step(s,{...action,choice:'bad'}));
+  act(action);a.throws(()=>M.step(s,action));
+  a.deepEqual(M.replay(journal).foundation,s.foundation);
+  decide('pier.shot',exit);
+  a.equal(s.foundation.pending.length,1);
+  a.equal(M.foundationView(s).available.length,0);
+  const count=s.foundation.messages.length;
+  act(day636);
+  a.equal(s.foundation.pending.length,0);
+  a.equal(s.foundation.messages.length,count+1);
+  a.equal(M.foundationView(s).available[0].id,'pier.reply.'+reply);
+  const note=s.foundation.messages.at(-1),read={t:'story449',kind:'read636',day:s.day,id:note.id};
+  a.throws(()=>M.step(s,{...read,t:'phone389',kind:'read',id:'note-'+note.id}));
+  act(read);a.throws(()=>M.step(s,read));
+  decide('pier.reply.'+reply,'yes');
+  act(day636);a.equal(s.foundation.messages.length,count+2);
+  a.equal(s.foundation.messages.at(-2).read,true);
+  a.equal(s.foundation.history.filter(e=>e.id==='pier.meet').length,1);
+  a.equal(s.cash,M.replay(journal.filter(e=>!['choose636','read636'].includes(e.kind))).cash);
+  a.equal(JSON.stringify(M.replay(JSON.parse(JSON.stringify(journal)))),JSON.stringify(s));
+ });
+}
+
+test('promise fulfilled once; alternate exit skips second dialogue and emits a single letter',()=>{
+ let s=M.replay(start636);
+ const choose=(id,o)=>{s=M.step(s,pick636(s,id,o))};
+ choose('pier.invite','promise');
+ const send=pick636(s,'pier.send','send');
+ s=M.step(s,send);a.throws(()=>M.step(s,send));
+ a.equal(s.foundation.promises['pier.pin'].status,'kept');
+ a.equal(s.foundation.npc.artem.trust,2);
+ a.equal(pick636(s,'pier.meet','pass').variant,'helped');
+ choose('pier.meet','pass');
+ for(let i=0;i<3;i++)s=M.step(s,day636);
+ a.equal(s.foundation.npc.artem.trust,2);
+ a.equal(s.foundation.promises['pier.pin'].status,'kept');
+ a.equal(s.foundation.messages.length,2);
+ a.equal(M.foundationView(s).available.length,0);
+});
+
+test('legacy promise cancellation overrides an earlier favour; map sharing is remembered',()=>{
+ let s=M.replay(old635);s.campaign73={done:true};
+ M.step(s,storyAction('personal632','promise','cancel'));
+ M.step(s,pick636(s,'pier.invite','come'));
+ a.equal(pick636(s,'pier.meet','apology').variant,'broken');
+ s=M.replay(start636);M.step(s,storyAction('adventure633','invitation','join'));
+ M.step(s,{t:'life349',kind:'travel',day:1,to:'mountain',mode:'bus'});
+ M.step(s,storyAction('adventure633','trail','share'));
+ M.step(s,pick636(s,'pier.invite','come'));
+ a.equal(pick636(s,'pier.meet','listen').variant,'helped');
+ a.equal(s.foundation.npc.denis.respect,2);
+});
+
+test('synthetic data only: 15 chapter gates, native action/date/phase, optional task, free play and reward journal',()=>{
+ const {createFoundation}=require('./foundation.cjs');
+ const make=(i)=>({id:'test.'+i,type:'main',chapter:i,title:'Test',people:['artem'],when:[],variants:[
+  {id:'base',lines:['Test'],options:[{id:'ok',label:'OK',effects:[],reward:i===1?150:0}]}
+ ]});
+ const events=Array.from({length:15},(_,i)=>make(i+1));
+ events[0].on={t:'life107',kind:'tick'};
+ events[0].when=[['date',1,1,2027],['day',1,1],['phase',1],['available','artem'],['region','adler']];
+ events[1].when=[['chapter',1],['done','test.1','ok']];
+ events.push({...make(1),id:'extra',type:'side'});
+ const opts={profiles:{artem:{schedule:[1]}},legacy:()=>[],events};
+ a.throws(()=>createFoundation({...opts,events:[make(1),make(1)]}));
+ const src=html.slice(start,end).replace('const events=[];\n // Chapters', 'const events='+JSON.stringify(events)+';\n // Chapters');
+ a.ok(src.includes('test.15'));
+ const model=vm.runInNewContext(src+';RW39',{structuredClone,console,window:{}});
+ const log=[...start636,{t:'life107',kind:'start',day:1}];
+ let s=model.replay(log);
+ const step=e=>{s=model.step(s,e);log.push(e)};
+ a.ok(!model.foundationView(s).available.some(e=>e.id==='test.1'));
+ step({t:'life107',kind:'tick',phase:0,day:1});
+ const cash=s.cash;
+ for(let i=1;i<=15;i++){
+  const e=pick636(s,'test.'+i,'ok',model);
+  step(e);a.throws(()=>model.step(s,e));
+  a.equal(model.foundationView(s).campaign.done,i);
+ }
+ a.equal(model.foundationView(s).campaign.free,true);
+ step(pick636(s,'extra','ok',model));
+ a.equal(s.cash,cash+300);
+ step(day636);
+ a.equal(s.day,2);a.equal(s.cash,model.replay(log).cash);
+ a.equal(model.foundationView(s).campaign.free,true);
+});
+
+test('warm reply opens an additional dialogue only with trust, including after reload',()=>{
+ for(const choice of ['warm','later']){
+  const log=[...old635,storyAction('message635','marina_followup',choice)];
+  let s=M.replay(log);
+  log.push(pick636(s,'pier.invite','come'));
+  s=M.replay(log);
+  const scene=M.foundationView(s).available.find(e=>e.id==='pier.meet');
+  a.equal(scene.options.some(o=>o.id==='portrait'),choice==='warm');
+  const portrait=pick636(s,'pier.meet','portrait');
+  if(choice==='later'){a.throws(()=>M.step(s,portrait));continue}
+  log.push(portrait);s=M.replay(log);
+  a.equal(s.foundation.npc.marina.romance,1);
+  a.equal(pick636(s,'pier.shot','timer').variant,'portraits');
+  log.push(pick636(s,'pier.shot','timer'),day636);
+  a.ok(M.foundationView(M.replay(log)).available.some(e=>e.id==='pier.reply.timer'));
+ }
+});
+
+test('reject invalid story definitions before gameplay and leave the save intact',()=>{
+ const {createFoundation}=require('./foundation.cjs');
+ const item={id:'proof',chapter:1,type:'main',people:['a'],when:[],variants:[
+  {id:'base',lines:['hello'],options:[{id:'one',label:'1',effects:[]}]}
+ ]};
+ const compile=event=>createFoundation({profiles:{a:{}},events:[event]});
+ a.throws(()=>compile({...item,when:[['done','missing']]}));
+ a.throws(()=>compile({...item,when:[['relation','a','bad',1]]}));
+ a.throws(()=>compile({...item,chapter:16}));
+ a.throws(()=>compile({...item,id:'constructor'}));
+ a.throws(()=>compile({...item,variants:[...item.variants,...item.variants]}));
+ a.throws(()=>compile({...item,people:['unknown']}));
+ const s=M.replay(old635),before=JSON.stringify(s);
+ a.throws(()=>M.step(s,storyAction('choose636','pier.invite','come')));
+ a.equal(JSON.stringify(s),before);
+});

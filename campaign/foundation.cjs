@@ -1,0 +1,322 @@
+// Canonical source. Run node campaign/embed-foundation.cjs after editing.
+function createFoundation({calendar, region, profiles, events, legacy, chapters=15}) {
+ const metrics=['trust','sympathy','respect','closeness','romance','resentment'];
+ const valid=id=>typeof id==='string' && /^[a-z][a-z0-9._-]*$/.test(id) && !(id in Object.prototype);
+ const index=new Map(), required=new Map();
+ function validateTerms(terms=[]){
+  for(const [op,key,a,b] of terms){
+   check(['any','not','day','phase','date','region','available','relation','memory','promise','flag','done','chapter','legacyChapter'].includes(op),'Unknown condition '+op);
+   if(op==='any')key.forEach(validateTerms);
+   if(op==='not')validateTerms(key);
+   if(['relation','memory','available'].includes(op))check(Object.hasOwn(profiles,key),'Unknown NPC '+key);
+   if(op==='relation')check(metrics.includes(a)&&Number.isFinite(b),'Invalid threshold');
+   if(op==='done')check(index.has(key),'Missing event '+key);
+  }
+ }
+ function validateEffects(list){
+  for(const [op,id,value] of list){
+   check(['bond','message','after','promise','keep','flag'].includes(op),'Unknown effect '+op);
+   if(op==='bond'||op==='message')check(Object.hasOwn(profiles,id),'Unknown NPC '+id);
+   if(op==='bond')check(Object.entries(value).every(([k,n])=>metrics.includes(k)&&Number.isSafeInteger(n)),'Invalid relationship');
+   if(op==='after'){check(Number.isSafeInteger(id)&&id>0,'Invalid delay');validateEffects(value)}
+   if(['promise','keep','flag'].includes(op))check(valid(id),'Invalid story key');
+   if(op==='promise'){
+    check(value.title&&Object.hasOwn(profiles,value.who)&&Number.isSafeInteger(value.days)&&value.days>=0,'Invalid promise');
+    validateEffects(value.kept);validateEffects(value.broken);
+   }
+  }
+ }
+ function check(ok,reason){if(!ok)throw Error(reason)}
+ for(const event of events){
+  const {id,chapter,type,people,when,variants}=event;
+  check(valid(id)&&!index.has(id)&&['main','side'].includes(type),'Invalid or duplicate event '+id);
+  check(people.length&&people.every(p=>Object.hasOwn(profiles,p))&&Array.isArray(when)&&variants.length,'Invalid participants or conditions '+id);
+  check(Number.isInteger(chapter)&&chapter>=0&&chapter<=chapters&&(chapter||type==='side'),'Invalid chapter '+id);
+  if(type==='main'){
+   if(!required.has(chapter))required.set(chapter,[]);
+   required.get(chapter).push(id);
+  }
+  const names=new Set();
+  for(const v of variants){
+   check(valid(v.id)&&!names.has(v.id)&&v.lines.length&&v.options.length,'Invalid variant '+id);
+   names.add(v.id);
+   const options=new Set();
+   for(const o of v.options){
+    check(valid(o.id)&&!options.has(o.id)&&o.label&&Array.isArray(o.effects),'Invalid option '+id);
+    check(Number.isSafeInteger(o.reward??0)&&(o.reward??0)>=0,'Invalid reward');
+    options.add(o.id);
+   }
+  }
+  index.set(id,event);
+ }
+ for(const e of events){
+  validateTerms(e.when);
+  if(e.on)check(typeof e.on.t==='string','Missing action type');
+  for(const v of e.variants){
+   validateTerms(v.when);
+   for(const o of v.options){validateTerms(o.when);validateEffects(o.effects)}
+  }
+ }
+ const triggers=events.filter(e=>e.on);
+ const phase=s=>s.live109?.phase??0;
+ function progress(x){
+  let done=0;
+  while(done<chapters&&required.get(done+1)?.every(id=>x.done[id]))done++;
+  return {done,total:chapters,free:done===chapters};
+ }
+ function matches(s,x,terms=[]){
+  return terms.every(([op,key,a,b])=>{
+   switch(op){
+    case 'any':return key.some(group=>matches(s,x,group));
+    case 'not':return !matches(s,x,key);
+    case 'day':return s.day>=key&&s.day<=(a??Infinity);
+    case 'phase':return phase(s)===key;
+    case 'date':{const d=calendar(s.day);return d.month===key&&d.date===a&&(b==null||d.year===b)}
+    case 'region':return region(s)===key;
+    case 'available':return profiles[key].schedule.includes(phase(s));
+    case 'relation':return x.npc[key][a]>=b;
+    case 'memory':return x.npc[key].memory.some(m=>m.id===a);
+    case 'promise':return x.promises[key]?.status===a;
+    case 'flag':return x.flags[key]===true;
+    case 'done':return !!x.done[key]&&(!a||x.done[key].choice===a)&&(!b||x.done[key].variant===b);
+    case 'chapter':return progress(x).done>=key;
+    case 'legacyChapter':return !!s['campaign'+key]?.done;
+    default:throw Error('Unknown story condition '+op);
+   }
+  });
+ }
+ function effects(s,x,list,source,day=s.day){
+  for(const [op,id,value,extra] of list){
+   switch(op){
+    case 'bond':{
+     const npc=x.npc[id];
+     for(const [key,n] of Object.entries(value)){
+      check(metrics.includes(key)&&Number.isSafeInteger(n),'Invalid relationship');
+      npc[key]=Math.max(key==='resentment'?0:-100,Math.min(100,npc[key]+n));
+     }
+     if(extra)npc.memory.push({id:source,day,text:extra});
+     break;
+    }
+    case 'flag':x.flags[id]=true;break;
+    case 'message':{
+     const number=x.messages.filter(m=>m.source===source).length;
+     x.messages.push({id:'m.'+source+'.'+number,day,from:id,text:value,read:false,source});break;
+    }
+    case 'after':
+     check(Number.isInteger(id)&&id>0,'Invalid delay');
+     x.pending.push({day:day+id,source,list:value});break;
+    case 'promise':
+     check(valid(id)&&!x.promises[id]&&Number.isInteger(value.days)&&value.days>=0,'Обещание уже дано');
+     x.promises[id]={who:value.who,title:value.title,day,due:day+value.days,status:'open',kept:value.kept,broken:value.broken};
+     break;
+    case 'keep':settle(s,x,id,'kept');break;
+    default:throw Error('Unknown story effect '+op);
+   }
+  }
+ }
+ function settle(s,x,id,status){
+  const p=x.promises[id];
+  check(p?.status==='open'&&(status==='kept'?s.day<=p.due:s.day>p.due),'Срок обещания истёк или оно уже закрыто');
+  p.status=status;p.closed=s.day;
+  effects(s,x,p[status],id+'.'+status);
+ }
+ function recordLegacy(s,x){
+  for(const rec of legacy(s)){
+   if(x.imported[rec.id])continue;
+   x.imported[rec.id]=true;
+   x.history.push({id:rec.id,day:rec.day,choice:rec.choice,label:rec.label});
+   effects(s,x,rec.effects,rec.id,rec.day);
+  }
+ }
+ function state(s){
+  if(s.foundation){
+   check(s.foundation.version===1,'Неизвестная версия сюжета');
+   return s.foundation;
+  }
+  const npc={};
+  for(const id of Object.keys(profiles))npc[id]={...Object.fromEntries(metrics.map(k=>[k,0])),memory:[]};
+  const x={version:1,npc,done:{},flags:{},promises:{},messages:[],history:[],pending:[],imported:{},triggered:{}};
+  recordLegacy(s,x);
+  return x;
+ }
+ function current(s,x,e,done){
+  if(!s.journey330?.path||x.done[e.id]||e.chapter>done+1||(e.on&&!x.triggered[e.id])||!matches(s,x,e.when))return;
+  const v=e.variants.find(v=>matches(s,x,v.when));
+  if(!v)return;
+  const options=v.options.filter(o=>matches(s,x,o.when));
+  if(options.length)return {id:e.id,title:e.title,type:e.type,chapter:e.chapter,people:e.people,phone:e.phone,variant:v.id,lines:v.lines,options};
+ }
+ function view(s){
+  const x=state(s),campaign=progress(x);
+  const available=events.map(e=>current(s,x,e,campaign.done)).filter(Boolean)
+   .map(e=>({...e,options:e.options.map(({id,label})=>({id,label}))}));
+  return {campaign,available,profiles,npc:x.npc,history:x.history,promises:x.promises,messages:x.messages,phase:phase(s)};
+ }
+ function choose(s,e){
+  check(s.journey330?.path&&e.day===s.day,'Событие устарело');
+  const x=state(s);
+  if(e.kind==='read636'){
+   const m=x.messages.find(m=>m.id===e.id);
+   check(m&&!m.read,'Нет нового сообщения');
+   m.read=true;s.foundation=x;
+   return {delta:0,desc:'Прочитано · '+profiles[m.from].name};
+  }
+  const def=index.get(e.id),v=def&&current(s,x,def,progress(x).done);
+  const o=v&&v.variant===e.variant&&v.options.find(o=>o.id===e.choice);
+  check(o,'Решение уже принято или условия изменились');
+  const row={id:e.id,day:s.day,variant:v.variant,choice:o.id,label:o.label,title:v.title,chapter:v.chapter,
+   lines:v.lines,phone:v.phone,people:v.people,result:o.result};
+  x.done[e.id]={day:s.day,variant:e.variant,choice:o.id};
+  x.history.push(row);
+  effects(s,x,o.effects,e.id);
+  s.foundation=x;
+  // Only the native RW39 transaction applies cash, never the observer or the view.
+  return {delta:o.reward??0,desc:v.title+' · '+o.label};
+ }
+ function observe(s,e){
+  const importing=e.t==='story449'&&['personal632','adventure633','message635'].includes(e.kind);
+  const fired=triggers.filter(d=>Object.entries(d.on).every(([k,v])=>e[k]===v));
+  if(!importing&&!fired.length&&!(s.foundation&&e.t==='day'))return;
+  const x=state(s);
+  if(importing&&s.foundation)recordLegacy(s,x);
+  if(e.t==='day'){
+   for(const [id,p] of Object.entries(x.promises)){
+    if(p.status==='open'&&s.day>p.due)settle(s,x,id,'broken');
+   }
+   const due=x.pending.filter(p=>p.day<=s.day);
+   x.pending=x.pending.filter(p=>p.day>s.day);
+   for(const p of due)effects(s,x,p.list,p.source);
+  }
+  for(const d of fired)x.triggered[d.id]??=s.day;
+  s.foundation=x;
+ }
+ return {view,choose,observe};
+}
+
+function foundationData({personal,adventure,inbox}){
+ const profiles={
+  marina:{name:'Марина',character:'Внимательная, ценит точность',interests:'Море, городские истории',job:'Редактор',schedule:[0,2]},
+  artem:{name:'Артём',character:'Общительный, любит собирать друзей',interests:'Фотография, горы',job:'Фотограф',schedule:[0,1,2]},
+  denis:{name:'Денис',character:'Независимый, остро реагирует на несправедливость',interests:'Маршруты, выставки',job:'Гид',schedule:[0,1]}
+ };
+ function legacy(s){
+  const rows=[];
+  for(const [key,episodes] of [['personal632',personal],['adventure633',adventure]]){
+   for(const ep of episodes){
+    const r=s[key]?.[ep.id],o=r&&ep.options.find(o=>o.id===r.choice);
+    if(!o)continue;
+    const effects=key==='personal632'?
+     [['bond','marina',{trust:o.delta,sympathy:Math.sign(o.delta)},o.result]]:
+     [['bond','artem',{trust:o.friend},o.result],['bond','denis',{respect:o.rival},o.result]];
+    if(ep.id==='arrival'&&o.id==='help')effects.push(['flag','phoneFound']);
+    if(ep.id==='trail'&&o.id==='share')effects.push(['flag','sharedMap']);
+    if(ep.id==='promise'){
+     effects.push(['flag',o.id==='cancel'?'missedSunset':'keptSunset']);
+     if(o.id==='cancel')effects.push(['bond','marina',{resentment:2}]);
+    }
+    rows.push({id:key+'.'+ep.id,...r,label:o.label,effects});
+   }
+  }
+  if(s.story635)for(const m of inbox(s)){
+   if(!m.reply)continue;
+   const who=m.id.split('_')[0],r=s.story635[m.id];
+   rows.push({id:'message635.'+m.id,...r,label:m.replyLabel,effects:[
+    ['bond',who,{sympathy:['warm','accept','meet'].includes(m.reply)?1:0},m.replyLabel]
+   ]});
+  }
+  return rows.sort((a,b)=>a.day-b.day);
+ }
+ const all=['marina','artem','denis'];
+ const events=[];
+ // Chapters 1–15 are reserved for authored data. Chapter zero is independent.
+ const side=(id,title,people,when,variants,phone=false)=>events.push({id,title,people,when,variants,phone,chapter:0,type:'side'});
+ const option=(id,label,result,...effects)=>({id,label,result,effects});
+ const message=(who,text)=>['message',who,text];
+ const bond=(who,delta,text)=>['bond',who,delta,text];
+ const pin='pier.pin';
+ side('pier.invite','Встреча у причала',['artem'],[],[{
+  id:'request',lines:['Артём · Мы с Мариной и Денисом ищем место для общего снимка. Скинешь точку у старого причала до конца сегодняшнего дня?'],
+  options:[
+   option('promise','Обещаю прислать точку сегодня','Артём ждёт координаты до конца дня.',['promise',pin,{
+    who:'artem',title:'Прислать Артёму точку у причала',days:0,
+    kept:[bond('artem',{trust:2,respect:1},'Ты вовремя прислал координаты.'),message('artem','Нашёл причал по твоей точке! Мы уже у перил.')],
+    broken:[bond('artem',{trust:-2,resentment:2},'Ты обещал прислать точку, но так и не написал.'),message('artem','Вчера мы ждали у другого входа. Сегодня нашли причал сами. Поговорим?')]
+   }]),
+   option('come','Приду, но точку не обещаю','Артём · Тогда найдём место сами. Увидимся у перил.')
+  ]
+ }],true);
+ side('pier.send','Отправить координаты',['artem'],[['promise',pin,'open']],[{
+  id:'reminder',lines:['Артём · У воды два спуска. Нужен тот, что за маяком?'],
+  options:[option('send','Отправить точку за маяком','Координаты доставлены.', ['keep',pin])]
+ }],true);
+ const broken=['any',[[['promise',pin,'broken']],[['flag','missedSunset']]]];
+ const helped=['any',[[['flag','phoneFound']],[['flag','sharedMap']],[['promise',pin,'kept']],[['flag','keptSunset']]]];
+ const end=(route,text,reply,who,...changes)=>option(route,text,reply,...changes,
+  ['after',1,[['flag','pier.'+route],message(who,{
+   print:'Проявил снимок. На обороте оставил место для наших четырёх подписей.',
+   repair:'Я вернулся к причалу. Спасибо, что выслушал. Давай попробуем ещё раз.',
+   timer:'Снимок уже готов! Заберём отпечатки вместе?',
+   pass:'Отправляю тебе вид на море. Наш разговор останется между нами.'
+  }[route])]]);
+ const pass=end('pass','Оставлю выбор вам','Марина убирает телефон. Вы молча смотрите на волны.','marina',bond('marina',{respect:1},'Ты оставил решение друзьям.'));
+ side('pier.meet','Четверо у воды',all,[['done','pier.invite'],['not',[['promise',pin,'open']]]],[
+  {id:'broken',when:[broken],lines:[
+   'У перил щёлкает затвор. На экране только море. Артём поворачивает камеру объективом вниз.',
+   'Марина · Самое тяжёлое — стоять и гадать, придёт человек или нет.',
+   'Артём · Мы рассчитывали на тебя. Что помешало предупредить?',
+   'Денис · Подожди, пусть сам скажет.'
+  ],options:[option('apology','Я подвёл вас. Давайте я выслушаю каждого.','Денис отходит от камеры и освобождает тебе место.',
+    bond('artem',{resentment:-1,respect:1},'Ты признал ошибку.'),bond('marina',{respect:1},'Ты не стал оправдываться.')),pass]},
+  {id:'helped',when:[helped],lines:[
+   'На мокрых досках лежат три отпечатка. Артём достаёт из конверта четвёртый.',
+   'Марина · Когда кому-то из нас нужна была помощь, ты оказался рядом.',
+   'Артём · Поэтому последний кадр выбираешь ты.',
+   'Денис · Только давай без постановки. Вон, видишь отражение в луже?'
+  ],options:[option('listen','Денис, покажи, откуда снимать.','Вы приседаете у самой воды. В отражении видны все четверо.',
+    bond('denis',{respect:2,closeness:1},'Ты дал мне выбрать ракурс.'),bond('marina',{closeness:1},'Мы вместе искали отражение.')),
+    {...option('portrait','Марина, давай снимем друг друга.','Марина смущённо улыбается. Вместо одного снимка у вас теперь два.',
+     bond('marina',{romance:1,closeness:1},'Мы обменялись портретами.')),
+     when:[['relation','marina','trust',2],['memory','marina','message635.marina_followup'],['relation','marina','sympathy',2]]},pass]},
+  {id:'neutral',lines:[
+   'Ветер уносит бумажный стаканчик. Ты подхватываешь его у края причала.',
+   'Марина · Привет! Мы тут решаем, кому остаться за кадром.',
+   'Артём · У меня штатив в рюкзаке, но пульт сел.',
+   'Денис · Вон за нами парусник! Ещё минута, и он уйдёт за маяк.'
+  ],options:[option('timer','А если поставить таймер и успеть всем?','Артём протягивает тебе штатив.',
+    bond('artem',{sympathy:1},'Ты придумал, как попасть в кадр всем.')),pass]}
+ ]);
+ side('pier.shot','Последний кадр',all,[['done','pier.meet'],['not',[['done','pier.meet','pass']]]],[
+  {id:'second',when:[['done','pier.meet','apology']],lines:['Артём · Если задержишься, просто напиши.','Марина · А сейчас побудь с нами. Хоть пять минут.','Денис · Камеру пока уберём?'],
+   options:[end('repair','Убрать камеру и остаться','Вы садитесь на скамью у перил. Первым смеётся Артём.','artem',
+    bond('artem',{trust:1,resentment:-1},'Ты остался поговорить.'),bond('marina',{trust:1},'Ты сдержал слово у причала.')),pass]},
+  {id:'portraits',when:[['done','pier.meet','portrait']],lines:[
+   'Марина · Я обычно прячусь от камеры. А этот кадр мне нравится.',
+   'Артём · Есть ещё один, где вы смеётесь. Напечатать?',
+   'Денис · Давайте сначала спросим Марину.'
+  ],options:[end('timer','Марина, выберешь снимок сама?','Она выбирает самый первый. На нём чуть смазан горизонт.','marina',
+   bond('marina',{respect:1,closeness:1},'Ты оставил мне выбор портрета.')),pass]},
+  {id:'shared',when:[['done','pier.meet','listen'],['relation','denis','respect',1]],lines:[
+   'Денис · В отражении не видно, кто держит камеру. Чьё имя ставим?',
+   'Марина · А если подписать от руки?', 'Артём · У меня как раз есть маркер.'
+  ],options:[end('print','Оставить место для четырёх подписей','Каждый пишет своё имя. Артём бережно прячет снимок в конверт.','artem',
+   bond('denis',{trust:2},'Ты разделил авторство.'),bond('artem',{respect:2},'Ты отметил вклад каждого.')),pass]},
+  {id:'race',lines:['Артём · Десять секунд!','Марина · Осторожно, здесь скользко!','Денис · Я подержу штатив. Кто нажмёт?'],
+   options:[end('timer','Нажать и встать рядом с друзьями','Щелчок. В кадре все смеются, а между вами белеет парус.','denis',
+    bond('denis',{sympathy:1},'Наш первый общий снимок.'),bond('marina',{sympathy:1},'Ты успел к нам в кадр.')),pass]}
+ ]);
+ for(const [route,who,title,line,yes] of [
+  ['print','denis','Общий альбом','Денис · Возьмёшь наш снимок в общий альбом?','Добавить снимок в альбом'],
+  ['repair','artem','Второй шанс','Артём · Договоримся ждать у маяка, если опять разминёмся?','Выбрать маяк местом встречи'],
+  ['timer','marina','Первый отпечаток','Марина · Хочешь, я сохраню тебе первый отпечаток?','Попросить отложить снимок']
+ ]){
+  side('pier.reply.'+route,title,[who],[['flag','pier.'+route],['relation',who,route==='print'?'trust':route==='repair'?'respect':'sympathy',1]],[
+   {id:'offer',lines:[line],options:[
+    option('yes',yes,'Договорились!',bond(who,{closeness:1},yes),message(who,'Договорились!')),
+    option('no','В другой раз','Хорошо, до встречи.',message(who,'Хорошо, до встречи.'))
+   ]}
+  ],true);
+ }
+ return {profiles,events,legacy};
+}
+
+if(typeof module!=='undefined')module.exports={createFoundation,foundationData};

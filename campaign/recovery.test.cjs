@@ -284,14 +284,14 @@ test('no capital route to 12 with ordinary paid tasks and independent life',()=>
  g.day();g.gig();a.equal(g.main().variant,'funded')
  finish12(g,'reset')
 })
-test('64.8 catalogue and all chapter shell data',()=>{
+test('64.9 catalogue and all chapter shell data',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events
  for(const [ch,m,d] of [[10,10,10],[11,12,20],[12,15,30]]){
   const events=rows.filter(e=>e.chapter===ch)
   a.equal(events.filter(e=>e.type==='main').length,m);a.equal(events.length,m+d)
  }
  a.equal(rows.filter(e=>e.chapter===13&&e.type==='main').length,15)
- a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,92)
+ a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,96)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='main').length,20)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='side').length,35)
  a.equal(rows.filter(e=>e.chapter===15&&e.type==='main').length,20)
@@ -577,7 +577,7 @@ test('15 · planned trip can be cancelled, and all assets remain available after
 test('campaign totals use actual data, not a count of choices',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events,main=rows.filter(e=>e.chapter>=1)
  console.log('campaign counts',JSON.stringify({events:main.length,main:main.filter(e=>e.type==='main').length,variants:main.reduce((n,e)=>n+e.variants.length,0),independent:rows.filter(e=>e.chapter===0).length}))
- a.equal(main.length,551)
+ a.equal(main.length,555)
 })
 
 
@@ -797,4 +797,44 @@ test('64.8 · cancellation restores independent schedule without new relationshi
  const n=g.s.foundation.stage13.npc648
  a.equal(n.forecast.find(d=>d.day===date).people.find(p=>p.who==='artem').status,'free')
  a.equal(g.s.foundation.npc.artem.trust,trust);a.equal(g.s.cash,cash);g.reload()
+})
+
+test('64.9 · two actual heavy weeks unlock recovery plan; three real free days fulfill it once',()=>{
+ const g=game();to13(g);g.pick('review','price.overload')
+ g.pick('enable','extra13.longview')
+ const q=()=>g.s.foundation.stage13.long649
+ a.equal(q().weeks.length,0);a.ok(!g.scene('extra13.longload'))
+ for(let i=0;i<14;i++){work647(g);g.day()}
+ a.equal(q().weeks.length,2);a.ok(q().weeks.every(w=>w.work===7&&w.restOnly===0))
+ a.ok(g.scene('extra13.longload'))
+ const cash=g.s.cash;g.pick('plan','extra13.longload');a.equal(g.s.cash,cash)
+ for(let i=0;i<7;i++){if(i<3)g.walk();g.day()}
+ a.equal(q().plan.status,'kept');a.equal(q().plan.restOnly,3)
+ a.ok(g.scene('extra13.longresult'))
+ g.pick('review','extra13.longresult')
+ a.equal(g.s.foundation.messages.filter(m=>m.source==='price.long649'&&m.text.startsWith('План восстановления выполнен')).length,1)
+ g.day();a.equal(q().plan.status,'kept');a.ok(!g.scene('extra13.longresult'));g.reload()
+})
+test('64.9 · balanced weeks need real paid work and real rest; idle time is not recovery',()=>{
+ const g=game();to13(g);g.pick('review','price.overload')
+ g.pick('enable','extra13.longview')
+ const q=()=>g.s.foundation.stage13.long649
+ for(let i=0;i<14;i++)g.day()
+ a.ok(q().weeks.every(w=>w.work===0&&w.restOnly===0))
+ a.ok(!g.scene('extra13.longbalance'));a.ok(!g.scene('extra13.longload'))
+ for(let i=0;i<14;i++){if(i%7<3)work647(g);else if(i%7<5)g.walk();g.day()}
+ a.equal(q().weeks.length,4);a.ok(q().weeks.slice(-2).every(w=>w.work===3&&w.restOnly===2))
+ a.ok(g.scene('extra13.longbalance'))
+ const cash=g.s.cash;g.pick('review','extra13.longbalance');a.equal(g.s.cash,cash)
+ a.ok(!g.scene('extra13.longbalance'));g.reload()
+})
+test('64.9 · idle week cannot fulfill recovery plan and no hidden financial penalty',()=>{
+ const g=game();to13(g);g.pick('review','price.overload');g.pick('enable','extra13.longview')
+ for(let i=0;i<14;i++){work647(g);g.day()}
+ g.pick('plan','extra13.longload')
+ const cash=g.s.cash
+ for(let i=0;i<7;i++)g.day()
+ const p=g.s.foundation.stage13.long649.plan
+ a.equal(p.status,'missed');a.equal(p.restOnly,0);a.equal(g.s.cash,cash)
+ a.ok(g.scene('extra13.longresult'));g.reload()
 })

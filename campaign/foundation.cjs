@@ -391,7 +391,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
-  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before)}
+  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before);record649(s,x,e,before,effectsForDay)}
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
@@ -2272,7 +2272,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   O('career','Профессиональное развитие','Доход определяется реальной работой.'),
   O('travel','Путешествия','Маршруты остаются добровольными.'),
   O('reset','Спокойный новый этап','Все имеющиеся активы и долги сохранены.')],[OR(D('price.community','pass'),f13('community'))])
- const lifeReport641=(s,x)=>{const p=x.stage13;return 'С начала главы: кошелёк '+p.open.cash+' → '+s.cash+' RC · энергия '+p.energy+' → '+(s.personal399?.energy??100)+' · дней с отдыхом '+p.restDays.length+' · дней с оплаченной работой '+p.workDays.length+'. Изменение кошелька не равно прибыли. '+encounterReport645(s,x)+(calendarOn647(x)?' '+calendarSummary647(s,x):'')}
+ const lifeReport641=(s,x)=>{const p=x.stage13;return 'С начала главы: кошелёк '+p.open.cash+' → '+s.cash+' RC · энергия '+p.energy+' → '+(s.personal399?.energy??100)+' · дней с отдыхом '+p.restDays.length+' · дней с оплаченной работой '+p.workDays.length+'. Изменение кошелька не равно прибыли. '+encounterReport645(s,x)+(calendarOn647(x)?' '+calendarSummary647(s,x):'')+(longOn649(x)?' '+longReport649(s,x):'')}
  const finish641=(id,title,line,...terms)=>V(id,[title,line,lifeReport641,cash640,audit641],[O('next','Продолжить жизнь','Итог сохранён. Глава 14 откроется после следующего обновления.')],...terms)
  price13('end','Итоговый жизненный отчёт','relex',[
   finish641('delegated','Команда вместо ручного контроля','Тридцать суток завершились без зарегистрированных ручных операций и потери делегирования.',D('price.priority','delegate'),f13('auditPass')),
@@ -2634,6 +2634,84 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   }
   if(e.t==='day'||e.kind==='choose636'||!n.forecast.length){
    n.forecast=Array.from({length:7},(_,i)=>npcDay648(x,s.day+i))
+  }
+ }
+
+
+ // 64.9 · Optional longitudinal consequences. No invented wages, titles or family status.
+ const longOn649=x=>x.done['extra13.longview']?.choice==='enable'
+ const long649=x=>x.stage13?.long649
+ const longPeople649=['artem','marina','denis','sergey']
+ const longTrust649=x=>Object.fromEntries(longPeople649.map(id=>[id,x.npc[id].trust]))
+ const longStreak649=(x,test)=>{const a=long649(x)?.weeks||[];return a.length>=2&&a.slice(-2).every(test)}
+ const longHeavy649=w=>w.work>=5&&w.restOnly<=1
+ const longBalanced649=w=>w.work>=2&&w.restOnly>=2
+ const longReport649=(s,x)=>{
+  const q=long649(x),w=q?.weeks.at(-1)
+  if(!w)return 'Недельный отчёт появится после семи закрытых суток.'
+  const p=q.plan
+  return 'Неделя '+w.number+' · рабочих суток '+w.work+'/7 · свободных суток с отдыхом '+w.restOnly+'/7 · смен '+w.shifts+' · курсов '+w.studies+' · суток с полным делегированием '+w.delegated+' · изменение кошелька '+w.cashDelta+' RC (не прибыль) · нагрузка '+w.stress+'/100. '+longPeople649.map(id=>profiles[id].name+': доверие '+w.trustStart[id]+' → '+w.trustEnd[id]).join(' · ')+(p?' · план восстановления: '+p.restOnly+'/3 свободных суток, '+({active:'в процессе',kept:'выполнен',missed:'не выполнен',closed:'завершён с главой'}[p.status])+'.':'')
+ }
+ facts.long649=(s,x,k)=>{
+  if(!longOn649(x)||x.done['price.end'])return false
+  if(k==='heavy')return longStreak649(x,longHeavy649)
+  if(k==='balance')return longStreak649(x,longBalanced649)
+  if(k==='result')return ['kept','missed'].includes(long649(x)?.plan?.status)
+  return false
+ }
+ side13('longview','Две недели из твоей жизни','lexi',
+  ['Лекси · Один день ещё не определяет твой характер. Давай наблюдать за поступками несколько недель.','Отчёт учитывает только закрытые сутки, реальные смены, отдых, обучение, договоры и доверие. Не начисляет деньги и не меняет профессию.'],
+  [O('enable','Включить недельный дневник','Первый отчёт через семь закрытых суток.'),O('keep','Без недельного дневника','Сюжет не блокируется.')],N(D('price.end')))
+ side13('longload','Две недели без передышки','sergey',
+  ['Сергей · Две недели подряд ты работал минимум пять дней и почти не оставлял свободного времени. Это уже привычка, а не случайность.',longReport649,'Предлагаю семь суток для проверки нового ритма: минимум три дня с реальным отдыхом и без оплаченной работы или ручного управления.'],
+  [O('plan','Попробовать неделю восстановления','План проверит поступки; деньги и должность не меняются.'),O('observe','Пока ничего не обещать','Штрафа за отказ нет.')],F('long649','heavy'))
+ side13('longresult','Что изменилось за неделю','sergey',
+  [(s,x)=>{const p=long649(x).plan;return (p.status==='kept'?'Ты действительно изменил расписание. ':'Новый ритм пока не получился. ')+'Свободных суток с отдыхом: '+p.restOnly+'/3 за 7 дней.'},longReport649],
+  [O('review','Посмотреть результат','Повторного начисления денег или изменения отношений нет.')],F('long649','result'))
+ side13('longbalance','Ритм, которому можно доверять','artem',
+  ['Артём · Уже две недели ты успеваешь и работать, и выделять отдельные дни на жизнь. Хорошо, когда это подтверждено поступками.',longReport649],
+  [O('review','Сохранить этот ритм','Никакой награды за один разговор.')],F('long649','balance'))
+ function record649(s,x,e,before,emit){
+  if(!longOn649(x)||!x.stage13)return
+  const t=x.stage13,q=t.long649??={started:s.day,days:0,weeks:[],current:[],baseCash:s.cash,baseShifts:totalShifts641(s),baseTrust:longTrust649(x),studies:0,plan:null}
+  if(x.done['price.end']){
+   if(e.kind==='choose636'&&e.id==='price.end'){
+    if(q.plan?.status==='active'){q.plan.status='closed';q.plan.closed=s.day}
+    if(x.outlook641)x.outlook641.long649=structuredClone(q)
+   }
+   return
+  }
+  if(e.kind==='choose636'&&e.id==='extra13.longload'&&e.choice==='plan'){
+   q.plan={start:s.day,days:0,restOnly:0,status:'active'}
+  }
+  if(e.t==='personal399'&&e.kind==='study')q.studies++
+  if(e.t!=='day')return
+  const r=t.rhythm?.days.at(-1)
+  if(!r||r.day!==before.day||q.lastDay===r.day)return
+  q.lastDay=r.day;q.days++
+  const row={day:r.day,work:r.work,restOnly:r.recovery&&!r.work,delegated:available641(s)}
+  q.current.push(row)
+  const p=q.plan
+  if(p?.status==='active'&&r.day>=p.start){
+   p.days++;if(row.restOnly)p.restOnly++
+   if(p.days===7){
+    p.status=p.restOnly>=3?'kept':'missed';p.closed=r.day
+    if(p.status==='kept')emit([B('sergey',{respect:2},'Семь суток: план восстановления подтверждён.'),message('sergey','План восстановления выполнен. Ты выделил '+p.restOnly+' свободных суток.')],'price.long649',r.day)
+    else emit([message('sergey','План восстановления не выполнен: '+p.restOnly+' из трёх свободных суток. Без денежного штрафа.')],'price.long649',r.day)
+   }
+  }
+  if(q.current.length===7){
+   const w={number:Math.floor(q.days/7),from:q.current[0].day,to:r.day,work:q.current.filter(d=>d.work).length,restOnly:q.current.filter(d=>d.restOnly).length,
+    delegated:q.current.filter(d=>d.delegated).length,stress:r.stress,shifts:totalShifts641(s)-q.baseShifts,studies:q.studies,
+    cashDelta:s.cash-q.baseCash,trustStart:q.baseTrust,trustEnd:longTrust649(x)}
+   q.weeks.push(w);if(q.weeks.length>8)q.weeks.shift()
+   q.current=[];q.baseCash=s.cash;q.baseShifts=totalShifts641(s);q.baseTrust=w.trustEnd;q.studies=0
+   if(q.weeks.length>=2&&q.weeks.slice(-2).every(longHeavy649)&&!q.heavyNotified){
+    q.heavyNotified=true;emit([message('sergey','Две недели высокой нагрузки. В дополнительных событиях есть план восстановления.')],'price.long649',r.day)
+   }
+   if(q.weeks.length>=2&&q.weeks.slice(-2).every(longBalanced649)&&!q.balanceNotified){
+    q.balanceNotified=true;emit([message('artem','Две недели с работой и отдельными днями отдыха. Посмотри недельный итог.')],'price.long649',r.day)
+   }
   }
  }
 

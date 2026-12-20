@@ -201,3 +201,46 @@ test('65.9 · UI version, actual RW39 bytes, service worker and install metadata
  a.equal(html.split('RELEXIA WORLD · '+release.version).length,3)
  a.ok(fs.readFileSync('play/sw.js','utf8').includes("cache=prefix+'"+release.variant+"'"))
 })
+test('65.9 · 96 authored letters in 12 themes, no copied replies, narratives or charges',()=>{
+ const g=play(),q=joinCircle(g),cash=g.s.cash
+ // Meet the remaining acquaintances by accepting actual group walks.
+ for(let n=0;n<36&&Object.values(g.x.npc).some(p=>!p.memory.length);n++){
+  const i=offer(g)
+  g.pick('extra13.groupinvite',i.kind==='walk'?'accept':'decline')
+  if(i.status==='accepted'){while(g.s.day<i.target)g.day();g.walk();g.day()}
+ }
+ g.social('letters')
+ const h=g.x.live65.letters
+ const seen=new Set(),answers=new Set()
+ g.social('lettersToggle');g.day();a.ok(!h.seen.length);g.social('lettersToggle')
+ for(let n=0;n<96;n++){
+  for(let wait=0;wait<5&&h.active==null;wait++)g.day()
+  a.ok(h.active!=null,'missing #'+n)
+  const id=h.active
+  const menu=M.socialMenu(g.s)
+  seen.add(menu.find(r=>r.id==='letter.'+id).note)
+  g.social('reply.'+id);answers.add(h.reply)
+  a.throws(()=>g.social('reply.'+id))
+ }
+ a.equal(new Set(h.seen).size,96);a.equal(seen.size,96);a.equal(answers.size,96)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('65.9 · chapter 7 requires consent and an actual date for the new route',()=>{
+ const g=play(require('./legacy-638.json'))
+ g.social('start');g.pick('love.album','share');g.pick('love.signal','yes')
+ g.pick('love.meet','pier');g.pick('love.values','family')
+ const accepts=()=>g.scene('love.status').options.some(o=>o.id==='couple')
+ a.ok(!accepts());g.social('date.walk')
+ while(g.s.day<g.x.live65.date.target)g.day()
+ g.walk();g.day();a.ok(accepts())
+ g.pick('love.status','couple');g.reload()
+})
+test('65.9 · repeated shifts after the finale affect invitations, recovery preserves the chapter report',()=>{
+ const g=play(),snap=JSON.stringify(g.x.outlook641)
+ g.social('start')
+ for(let n=0;n<9;n++){g.day();paidShift(g)}
+ g.day();a.ok(g.x.live65.pressure)
+ for(let n=0;n<7;n++){g.walk();g.day()}
+ a.ok(!g.x.live65.pressure)
+ a.equal(JSON.stringify(g.x.outlook641),snap);g.reload()
+})

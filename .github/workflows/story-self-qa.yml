@@ -31,6 +31,7 @@ jobs:
           node campaign/foundation-mobile.cjs
           node campaign/final-mobile.cjs
           node campaign/social-mobile.cjs
+          node campaign/continuation-mobile.cjs
           node mobile/test-install.cjs
   webkit:
     if: github.ref_name == 'story-social-65-complete'

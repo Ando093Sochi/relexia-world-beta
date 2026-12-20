@@ -1343,6 +1343,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const contact=x=>!!x.npc.marina.memory.length&&boundary(x)!=='space'&&!['space','solo','split'].includes(L(x,'future')||L(x,'status')||L(x,'signal'))
  const conflict639=x=>x.npc.marina.resentment>0||Object.values(x.promises).some(p=>p.who===m&&p.status==='broken')||x.flags.apart&&!x.flags.peace
  Object.assign(facts,{
+  dateReady65:(s,x)=>!x.live65||x.live65.dates>0&&!x.live65.tension,
   contact:(s,x)=>contact(x),couple:(s,x)=>together(x),tension:(s,x)=>conflict639(x),
   interest:(s,x)=>contact(x)&&boundary(x)!=='friend'&&x.npc.marina.trust>=2&&x.npc.marina.sympathy>=1&&x.npc.marina.resentment<2,
   sharedNight:(s,x)=>!!s.life349?.homes.includes(place(s))||s.life349?.homeDay===s.day,
@@ -1375,8 +1376,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  love('values','Откровенный разговор','lexi','Когда-то ты приехал сюда с одной сумкой. Ради чего сейчас согласишься снова всё поменять?',Object.entries(values).map(([id,label])=>O(id,label,
   ['family','road'].includes(id)?'В календаре остаётся место для близких и поездок.':'В расписании придётся защищать время для себя и близких.',...(['family','road'].includes(id)?[flag('values.compatible')]:[]))))
  love('status','Первые серьёзные отношения',m,[
-  V('mutual',[(s,x)=>'Марина · Ты выбрал «'+values[L(x,'values')]+'». '+(x.flags['values.compatible']?'Я тоже хочу этого.':'Мне важно, чтобы и у меня осталось время на рисунки.')+' Попробуем быть парой?'],[
-   reply('couple','Да, и будем уважать планы друг друга',m,'Марина · Договорились. Мы вместе.',{romance:2,trust:1}),friends639,distance],F('interest'),OR(D('love.signal','yes'),D('love.signal','time'))),
+  V('mutual',[(s,x)=>'Марина · Ты выбрал «'+values[L(x,'values')]+'». '+(x.flags['values.compatible']?'Я тоже хочу этого.':'Мне важно, чтобы и у меня осталось время на рисунки.')+(facts.dateReady65(s,x)?' Попробуем быть парой?':' Давай сначала встретимся. Назначь свидание в сообщениях и выдели свободный день.')],[
+   gate(reply('couple','Да, и будем уважать планы друг друга',m,'Марина · Договорились. Мы вместе.',{romance:2,trust:1}),F('dateReady65')),friends639,distance],F('interest'),OR(D('love.signal','yes'),D('love.signal','time'))),
   V('open',['Лекси · Решать за другого не будем. Как обозначить ваши отношения?'],[gate(friends639,talk,K(m)),O('solo','Жить самостоятельно','Сохраняешь независимость.')])
  ])
  love('trust','Ревность и доверие',m,[
@@ -2752,7 +2753,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  // 65.0 · Conflict records and action-backed reconciliation. Existing breach effects apply only once.
  const relationPeople650=['artem','marina','denis','sergey']
  const relation650=(x,who)=>x.stage13?.relations650?.cases[who]
- const relationAllowed650=(x,who)=>who!=='marina'||!x.flags['marina.space']
+ const relationAllowed650=(x,who)=>who!=='marina'||!x.flags['marina.space']&&!x.live65?.noContact
  const relationText650=(s,x,who)=>{
   const c=relation650(x,who)
   return c?'Причины: '+c.reasons.map(r=>'день '+r.day+' · '+r.title).join('; ')+'. Состояние: '+({hurt:'разногласие',admitted:'ошибка признана',active:'договорённость принята',repaired:'восстановление началось',missed:'новое обещание сорвано',space:'пауза',closed:'глава завершена'}[c.status]||c.status)+'.':'Нет открытого разговора.'
@@ -2850,7 +2851,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const pairs651=people651.flatMap((a,i)=>people651.slice(i+1).map(b=>({a,b,key:[a,b].sort().join('.'),shared:tags651[a].filter(v=>tags651[b].includes(v))})))
  const circle651=x=>x.stage13?.social651
  const names651=ids=>ids.map(id=>profiles[id].name).join(' и ')
- const free651=(x,id,day)=>!(id==='marina'&&x.live65?.date?.target===day)&&npcDay648(x,day,true).people.some(p=>p.who===id&&p.status==='free')&&(id!=='marina'||!x.flags['marina.space'])
+ const free651=(x,id,day)=>!(id==='marina'&&x.live65?.date?.target===day)&&npcDay648(x,day,true).people.some(p=>p.who===id&&p.status==='free')&&relationAllowed650(x,id)
  const clip651=(n,max=100)=>Math.max(0,Math.min(max,n))
  const report651=(s,x)=>{
   const q=circle651(x);if(!q)return 'Круг общения пока не открыт.'
@@ -2861,7 +2862,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(k==='offered')return (!x.live65||!reserved65(x,q.invite?.target))&&q.invite?.status==='offered'&&s.day<q.invite.target&&q.invite.people.every(id=>free651(x,id,q.invite.target))
   if(k==='accepted')return q.invite?.status==='accepted'&&s.day<=q.invite.target
   if(k==='result')return !q.invite?.reviewed&&['kept','missed','cancelled','unavailable'].includes(q.invite?.status)
-  if(k==='conflict')return q.conflict?.status==='open'&&q.conflict.people.every(id=>id!=='marina'||!x.flags['marina.space'])
+  if(k==='conflict')return q.conflict?.status==='open'&&q.conflict.people.every(id=>relationAllowed650(x,id))
   return false
  }
  side13('socialcircle','Круг общения','lexi',[
@@ -2911,7 +2912,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const {tag,people,target,key}=plan
   const club=l.circles[tag]??={warmth:0,met:0}
   club.last=s.day;club.members=people
-  const kind=Object.keys(outings65)[(l.offers??0)%4];l.offers=(l.offers??0)+1
+  const kind=l.pressure?'walk':Object.keys(outings65)[(l.offers??0)%4];l.offers=(l.offers??0)+1
   const region=kind==='travel'?(place(s)==='central'?'adler':'central'):kind==='restaurant'?'adler':place(s)
   const text=(club.warmth<0?'Дадим встрече ещё один шанс? ':club.warmth>0?'Повторим? ':'')+outings65[kind]+' · '+lifeName(region)+'. В этот день оставь работу и ручное управление на потом.'
   q.invite={kind,key,tag,people,target,region,status:'offered',offered:s.day,text}
@@ -2938,7 +2939,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(next)emit([B(next,{sympathy:1},'Знакомство через '+names651(i.people)),message(next,'Мне дали твой контакт. Общее увлечение — '+profiles[next].interests+'.')],'intro65.'+next,day)
  }
  function record651(s,x,e,before,shift,delta,emit){
-  if(x.done['extra13.socialcircle']?.choice!=='enable'||!x.stage13)return
+  if(!x.stage13||x.done['extra13.socialcircle']?.choice!=='enable'&&!x.live65?.reopen)return
   const t=x.stage13,q=t.social651??={started:s.day,days:0,lastDay:null,pairs:Object.fromEntries(pairs651.map(p=>[p.key,{people:[p.a,p.b],shared:p.shared,friendship:0,rivalry:0,jealousy:0,meetings:0}])),history:[],reputation:{score:0,kept:0,broken:0},invite:null,conflict:null}
   const push=r=>{q.history.push(r);if(q.history.length>24)q.history.shift()}
   q.groupTotals??={kept:q.invite?.status==='kept'?1:0,broken:q.invite?.status==='missed'?1:0}
@@ -3004,7 +3005,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   }
   if(q.conflict?.status==='open'&&day>=q.conflict.day+7){q.conflict.status='expired';q.conflict.closed=day}
   if(!q.conflict||q.conflict.status!=='open'&&day>=(q.conflict.closed??q.conflict.day)+7){
-   const entry=Object.entries(q.pairs).find(([key,p])=>p.rivalry+p.jealousy>=2&&(key!==q.conflict?.key||day>=(q.conflict.closed??q.conflict.day)+14)&&p.people.every(id=>id!=='marina'||!x.flags['marina.space']))
+   const entry=Object.entries(q.pairs).find(([key,p])=>p.rivalry+p.jealousy>=2&&(key!==q.conflict?.key||day>=(q.conflict.closed??q.conflict.day)+14)&&p.people.every(id=>relationAllowed650(x,id)))
    if(entry){const [key,p]=entry;q.conflict={key,people:p.people,status:'open',reason:p.jealousy?'Неравное внимание в компании.':'Разные взгляды на общий интерес.',day};emit([message('lexi','В компании возникло разногласие. Можно предложить разговор в дополнительных событиях.')],'social651.conflict',day)}
   }
   if(q.days>=3&&(!q.invite||!['offered','accepted'].includes(q.invite.status)&&day>=(q.invite.closed??q.invite.answered??q.invite.target)+4)){
@@ -3024,7 +3025,13 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const gen14=arc(14,'gen','price.end')
  const familyAgeDays642=3
  const person642=x=>x.family642?.person
- const age642=(s,x)=>{const p=person642(x);return p?(p.kind==='mentor'?18:p.initialAge+Math.max(0,Math.floor((s.day-p.since)/familyAgeDays642))):null}
+ const age642=(s,x)=>{
+  const p=person642(x)
+  if(!p||p.kind==='mentor')return p?18:null
+  const days=Math.max(0,s.day-p.since)
+  const adultDays=days-(18-p.initialAge)*familyAgeDays642
+  return p.calendar65&&adultDays>=0?18+Math.floor(adultDays/365):p.initialAge+Math.floor(days/familyAgeDays642)
+ }
  const adult642=(s,x)=>age642(s,x)>=18&&!!person642(x)
  const school642=(s,x)=>!!person642(x)&&person642(x).kind!=='mentor'&&age642(s,x)>=6
  const fam642=(s,x)=>{
@@ -3032,7 +3039,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(!f)return 'Семейный профиль ещё не открыт.'
   return 'Отношения: '+({independent:'самостоятельная жизнь',partner:'партнёрство',married:'брак'}[f.status])+' · адрес '+(f.address?lifeName(f.address):'не закреплён')+
    ' · фактические дополнительные семейные расходы '+f.expenses.reduce((n,e)=>n+e.cost,0)+' RC · цель '+f.goal+' RC (не отдельный счёт).'+
-   (p?' '+p.name+' · '+({child:'ребёнок',adopted:'приёмный ребёнок',mentor:'взрослый подопечный'}[p.kind])+' · возраст '+age642(s,x)+' по условной шкале (1 год = '+familyAgeDays642+' игровых суток), доверие '+p.trust+'/100, благополучие '+p.wellbeing+'/100, обучение '+p.education+'/100.':' Дети и наставничество необязательны.')
+   (p?' '+p.name+' · '+({child:'ребёнок',adopted:'приёмный ребёнок',mentor:'взрослый подопечный'}[p.kind])+' · возраст '+age642(s,x)+(p.calendar65?' (до 18 лет год за три дня, затем за 365 дней)':' по условной шкале')+', доверие '+p.trust+'/100, благополучие '+p.wellbeing+'/100, обучение '+p.education+'/100.':' Дети и наставничество необязательны.')
  }
  const proof642=(x,k)=>!!x.family642?.proof[k]
  facts.family642=(s,x,k)=>{
@@ -3076,7 +3083,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
     if(facts.family642(s,x,'address'))f.address=place(s)
    }
    if(e.id==='gen.addition'&&['child','adopt','mentor'].includes(c)){
-    f.person={kind:c==='adopt'?'adopted':c,name:c==='mentor'?'Никита':'Алекс',since:s.day,initialAge:c==='adopt'?4:0,
+    f.person={kind:c==='adopt'?'adopted':c,name:c==='mentor'?'Никита':'Алекс',since:s.day,initialAge:c==='adopt'?4:0,...(x.live65?{calendar65:true}:{}),
      wellbeing:60,trust:50,education:0,interest:null,schoolDay:null,projects:0,memories:[]}
    }
    if(e.id==='gen.firstyears'&&c==='care')f.carePlan={day:s.day,cancelled:false}
@@ -3512,10 +3519,10 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const partner65=x=>['partner','married'].includes(x.family642?.status)
  const open65=x=>!x.flags['marina.space']&&!['solo','space','split'].includes(x.done['again.home']?.choice)
  const committed65=x=>open65(x)&&!x.live65?.separated&&['home','couple'].includes(x.done['love.future']?.choice)
- const currentHome65=(s,x)=>life349State(s).homes.includes(place(s))||x.live65?.night?.day===s.day&&x.live65.night.region===place(s)
+ const currentHome65=s=>life349State(s).homes.includes(place(s))||s.life349?.homeDay===s.day||s.journey330?.lastStay?.day===s.day&&network269Region(s.journey330.lastStay.hotel)===place(s)
  function romance65(s,x,add){
   const l=x.live65,r=x.npc.marina,f=x.family642
-  if(!open65(x)||!x.done['love.signal'])return
+  if(!open65(x)||!x.done['love.signal']||l.noContact)return
   const invited=['yes','time'].includes(L(x,'signal'))&&!x.done['love.status']
   if(!invited&&!committed65(x)&&!l.separated)return
   const section='Марина · наши планы'
@@ -3819,7 +3826,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const l=x.live65,a=l.mandate
   if(!a)return
   const c=book640(s)[a.id]
-  if(!c||a.start!==c.start||!delegated641(s).includes(a.id)){
+  if(!c||!c.ops239||a.start!==c.start||!delegated641(s).includes(a.id)){
    delete l.mandate;return
   }
   if(day<a.next||!econ229Open(s,a.id))return
@@ -3831,6 +3838,168 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   ops239Event(s,{t:'ops239',kind:'policy',day:s.day,id:a.id,what:'price',value})
   a.decisions++;a.last={day:s.day,value,sold:row.sold,rooms:row.rooms}
   emit([message('sergey',x.family642.person.name+' меняет тариф · '+econ229Data[a.id].name+' · '+value+'%.')],'family65.rate')
+ }
+ // 65.9. Fixed scenes, not substitutions into a financial report. Indexes are save IDs.
+ const letters65=[]
+ function letters(theme,rows){
+  for(const [who,text,reply,answer] of rows)letters65.push({theme,who,text,reply,answer})
+ }
+ letters('hotel',[
+  ['sergey','В двух отелях кончился лёд. На телефоне сразу две кухни. С кого начать?','Спросить, где уже ждут гости','Повар поднимает трубку. Вторая кухня пока только готовится к вечеру.'],
+  ['artem','Фотографирую пустой холл. В стекле всё время отражается ночной портье.','Оставить его в кадре с согласия','Портье поправляет воротник. Теперь это его портрет.'],
+  ['anna','В кинотеатре при отеле дождь заглушает диалоги. Включить музыку?','Предложить немое кино','Тапёром вызвался мальчишка из первого ряда. Зал хлопал стоя.'],
+  ['max','Нашёл под старым ковром мозаику. Завтра здесь снова будут чемоданы.','Попросить снять узор на память','На фотографии виден первый герб гостиницы.'],
+  ['kristina','Открытие сезона совпало с тихим часом. Артисты уже у подъезда.','Перенести репетицию на пляж','Море оказалось лучшим метрономом.'],
+  ['david','Группа пришла с перевала в грязных ботинках и замерла у белого ковра.','Подсказать вход через двор','У двери нашлась щётка, а за ней целая очередь благодарных туристов.'],
+  ['denis','Водители спорят, чей автобус первым подать к крыльцу.','Сверить время вылета групп','Первым поехал тот, кто чуть не опоздал на рейс.'],
+  ['sergey','Старые ключи больше не подходят к электронным замкам. Выкинуть связку?','Сохранить у стойки как историю','Постоялец узнал свой номер по медной бирке.']
+ ])
+ letters('realty',[
+  ['artem','Хочу снять вид из одной квартиры в четыре сезона. С какого месяца начать?','С зимы, когда видна линия гор','В январском кадре город оказался совсем прозрачным.'],
+  ['max','Во дворе спорят из-за пустующего сарая. Мне нужна мастерская, детям место для велосипедов.','Нарисовать план на двоих','У стены хватает места и для стойки, и для верстака.'],
+  ['anna','На стене подъезда остались отметки роста прежних жильцов. Маляр уже открыл банку.','Спросить соседей об этой стене','На следующем этаже нашёлся взрослый Миша с третьей отметки.'],
+  ['sergey','В объявлении «три минуты до моря». Человек с коляской идёт двадцать.','Указать оба маршрута','Собственник впервые прошёл длинной дорогой сам.'],
+  ['denis','Два дома на улице с одинаковым номером. Курьер третий раз приезжает не туда.','Описать цвет ворот','Фраза «за зелёной калиткой» спасла сегодняшний вечер.'],
+  ['kristina','Хозяйка сдаёт студию художнику. На стенах просит ничего не вешать.','Предложить переносные мольберты','Получилась выставка, которую можно увезти за один вечер.'],
+  ['david','Балкон выходит на склон. После дождя к дому бежит ручей.','Попросить осмотреть водосток','На схеме забыли старую канаву. Хорошо, что заметили до ремонта.'],
+  ['anna','Во дворе есть глухая стена. Думаю о летнем кино, соседи думают о сне.','Предложить наушники','Первый ряд смеётся в полной тишине.']
+ ])
+ letters('international',[
+  ['denis','На двух сторонах границы у одного блюда разные названия. Как подписать меню?','Оставить оба варианта','Повар добавил третью строку — как говорила его бабушка.'],
+  ['sergey','На созвоне все кивают, а планы заезда расходятся на сутки.','Попросить зачитать даты вслух','Вместо «в следующую пятницу» появились число и месяц.'],
+  ['artem','Собрал альбом о побережье. Редактор просит провести на развороте линию границы.','Показать два берега с воды','Одна волна прошла через весь разворот.'],
+  ['david','У туристов карта кончается посреди тропы. За перевалом другой издатель.','Посоветовать местного проводника','Нас встретили у развилки. Дальше пошли вместе.'],
+  ['anna','Субтитры к фильму есть только на одном языке. В зале гости из двух городов.','Пригласить переводчика на обсуждение','Разговор после титров занял больше времени, чем фильм.'],
+  ['max','Коллега прислал фото сломанной детали. Номера в каталогах не совпадают.','Сверить размеры по чертежу','Название разное, а отверстия под болты на одном месте.'],
+  ['kristina','В двух гостиницах готовят один фестиваль. Кто будет ведущим?','Пусть сцены отвечают друг другу','Первую песню начали в Сочи, припев подхватили в Гагре.'],
+  ['denis','Гости хотят привезти домой память о поездке. На полке только одинаковые магниты.','Собрать адреса местных мастерских','Группа задержалась у гончара до самого заката.']
+ ])
+ letters('finance',[
+  ['sergey','Знакомый считает лимит по карте частью накоплений. Хочет уезжать на год.','Предложить отдельно выписать долги','Год превратился в лето. Зато теперь он знает цену поездки.'],
+  ['anna','Сохранила первый билет из нашей кассы. Помню цену и совсем не помню фильм.','Спросить, с кем она ходила','С сестрой. И название сразу вспомнилось.'],
+  ['max','На распродаже два одинаковых станка. У одного нет запасных частей.','Уточнить стоимость обслуживания','Сервисный мастер нашёл в смете ещё три строки.'],
+  ['artem','Заказчик предложил оплату рекламой. А студию просят оплатить сегодня.','Помочь сформулировать встречное предложение','Я назвал цену за съёмку и отдельно обсудил упоминание.'],
+  ['denis','После рейса у меня сходится касса, но на новый комплект шин не остаётся.','Напомнить об износе за километр','В блокноте появилась отдельная графа на резину.'],
+  ['kristina','Все билеты проданы, а бухгалтер говорит, что рано праздновать.','Сверить авансы и расходы сцены','Теперь понимаю, почему полная касса ещё ничего не обещает.'],
+  ['david','Хочу месяц провести в горах. Как прикинуть, на сколько хватит запасов?','Начать с пути обратно','Обратный билет первым лёг в карман рюкзака.'],
+  ['sergey','В семье спорят, на что отложить первые свободные деньги.','Сначала выслушать каждого','Оказалось, у всех одна мечта, только называли её по-разному.']
+ ])
+ letters('dynasty',[
+  ['anna','В семейном альбоме нет ни одной подписи. Кто первым всё это вспомнит?','Начать со старшего в семье','За вечер записали три истории про одно и то же лето.'],
+  ['max','Племянник взял мой ящик с инструментами и всё разложил иначе.','Спросить о его системе','Теперь я тоже знаю, где лежит каждый ключ.'],
+  ['artem','Три поколения на одном снимке. Все пытаются усадить бабушку в центр.','Дать ей выбрать место','Она встала за камерой. Получился её первый автопортрет с таймером.'],
+  ['denis','Сын моего друга хочет возить гостей по новому маршруту. Отец обиделся.','Предложить отцу проехать пассажиром','На третьей остановке отец сам попросил карту.'],
+  ['sergey','Семейный совет перешёл на крик. Младшим так и не дали слова.','Предложить круг без перебиваний','Тихий голос с края стола изменил весь разговор.'],
+  ['david','На старой тропе дети нашли зарубки своих родителей. Добавить новые?','Нарисовать их в походной книге','Дерево осталось целым. В книге теперь две даты.'],
+  ['kristina','Хочу повторить мамин концерт. Нашла ноты, но финал утерян.','Пригласить младших дописать музыку','Последние восемь тактов теперь наши.'],
+  ['anna','Бабушка просит оцифровать кассету. На ней час пустого двора.','Дослушать до конца','На последних секундах слышно, как дед зовёт всех к столу.']
+ ])
+ letters('mentor',[
+  ['sergey','Стажёр сделал расчёт медленнее меня, но нашёл ошибку в исходных данных.','Дать ему провести разбор','Сегодня я сел за последнюю парту.'],
+  ['artem','Ученица снимает только тени. По программе у нас портрет.','Попросить портрет без лица','По тени на стене все узнали нашего соседа.'],
+  ['max','Мой ученик молчит, когда не понимает инструкцию.','Показать собственный неудачный чертёж','Он улыбнулся и достал целую тетрадь вопросов.'],
+  ['anna','Новичок боится первым открыть кинозал. Билеты уже проверены.','Пройти с ним путь зрителя','Он сам заметил, что забыл включить свет на лестнице.'],
+  ['kristina','Помощница просит поставить её имя на афише.','Перечислить её задачи в титрах','Оказалось, без неё у нас не было бы второго отделения.'],
+  ['denis','Стажёр запомнил все даты, но группа отстаёт на полквартала.','Посоветовать оглядываться на последнего','Теперь он рассказывает истории на остановках.'],
+  ['david','Новенький хочет сразу вести группу на вершину.','Доверить ему первый отрезок','У первой развилки он сам попросил проверить компас.'],
+  ['sergey','Выпускник зовёт меня на свою первую лекцию. Что ему подарить?','Прийти с вопросом по теме','Он ответил лучше, чем когда-то отвечал я.']
+ ])
+ letters('world',[
+  ['david','На перевале туман. Отсюда обычно показываю группе весь хребет.','Предложить послушать долину','По звуку воды мы нашли водопад раньше, чем увидели.'],
+  ['denis','У меня час между рейсами в незнакомом городе. Что успеть?','Сходить на местный рынок','Вернулся с историей о самом старом дереве на площади.'],
+  ['artem','В дороге остался один кадр на плёнке. Передо мной закат и вокзал.','Поймать отражение в окне вагона','По небу теперь проходит расписание поездов.'],
+  ['anna','В гостинице забыли книгу. На полях записаны названия городов.','Передать её в бюро находок','Хозяйка нашлась. Она ведёт дневник прямо в полях.'],
+  ['max','Путешественники спрашивают, что взять с собой в старую машину.','Начать с осмотра до отъезда','Нашли потёртый ремень ещё в гараже.'],
+  ['kristina','Меня зовут на гастроли, а я не знаю ни слова на местном языке.','Выучить приветствие вместе','Первую фразу зал закончил за меня.'],
+  ['david','На тропе лежит стопка камней. Похожа на указатель, но направление странное.','Свериться с официальными метками','Это оказался чей-то замок. Поворот был дальше.'],
+  ['denis','Все хотят поскорее приехать, а один пассажир просит остановку у старой школы.','Согласовать короткую паузу','На крыльце его ждала первая учительница.']
+ ])
+ letters('professional',[
+  ['sergey','В конце смены гость просит повторить фамилию сотрудника. Тот уже ушёл.','Найти запись в сменном журнале','Завтра благодарность дойдёт до нужного человека.'],
+  ['max','Мастер слышит неисправность по звуку. Как этому научить?','Записать две работающие машины','На замедленной записи щелчок услышали все.'],
+  ['anna','В зале погас проектор. Зрители уже тянутся к выходу.','Честно назвать время проверки','Наш механик получил пять спокойных минут на диагностику.'],
+  ['artem','В договоре на съёмку забыли указать, кто выбирает снимки.','Составить короткий лист согласования','Мы совпали в девяти кадрах из десяти.'],
+  ['denis','Гид второй час говорит без остановки. Экскурсанты перестали задавать вопросы.','Предложить минуту тишины','Первый же вопрос оказался о том, что мы чуть не проехали.'],
+  ['kristina','Микрофон зашумел во время выступления. Все смотрят на певицу.','Проверить запасной канал','Звукооператор кивнул. Следующий куплет прошёл чисто.'],
+  ['david','Один из проводников возвращается за забытыми вещами каждый рейс.','Продумать парную проверку рюкзаков','Сегодня первым нашли мой забытый термос.'],
+  ['sergey','Две смены пользуются разными названиями для одних и тех же задач.','Собрать общий словарь','Вечерняя передача дел заняла одну страницу.']
+ ])
+ letters('manager',[
+  ['sergey','На планёрке говорят только старшие. В подсобке при этом совсем другие идеи.','Начать встречу с ночной смены','Они первыми заметили очередь перед завтраком.'],
+  ['anna','Билетёр и кассир хотят поменяться выходными. Кто должен решать?','Спросить, кто подхватит их задачи','Они уже договорились с коллегами и принесли готовый график.'],
+  ['max','Команда ждёт, что я лично осмотрю каждый автомобиль.','Разделить проверку по узлам','У каждого мастера появился свой участок ответственности.'],
+  ['denis','Два водителя одновременно претендуют на красивый маршрут.','Предложить чередование рейсов','На обороте карты они сами составили очередь.'],
+  ['kristina','На сцене все выполняют команды двух режиссёров одновременно.','Выбрать одного ведущего репетиции','Наконец-то занавес поднялся с первого раза.'],
+  ['artem','Помощник хочет выбрать обложку альбома. Я уже настроился спорить.','Сравнить макеты без подписей','Я выбрал его версию и только потом заметил инициалы.'],
+  ['david','Две группы идут с разной скоростью. У нас два проводника.','Назначить общую точку встречи','На поляне обе группы успели к чаю.'],
+  ['sergey','Управляющий спрашивает разрешение даже на замену лампы.','Уточнить предел его полномочий','Список решений на согласование уместился на ладони.']
+ ])
+ letters('creator',[
+  ['max','В макете нового дома дверь открывается прямо на лестницу.','Проверить путь с чемоданом','Архитектор принёс картонный чемодан на следующий просмотр.'],
+  ['artem','Хочу показать, как менялась площадка. У меня сотни одинаковых кадров.','Собрать кадры по одной точке','Дом вырос на экране за сорок секунд.'],
+  ['anna','Для летнего экрана выбрали красивую стену. Вечером прямо на неё светит фонарь.','Посмотреть площадку после заката','Экран переехал на соседнюю стену ещё на плане.'],
+  ['kristina','Во дворе прекрасная акустика. Слышно даже разговор на пятом этаже.','Прогнать репетицию с открытыми окнами','Теперь в проекте есть тихая сторона сцены.'],
+  ['sergey','Новый холл красив, но стойку не видно от двери.','Позвать человека, который здесь впервые','Гость сразу повернул к зеркалу. Стало понятно, куда нужна стрелка.'],
+  ['david','На тропе хотят поставить беседку у самого края склона.','Попросить проверить грунт','Инженер отметил безопасную площадку чуть ниже.'],
+  ['denis','На плане нет места для разворота автобуса. Строители обещают, что хватит.','Нанести на схему радиус поворота','Линия прошла прямо через клумбу. Проект ещё можно исправить.'],
+  ['max','Бригада хочет заложить записку в стену. Что оставить тем, кто придёт после нас?','Схему скрытых коммуникаций','Будущие мастера ещё скажут нам спасибо.']
+ ])
+ letters('happy',[
+  ['anna','Сегодня в зале всего два зрителя. Они купили билеты на места, где познакомились.','Спросить, нужна ли им музыка','Они попросили просто не спешить включать свет.'],
+  ['artem','На общем снимке все отлично вышли. Кроме меня, я держал камеру.','Напомнить про таймер','Второй снимок смазанный, зато на нём мы все.'],
+  ['max','Первый свободный день за месяц. Куда спрятать рабочий телефон?','Заранее оставить номер дежурного','Телефон весь день лежал в кармане и ни разу не зазвонил.'],
+  ['david','Дочка спрашивает, зачем я каждый год хожу на одну гору.','Показать ей снимки разных лет','Она заметила, как выросла сосна у ручья.'],
+  ['denis','Друг приезжает на один вечер. Пытаюсь вместить в маршрут весь город.','Оставить одну длинную остановку','Мы проговорили до последнего автобуса.'],
+  ['kristina','Все зовут на праздник. А я хочу дома смотреть старые записи.','Поддержать её выбор','Нашла запись первого выступления. Мне там ещё страшно выйти на сцену.'],
+  ['anna','Мама впервые пришла на мой сеанс. Сидит в последнем ряду.','Оставить для неё свет на выходе','Она дождалась титров и помахала мне в окошко.'],
+  ['sergey','В семейном календаре все дни заняты делами. Мы даже ужин пытаемся согласовать.','Начать с одного свободного часа','Воскресенье теперь начинается с долгого завтрака.']
+ ])
+ letters('newlife',[
+  ['artem','У причала сидит человек с таким же чемоданом, как у тебя в первый день.','Предложить показать дорогу','Он уже знает дорогу. Просто хотел с кем-нибудь поговорить.'],
+  ['denis','Пустой рейс, тихая улица. Думаю, куда бы повернуть после смены.','Вспомнить первую остановку','Нашёл старую вывеску под новым слоем краски.'],
+  ['anna','Завтра первый показ в новом зале. Я проверяю проектор в четвёртый раз.','Попросить рассказать о фильме','Пока рассказывала, перестала волноваться.'],
+  ['max','Разобрал старый мотор до последнего винта. С чего начать сборку?','Посмотреть первый снимок разборки','На краю фотографии заметил пропущенную шайбу.'],
+  ['kristina','Осталась пустая строка в афише. Кого позвать на открытие?','Оставить место дебютанту','На прослушивание первым пришёл наш осветитель.'],
+  ['david','Я впервые за годы вышел из дома без рюкзака. Непривычно легко.','Посоветовать пройтись у воды','Похоже, я давно не был туристом в собственном городе.'],
+  ['sergey','Новый сотрудник весь день носит бейдж вверх ногами. Смущается знакомиться.','Представиться первым','Через пять минут он уже знакомил меня с остальными.'],
+  ['artem','Последняя страница альбома осталась пустой. Не люблю пустые страницы.','Оставить её для следующего лета','Тогда не буду ставить дату на обложке.']
+ ])
+ function lettersMenu65(s,x,add){
+  if(!x.stage15)return
+  const l=x.live65,h=l.letters
+  if(!h){
+   add('letters','Получать письма из города','Знакомые делятся историями. Отвечать можно в своём темпе.',()=>{
+    l.letters={seen:[],seed:1+s.day*17+x.history.length*31,next:s.day+1}
+   },'Письма из города')
+   return
+  }
+  if(h.active!=null){
+   const id=h.active,letter=letters65[id]
+   add('letter.'+id,profiles[letter.who].name,letter.text)
+   add('reply.'+id,letter.reply,null,emit=>{
+    feel(x,letter.who,1,s.day,letter.reply)
+    emit([message(letter.who,letter.answer)],'news65.letters')
+    h.reply=letter.answer;h.author=letter.who;delete h.active;h.next=s.day+4
+   })
+   add('skip.'+id,'Оставить без ответа',null,()=>{delete h.active;h.next=s.day+4})
+  }else if(h.reply)add('reply',profiles[h.author].name,h.reply,null,'Письма из города')
+  add('lettersToggle',h.paused?'Возобновить письма':'Приостановить письма',null,()=>{h.paused=!h.paused},'Письма из города')
+ }
+ function drawLetter65(s,x,emit){
+  const h=x.live65.letters
+  if(!h||h.active!=null||h.paused||s.day<h.next||h.seen.length===letters65.length)return
+  const ending=x.outlook643?.ending||x.done['heritage.choice']?.choice
+  const pool=[]
+  for(const [id,r] of letters65.entries()){
+   if(h.seen.includes(id)||profiles[r.who].newcomer&&!x.npc[r.who].memory.length)continue
+   pool.push(id)
+   if(ending===r.theme)pool.push(id,id,id)
+  }
+  if(!pool.length)return
+  h.seed=(Math.imul(h.seed,1664525)+1013904223+s.day)>>>0
+  const id=pool[h.seed%pool.length]
+  h.active=id;h.seen.push(id)
+  emit([message(letters65[id].who,letters65[id].text)],'news65.city')
  }
  function socialMenu(s,x){
   const rows=[],l=x.live65
@@ -3846,6 +4015,10 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    const who=profiles[r.source].name+(r.recipient?' → '+profiles[r.recipient].name:'')
    add('news.'+r.day+'-'+r.kind,who,'День '+r.day+' · '+r.text,null,'Что говорят друзья')
   }
+  if(x.done['extra13.socialcircle']?.choice==='keep'&&!l.reopen)
+   add('reopen','Подключиться к компании','Предложения появятся в сообщениях.',()=>{l.reopen=true},'Компании')
+  if(l.pressure)add('rest','Пора выдохнуть','Встречи пока рядом с домом. Дни отдыха без работы снижают нагрузку.')
+  lettersMenu65(s,x,add)
   romance65(s,x,add)
   household65(s,x,add)
   business65(s,x,add)
@@ -3854,7 +4027,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    add('club.'+tag,tag,names651(c.members)+' · '+(c.warmth>0?'рады видеть тебя':c.warmth<0?'ждут, что ты сдержишь слово':'знакомятся'),null,'Компании')
   for(const id of people651){
    const profile=profiles[id],p=l.people[id]
-   if(profile.newcomer&&!x.npc[id].memory.length||id==='marina'&&x.flags['marina.space'])continue
+   if(profile.newcomer&&!x.npc[id].memory.length||!relationAllowed650(x,id))continue
    const detail=(p.impression<0?'Осторожничает. ':p.impression>0?'Слышит о тебе хорошее. ':'')+profile.temper+' · '+moodText(p.mood)+'. '+profile.goal+'.'
    add('friend.'+id,profile.name,detail,null,'Близкие и знакомые')
    if(l.callDay!==s.day)add('call.'+id,'Расспросить о планах',null,emit=>{
@@ -3868,11 +4041,10 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  }
  function recordSocial(s,x,e,before,shift,delta,emit){
   const l=x.live65,t=l.today
+  if(e.t==='hr249'&&e.kind==='delegate'&&!e.value&&l.mandate?.id===e.id)delete l.mandate
   recordBusiness65(s,x,e,shift,delta,before,emit)
   const paid=shift||delta>0&&(e.t==='journey339'&&e.kind==='mission'||e.t==='world359'&&e.kind==='daily')
   const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(e.t)
-  if(e.t==='life349'&&e.kind==='sleep'||e.t==='journey339'&&e.kind==='roomStay')
-   l.night={day:s.day,region:e.hotel?network269Region(e.hotel):place(s)}
   if(e.t==='life349'&&e.kind==='explore'){
    if(l.date?.target===s.day&&l.date.kind===e.kindOf&&l.date.region===place(s))l.date.proof=s.day
    const f=x.family642
@@ -3893,10 +4065,33 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(e.t==='life349'&&['explore','sleep'].includes(e.kind)||e.t==='personal399'&&e.kind==='activity'&&['rest','walk'].includes(e.id))t.rest=true
   if(e.kind==='choose636'&&['gen.wedding','gen.conflict','extra14.school','gen.school'].includes(e.id)&&!['later','plan'].includes(e.choice))t.family=true
  }
+ // Continue the same workload meter outside chapter 13. The chapter's closing
+ // snapshot stays frozen; long-run play only retains a rolling month.
+ function workload65(x,day,emit){
+  if(!x.done['price.end']||!x.stage13?.rhythm)return
+  const l=x.live65,r=x.stage13.rhythm
+  const work=!!l.today.work,recovery=!!l.today.rest
+  if(work)r.workDays++
+  if(recovery)r.recoveryDays++
+  if(work&&recovery)r.mixedDays++
+  r.stress=clip651(r.stress+(work?(recovery?2:10):recovery?-10:0))
+  r.pending=null
+  r.days.push({day,work,recovery,stress:r.stress})
+  if(r.days.length>30)r.days.splice(0,r.days.length-30)
+  if(r.stress>=70&&!l.pressure){
+   l.pressure=day
+   emit([message('artem','Давай пока без дальних выездов. Выбери несколько дней для прогулок без работы.')],'news65.pressure')
+  }else if(l.pressure&&r.stress<=40){
+   delete l.pressure
+   emit([message('artem','Снова есть силы на выезды. Загляни в расписание.')],'news65.pressure')
+  }
+ }
  function socialDay(s,x,before,emit){
   const l=x.live65,day=before.day
   if(l.last===day)return
   l.last=day
+  workload65(x,day,emit)
+  drawLetter65(s,x,emit)
   dateDay65(s,x,day,emit)
   householdDay65(s,x,day,emit)
   successionDay65(s,x,day,emit)
@@ -3909,7 +4104,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
     emit([message('marina',l.tension)],'date65.jealous')
    }
   }
-  if(l.date||l.met===day)l.outings=0
+  if(l.met===day)l.outings=0
   const labels={work:'Рабочий день',money:'Деньги на будущее',family:'Семейное решение',rest:'Время на отдых'}
   for(const id of people651){
    const p=l.people[id],profile=profiles[id]
@@ -3936,7 +4131,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
      feel(x,r.who,meeting.kind==='friendship'?1:-2,day,r.plan)
     }else if(r.goal){
      p.progress++
-     if(p.progress%4===0){
+     if(p.progress===4){
       p.achieved=day
       feel(x,r.who,3,day,'Удалось '+profile.goal.toLowerCase())
      }

@@ -13,6 +13,11 @@ const assert=require('node:assert/strict');
  const initial=await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash}));
  await tasks.tap();await row('Сюжетная кампания').tap();
  await row('→ Новая жизнь').waitFor();
+ await row('→ Новая жизнь').tap();
+ await panel.locator('[data-story-scene="opening"][data-story-chapter="73"]').first().waitFor();
+ assert((await panel.textContent()).includes('Какой будет твоя новая жизнь?'));
+ await row('Назад').tap();
+ await row('→ Новая жизнь').waitFor();
  assert((await panel.textContent()).includes('0 / 12 основных глав'));
  for(const chapter of ['Большие переговоры','Девелопер','Гостиничная империя','Совет директоров','Наследие RELEXIA']){
    await row('○ '+chapter).tap();

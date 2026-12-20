@@ -392,6 +392,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
   if(x.done['scale.end'])record641(s,x,e,before,shift,delta,effectsForDay)
+  if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
   if(x.done['love.album']){
    const a=x.activities639??={}
@@ -2275,6 +2276,245 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  side13('auditstop','Прервать контрольный период','sergey',audit641,[O('stop','Прервать эксперимент','Накопленные результаты останутся, успешный аудит не засчитан.')],D('price.audit','start'),f13('auditing'))
  side13('auditreport','Отчёт контрольного периода','sergey',audit641,[O('review','Сверить результат','Награда не начисляется повторно.')],D('price.audit','start'),f13('auditReady'))
  receipt13('community','Наблюдения в районе','artem','community','Действие после выбора общественного проекта зафиксировано.')
+
+
+ // 64.2 candidate · Chapter 14. Family data is separate from the wallet, not a second wallet.
+ const gen14=arc(14,'gen','price.end')
+ const familyAgeDays642=3
+ const person642=x=>x.family642?.person
+ const age642=(s,x)=>{const p=person642(x);return p?(p.kind==='mentor'?18:p.initialAge+Math.max(0,Math.floor((s.day-p.since)/familyAgeDays642))):null}
+ const adult642=(s,x)=>age642(s,x)>=18&&!!person642(x)
+ const school642=(s,x)=>!!person642(x)&&person642(x).kind!=='mentor'&&age642(s,x)>=6
+ const fam642=(s,x)=>{
+  const f=x.family642,p=f?.person
+  if(!f)return 'Семейный профиль ещё не открыт.'
+  return 'Отношения: '+({independent:'самостоятельная жизнь',partner:'партнёрство',married:'брак'}[f.status])+' · адрес '+(f.address?lifeName(f.address):'не закреплён')+
+   ' · фактические дополнительные семейные расходы '+f.expenses.reduce((n,e)=>n+e.cost,0)+' RC · цель '+f.goal+' RC (не отдельный счёт).'+
+   (p?' '+p.name+' · '+({child:'ребёнок',adopted:'приёмный ребёнок',mentor:'взрослый подопечный'}[p.kind])+' · возраст '+age642(s,x)+' по условной шкале (1 год = '+familyAgeDays642+' игровых суток), доверие '+p.trust+'/100, благополучие '+p.wellbeing+'/100, обучение '+p.education+'/100.':' Дети и наставничество необязательны.')
+ }
+ const proof642=(x,k)=>!!x.family642?.proof[k]
+ facts.family642=(s,x,k)=>{
+  const f=x.family642,p=person642(x)
+  switch(k){
+   case 'partner':return !!f&&['partner','married'].includes(f.status)
+   case 'marriage':return !!f&&f.status==='partner'&&x.npc.marina.trust>=2&&x.npc.marina.resentment<3
+   case 'child':return !!p&&p.kind!=='mentor'
+   case 'mentor':return p?.kind==='mentor'
+   case 'person':return !!p
+   case 'adult':return adult642(s,x)
+   case 'schoolAge':return school642(s,x)
+   case 'enrolled':return !!p?.schoolDay
+   case 'careReady':return !f?.carePlan||!!f.proof.care||f.carePlan.cancelled
+   case 'tripReady':return !f?.tripPlan||!!f.proof.familyTrip||f.tripPlan.cancelled
+   case 'carePending':return !!f?.carePlan&&!f.proof.care&&!f.carePlan.cancelled
+   case 'tripPending':return !!f?.tripPlan&&!f.proof.familyTrip&&!f.tripPlan.cancelled
+   case 'delegated':return delegated641(s).length>0
+   case 'education':return !!p&&p.education>0
+   case 'successor':return adult642(s,x)&&delegated641(s).length>0&&!!p?.projects
+   case 'independent':return f?.status==='independent'&&!p
+   default:return proof642(x,k)
+  }
+ }
+ facts.familyCash642=(s,x,n)=>s.cash>=n
+ const f14=k=>F('family642',k)
+ const pay14=(id,label,result,cost)=>gate({...O(id,label,result),cost},F('familyCash642',cost))
+ const adjust642=(p,k,n)=>{if(p)p[k]=Math.max(0,Math.min(100,p[k]+n))}
+ function record642(s,x,e,before,shift,delta){
+  if(e.kind==='choose636'){
+   if(e.id==='gen.talk')x.family642={status:personal641(s,x)?'partner':'independent',address:null,goal:0,expenses:[],proof:{},person:null,open:snap640(s,x),tradition:null}
+   const f=x.family642;if(!f||!e.id||!(e.id.startsWith('gen.')||e.id.startsWith('extra14.')))return
+   const c=e.choice,p=f.person
+   const put=k=>f.proof[k]={day:s.day,text:e.id,delta}
+   if(delta<0){f.expenses.push({id:e.id,day:s.day,cost:-delta});put('expense')}
+   if(e.id==='gen.wedding'&&['civil','celebrate'].includes(c)){f.status='married';f.marriedDay=s.day;put('wedding')}
+   if(e.id==='gen.wedding'&&c==='celebrate')put('celebration')
+   if(e.id==='gen.house'&&c==='address'){
+    const life=life349State(s)
+    if(life.homes.includes(place(s))||life349Night(s))f.address=place(s)
+   }
+   if(e.id==='gen.addition'&&['child','adopt','mentor'].includes(c)){
+    f.person={kind:c==='adopt'?'adopted':c,name:c==='mentor'?'Никита':'Алекс',since:s.day,initialAge:c==='adopt'?4:0,
+     wellbeing:60,trust:50,education:0,interest:null,schoolDay:null,projects:0,memories:[]}
+   }
+   if(e.id==='gen.firstyears'&&c==='care')f.carePlan={day:s.day,cancelled:false}
+   if(e.id==='extra14.cancelcare'&&f.carePlan)f.carePlan.cancelled=true
+   if(e.id==='gen.budget')f.budget=c==='shared'||c==='supplies'?'shared':'separate'
+   if((e.id==='gen.school'||e.id==='extra14.school')&&['enroll','materials'].includes(c)&&p&&school642(s,x)&&!p.schoolDay){
+    p.schoolDay=s.day;adjust642(p,'education',c==='materials'?15:10);put('school')
+   }
+   if(e.id==='gen.travel'&&['trip','local'].includes(c))f.tripPlan={day:s.day,kind:c,cancelled:false}
+   if(e.id==='extra14.canceltrip'&&f.tripPlan)f.tripPlan.cancelled=true
+   if(e.id==='gen.character'&&p&&['creative','practical','social'].includes(c)){p.interest=c;adjust642(p,'trust',3)}
+   if(e.id==='gen.conflict'&&p)adjust642(p,'trust',c==='listen'?5:c==='boundary'?2:-3)
+   if(e.id==='gen.project'&&c==='observe'&&p&&adult642(s,x))f.projectPlan={day:s.day}
+   if(e.id==='gen.capital')f.goal=c==='ten'?10000:c==='fifty'?50000:0
+   if(e.id==='gen.tradition')f.tradition=c==='none'?null:c
+   if(e.id==='gen.transfer')f.transfer=c
+   if(p&&e.id==='extra14.books'&&c==='buy'){adjust642(p,'education',6);put('books')}
+   if(p&&e.id==='extra14.lesson'&&c==='pay'){adjust642(p,'education',8);put('lesson')}
+   if(p&&e.id==='extra14.gift'&&c==='buy'){adjust642(p,'wellbeing',4);put('gift')}
+   if(p&&e.id==='extra14.materials'&&c==='buy'){adjust642(p,'education',4);put('materials')}
+   if(p&&e.id==='extra14.schoolgoal'&&c==='support'){adjust642(p,'education',5);put('schoolgoal')}
+   if(p&&e.id==='extra14.questions'&&c==='listen'){adjust642(p,'trust',2);put('questions')}
+   if(p&&e.id==='extra14.reconcile'&&c==='talk'){adjust642(p,'trust',3);put('reconcile')}
+   if(p&&e.id==='extra14.interests'&&c==='encourage'){adjust642(p,'trust',2);put('interests')}
+   if(p&&e.id==='extra14.mentoring'&&c==='agree'){adjust642(p,'trust',2);put('mentoring')}
+   if(e.id==='gen.end')x.outlook642={ending:x.done[e.id].variant,priority:x.done['gen.next'].choice,status:f.status,address:f.address,goal:f.goal,budget:f.budget||'separate',
+    person:p?{kind:p.kind,name:p.name,age:age642(s,x),trust:p.trust,wellbeing:p.wellbeing,education:p.education,projects:p.projects}:null,
+    expenses:f.expenses.reduce((n,q)=>n+q.cost,0),transfer:f.transfer,open:f.open,close:snap640(s,x)}
+   return
+  }
+  const f=x.family642;if(!f)return
+  const p=f.person,type=e.t,k=e.kind,id=e.id,row=s.log.at(-1),put=key=>{f.proof[key]={day:before.day,text:row?.desc||k||type,delta}}
+  const rest=type==='life349'&&(k==='sleep'||k==='explore'&&e.kindOf==='walk')||type==='personal399'&&k==='activity'&&['rest','walk'].includes(id)
+  const travel=type==='life349'&&k==='travel'
+  const paid=shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')
+  const visit=type==='grace199'&&k==='visit'
+  if(rest)put('rest')
+  if(travel)put('travel')
+  if(paid)put('paid')
+  if(visit)put('visit')
+  if(type==='life349'&&k==='buyHome')put('home')
+  if(type==='life349'&&['renovate639','furnish639'].includes(k))put('repair')
+  if(type==='bank279'&&k==='deposit')put('deposit')
+  if(type==='bank279'&&['pay','restructure'].includes(k))put('debt')
+  if(type==='personal399'&&k==='study')put('course')
+  if(type==='hr249'&&k==='delegate'&&e.value)put('delegation')
+  if(p&&f.carePlan&&!f.carePlan.cancelled&&!f.proof.care&&rest&&before.day>=f.carePlan.day){
+   put('care');adjust642(p,'wellbeing',8);adjust642(p,'trust',4);p.memories.push({day:before.day,type:'care'})
+  }
+  if(f.tripPlan&&!f.tripPlan.cancelled&&!f.proof.familyTrip&&before.day>=f.tripPlan.day&&(travel||rest)){
+   put('familyTrip');f.proof.familyTrip.kind=travel?'travel':'local'
+   if(p){adjust642(p,'wellbeing',5);p.memories.push({day:before.day,type:travel?'trip':'local'})}
+  }
+  if(p&&f.projectPlan&&!f.proof.project&&adult642(s,x)&&before.day>=f.projectPlan.day&&(paid||visit||type==='build289'&&k==='stage')){
+   put('project');p.projects++;adjust642(p,'education',5);p.memories.push({day:before.day,type:'project'})
+  }
+  if(f.tradition&&x.done['gen.tradition']&&(rest||travel)&&!f.proof.tradition){put('tradition');if(p){adjust642(p,'wellbeing',3);p.memories.push({day:before.day,type:'tradition'})}}
+ }
+ gen14('talk','Серьёзный разговор','lexi',[
+  V('pair',['Марина · Нам не нужно спешить. Я хочу понять, что ты считаешь семьёй и где видишь себя через несколько лет.'],[O('talk','Обсудить будущее вместе','Разговор не заключает брак.'),O('space','Сохранить своё пространство','Текущие отношения остаются.')],f13('partner')),
+  V('solo',['Лекси · Следующее поколение — это не обязательно дети. Можно передавать опыт ученику, поддерживать близких или жить самостоятельно.'],[O('talk','Подумать о будущем','Откроется семейный профиль с возможностью независимого пути.'),O('space','Сохранить самостоятельность','Никаких обязательств.')])])
+ gen14('proposal','Предложение','marina',[fam642,'Если оба готовы, можно договориться о браке. Это условная игровая механика, а не правовая симуляция.'],[
+  gate(O('offer','Предложить заключить брак','Решение о свадьбе будет отдельно.'),f14('marriage')),
+  O('later','Не торопиться','Существующие отношения не изменены.')])
+ gen14('wedding','Свадьба или собственный путь','lexi',[
+  V('offer',['Марина · Давай решим, будет ли это небольшой день для нас или праздник с друзьями.',fam642],[O('civil','Скромная регистрация без расходов','В игре фиксируется брак.'),pay14('celebrate','Праздник · 1 500 RC','В игре фиксируется брак и расход.',1500),O('later','Отложить свадьбу','Брак не заключён.')],D('gen.proposal','offer')),
+  V('independent',['Лекси · Не нужно устраивать свадьбу, если ты этого не хочешь.'],[O('later','Продолжить свой путь','Текущее положение сохраняется.')])])
+ gen14('house','Семейный дом','lexi',[fam642,assets640,'Купить жильё, оплатить ночь или ремонт можно в штатных разделах. Адрес — не право собственности.'],[
+  O('keep','Оставить жильё без изменений','Ничего не приобретено.'),
+  gate(O('address','Закрепить фактический адрес','Используется текущий регион.'),OR(F('stayed'),F('hotel'))),
+  O('plan','Рассмотреть переезд','Это только намерение.')])
+ gen14('addition','Пополнение семьи','lexi',[fam642,'Выбери добровольный игровой сценарий. Усыновление здесь условное, без юридической процедуры. Наставничество — работа со взрослым, не родительство.'],[
+  gate(O('child','Создать игровую семейную историю с ребёнком','В семейном профиле появится ребёнок.'),f14('partner')),
+  O('adopt','Усыновление в игровом сценарии','В профиле появится приёмный ребёнок без изменения кошелька.'),
+  O('mentor','Стать наставником взрослого','Откроется профиль подопечного, без родительского статуса.'),
+  O('none','Не создавать семью и не брать подопечного','Независимый путь открыт.')])
+ gen14('firstyears','Первые годы','lexi',[
+  V('person',[fam642,'Лекси · Хорошо бы не только говорить о заботе. Запланируй совместное время и сделай реальную прогулку или отдых в игровом мире.'],[O('care','Выделить совместное время','Следующая прогулка или отдых завершат действие.'),O('later','Не обещать конкретное время','Можно продолжить без нового обязательства.')],f14('person')),
+  V('solo',['Лекси · В самостоятельной жизни тоже есть первые шаги. Как проведёшь свои выходные?'],[O('own','Оставить время себе','Новых обязательств нет.')])])
+ gen14('budget','Семейный бюджет','relex',[fam642,cash640,'Семейные расходы записываются только при реальной операции. Доход партнёра и отдельный банковский счёт не симулируются.'],[
+  O('separate','Раздельные финансы','Нового списания нет.'),
+  O('shared','Планировать бытовые расходы вместе','Выбран режим учёта, деньги остаются в общем игровом кошельке.'),
+  gate(pay14('supplies','Бытовые покупки · 300 RC','Расход заносится в семейный журнал.',300),f14('person'))],[f14('careReady')])
+ gen14('school','Первый школьный день','lexi',[
+  V('age',[fam642,'Ребёнок достиг школьного возраста в условной семейной шкале. Можно выбрать бесплатное обучение либо купить материалы.'],[O('enroll','Начать обучение','В профиле фиксируется школьный этап.'),pay14('materials','Обучение и материалы · 300 RC','Расход и образовательный прогресс сохранены.',300),O('plan','Отложить','Школа не отмечена пройденной.')],f14('schoolAge')),
+  V('young',[fam642,'До школьного возраста ещё есть время. Можно составить план, но не отмечать школу начатой.'],[O('plan','Обсудить будущую школу','Фактическое обучение начнётся отдельным действием.')],f14('child')),
+  V('mentor',[fam642,'Никита · Мне бы выбрать направление обучения.'],[O('plan','Обсудить навыки','Реальный курс доступен в разделе обучения.')],f14('mentor')),
+  V('solo',['Лекси · Если нет детей, можно продолжать собственное образование.'],[O('plan','Оставить обучение добровольным','Новых расходов нет.')])])
+ gen14('travel','Семейное путешествие','artem',[fam642,data639('route'),'Можно запланировать поездку, прогуляться рядом или не ехать. Транспорт оплачивается штатно.'],[
+  O('stay','Остаться дома','Никакая поездка не записана.'),
+  O('local','Запланировать прогулку','Выполни прогулку или отдых.'),
+  O('trip','Запланировать путешествие','Оформи реальный переезд. Если планы изменятся, доступна отмена.')])
+ gen14('character','Характер ребёнка или ученика','lexi',[
+  V('person',[fam642,'Лекси · Интересы не нужно навязывать. Что ты готов поддержать?'],[O('creative','Творчество','Интерес записан, доверие изменено.'),O('practical','Практические навыки','Интерес записан.'),O('social','Общение и помощь людям','Интерес записан.')],f14('person')),
+  V('solo',['Лекси · Ты можешь посвятить время собственным интересам.'],[O('none','Оставить свободу выбора','Ничего не назначено.')])],null,[f14('tripReady')])
+ gen14('conflict','Первый конфликт поколений','lexi',[
+  V('person',[fam642,'У подопечного свой взгляд на занятие. Как реагируешь?'],[O('listen','Выслушать и обсудить','Доверие растёт.'),O('boundary','Обозначить правила спокойно','Границы записаны.'),O('order','Настоять без разговора','Доверие снижается.')],f14('person')),
+  V('solo',['Лекси · Иногда взрослые тоже не соглашаются друг с другом. Что важнее — услышать или доказать?'],[O('listen','Выслушать','Отношения не изменяются без конкретного собеседника.')])])
+ gen14('earn','Первые заработанные деньги','sergey',[
+  V('adult',[fam642,'Сергей · Можно показать взрослому подопечному, как выглядит реальный заработок. Оплата твоей смены не становится его зарплатой.'],[O('own','Показать свой рабочий бюджет','Используй действующую работу и журнал.'),O('project','Обсудить учебный проект','Новых доходов нет.')],f14('adult')),
+  V('young',[fam642,'Сергей · Пока ребёнок мал, вместо работы — учёба и карманный бюджет.'],[O('own','Объяснить, откуда берутся деньги','Никакого детского труда или фиктивной зарплаты.')],f14('child')),
+  V('solo',[cash640,'Сергей · Продолжай распоряжаться собственным заработком.'],[O('own','Сверить свои доходы','Выплаты идут только за фактические операции.')])])
+ gen14('business','Семейный бизнес','denis',[fam642,network640,'Бизнес остаётся в действующих договорах. Семейный статус не создаёт доли собственности.'],[
+  O('career','Развивать карьеру или текущее дело','Собственность не изменена.'),
+  gate(O('teach','Показать взрослому подопечному предприятие','Фактическое посещение отмечается отдельно.'),f14('adult')),
+  O('pass','Не связывать семью с бизнесом','Новых обязательств нет.')])
+ gen14('project','Первый самостоятельный проект','sergey',[fam642,'Учебный проект не должен рисовать прибыль. Можно наблюдать за реальной операцией взрослого либо оставить планы на будущее.'],[
+  O('plan','Обсудить план без расходов','Проект пока не выполнен.'),
+  gate(O('observe','Подготовить практический пример для взрослого','После оплаченной работы, посещения отеля или оплаты строительного этапа появится отметка.'),f14('adult'))])
+ gen14('council','Семейный совет','lexi',[fam642,cash640,'Обсудим обязательства без принудительных покупок.'],[
+  O('respect','Договориться о самостоятельных решениях','Новые финансовые обязательства не появились.'),
+  O('review','Сверить расходы и планы','Деньги не перемещены.')])
+ gen14('capital','Семейный капитал','relex',[fam642,assets640,'Цель накопления не является вкладом. Вклад и погашение долга работают через существующий банк.'],[
+  O('hold','Не устанавливать сумму','Текущие активы сохранены.'),
+  O('ten','Цель · 10 000 RC','Цель сохранена без списания.'),
+  O('fifty','Цель · 50 000 RC','Цель сохранена без списания.')])
+ gen14('tradition','Семейные традиции','artem',[fam642,'Семейная традиция может появиться и у человека без детей: прогулки, поездки, встречи.'],[
+  O('none','Не вводить обязательную традицию','Новых правил нет.'),
+  O('walk','Прогулка в свободный день','Следующий реальный отдых зафиксирует первый случай.'),
+  O('trip','Совместная поездка','Отметка появится после реального действия.')])
+ gen14('transfer','Передача управления','sergey',[fam642,network640,'Передача графика сотруднику не равна переходу права собственности. Полноценная смена игрового героя здесь не выполняется.'],[
+  O('hold','Сохранить действующее управление','Полномочия не изменились.'),
+  gate(O('team','Проверить реальное делегирование','Отметка подтверждает график штатного руководителя.'),f14('delegated')),
+  gate(O('successor','Подготовить взрослого преемника','Сохраняется план обучения, не должность и не имущество.'),f14('adult'))])
+ gen14('next','Следующее поколение','lexi',[fam642,'Какое направление для тебя главное? Итог учитывает реальные действия, а не только заявление.'],[
+  O('family','Семья','Можно продолжать воспитание.'),
+  O('education','Образование','Школьный этап и действия учитываются отдельно.'),
+  O('successor','Подготовка преемника','Не передаёт собственность.'),
+  O('mentor','Наставничество','Не является родительством.'),
+  O('independent','Самостоятельная жизнь','Имущество и возможности сохраняются.'),
+  O('career','Карьера','Реальный заработок остаётся в журнале.'),
+  O('travel','Путешествия','Маршруты остаются добровольными.'),
+  O('reset','Новый этап','Все открытые обязательства сохранены.')])
+ const end642=(id,title,line,...terms)=>V(id,[title,line,fam642,cash640],[O('next','Продолжить','Итог сохранён. Глава 15 откроется после следующего обновления.')],...terms)
+ gen14('end','То, что останется после нас','relex',[
+  end642('family','Семья растёт','Семейный профиль действительно создан.',D('gen.next','family'),OR(f14('child'),f14('partner'))),
+  end642('education','Вклад в образование','Учебный прогресс подопечного зафиксирован.',D('gen.next','education'),f14('education')),
+  end642('successor','Подготовка преемника','Есть взрослый подопечный с практическим опытом и действующее делегирование. Право собственности не передано.',D('gen.next','successor'),f14('successor')),
+  end642('mentor','Наставник','Создан профиль взрослого подопечного.',D('gen.next','mentor'),f14('mentor')),
+  end642('independent','Самостоятельная жизнь','Ты выбрал жизнь без обязательного семейного сценария.',D('gen.next','independent'),f14('independent')),
+  end642('career','Профессиональный путь','После открытия главы была оплаченная работа.',D('gen.next','career'),f14('paid')),
+  end642('travel','Путешественник','После открытия главы состоялся реальный переезд.',D('gen.next','travel'),f14('travel')),
+  end642('reset','Новый этап','Не все планы реализованы. Опыт, имущество и отношения сохраняются.')])
+ // Optional encounters, spending and action receipts.
+ const side14=(key,title,who,lines,options,...terms)=>task(14,'extra14.'+key,title,[who],[D('gen.talk'),...terms],[V('base',[lines].flat(),options)])
+ const receipt14=(key,title,who,proof,line)=>side14(key,title,who,[line,(s,x)=>{const p=x.family642.proof[proof];return 'День '+p.day+' · '+p.text+' · '+p.delta+' RC.'}],[O('review','Сверить с журналом','Факт сохранён, повторной выплаты нет.')],f14(proof))
+ receipt14('care','Совместное время','lexi','care','Совместное действие отмечено в профиле.')
+ receipt14('expense','Бытовые покупки','relex','expense','Расход уже проведён через кошелёк.')
+ receipt14('wedding','Праздник','marina','celebration','Оплата праздника зарегистрирована.')
+ receipt14('house','Покупка жилья','lexi','home','Штатная покупка состоялась.')
+ receipt14('repair','Обустройство дома','lexi','repair','Работа по жилью зарегистрирована.')
+ side14('school','Начало школы','lexi',[fam642,'Достигнут условный школьный возраст.'],[O('enroll','Начать бесплатное обучение','Школьный этап фиксируется один раз.'),pay14('materials','Материалы · 300 RC','Стоимость списывается через общий кошелёк.',300),O('later','Отложить','Без отметки о школе.')],D('gen.school'),f14('schoolAge'),N(f14('enrolled')))
+ side14('books','Книги и пособия','lexi',[fam642,'Приобретение материалов увеличит образовательный прогресс.'],[pay14('buy','Книги · 180 RC','Расход и обучение зарегистрированы.',180),O('later','Отложить покупку','Деньги сохранены.')],f14('person'),OR(f14('schoolAge'),f14('adult')))
+ side14('lesson','Дополнительное занятие','sergey',[fam642,'Можно оплатить игровое занятие или отказаться.'],[pay14('pay','Занятие · 400 RC','Прогресс увеличится после оплаты.',400),O('later','Отложить','Никаких расходов.')],f14('person'),OR(f14('schoolAge'),f14('adult')))
+ receipt14('rest','День восстановления','lexi','rest','Прогулка или отдых уже состоялись.')
+ receipt14('trip','Семейный маршрут','artem','familyTrip','Выбранное совместное действие состоялось: поездка или местный отдых.')
+ side14('photo','Память о совместном дне','artem',[fam642,'Воспоминание связано с фактическим совместным временем. Файл камеры не создаётся.'],[O('save','Запомнить момент','Встреча отмечена в истории.')],OR(f14('care'),f14('familyTrip')))
+ side14('weekend','Выходной без обязательств','lexi','Лекси · Можно оставить этот день свободным.',[O('rest','Запланировать отдых','День ещё не закрыт.'),O('pass','Не назначать встречу','Никаких обязательств.')],D('gen.firstyears'))
+ side14('questions','Разговор о будущем','lexi',fam642,[O('listen','Выслушать подопечного','Доверие повышается.'),O('later','Вернуться позже','Новых расходов нет.')],f14('person'))
+ side14('reconcile','После разногласия','lexi',fam642,[O('talk','Спокойно поговорить','Доверие повышается.'),O('later','Дать время','Никаких новых обязательств.')],D('gen.conflict'),f14('person'))
+ side14('friends','Старые друзья и новые планы','artem','Артём · Мы можем встречаться независимо от семейного положения.',[O('answer','Оставить связь','Переписка не требует покупки.')],D('gen.talk'))
+ side14('gift','Подарок подопечному','lexi',fam642,[pay14('buy','Подарок · 250 RC','Реальный расход и благополучие.',250),O('later','Без покупки','Деньги сохранены.')],f14('person'))
+ side14('birthday','Новый возраст','lexi',[fam642,'Возраст вырос по условной семейной шкале, а не по календарю игры.'],[O('remember','Отметить этап','Никаких автоматических выплат.')],f14('schoolAge'))
+ side14('goal','Пересмотр цели накоплений','relex',[fam642,cash640],[O('review','Проверить цель','Деньги не переводятся.')],D('gen.capital'))
+ receipt14('deposit','Семейный резерв','relex','deposit','Вклад открыт через действующий банк.')
+ receipt14('debt','Снижение обязательств','relex','debt','Операция по кредиту состоялась.')
+ receipt14('work','Собственный заработок','sergey','paid','Оплаченная работа зарегистрирована.')
+ receipt14('course','Собственное образование','sergey','course','Реальный курс зарегистрирован.')
+ receipt14('visit','Посещение предприятия','denis','visit','Посещение игрового объекта состоялось.')
+ side14('mentoring','Договорённость о наставничестве','sergey',fam642,[O('agree','Обсудить учебный план','Доверие взрослого подопечного растёт.'),O('later','Отложить','Обязательства не возникли.')],f14('mentor'))
+ receipt14('project','Практический пример','sergey','project','Реальная операция игрока стала учебным примером, не зарплатой подопечного.')
+ side14('materials','Материалы для учебного проекта','denis',fam642,[pay14('buy','Материалы · 300 RC','Расход и образование зафиксированы.',300),O('later','Отложить','Без покупки.')],f14('adult'))
+ side14('schoolgoal','Поддержка обучения','lexi',fam642,[pay14('support','Учебные материалы · 200 RC','Реальный расход и образовательный прогресс.',200),O('later','Отложить','Без списания.')],f14('enrolled'))
+ side14('council','Разговор о семейных расходах','relex',[fam642,cash640],[O('review','Сверить учёт','Отдельного семейного кошелька нет.')],D('gen.council'))
+ side14('interests','Интересы и самостоятельность','lexi',fam642,[O('encourage','Поддержать интерес','Доверие увеличивается.'),O('later','Не навязывать выбор','Новых расходов нет.')],D('gen.character'),f14('person'))
+ receipt14('tradition','Первый день традиции','artem','tradition','После выбора традиции состоялось фактическое действие.')
+ receipt14('delegation','Переданный график','sergey','delegation','Полномочия переданы штатному руководителю.')
+ side14('successor','Подготовка преемника','sergey',[fam642,network640],[O('plan','Составить план обучения','Смена собственника и героя не происходила.')],f14('adult'),D('gen.transfer'))
+ side14('independent','Самостоятельный путь','lexi',[fam642,'Семья и дети не являются условием развития.'],[O('continue','Продолжать своим путём','Новых обязательств нет.')],D('gen.addition','none'))
+ side14('canceltrip','Изменить планы поездки','artem','Артём · Лучше отменить заранее, чем обещать то, чего не будет.',[O('cancel','Отменить запланированную поездку','Сюжет продолжится, расходы не списываются.')],D('gen.travel'),f14('tripPending'))
+ side14('cancelcare','Перенести совместное время','lexi','Лекси · Если не получается, не оставляй план открытым.',[O('cancel','Отменить обязательство','Сюжет продолжится. Забота не засчитана.')],D('gen.firstyears'),f14('carePending'))
 
  return {profiles,events,legacy,facts,observeLife};
 }

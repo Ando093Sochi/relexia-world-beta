@@ -292,8 +292,10 @@ test('64.1 catalogue and chapter 13 shell data',()=>{
  }
  a.equal(rows.filter(e=>e.chapter===13&&e.type==='main').length,15)
  a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,20)
- a.ok(!rows.some(e=>e.chapter>13))
- a.match(html,/13\/15. Глава 14 «Новое поколение» пока недоступна/)
+ a.equal(rows.filter(e=>e.chapter===14&&e.type==='main').length,20)
+ a.equal(rows.filter(e=>e.chapter===14&&e.type==='side').length,35)
+ a.ok(!rows.some(e=>e.chapter>14))
+ a.match(html,/14\/15. Глава 15 «Наследие» пока недоступна/)
 })
 for(const kept of [true,false])test('actual couple from chapter 7 · promised evening · '+kept,()=>{
  const g=game(true);eleven(g);scale(g,'family')
@@ -385,7 +387,7 @@ test('13 · independent life, real action gates, 13/15, no new money or property
  g.day();g.walk();g.pick('balance','price.priority');a.equal(g.main().variant,'balance');g.pick()
  a.equal(g.view().campaign.done,13);a.equal(g.view().campaign.free,false)
  a.equal(g.s.cash,cash);a.equal(g.s.foundation.outlook641.ending,'balance')
- a.ok(g.s.foundation.outlook641.restDays>0);a.ok(!g.view().available.some(e=>e.chapter>13))
+ a.ok(g.s.foundation.outlook641.restDays>0);a.equal(g.main()?.id,'gen.talk');a.ok(!g.view().available.some(e=>e.chapter>14))
  g.reload()
 })
 test('13 · no partner or business required; unproven career plan is not a title',()=>{
@@ -442,4 +444,59 @@ function finish13(g,priority='balance'){
 test('Chapter 14 opens after price.end without requiring marriage or capital',()=>{
  const g=game();finish13(g)
  a.equal(g.main()?.id,'gen.talk')
+})
+
+function paidChoice14(g,id,choice,cost){
+ const v=g.scene(id);a.ok(v?.options.some(o=>o.id===choice))
+ a.equal(g.act('story449','choose636',{id,variant:v.variant,choice}),-cost)
+}
+function independent14(g){
+ finish13(g);g.pick('talk','gen.talk');g.pick('later');g.pick('later');g.pick('keep');g.pick('none')
+ g.pick('own');g.pick('separate');g.pick('plan');g.pick('stay');g.pick('none');g.pick('listen')
+ g.pick('own');g.pick('career');g.pick('plan');g.pick('respect');g.pick('hold');g.pick('none');g.pick('hold')
+ g.pick('independent');a.equal(g.main().variant,'independent');g.pick()
+}
+test('14 · independent ending, no child or marriage required, unchanged wallet',()=>{
+ const g=game();independent14(g)
+ a.equal(g.view().campaign.done,14);a.equal(g.view().campaign.free,false)
+ a.equal(g.s.foundation.family642.person,null);a.equal(g.s.foundation.outlook642.ending,'independent')
+ a.equal(g.s.cash,21750);g.reload()
+})
+test('14 · marriage optional and celebration is a real one-time wallet expense',()=>{
+ const g=game(true);finish13(g);g.pick('talk')
+ a.ok(g.main().options.some(o=>o.id==='offer'));g.pick('offer')
+ const cash=g.s.cash;paidChoice14(g,'gen.wedding','celebrate',1500)
+ a.equal(g.s.cash,cash-1500);a.equal(g.s.foundation.family642.status,'married')
+ a.equal(g.s.foundation.family642.expenses.at(-1).cost,1500)
+ a.throws(()=>g.act('story449','choose636',{id:'gen.wedding',variant:'offer',choice:'celebrate'}))
+ g.reload()
+})
+test('14 · adoption, actual care, age-gated school and learning expense',()=>{
+ const g=game();finish13(g);g.pick('talk');g.pick('later');g.pick('later');g.pick('keep');g.pick('adopt')
+ g.pick('care');a.ok(!g.main());g.day();g.walk()
+ a.equal(g.s.foundation.family642.person.wellbeing,68)
+ g.pick('separate');a.equal(g.main().variant,'young');g.pick('plan')
+ a.ok(!g.scene('extra14.school'))
+ for(let i=0;i<6;i++)g.day()
+ a.ok(g.scene('extra14.school'));paidChoice14(g,'extra14.school','materials',300)
+ a.equal(g.s.foundation.family642.person.education,15)
+ a.ok(!g.scene('extra14.school'))
+ paidChoice14(g,'extra14.books','buy',180)
+ a.equal(g.s.foundation.family642.person.education,21)
+ a.equal(g.s.foundation.family642.expenses.reduce((n,e)=>n+e.cost,0),480)
+ g.reload()
+})
+test('14 · trip cancellation unlocks the next scene without spending',()=>{
+ const g=game();finish13(g);g.pick('talk');g.pick('later');g.pick('later');g.pick('keep');g.pick('mentor')
+ g.pick('later');g.pick('separate');g.pick('plan');g.pick('trip')
+ a.ok(!g.main());const cash=g.s.cash;g.pick('cancel','extra14.canceltrip');a.equal(g.s.cash,cash)
+ a.equal(g.main().id,'gen.character');a.ok(g.s.foundation.family642.tripPlan.cancelled)
+ g.reload()
+})
+test('14 · adult mentor practical project requires a real player action, not fictitious wages',()=>{
+ const g=game();finish13(g);g.pick('talk');g.pick('later');g.pick('later');g.pick('keep');g.pick('mentor')
+ g.pick('later');g.pick('separate');g.pick('plan');g.pick('stay');g.pick('practical');g.pick('listen');g.pick('own');g.pick('teach');g.pick('observe')
+ a.ok(!g.scene('extra14.project'));g.gig()
+ a.ok(g.scene('extra14.project'));a.equal(g.s.foundation.family642.person.projects,1);a.equal(g.s.foundation.family642.person.education,5)
+ g.reload()
 })

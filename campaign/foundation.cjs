@@ -2120,7 +2120,9 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const available641=s=>active640(s).length>0&&delegated641(s).length===active640(s).length
  const personal641=(s,x)=>['home','couple'].includes(x.done['love.future']?.choice)&&!['split','solo'].includes(x.done['again.home']?.choice)
  const totalShifts641=s=>Object.values(s.career.counts||{}).reduce((a,b)=>a+b,0)
- const load641=(s,x)=>'Энергия '+(s.personal399?.energy??100)+'/100 · смен с начала истории '+totalShifts641(s)+' · действующих договоров '+active640(s).length+' · передано графиков '+delegated641(s).length+' · открытых обещаний '+Object.values(x.promises).filter(p=>p.status==='open').length+'.'
+ const rhythmStart644=()=>({stress:20,workDays:0,recoveryDays:0,mixedDays:0,days:[],pending:null})
+ const rhythmReport644=x=>{const r=x.stage13?.rhythm;return r?'Нагрузка (игровой индекс) '+r.stress+'/100 · рабочих дней '+r.workDays+' · дней с восстановлением '+r.recoveryDays+' · дней с работой и отдыхом '+r.mixedDays+' · закрыто суток '+r.days.length+'.':'Учёт нагрузки начнётся после первого решения.'}
+ const load641=(s,x)=>'Энергия '+(s.personal399?.energy??100)+'/100 · смен с начала истории '+totalShifts641(s)+' · действующих договоров '+active640(s).length+' · передано графиков '+delegated641(s).length+' · открытых обещаний '+Object.values(x.promises).filter(p=>p.status==='open').length+'. '+rhythmReport644(x)
  const proof641=(x,k)=>!!x.stage13?.proof[k]
  const audit641=(s,x)=>{
   const a=x.stage13?.audit
@@ -2138,20 +2140,25 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    case 'auditPass':return audited641(s,x)
    case 'family':return personal641(s,x)&&x.promises['price.evening']?.status==='kept'
    case 'balance':return proof641(x,'restWindow')
+   case 'loadHigh644':return (x.stage13?.rhythm?.stress??0)>=40&&(x.stage13?.rhythm?.workDays??0)>=2
+   case 'recovered644':return (x.stage13?.rhythm?.recoveryDays??0)>0
+   case 'weekly644':return (x.stage13?.rhythm?.days.length??0)>=7
+   case 'mixed644':return (x.stage13?.rhythm?.mixedDays??0)>0
+   case 'burnout644':return (x.stage13?.rhythm?.stress??0)>=70
    default:return proof641(x,k)
   }
  }
  const f13=k=>F('price641',k)
  function record641(s,x,e,before,shift,delta,emit){
   if(e.kind==='choose636'){
-   if(e.id==='price.overload')x.stage13={open:snap640(s,x),energy:s.personal399?.energy??100,proof:{},restDays:[],workDays:[]}
+   if(e.id==='price.overload')x.stage13={open:snap640(s,x),energy:s.personal399?.energy??100,proof:{},restDays:[],workDays:[],rhythm:rhythmStart644()}
    const t=x.stage13
    if(!t)return
    if(e.id==='price.audit'&&e.choice==='start')t.audit={start:s.day,ids:[...active640(s)],days:[],manual:false,cancelled:false}
    if(e.id==='extra13.auditstop'&&t.audit)t.audit.cancelled=true
    if(e.id==='price.end')x.outlook641={ending:x.done[e.id].variant,priority:x.done['price.priority'].choice,open:t.open,close:snap640(s,x),
     energy:s.personal399?.energy??100,restDays:t.restDays.length,workDays:t.workDays.length,delegated:delegated641(s),audit:t.audit??null,
-    promise:x.promises['price.evening']?.status??null,community:x.done['price.community'].choice}
+    promise:x.promises['price.evening']?.status??null,community:x.done['price.community'].choice,rhythm:structuredClone(t.rhythm??rhythmStart644())}
    return
   }
   const t=x.stage13
@@ -2164,6 +2171,23 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const travel=type==='life349'&&k==='travel'
   if(rest){put('rest');if(t.restDays.at(-1)!==before.day)t.restDays.push(before.day)}
   if(paid){put('paid');if(t.workDays.at(-1)!==before.day)t.workDays.push(before.day)}
+  // A day's score is computed once from successful native operations, not dialogs.
+  const r=t.rhythm??=rhythmStart644()
+  if(!r.pending||r.pending.day!==before.day)r.pending={day:before.day,work:false,rest:false}
+  if(paid||manage)r.pending.work=true
+  if(rest)r.pending.rest=true
+  if(type==='day'){
+   const {day,work,rest:recovery}=r.pending
+   if(r.days.at(-1)?.day!==day){
+    const change=work?(recovery?2:10):(recovery?-10:0)
+    r.stress=Math.max(0,Math.min(100,r.stress+change))
+    if(work)r.workDays++
+    if(recovery)r.recoveryDays++
+    if(work&&recovery)r.mixedDays++
+    r.days.push({day,work,recovery,stress:r.stress})
+   }
+   r.pending=null
+  }
   if(travel)put('travel')
   if(type==='hr249'&&k==='delegate'&&e.value)put('delegation')
   if(type==='bank279'&&['pay','deposit','withdraw','recover','restructure'].includes(k))put('bank')
@@ -2278,6 +2302,23 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  side13('auditstop','Прервать контрольный период','sergey',audit641,[O('stop','Прервать эксперимент','Накопленные результаты останутся, успешный аудит не засчитан.')],D('price.audit','start'),f13('auditing'))
  side13('auditreport','Отчёт контрольного периода','sergey',audit641,[O('review','Сверить результат','Награда не начисляется повторно.')],D('price.audit','start'),f13('auditReady'))
  receipt13('community','Наблюдения в районе','artem','community','Действие после выбора общественного проекта зафиксировано.')
+
+ // 64.4 · Five additional chapter-13 scenes. Eligibility is replayable and no extra cash is granted.
+ side13('latecall','Рабочий звонок после тяжёлых дней','sergey',[rhythmReport644,'Сергей · После нескольких рабочих дней подряд нужно договориться, какие вопросы действительно не могут ждать.'],[
+  O('protect','Обозначить границы','Сергей услышал твою позицию. Передача полномочий выполняется отдельно.',B('sergey',{respect:1},'Обсудил границы рабочих звонков.')),
+  O('available','Оставаться на связи','Это договорённость, а не новый рабочий контракт.')],f13('loadHigh644'))
+ side13('hobby','Вернуться к увлечениям','max',[rhythmReport644,'Максим · Ты уже выделил время на восстановление. Может, пора вспомнить, чем тебе нравится заниматься вне работы?'],[
+  O('own','Оставить увлечение личным','Факт отдыха сохранён, повторного восстановления нет.'),
+  O('share','Поделиться планами с Максимом','Максим оценил, что разговор не только о делах.',B('max',{sympathy:1},'Поделился планами отдыха.'))],f13('recovered644'))
+ side13('weekcheck','Неделя в цифрах','lexi',[rhythmReport644,'Лекси · Простое ожидание не считается восстановлением. Сверь рабочие дни с реальными прогулками и отдыхом.'],[
+  O('review','Сверить неделю','Просмотр не меняет деньги или нагрузку.'),
+  O('plan','Выделить время на отдых','Намерение сохранено; индекс изменится после действий и закрытия суток.')],f13('weekly644'))
+ side13('mixed','Рабочий день с перерывом','artem',[rhythmReport644,'Артём · Хорошо, когда даже в рабочем дне остаётся время для себя.'],[
+  O('repeat','Попробовать сохранить такой ритм','Никаких автоматических выплат или восстановления.'),
+  O('flexible','Оставить график гибким','Новых обязательств нет.')],f13('mixed644'))
+ side13('burnout','Сигнал высокой нагрузки','relex',[rhythmReport644,'Релекс · Это условный игровой показатель, не диагноз. Несколько дней работы без отдыха повысили индекс.'],[
+  O('pause','Запланировать восстановление','Воспользуйся штатным отдыхом и закрой сутки; сам разговор индекс не уменьшает.'),
+  O('review','Проверить рабочие обязательства','Договоры и деньги не изменены.')],f13('burnout644'))
 
 
  // 64.2 candidate · Chapter 14. Family data is separate from the wallet, not a second wallet.

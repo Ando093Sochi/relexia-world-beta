@@ -1,4 +1,4 @@
-name: Story chapter 13 isolated QA
+name: Story candidate isolated QA
 on:
   push:
     branches: [story-chapters-13-15-self]
@@ -7,10 +7,24 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test campaign/integration.test.cjs campaign/chapters.test.cjs campaign/adventure.test.cjs campaign/opportunities.test.cjs campaign/recovery.test.cjs
+      - name: All Node tests
+        run: |
+          SELF_QA_FIXTURE="$RUNNER_TEMP/self-qa" node --test campaign/integration.test.cjs campaign/chapters.test.cjs campaign/adventure.test.cjs campaign/opportunities.test.cjs campaign/recovery.test.cjs
+      - name: Chromium touch, legacy save, final and offline
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export SELF_QA_FIXTURE="$RUNNER_TEMP/self-qa"
+          export MOBILE_URL=http://127.0.0.1:8191/play/
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS "$MOBILE_URL" -o /dev/null && break; sleep 1; done
+          node campaign/final-mobile.cjs

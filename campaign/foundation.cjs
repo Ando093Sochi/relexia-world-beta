@@ -393,6 +393,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
   if(x.done['scale.end'])record641(s,x,e,before,shift,delta,effectsForDay)
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
+  if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
   if(x.done['love.album']){
    const a=x.activities639??={}
@@ -2296,6 +2297,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  facts.family642=(s,x,k)=>{
   const f=x.family642,p=person642(x)
   switch(k){
+   case 'address':return life349State(s).homes.includes(place(s))||!!life349Night(s)
    case 'partner':return !!f&&['partner','married'].includes(f.status)
    case 'marriage':return !!f&&f.status==='partner'&&x.npc.marina.trust>=2&&x.npc.marina.resentment<3
    case 'child':return !!p&&p.kind!=='mentor'
@@ -2403,7 +2405,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   V('independent',['Лекси · Не нужно устраивать свадьбу, если ты этого не хочешь.'],[O('later','Продолжить свой путь','Текущее положение сохраняется.')])])
  gen14('house','Семейный дом','lexi',[fam642,assets640,'Купить жильё, оплатить ночь или ремонт можно в штатных разделах. Адрес — не право собственности.'],[
   O('keep','Оставить жильё без изменений','Ничего не приобретено.'),
-  gate(O('address','Закрепить фактический адрес','Используется текущий регион.'),OR(F('stayed'),F('hotel'))),
+  gate(O('address','Закрепить фактический адрес','Используется текущий регион.'),f14('address')),
   O('plan','Рассмотреть переезд','Это только намерение.')])
  gen14('addition','Пополнение семьи','lexi',[fam642,'Выбери добровольный игровой сценарий. Усыновление здесь условное, без юридической процедуры. Наставничество — работа со взрослым, не родительство.'],[
   gate(O('child','Создать игровую семейную историю с ребёнком','В семейном профиле появится ребёнок.'),f14('partner')),
@@ -2416,7 +2418,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  gen14('budget','Семейный бюджет','relex',[fam642,cash640,'Семейные расходы записываются только при реальной операции. Доход партнёра и отдельный банковский счёт не симулируются.'],[
   O('separate','Раздельные финансы','Нового списания нет.'),
   O('shared','Планировать бытовые расходы вместе','Выбран режим учёта, деньги остаются в общем игровом кошельке.'),
-  gate(pay14('supplies','Бытовые покупки · 300 RC','Расход заносится в семейный журнал.',300),f14('person'))],[f14('careReady')])
+  gate(pay14('supplies','Бытовые покупки · 300 RC','Расход заносится в семейный журнал.',300),f14('person'),F('familyCash642',300))],[f14('careReady')])
  gen14('school','Первый школьный день','lexi',[
   V('age',[fam642,'Ребёнок достиг школьного возраста в условной семейной шкале. Можно выбрать бесплатное обучение либо купить материалы.'],[O('enroll','Начать обучение','В профиле фиксируется школьный этап.'),pay14('materials','Обучение и материалы · 300 RC','Расход и образовательный прогресс сохранены.',300),O('plan','Отложить','Школа не отмечена пройденной.')],f14('schoolAge')),
   V('young',[fam642,'До школьного возраста ещё есть время. Можно составить план, но не отмечать школу начатой.'],[O('plan','Обсудить будущую школу','Фактическое обучение начнётся отдельным действием.')],f14('child')),
@@ -2515,6 +2517,219 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  side14('independent','Самостоятельный путь','lexi',[fam642,'Семья и дети не являются условием развития.'],[O('continue','Продолжать своим путём','Новых обязательств нет.')],D('gen.addition','none'))
  side14('canceltrip','Изменить планы поездки','artem','Артём · Лучше отменить заранее, чем обещать то, чего не будет.',[O('cancel','Отменить запланированную поездку','Сюжет продолжится, расходы не списываются.')],D('gen.travel'),f14('tripPending'))
  side14('cancelcare','Перенести совместное время','lexi','Лекси · Если не получается, не оставляй план открытым.',[O('cancel','Отменить обязательство','Сюжет продолжится. Забота не засчитана.')],D('gen.firstyears'),f14('carePending'))
+
+
+ // 64.3 candidate · Chapter 15. Endings reflect facts, never grant assets or reset the world.
+ const her15=arc(15,'heritage','gen.end')
+ const visited643=(s,x)=>[...new Set([place(s),...(life349State(s).stamps||[]).map(v=>v.split(':')[0]),...(x.trip?.regions||[]).filter(v=>typeof v==='string'),...(x.stage15?.regions||[])])]
+ const property643=s=>life349State(s).homes.length+project258Owned(s).length+keys640(s).reduce((n,id)=>{const c=book640(s)[id];return n+(c.mode==='owner'?1:c.mode==='units'?(c.units||registry252Owned(s,id).length):0)},0)+Object.values(s.build289?.projects||{}).filter(p=>p.opened!=null).length
+ const ownHotels643=s=>active640(s).filter(id=>['owner','lease'].includes(book640(s)[id].mode))
+ const regions643=s=>[...new Set(active640(s).map(network269Region).filter(Boolean))]
+ const endings643={
+  hotel:['Гостиничный магнат','От трёх действующих гостиничных договоров в двух регионах, хотя бы один собственный или арендованный объект.'],
+  realty:['Король недвижимости','От трёх фактически принадлежащих имущественных объектов или лотов.'],
+  international:['Международный предприниматель','Действующие гостиничные договоры и в России, и в Абхазии.'],
+  finance:['Финансовая независимость','Деньги и вклады не менее 1 млн RC, без банковского и операционного долга; доходы в будущем не гарантированы.'],
+  dynasty:['Семейная династия','Брак, выросший ребёнок и подтверждённое обучение. Передачи собственности это не означает.'],
+  mentor:['Великий наставник','Взрослый подопечный с реальным учебным примером и образовательным прогрессом.'],
+  world:['Человек мира','Посещены не менее трёх игровых регионов.'],
+  professional:['Профессионал','Не менее восьми оплаченных рабочих смен и действующая профессия.'],
+  manager:['Руководитель команды','Есть действующий гостиничный договор с переданным руководителю графиком.'],
+  creator:['Создатель','Собственный построенный объект фактически введён в эксплуатацию.'],
+  happy:['Личное счастье','Подтверждённое партнёрство или забота о ребёнке.'],
+  newlife:['Новая жизнь','Свободный путь без обязательных активов, семьи или должности.']
+ }
+ const qualifying643=(s,x,k)=>{
+  const b=bank279Summary(s),f=x.family642,p=f?.person,reg=regions643(s)
+  switch(k){
+   case 'hotel':return active640(s).length>=3&&reg.length>=2&&ownHotels643(s).length>0
+   case 'realty':return property643(s)>=3
+   case 'international':return reg.some(v=>['gagra','gudauta','sukhum','machara'].includes(v))&&reg.some(v=>['adler','resort','central','mountain','nebug'].includes(v))
+   case 'finance':return s.cash+b.deposits>=1000000&&b.debt===0&&b.operatingDebt===0&&!b.workout
+   case 'dynasty':return f?.status==='married'&&!!p&&p.kind!=='mentor'&&adult642(s,x)&&p.education>=10
+   case 'mentor':return p?.kind==='mentor'&&p.projects>0&&p.education>=5
+   case 'world':return visited643(s,x).length>=3
+   case 'professional':return s.career.shifts>=8&&!!s.career.role
+   case 'manager':return delegated641(s).length>0
+   case 'creator':return Object.values(s.build289?.projects||{}).some(p=>p.opened!=null)
+   case 'happy':return f?.status==='married'||f?.status==='partner'&&x.npc.marina.trust>=2||!!p&&p.kind!=='mentor'&&p.wellbeing>=68
+   case 'newlife':return true
+   default:return false
+  }
+ }
+ facts.heritage643=(s,x,k)=>{
+  const t=x.stage15
+  if(k.startsWith('ending:'))return qualifying643(s,x,k.slice(7))
+  if(k==='rootReady')return !t?.rootPlan||t.rootPlan.cancelled||!!t.proof.root
+  if(k==='tripReady')return !t?.tripPlan||t.tripPlan.cancelled||!!t.proof.tripPlan
+  if(k==='eveningReady')return !t?.eveningPlan||t.eveningPlan.cancelled||!!t.proof.evening
+  if(k==='rootPending')return !!t?.rootPlan&&!t.rootPlan.cancelled&&!t.proof.root
+  if(k==='tripPending')return !!t?.tripPlan&&!t.tripPlan.cancelled&&!t.proof.tripPlan
+  if(k==='eveningPending')return !!t?.eveningPlan&&!t.eveningPlan.cancelled&&!t.proof.evening
+  return !!t?.proof[k]
+ }
+ const f15=k=>F('heritage643',k),qual15=k=>f15('ending:'+k)
+ const eligible643=(s,x)=>'Подтверждённые варианты финала: '+Object.keys(endings643).filter(k=>qualifying643(s,x,k)).map(k=>endings643[k][0]).join(' · ')+'.'
+ const route643=(s,x)=>'Посещено регионов: '+visited643(s,x).map(lifeName).join(' → ')+'.'
+ const last643=(s,x)=>{const t=x.stage15;return 'С начала главы: кошелёк '+t.open.cash+' → '+s.cash+' RC · смены '+t.open.shifts+' → '+s.career.shifts+' · имущества '+property643(s)+' ед. · гостиничных договоров '+active640(s).length+'. Кошелёк включает переводы и не равен прибыли.'}
+ const final643=(s,x)=>'История: '+x.history.filter(h=>h.chapter>=1&&h.chapter<=15).length+' принятых сюжетных решений. Глава 10: '+(x.stage10?.ending||'—')+' · глава 13: '+(x.outlook641?.ending||'—')+' · глава 14: '+(x.outlook642?.ending||'—')+'. Обещаний открыто '+Object.values(x.promises).filter(p=>p.status==='open').length+'.'
+ const project643=(s,x)=>{const t=x.stage15;return t?.proof.project?'Подтверждённое действие: день '+t.proof.project.day+' · '+t.proof.project.text+' · '+t.proof.project.delta+' RC.':'Новый проект пока не подтверждён фактическим действием.'}
+ function record643(s,x,e,before,shift,delta){
+  if(e.kind==='choose636'){
+   if(e.id==='heritage.path')x.stage15={open:snap640(s,x),proof:{},regions:[place(s)],legacyPlan:null}
+   const t=x.stage15;if(!t)return
+   if(e.id==='heritage.roots'&&['visit','local'].includes(e.choice))t.rootPlan={kind:e.choice,day:s.day,cancelled:false}
+   if(e.id==='extra15.cancelroot'&&t.rootPlan)t.rootPlan.cancelled=true
+   if(e.id==='heritage.project'&&e.choice!=='none')t.projectPlan={kind:e.choice,day:s.day}
+   if(e.id==='heritage.travel'&&['trip','local'].includes(e.choice))t.tripPlan={kind:e.choice,day:s.day,cancelled:false}
+   if(e.id==='extra15.canceltrip'&&t.tripPlan)t.tripPlan.cancelled=true
+   if(e.id==='heritage.evening'&&e.choice==='meet')t.eveningPlan={day:s.day,cancelled:false}
+   if(e.id==='extra15.cancelevening'&&t.eveningPlan)t.eveningPlan.cancelled=true
+   if(e.id==='heritage.inheritance')t.legacyPlan={choice:e.choice,day:s.day}
+   if(e.id==='heritage.end')x.outlook643={ending:x.done[e.id].variant,title:endings643[x.done[e.id].variant][0],day:s.day,chosen:x.done['heritage.choice'].choice,
+    finances:snap640(s,x),owned:property643(s),regions:visited643(s,x),family:x.family642?{status:x.family642.status,person:person642(x)?{kind:person642(x).kind,name:person642(x).name,age:age642(s,x),education:person642(x).education}:null}:null,
+    legacyPlan:t.legacyPlan,project:t.proof.project??null,openPromises:Object.values(x.promises).filter(p=>p.status==='open').map(p=>({who:p.who,title:p.title,due:p.due})),
+    personalLoan:x.loan&&!x.loan.repaid?x.loan.amount:0}
+   return
+  }
+  const t=x.stage15;if(!t)return
+  const p=t.proof,type=e.t,k=e.kind,id=e.id,row=s.log.at(-1),put=key=>{p[key]={day:before.day,text:row?.desc||k||type,delta}}
+  const rest=type==='life349'&&(k==='sleep'||k==='explore'&&e.kindOf==='walk')||type==='personal399'&&k==='activity'&&['rest','walk'].includes(id)
+  const travel=type==='life349'&&k==='travel',visit=type==='grace199'&&k==='visit'
+  const paid=shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')
+  const manage=type==='ops239'&&k==='policy'||type==='hr249'&&['train','hire','promote','delegate'].includes(k)||type==='hotel519'||type==='live319'
+  const building=type==='build289'&&['land','stage','convert65','open'].includes(k)
+  const invest=type==='bank279'&&['deposit','withdraw','fundBuy','fundSell','pay'].includes(k)
+  if(rest)put('rest')
+  if(travel){put('travel');if(!t.regions.includes(place(s)))t.regions.push(place(s))}
+  if(visit)put('visit')
+  if(paid)put('paid')
+  if(type==='ops239'&&k==='policy'&&e.what==='price')put('tariff')
+  if(type==='ops239'&&k==='policy'&&e.what==='ads')put('ads')
+  if(type==='hr249'&&['train','hire','promote'].includes(k))put('staff')
+  if(type==='hr249'&&k==='delegate'&&e.value)put('delegate')
+  if(type==='day'&&(s.econ229?.last||[]).length)put('hotelClose')
+  if(type==='bank279'&&['pay','restructure'].includes(k))put('debt')
+  if(type==='bank279'&&k==='deposit')put('deposit')
+  if(type==='bank279'&&['fundBuy','fundSell'].includes(k))put('fund')
+  if(type==='build289'&&k==='land')put('land')
+  if(type==='build289'&&['stage','convert65','open'].includes(k))put('build')
+  if(type==='econ229'&&['sellUnit252','sellRitsa251','accept255'].includes(k)&&delta>0)put('sale')
+  if(type==='econ229'&&['sign','buyUnit252','buyRitsa251'].includes(k)||type==='project258'&&k==='buy')put('buy')
+  if(type==='personal399'&&k==='study')put('study')
+  if(type==='life349'&&k==='buyHome')put('home')
+  if(type==='life349'&&['renovate639','furnish639'].includes(k))put('repair')
+  if(t.rootPlan&&!t.rootPlan.cancelled&&!p.root&&before.day>=t.rootPlan.day&&
+   (t.rootPlan.kind==='visit'?place(s)==='adler'&&(travel||rest||visit):rest||visit))put('root')
+  if(t.projectPlan&&!p.project&&before.day>=t.projectPlan.day){
+   const kind=t.projectPlan.kind
+   if(kind==='work'&&paid||kind==='hotel'&&(manage||type==='day'&&(s.econ229?.last||[]).length)||kind==='build'&&building||kind==='invest'&&invest||kind==='travel'&&travel)put('project')
+  }
+  if(t.tripPlan&&!t.tripPlan.cancelled&&!p.tripPlan&&before.day>=t.tripPlan.day&&(travel||rest)){
+   put('tripPlan');p.tripPlan.kind=travel?'travel':'local'
+  }
+  if(t.eveningPlan&&!t.eveningPlan.cancelled&&!p.evening&&before.day>=t.eveningPlan.day&&(rest||visit))put('evening')
+ }
+ her15('path','Итоги пути','relex',[cash640,fam642,network640,final643,'Релекс · Не будем считать успех только деньгами. Посмотрим, что ты действительно сделал.'],[
+  O('review','Подвести итоги своей истории','Снимок текущего состояния сохранён.'),O('life','Начать с личных итогов','Деньги и имущество сохраняются.')])
+ her15('roots','Возвращение к истокам','artem',[route643,'Артём · Помнишь Адлер в самом начале? Можно вернуться туда, пройтись рядом с домом или оставить воспоминание как есть.'],[
+  O('skip','Вспомнить без поездки','Маршрут не записан.'),O('visit','Вернуться в Адлер','Выполни штатный переезд или прогулку в Адлере.'),O('local','Прогуляться в своём районе','Выполни прогулку, отдых или осмотр.')])
+ her15('friends','Старые друзья','lexi',[
+  V('friends',['Артём · Мы не всегда соглашались друг с другом. Зато теперь есть что вспомнить.',(s,x)=>'Доверие Артёма '+x.npc.artem.trust+' · Дениса '+x.npc.denis.trust+' · Марины '+x.npc.marina.trust+'.'],[O('listen','Вспомнить пройденное','Артём запомнил разговор.',B('artem',{respect:1},'Вспомнили путь.')),O('space','Сохранить дистанцию','Дружба не является обязательной.')],OR(['relation','artem','trust',1],['relation','denis','trust',1])),
+  V('solo',['Лекси · Кто-то остаётся рядом надолго, а кто-то становится частью прошлого. Это тоже история.'],[O('listen','Принять свой путь','Никто не становится другом автоматически.')])],null,[f15('rootReady')])
+ her15('audit','Аудит бизнеса','relex',[network640,statement640,cash640,'Собственность, аренда и договор управления считаются отдельно.'],[
+  O('review','Сверить фактические показатели','Никакой повторной выручки.'),O('pass','Не расширять бизнес','Прежние договоры продолжают действовать.')])
+ her15('project','Последний проект','denis',[assets640,cash640,'Выбери проект по силам либо откажись. Результат появится только после реального действия.'],[
+  O('none','Не начинать новый проект','Новых обязательств нет.'),
+  O('work','Завершить профессиональную задачу','Выполни оплаченную смену или поручение.'),
+  O('hotel','Улучшить действующий отель','Измени управление или закрой день с договором.'),
+  O('build','Продвинуть собственную стройку','Подтверди участок, этап или ввод.'),
+  O('invest','Проверить финансовый план на деле','Подойдёт банковская операция.'),
+  O('travel','Выбрать новый маршрут','Выполни реальный переезд.')])
+ her15('brand','Имя и бренд','sergey',[network640,'Сергей · Репутация не появляется от красивого названия. Тарифы, реклама и качество остаются в штатных разделах.'],[
+  O('keep','Сохранить текущую стратегию','Переименования и расходов нет.'),O('review','Сравнить сервис и продажи','Реклама и тарифы применяются отдельно.')])
+ her15('international','Международный рынок','denis',[route643,network640,survey640,'Денис · Можно изучить новый регион, но обзор рынка не создаёт предприятие.'],[
+  O('local','Оставить текущий рынок','Договоры не изменены.'),O('study','Сравнить доступные регионы','Для реальной деятельности нужны действующие механики.')])
+ her15('fund','Инвестиционный фонд','relex',[cash640,flow640,scope640,'Вклады и фонд действуют через существующий банк. Отдельная инвестиционная компания не создаётся.'],[
+  O('hold','Сохранить ликвидность','Переводов нет.'),O('review','Проверить портфель','Покупки фонда и вклады выполняются в банке.')])
+ her15('crisis','Последняя проверка устойчивости','relex',[
+  V('risk',[cash640,flow640,'Релекс · Есть фактические обязательства. Не нужно скрывать их ради красивого финала.'],[O('plan','Пересмотреть план платежей','Долг сохраняется до реальной оплаты.'),O('work','Искать доход','Выплаты идут по штатным правилам.')],OR(eligible('low'),F('risk640','due'))),
+  V('stable',[cash640,'Релекс · Не будем устраивать выдуманную катастрофу. Проверь запас и реши, стоит ли рисковать.'],[O('plan','Сохранить резерв','Новых долгов нет.'),O('review','Проверить обязательства','Просмотр не меняет баланс.')])])
+ her15('deal','Последняя сделка','denis',[project643,'Денис · Намерение, операция и итог — разные вещи. Можно закончить этот этап без новой сделки.'],[
+  gate(O('review','Сверить выполненное действие','Факт останется в отчёте.'),f15('project')),
+  O('pass','Отложить сделку или проект','Новых расходов и подписей нет.')])
+ her15('mentor','Наставник','sergey',[fam642,'Сергей · Передать опыт можно без передачи бизнеса. Если выбран подопечный, его реальное обучение сохраняется.'],[
+  O('pass','Не назначать преемника','Никаких обязательств.'),O('teach','Продолжить делиться опытом','Это план, а не новая должность.')])
+ her15('city','Как меняется город','artem',[route643,assets640,'Артём · Давай посмотрим, что действительно появилось благодаря твоим решениям.'],[
+  O('review','Сверить реальные объекты','Планы строительства не считаются готовыми зданиями.'),O('pass','Оставить это будущему','Новых проектов нет.')])
+ her15('collection','Коллекция воспоминаний','lexi',[route643,final643,'Лекси · Воспоминания хранятся в истории решений, а не в выдуманных предметах.'],[
+  O('review','Вспомнить поездки и поступки','История сохранена.'),O('next','Продолжить','Никакой награды за просмотр.')])
+ her15('travel','Последнее большое путешествие','artem',[route643,data639('route'),'Последнее — только в кампании. После финала можно ездить сколько угодно.'],[
+  O('skip','Не планировать поездку','Свободные поездки останутся доступны.'),
+  O('trip','Спланировать новый маршрут','Используй действующий транспорт; можно отменить план.'),
+  O('local','Провести день рядом с домом','Выполни прогулку или отдых.')])
+ her15('inheritance','Наследство','lexi',[fam642,assets640,'Это план распоряжения наследием, не юридическая передача имущества. Собственность и долги остаются у действующего игрока.'],[
+  O('keep','Сохранить имущество и обязательства','В реестре ничего не изменено.'),
+  gate(O('family','Подготовить семейный план','Наследник не становится собственником автоматически.'),OR(f14('child'),f14('partner'))),
+  gate(O('mentor','Передавать знания подопечному','План не передаёт деньги и права.'),f14('mentor')),
+  O('delegate','Подготовить передачу управления','Штатное делегирование выполняется отдельно.')],[f15('tripReady')])
+ her15('manager','Новый руководитель','sergey',[network640,'Сергей · Проверь действующие полномочия. Назначение и передача графика работают через кадровый раздел.'],[
+  gate(O('team','Подтвердить действующее делегирование','Руководитель уже назначен штатной системой.'),f14('delegated')),
+  O('hold','Оставить управление без изменений','Ни одна должность не изменена.')])
+ const choices643=Object.entries(endings643).map(([id,[label,rule]])=>gate(O(id,label,rule),qual15(id)))
+ her15('choice','Важный выбор','lexi',[eligible643,cash640,fam642,'Выбери один из реально доступных итогов. После этого все обычные действия сохраняются.'],choices643)
+ her15('evening','Вечер воспоминаний','artem',[final643,'Артём · Можно встретиться в городе, выйти на прогулку или спокойно закончить историю дома.'],[
+  O('skip','Закончить без новой встречи','Дополнительных обязательств нет.'),
+  O('meet','Выделить время на прогулку или осмотр','Выполни реальное действие; при изменении планов можно отказаться.')])
+ her15('legacy','Наследие','relex',[eligible643,last643,final643,'Релекс · Мы сохраняем не только победы. Долги, договоры, отношения, обещания и имущество продолжают существовать.'],[
+  O('keep','Сохранить свою историю','В финале не будет автоматической награды, очистки долгов или смены владельца.')],[f15('eveningReady')])
+ const end643=(key,extra=[])=>V(key,[endings643[key][0],endings643[key][1],last643,cash640,fam642,route643,final643,'Лекси · Это только начало. Мир остаётся открытым.'],
+  [O('free','Продолжить в свободном мире','Кампания завершена. Деньги, активы, сюжетные решения и текущие обязательства сохранены.')],...extra)
+ her15('end','Это только начало','lexi',[
+  ...Object.keys(endings643).filter(k=>k!=='newlife').map(k=>end643(k,[D('heritage.choice',k),qual15(k)])),end643('newlife')])
+ // 40 optional episodes. All operation receipts require a successful native action.
+ const side15=(key,title,who,lines,options,...terms)=>task(15,'extra15.'+key,title,[who],[D('heritage.path'),...terms],[V('base',[lines].flat(),options)])
+ const receipt15=(key,title,who,k,line)=>side15(key,title,who,[line,(s,x)=>{const p=x.stage15.proof[k];return 'День '+p.day+' · '+p.text+' · '+p.delta+' RC.'}],[O('review','Сверить с журналом','Факт сохранён, повторного начисления нет.')],f15(k))
+ receipt15('root','Возвращение','artem','root','Фактическое возвращение или местный осмотр состоялись.')
+ receipt15('walk','Время для себя','lexi','rest','Прогулка или отдых зарегистрированы.')
+ receipt15('work','Профессиональный результат','sergey','paid','Оплаченная работа зарегистрирована.')
+ receipt15('journey','Новый регион','artem','travel','Штатный переезд зарегистрирован.')
+ receipt15('visit','Осмотр гостиницы','denis','visit','Посещение объекта состоялось.')
+ receipt15('tariff','Тарифная политика','sergey','tariff','Изменён действующий тариф.')
+ receipt15('ads','Реклама','denis','ads','Изменена штатная реклама.')
+ receipt15('staff','Развитие команды','sergey','staff','Кадровое действие зарегистрировано.')
+ receipt15('delegate','Руководитель принял график','sergey','delegate','Делегирование зарегистрировано.')
+ receipt15('close','Закрытый гостиничный день','relex','hotelClose','В штатном журнале есть результат договора.')
+ receipt15('debt','Платёж по обязательствам','relex','debt','Банковская операция зарегистрирована.')
+ receipt15('deposit','Финансовый резерв','relex','deposit','Вклад открыт через штатный банк.')
+ receipt15('fund','Инвестиционная операция','denis','fund','Операция фонда зарегистрирована.')
+ receipt15('land','Земельный участок','relex','land','Фактическая операция с участком состоялась.')
+ receipt15('build','Строительный этап','sergey','build','Работы зарегистрированы штатным проектом.')
+ receipt15('sale','Результат продажи','denis','sale','Продажа проведена через реестр.')
+ receipt15('buy','Действующая сделка','denis','buy','Реальная операция зарегистрирована.')
+ receipt15('study','Профессиональное обучение','sergey','study','Штатное обучение зарегистрировано.')
+ receipt15('home','Собственный дом','lexi','home','Покупка жилья состоялась.')
+ receipt15('repair','Обустройство','lexi','repair','Операция ремонта зарегистрирована.')
+ receipt15('project','Последний проект на деле','denis','project','Выбранный проект подтверждён действием.')
+ receipt15('evening','Свободный вечер','artem','evening','Действие после выбора вечера состоялось.')
+ receipt15('trip','Последний маршрут кампании','artem','tripPlan','Реальная поездка либо местная прогулка состоялась.')
+ side15('report','Итоговый отчёт','relex',[last643,cash640,statement640],[O('review','Сверить числа','Начисления не складываются с перечислениями.')],D('heritage.audit'))
+ side15('oldfriend','Разговор со старым другом','artem','Артём · Не нужно повторять всё прошлое, чтобы остаться на связи.',[O('listen','Выслушать','Разговор сохранён.',B('artem',{respect:1},'Разговор перед финалом.'))],D('heritage.friends'))
+ side15('risk','Проверка долгов','relex',[flow640,scope640],[O('review','Сверить обязательства','Долг не списан.')],D('heritage.crisis'))
+ side15('brand','Репутация и сервис','sergey',[network640,'Сергей · Качество лучше проверять результатами, а не названием.'],[O('review','Сохранить стратегию','Новая реклама не оплачена.')],D('heritage.brand'))
+ side15('international','Регионы бизнеса','denis',[route643,network640],[O('review','Сверить реальные договоры','Просмотр не создаёт новый объект.')],D('heritage.international'))
+ side15('budget','Проверка бюджета','relex',[cash640,fam642],[O('review','Сохранить срез','Баланс не изменён.')],D('heritage.fund'))
+ side15('collection','История решений','lexi',[final643,route643],[O('review','Вспомнить события','История сохраняется.')],D('heritage.collection'))
+ side15('mentor','Учебный план','sergey',fam642,[O('plan','Обсудить следующий навык','Должность и доход не назначены.')],f14('person'),D('heritage.mentor'))
+ side15('successor','Полномочия руководителя','sergey',network640,[O('review','Сверить полномочия','Собственность не передана.')],D('heritage.manager'))
+ side15('inheritance','План наследия','lexi',[assets640,fam642],[O('review','Сверить намерение','Никакой передачи прав.')],D('heritage.inheritance'))
+ side15('family','Близкие люди','marina',fam642,[O('review','Поговорить о будущем','Семейный профиль сохраняется.')],OR(f14('partner'),f14('child')),D('heritage.inheritance'))
+ side15('independent','Свобода выбора','lexi','Лекси · Твоя история не обязана заканчиваться семьёй или бизнесом.',[O('review','Продолжать своим путём','Никаких обязательств.')],D('heritage.choice'))
+ side15('market','Сравнение рынка','denis',survey640,[O('review','Сверить сезонность','Обзор не является сделкой.')],D('heritage.city'))
+ side15('reserve','Устойчивость после финала','relex',[cash640,flow640],[O('review','Оставить резерв под контролем','Деньги не перемещены.')],D('heritage.legacy'))
+ side15('cancelroot','Изменить план возвращения','artem','Можно оставить воспоминание без поездки.',[O('cancel','Отменить план','Возвращение не засчитано, история продолжится.')],D('heritage.roots'),f15('rootPending'))
+ side15('canceltrip','Отменить поездку','artem','Планы меняются. Никакой обязательной покупки билета.',[O('cancel','Отменить план','Маршрут не засчитан.')],D('heritage.travel'),f15('tripPending'))
+ side15('cancelevening','Отменить встречу','lexi','Можно закончить историю без дополнительной встречи.',[O('cancel','Отменить план','Вечер не засчитан, финал остаётся доступным.')],D('heritage.evening'),f15('eveningPending'))
 
  return {profiles,events,legacy,facts,observeLife};
 }

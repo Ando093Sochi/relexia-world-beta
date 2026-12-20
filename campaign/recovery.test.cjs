@@ -284,7 +284,7 @@ test('no capital route to 12 with ordinary paid tasks and independent life',()=>
  g.day();g.gig();a.equal(g.main().variant,'funded')
  finish12(g,'reset')
 })
-test('64.1 catalogue and chapter 13 shell data',()=>{
+test('64.3 catalogue and all chapter shell data',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events
  for(const [ch,m,d] of [[10,10,10],[11,12,20],[12,15,30]]){
   const events=rows.filter(e=>e.chapter===ch)
@@ -294,8 +294,11 @@ test('64.1 catalogue and chapter 13 shell data',()=>{
  a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,20)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='main').length,20)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='side').length,35)
- a.ok(!rows.some(e=>e.chapter>14))
- a.match(html,/14\/15. Глава 15 «Наследие» пока недоступна/)
+ a.equal(rows.filter(e=>e.chapter===15&&e.type==='main').length,20)
+ a.equal(rows.filter(e=>e.chapter===15&&e.type==='side').length,40)
+ a.equal(rows.find(e=>e.id==='heritage.end').variants.length,12)
+ a.ok(!rows.some(e=>e.chapter>15))
+ a.match(html,/15\/15 · Кампания завершена. Свободная игра открыта/)
 })
 for(const kept of [true,false])test('actual couple from chapter 7 · promised evening · '+kept,()=>{
  const g=game(true);eleven(g);scale(g,'family')
@@ -504,4 +507,73 @@ test('14 · adult mentor practical project requires a real player action, not fi
 test('Chapter 15 opens after independent chapter 14 and keeps old campaign available',()=>{
  const g=game();independent14(g)
  a.equal(g.main()?.id,'heritage.path');a.ok(M.story73View(g.s))
+})
+
+function start15(g,root='skip',project='none'){
+ independent14(g);g.pick('review','heritage.path');g.pick(root)
+ if(root!=='skip')return
+ g.pick('listen');g.pick('review');g.pick(project)
+}
+function to15choice(g){
+ for(const [id,c] of [['heritage.brand','keep'],['heritage.international','local'],['heritage.fund','hold'],['heritage.crisis','plan'],['heritage.deal','pass'],['heritage.mentor','pass'],['heritage.city','review'],['heritage.collection','review'],['heritage.travel','skip'],['heritage.inheritance','keep'],['heritage.manager','hold']])g.pick(c,id)
+ a.equal(g.main().id,'heritage.choice')
+}
+function final15(g,key){
+ g.pick(key,'heritage.choice');g.pick('skip','heritage.evening');g.pick('keep','heritage.legacy')
+ a.equal(g.main().variant,key);g.pick('free','heritage.end')
+ a.equal(g.view().campaign.done,15);a.equal(g.view().campaign.free,true);a.equal(g.s.foundation.outlook643.ending,key)
+}
+test('15 · independent complete campaign, free play, no reset and repeat protection',()=>{
+ const g=game();independent14(g)
+ if(process.env.SELF_QA_FIXTURE)require('node:fs').writeFileSync(process.env.SELF_QA_FIXTURE+'-start.json',JSON.stringify({version:1,events:g.log,cash:g.s.cash}))
+ g.pick('review');g.pick('skip');g.pick('listen');g.pick('review');g.pick('none')
+ const cash=g.s.cash;to15choice(g)
+ a.ok(!g.main().options.some(o=>o.id==='hotel'))
+ final15(g,'newlife');a.equal(g.s.cash,cash)
+ a.throws(()=>g.act('story449','choose636',{id:'heritage.end',variant:'newlife',choice:'free'}))
+ g.reload();a.ok(M.story73View(g.s))
+ if(process.env.SELF_QA_FIXTURE)require('node:fs').writeFileSync(process.env.SELF_QA_FIXTURE+'-final.json',JSON.stringify({version:1,events:g.log,cash:g.s.cash}))
+ const before=g.s.cash;g.day();g.gig();a.ok(g.s.cash>before)
+ a.equal(g.view().campaign.free,true);a.equal(g.s.foundation.outlook643.finances.cash,cash)
+})
+test('15 · returning requires an actual action or explicit cancellation',()=>{
+ const g=game();start15(g,'local')
+ a.ok(!g.main());g.day();g.walk();a.equal(g.main().id,'heritage.friends');a.ok(g.scene('extra15.root'))
+ g.reload()
+ const h=game();start15(h,'visit');a.ok(!h.main());h.pick('cancel','extra15.cancelroot')
+ a.equal(h.main().id,'heritage.friends');a.ok(!h.scene('extra15.root'));h.reload()
+})
+test('15 · real paid project receipt, no double reward',()=>{
+ const g=game();start15(g,'skip','work')
+ a.ok(!g.scene('extra15.project'));const before=g.s.cash;g.gig()
+ a.ok(g.scene('extra15.project'));a.ok(g.s.cash>before)
+ const after=g.s.cash;g.pick('review','extra15.project');a.equal(g.s.cash,after);g.reload()
+})
+test('15 · native career qualifies for the professional ending',()=>{
+ const g=game();start15(g)
+ const role=M.careerRole('admin')
+ while(g.s.career.shifts<8){
+  g.day();const answers=M.workGame44(g.s,role)[2].map((r,i)=>M.order52(g.s,role,i)||r[3])
+  a.ok(g.act('shift44',null,{role:'admin',answers,rules:52})>0)
+ }
+ to15choice(g);a.ok(g.main().options.some(o=>o.id==='professional'))
+ final15(g,'professional');g.reload()
+})
+test('15 · financial ending checks actual liquidity and does not create money',()=>{
+ const g=game();start15(g);g.s.cash=1000000;to15choice(g)
+ a.ok(g.main().options.some(o=>o.id==='finance'));final15(g,'finance')
+ a.equal(g.s.cash,1000000)
+})
+test('15 · planned trip can be cancelled, and all assets remain available after final',()=>{
+ const g=game();start15(g)
+ for(const c of ['keep','local','hold','plan','pass','pass','review','review','trip'])g.pick(c)
+ a.ok(!g.main());g.pick('cancel','extra15.canceltrip')
+ g.pick('keep');g.pick('hold');g.pick('newlife');g.pick('meet')
+ a.ok(!g.main());g.pick('cancel','extra15.cancelevening');g.pick('keep');g.pick('free')
+ a.equal(g.view().campaign.free,true);g.reload()
+})
+test('campaign totals use actual data, not a count of choices',()=>{
+ const rows=require('./foundation.cjs').foundationData({}).events,main=rows.filter(e=>e.chapter>=1)
+ console.log('campaign counts',JSON.stringify({events:main.length,main:main.filter(e=>e.type==='main').length,variants:main.reduce((n,e)=>n+e.variants.length,0),independent:rows.filter(e=>e.chapter===0).length}))
+ a.equal(main.length,479)
 })

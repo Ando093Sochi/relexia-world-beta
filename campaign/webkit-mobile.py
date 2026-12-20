@@ -102,7 +102,7 @@ def check(name):
     assert js(f"{panel}.firstElementChild.scrollWidth<={panel}.firstElementChild.clientWidth+1"), name
     if stage:
         import subprocess
-        wait(.3)
+        wait(.85)
         subprocess.run(['import','-display',os.environ['DISPLAY'],'-window','root','-crop',
                         f'{width}x800+0+0',str(stage / f'{name}-{width}.png')],check=True)
 
@@ -203,8 +203,47 @@ else:
     expected=before+1800
 check('Finish')
 assert 'Заслуженный выходной' in js(panel+'.innerText')
+if '--six' in sys.argv:
+    check('Resort')
+    answer('rest')
+    answer('rest')
+    answer('solo')
+    answer('no')
+    check('Decision')
+    answer('plan')
+    day()
+    answer('read')
+    answer('solo')
+    answer('map')
+    row('Собираем компанию')
+    answer('solo')
+    def ride(label):
+        row('Поехать · '+label)
+        row('Автобус')
+        row('Подтвердить за')
+    ride('Красная Поляна')
+    check('Mountain')
+    answer('here')
+    answer('solo')
+    day()
+    ride('Гагра')
+    check('Gagra')
+    answer('arrive')
+    row('Номер и услуги отеля')
+    row('Тихий Дон')
+    row('Подтвердить за')
+    day()
+    ride('Адлер')
+    check('Return')
+    answer('home')
+    answer('friends')
+    check('Six')
+    assert '6 из 15 глав' in js(panel+'.innerText')
+    assert 'Глава 7' in js(panel+'.innerText')
+    expected=js(state+'.cash')
+    assert js(state+'.foundation.trip.total')>0
 ready('!!navigator.serviceWorker.controller')
-cache = js("(await caches.keys()).find(k=>k.endsWith('story-05-r1'))")
+cache = js("(await caches.keys()).find(k=>k.endsWith('story-06-r1'))")
 assert cache
 requests = js(f"(await (await caches.open({json.dumps(cache)})).keys()).map(q=>new URL(q.url).pathname)")
 assert all('/'+file in requests for file in ('','index.html','mobile-release.json','manifest.webmanifest','icon-192.png','art/coast.webp'))
@@ -216,4 +255,4 @@ wait(4)
 ready("!!window.RELEXIA50 && !!RELEXIA50.snapshot().foundation")
 assert js(f"JSON.stringify({state}.foundation)===sessionStorage.getItem('test637')")
 assert js(state+'.cash') == expected
-print(width, 'trip' if '--trip' in sys.argv else 'career', 'WebKitGTK · chapters 1–3, phone, saved choices, offline reload OK · cached',len(requests))
+print(width, 'trip' if '--trip' in sys.argv else 'career', 'WebKitGTK · chapters 1–'+('6' if '--six' in sys.argv else '3')+', phone, saved choices, offline reload OK · cached',len(requests))

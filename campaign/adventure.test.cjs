@@ -94,3 +94,43 @@ test('two private calls unlock consent and proof copy with real cost',()=>{
  a.ok(!g.scene('test.deal').options.some(o=>o.id==='both'));g.pick('test.side.denis','ask')
  g.pick('test.deal','both');const cash=g.s.cash;g.pick('test.risk','print');a.equal(g.s.cash,cash-900);g.reload()
 })
+function finish(g){
+ const log=g.s.foundation.trip
+ g.pick('trip.home',g.s.life349.region==='adler'?'home':'stay')
+ g.pick('trip.end',g.scene('trip.end').options[0].id)
+ a.equal(g.view().campaign.done,6);a.equal(g.view().campaign.total,15)
+ a.equal(g.view().campaign.free,false);a.ok(!g.view().available.some(e=>e.chapter>6))
+ a.equal(log.expenses.reduce((n,r)=>n+r.amount,0),log.total)
+ g.reload()
+}
+for(const who of ['solo','artem'])test('1–6 · bus, mountains, Gagra, room, restaurant and return · '+who,()=>{
+ const g=resume();chapter5(g,'artem')
+ const {pick,day,ride,act,walk,scene}=g,cash=g.s.cash
+ pick('trip.start','map');pick('trip.group',who);pick('trip.car','bus');pick('trip.budget','direct')
+ a.ok(!scene('trip.david'));ride('mountain');pick('trip.depart','here')
+ a.equal(M.life349Travel(g.s,'adler','bus').ready,false)
+ walk();pick('trip.hike','low');pick('trip.david','tea')
+ if(who==='artem'){pick('trip.help','help');pick('trip.photo','share')}else{a.ok(!scene('trip.help'));pick('trip.photo','keep')}
+ pick('trip.cost','strap');pick('trip.south',who==='solo'?'solo':'group')
+ day();ride('gagra');pick('trip.ab','arrive');pick('trip.return',scene('trip.return').options[0].id)
+ const room=M.journey339Rooms(g.s,'don')[0],rate=M.journey339Quote(g.s,'don',room)
+ a.ok(rate>0);act('journey339','roomStay',{room,hotel:'don'})
+ pick('trip.hotel','stay');act('journey339','service',{service:'restaurant'});pick('trip.see','taste');pick('trip.business','compare')
+ a.throws(()=>act('journey339','service',{service:'restaurant'}))
+ g.reload();day();ride('adler')
+ a.equal(g.s.foundation.trip.total,cash-g.s.cash)
+ a.equal(g.s.foundation.trip.total,285+300+M.life349Travel({...g.s,life349:{...g.s.life349,region:'mountain',tripDay:0}},'gagra','bus').cost+rate+1200+255)
+ finish(g);a.equal(g.s.foundation.npc.artem.memory.some(m=>m.id==='trip.home'),who==='artem')
+ const total=g.s.foundation.trip.total;day();ride('central');a.equal(g.s.foundation.trip.total,total);g.reload()
+})
+test('no money, no car, no partner, no travel, no lock',()=>{
+ const g=resume();chapter5(g);g.s.cash=0
+ g.pick('trip.start','map');a.ok(!g.scene('trip.car').options.some(o=>o.id==='car'))
+ a.throws(()=>g.ride('mountain'));g.pick('trip.depart','skip');g.pick('trip.south','solo');g.pick('trip.ab','skip')
+ g.pick('trip.home','home');g.pick('trip.end','solo');a.equal(g.view().campaign.done,6)
+ a.equal(g.s.cash,0);a.equal(g.s.foundation.trip.total,0)
+})
+test('stay home, no invented visit, reload and continue free play',()=>{
+ const g=resume();chapter5(g);g.pick('trip.start','stay');g.pick('trip.depart','skip');g.pick('trip.south','later');g.pick('trip.ab','skip')
+ a.ok(!g.scene('trip.hotel'));finish(g);g.day();g.walk();g.reload()
+})

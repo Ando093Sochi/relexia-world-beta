@@ -210,7 +210,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  return {view,choose,observe};
 }
 
-function foundationData({personal,adventure,inbox,finance,exert,world,change,place}){
+function foundationData({personal,adventure,inbox,finance,exert,world,change,place,lifeName}){
  const profiles={
   anna:{newcomer:true,name:'Анна',character:'Смеётся первой, бережёт выходные',interests:'Кино, SPA',job:'Киномеханик',schedule:[0,2]},
   max:{newcomer:true,name:'Максим',character:'Спокойный, встаёт на рассвете',interests:'Рыбалка, внедорожники',job:'Механик',schedule:[0,1]},
@@ -252,7 +252,7 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
  }
  const all=['marina','artem','denis'];
  const events=[];
- // Chapters 1–5 are live. Slots 6–15 are reserved. Chapter zero is independent.
+ // Chapters 1–6 are live. Slots 7–15 are reserved. Chapter zero is independent.
  const side=(id,title,people,when,variants,phone=false)=>events.push({id,title,people,when,variants,phone,chapter:0,type:'side'});
  const option=(id,label,result,...effects)=>({id,label,result,effects});
  const message=(who,text)=>['message',who,text];
@@ -342,6 +342,7 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
  }
  // Native facts are read at selection time as well as when rendering the sheet.
  const facts={
+  local:(s,x)=>x.triggered.localWalk===place(s),
   service:(s,x,k)=>s.journey330?.lastStay?.day===s.day&&s.journey330.lastStay.services?.includes(k),
   wet:s=>['rain','storm','snow'].includes(world(s).weather),
   evening:s=>!s.live109||s.live109.phase===2,
@@ -349,6 +350,13 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   lived:(s,x)=>!!x.triggered.leisure,
   canMove:(s,x,id)=>!x.promises[id]?.moved,
   repair:(s,x,p)=>x.npc[p].resentment>0&&(p==='sergey'?x.triggered.repairShift:x.triggered.repairWalk)===s.day,
+  ownsCar:s=>!!s.life349?.car,
+  nightHere:s=>s.life349?.homeDay===s.day||s.journey330?.lastStay?.day===s.day,
+  roomHere:s=>s.journey330?.lastStay?.day===s.day&&!!s.journey330.lastStay.room,
+  visited:(s,x,r)=>x.trip?.regions.includes(r),
+  tourHere:(s,x)=>x.trip?.tour===s.day&&x.trip.explored===place(s),
+  group:(s,x)=>!!x.trip?.party.length&&x.done['trip.south']?.choice!=='solo',
+  traveller:(s,x,p)=>x.trip?.party.includes(p)&&x.done['trip.south']?.choice!=='solo',
   hotel:s=>!!s.journey330?.lastStay,
   stayed:s=>!!(s.journey330?.lastStay||s.life349?.homeDay||s.life349?.homes?.length),
   walked:s=>!!s.life349?.exploreDay,
@@ -381,6 +389,7 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   if(e.t==='personal399'&&e.kind==='study')t.study=s.day;
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
+  if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
   if(x.done['sea.off']){
    if(shift||e.t==='personal399'&&e.kind==='activity'||e.t==='life349'&&['explore','travel','sleep'].includes(e.kind)||
      e.t==='journey339'&&['service','roomStay','mission'].includes(e.kind)||e.t==='story449'&&e.kind==='choose636'&&
@@ -426,6 +435,36 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   if(x.done['test.result']){
    if(shift)t.repairShift=s.day
    if(e.t==='life349'&&e.kind==='explore')t.repairWalk=s.day
+  }
+  if(e.t==='story449'&&e.kind==='choose636'&&e.id==='trip.start'){
+   x.trip={day:s.day,regions:[place(s)],party:[],expenses:[],total:0,activities:[]}
+  }
+  const log=x.trip
+  if(log&&!log.closed){
+   const story=e.t==='story449'&&e.kind==='choose636'&&e.id.startsWith('trip.')
+   const native=e.t==='life349'&&['travel','explore','sleep'].includes(e.kind)||e.t==='journey339'&&['roomStay','service'].includes(e.kind)
+   if(story&&e.id==='trip.group')log.party=e.choice==='both'?[...duo]:e.choice==='solo'?[]:[e.choice]
+   if(native||story){
+    const row={day:s.day,region:place(s),action:story?e.id:e.kind,detail:e.mode||e.service||e.hotel||e.kindOf||e.choice||''}
+    log.activities.push(row)
+    if(delta<0){log.expenses.push({...row,amount:-delta});log.total-=delta}
+    if(e.kind==='travel')log.regions.push(row.region)
+    if(e.kind==='explore'){
+     log.explored=row.region
+     if(e.kindOf==='tour')log.tour=s.day
+    }
+    if(story){
+     if(e.id==='trip.stars')change(s,10,0,5)
+     if(e.id==='trip.hike'&&e.choice==='top'||e.id==='trip.help'&&e.choice==='help')change(s,-10,-4,5)
+     if(e.id==='trip.split'||e.id==='trip.home'||e.id==='trip.photo'){
+      const people=x.done['trip.south']?.choice==='solo'&&e.id==='trip.home'?[]:log.party
+      const memory=e.id==='trip.split'?(e.choice==='share'?'Мы нашли время для всех.':'На маршруте мы разошлись.'):
+       e.id==='trip.photo'?'Помню облако над вершиной.':'Наша дорога · '+log.regions.map(r=>lifeName(r)).join(' → ')
+      effectsForDay(people.map(p=>B(p,e.choice==='apart'?{resentment:1}:{closeness:1},memory)),e.id)
+     }
+     if(e.id==='trip.home')log.closed=s.day
+    }
+   }
   }
   if(shift){
    t.wage??={day:s.day,amount:delta,role:e.role};
@@ -869,7 +908,7 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
  const task=(ch,key,title,people,terms,variants,mode='')=>scene(ch,key,title,people,terms,variants,
   {type:mode.includes('!')?'main':'side',phone:mode.includes('@')})
  const resort=(...args)=>task(4,...args)
- const freeDay=D('sea.off'),walkedNow=F('walkNow'),dry=N(F('wet')),freshBody=N(F('tired'))
+ const freeDay=D('sea.off'),walkedNow=['any',[[F('walkNow'),F('local')]]],dry=N(F('wet')),freshBody=N(F('tired'))
  const used=k=>F('service',k),outing=OR(walkedNow,used('pool'),used('spa'),used('restaurant'))
  const offOptions=[
   O('rest','Выспаться без будильника','Лекси · Отключаю уведомления на час.'),
@@ -881,6 +920,7 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   V('sleep',['Лекси · Ты уже третий раз перечитываешь одно сообщение. Может, сначала поспишь?'],offOptions,F('tired')),
   V('buffer',['Лекси · Если снять ещё одну ночь, останется ли на дорогу? На пляж можно и с термосом.'],offOptions,N(funded)),
   V('desk',['Сергей оставил ключи сменщику. Лекси · Помнишь, как ты искал первую работу? Теперь можешь выбрать и выходной.'],offOptions,OR(D('money.path','job'),D('life.arrival','earn'))),
+  V('reserve',['Лекси · Ты хотел оставить запас на жильё. Возьмём термос и дойдём до пирса пешком?'],offOptions,D('money.audit','reserve'),D('money.path','free')),
   V('alone',['Лекси · Ты оставил вечер себе. Если передумаешь, мы внизу, у воды.'],offOptions,D('friends.circle','solo')),
   V('sea',['Лекси · Прилив смыл все следы. Хочешь первым пройти по мокрому песку?'],offOptions)
  ],'!')
@@ -1050,6 +1090,13 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   V('miss',['В телефоне пропущенные вызовы. Тот, кто рассчитывал на тебя, ждал до конца дня.'],[O('read','Узнать, как всё прошло','Исправить положение можно делом.')])
  ],'!')
  const result5=D('test.result')
+ trial('test.raincheck','Перенесённая встреча',triad,[D(slot,'plan'),later(slot),result5],single(
+  'Вчера получилось разделить планы. Сегодня есть время для одной новой встречи. После прогулки или смены выбери, с кем связаться.',[
+   gate(reply('marina','Пройтись с Мариной','marina','Марина · Спасибо, что всё-таки нашёл время.',{trust:2,closeness:1}),coast,walkedNow,A('marina'),N(['flag','marina.space']),F('freeShift')),
+   gate(reply('artem','Помочь Артёму на улице','artem','Артём · Вот теперь успеем до заката!',{trust:2}),walkedNow,N(['flag','slot.artem']),F('freeShift')),
+   gate(reply('sergey','Закрыть подмену у Сергея','sergey','Сергей · Принял отчёт.',{respect:2}),N(['flag','slot.work']),N(F('freeShift'))),
+   O('no','Больше ничего не планировать','Договорённость закрыта.')]))
+
  trial('test.repair','Второй шанс',triad,[result5],single('«Давай без обещаний. Покажи, что в этот раз можно на тебя положиться». Сначала отработай новую смену или сходи на новую прогулку после разговора.',[
   ...[...triad,'denis'].map(p=>gate(reply(p,p==='sergey'?'Показать Сергею закрытую смену':'Встретиться · '+profiles[p].name,p,'«Теперь вижу. Давай попробуем ещё раз».',{trust:2,resentment:-2}),F('repair',p),A(p),...(p==='marina'?[N(['flag','marina.space'])]:[]))),
   O('wait','Оставить всё как есть','Доверие не меняется.')]))
@@ -1066,6 +1113,132 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   V('artem',['Артём · На этот раз камеру оставлю дома. Поехали в Поляну?'],onward,R('artem','trust',1),A('artem')),
   V('solo',['Лекси · В расписании окно. Можно выбраться в горы или остаться дома.'],onward)
  ],'!@')
+ // 6 · all travel, stays and activities remain ordinary RW39 operations.
+ const trip=(...args)=>task(6,...args),startTrip=D('trip.start'),away=D('trip.depart'),south=D('trip.south')
+ const ab=OR(...['gagra','gudauta','sukhum','machara'].map(r=>['region',r]))
+ const routeOpen=[startTrip,N(D('trip.home')),N(D('trip.start','stay'))]
+ const mountains=[...routeOpen,hill,N(D('trip.return')),N(D('trip.depart','skip'))]
+ const company=['max','artem','marina','denis']
+ const invited=p=>F('traveller',p)
+ const companyOptions=company.map(p=>gate(reply(p,profiles[p].name,p,'«Встречаемся у остановки. Билеты каждый берёт себе».',{closeness:1}),K(p),...friendly(p),
+  ...(p==='marina'?[N(['flag','marina.space'])]:[])))
+ const invitation=[O('map','Сравнить маршруты','Выбери компанию или сразу открой транспорт. Чтобы приехать, нужно оплатить поездку на карте.'),
+  O('stay','Отложить горы и дальние поездки','Ты остаёшься в своём районе. Вернуться на карту можно и после главы.')]
+ trip('trip.start','Предложение Максима',['max','artem'],[],[
+  V('max',['Максим · У меня удочки уже в багажнике. Встретимся в Поляне? С утра видно весь хребет.'],invitation,K('max'),...friendly('max'),N(D('test.road','solo'))),
+  V('friend',['Артём · Помнишь кадр с отражателем? Давай теперь снимем горы.'],invitation,['flag','slot.artem'],...friendly('artem')),
+  V('map',['Лекси · Из Адлера можно в горы напрямую или через Сочи. Поездку можно отложить, даже если ты уже присмотрел отель.'],invitation)
+ ],'!@')
+ trip('trip.group','Собираем компанию',lex,[...routeOpen,N(away)],single('Лекси · Вот кто сейчас на связи. Максим хочет к реке, Артём за видами, Денис знает дорогу, а Марина ищет тихий двор.',[
+  ...companyOptions,gate(O('both','Артём и Денис','Они договорились чередовать остановки.'),['flag','pair'],...friendly('artem'),...friendly('denis')),
+  O('solo','Еду самостоятельно','Можно менять планы без звонков.')]))
+ trip('trip.car','Первый автомобиль',rel,[...routeOpen,N(away)],single(
+  'Релекс · Сначала проверь цены под маршрутом. На своей машине учитывай износ. Окончательный выбор и оплата в транспорте.',[
+   O('bus','Сравнить автобусные билеты','Проезд оплачивается при отправлении.'),O('taxi','Прицениться к такси','Для такси машина не нужна.'),
+   gate(O('car','Проверить свою машину','Проверь запас прочности перед дорогой.'),F('ownsCar'))]))
+ trip('trip.budget','Подготовка к дороге',lex,[...routeOpen,N(away)],single(
+  'Лекси · Одна смена региона в сутки. Если оплатишь ночлег, дальше только завтра. Цена отеля и свободные номера могут измениться.',[
+   O('direct','Напрямую · без брони','Выбери Поляну в транспорте.'),
+   O('city','Через Сочи · ночь в городе','Сначала выбери Сочи. Следующий переезд завтра.'),
+   O('hotel','В горы · посмотреть «Империал»','После прибытия проверь номера и услуги отеля.')]))
+ trip('trip.depart','За пределами города',rel,[startTrip],[
+  V('local',['Сегодня остаёшься рядом с домом. Релекс · А какое место здесь ты всё время проходишь мимо?'],[O('skip','Оставить маршрут на будущее','День свободен.')],D('trip.start','stay')),
+  V('arrive',['Дорога уходит под виадук. На табличке «Красная Поляна». Выходишь на площади, за спиной шумит река.'],[O('here','Выйти на площади','Открой прогулку или выбери гостиницу.')],hill),
+  V('city',['До Поляны остался ещё один переезд. Посмотри центр Сочи или поезжай дальше в следующие сутки.'],[O('stop','Сделать остановку в Сочи','После переезда откроются горные встречи.'),O('skip','Изменить маршрут','Можно сразу выбрать южное направление.')],city),
+  V('wait',['Выбери «Поехать · Красная Поляна» ниже или открой карту. Для поездки через Сочи выбери центр. Если планы изменились, можно пропустить этот участок.'],[O('skip','Пропустить горы','Горная поездка не записана.')])
+ ],'!')
+ trip('trip.fork','Неизвестная дорога',['max'],[...routeOpen,away,N(D('trip.depart','skip')),OR(city,hill)],single(
+  'Старая дорога идёт вдоль домов. Новый указатель ведёт к обзорной площадке. Продолжить можно через прогулку.',[
+   O('street','Остаться на знакомой улице','В витрине отражается весь хребет.'),
+   gate(O('view','Искать вид сверху','Указатель ведёт за мост. Для похода нужна прогулка.',flag('viewpoint')),dry,freshBody)]))
+ const pauseTrip=[O('pause','Переждать в укрытии','Выбираешь короткий путь. Дальше можно отдохнуть или взять номер.'),O('turn','Изменить маршрут','Проверь транспорт и цену обратной дороги.')]
+ trip('trip.pause','Неожиданная остановка',rel,[...routeOpen,away,N(D('trip.depart','skip'))],[
+  V('rain',['Капли стучат по крыше остановки. Релекс · Верхнюю тропу сегодня пропустим.'],pauseTrip,F('wet')),
+  V('tired',['Лямки рюкзака впились в плечи. Релекс · Сначала еда и отдых, потом подъём.'],pauseTrip,F('tired')),
+  V('delay',['На мосту меняют доски. Проход откроют, когда уберут инструмент.'],pauseTrip)
+ ])
+ trip('trip.stars','Ночь под звёздами',lex,mountains,[
+  V('room',['За стеклом горит последняя кабина подъёмника. В номере можно оставить тяжёлый рюкзак.'],[O('bed','Отдохнуть в номере','До утра вещи останутся здесь.')],F('nightHere')),
+  V('stars',['С площади гаснет свет вывески. На секунду становится видно Млечный Путь.'],[O('sit','Перевести дух на скамейке','Ты отдыхаешь на свежем воздухе. Номер не оплачен.')],dry),
+  V('cloud',['Из-под навеса видны только огни в тумане.'],[O('sit','Согреться под крышей','Дождь понемногу стихает.')])
+ ])
+ trip('trip.resort','Горный курорт',rel,mountains,[
+  V('spa',['После SPA даже лестница к выходу кажется короче.'],[O('slow','Побыть в тишине','Час без звонков.')],used('spa')),
+  V('meal',['В ресторане «Империала» открыли окна в сторону реки.'],[O('taste','Запомнить любимый стол','Вид отсюда лучше, чем с террасы.')],used('restaurant')),
+  V('walk',['От площади идёт дорожка к «Империалу». Из холла пахнет кофе.'],[O('see','Осмотреть курорт снаружи','Можно проверить свободные номера.')],walkedNow)
+ ])
+ const guide=[reply('tea','Поделиться чаем','david','Давид · Оставь глоток на обратный путь.',{trust:2}),reply('ask','Спросить о безопасном пути','david','Давид · Иди по нижней дорожке, за ограду не выходи.',{respect:1})]
+ trip('trip.david','Новый знакомый',['david'],[...mountains,A('david')],[
+  V('known',['Давид · Опять ты! В этот раз с термосом?'],guide,K('david')),
+  V('new',['У указателя проводник поправляет стрелку. «Давид. Если первый раз здесь, держись дорожки вдоль реки».'],guide)
+ ])
+ trip('trip.hike','Приключение в горах',['david'],[...mountains,walkedNow],[
+  V('low',['Верхнюю тропу оставляешь на другой раз. На нижней слышно, как вода перекатывает камни.'],[O('low','Остаться у реки','Возвращаешься коротким путём.')],OR(F('wet'),F('tired'),D('trip.pause','turn'))),
+  V('view',['За мостом открывается вид на долину. Свет идёт полосами от вершины к вершине.'],[O('top','Дойти до площадки','Подъём забрал силы. Внизу виден весь посёлок.'),O('low','Вернуться к реке','Оставляешь силы на вечер.')],['flag','viewpoint']),
+  V('trail',['На тропе свежие следы. Впереди звенит колокольчик, из кустов выходит коза.'],[O('low','Пропустить её и спуститься','Внизу тебя уже ждёт целое стадо.')])
+ ])
+ trip('trip.split','Разногласия в дороге',lex,[...mountains,F('group')],[
+  V('duo',['Денис хочет успеть на рейс. Артём раскладывает штатив как раз посреди дорожки.'],[O('share','Дать на кадр пять минут','Артём укладывается в четыре.',flag('peace')),O('apart','Разойтись до вокзала','Теперь каждый идёт в своём темпе.',flag('apart'))],D('trip.group','both')),
+  V('group',['«Ты опять свернул к реке. А мы же собирались поесть!»'],[O('share','Вернуться и выбрать стол вместе','Вы сверяете планы.',flag('peace')),O('apart','Встретиться у автобуса','До остановки идёте отдельно.',flag('apart'))])
+ ])
+ trip('trip.cost','Неожиданные расходы',rel,mountains,single('На камере порвался ремешок. Киоск предлагает замену. В рюкзаке ещё есть шнур.',[
+  paidChoice(300,O('strap','Купить ремешок · 300 RC','Ремешок держит крепко.')),O('cord','Завязать шнур · бесплатно','Двойной узел выдержал.')]))
+ const companionScene=(line,options)=>company.map(p=>V(p,[profiles[p].name+' · '+line],options(p),invited(p)))
+ trip('trip.help','Помощь в путешествии',lex,[...mountains,N(['flag','apart'])],companionScene('Нога натёрта. Подождёшь меня?',p=>[
+  reply('help','Забрать рюкзак и идти рядом',p,'«Спасибо, одному было бы трудно».',{trust:2,closeness:1}),reply('go','Показать короткую дорогу',p,'«Дальше сам».',{respect:1})]))
+ trip('trip.photo','Памятный момент',lex,[...mountains,walkedNow],[
+  ...companionScene('Не двигайся! Ещё секунда, и облако уйдёт.',p=>[reply('share','Оставить кадр в общем альбоме',p,'На снимке осталась тень от облака.',{closeness:2}),reply('keep','Оставить снимок между нами',p,'Фото не уйдёт в общий чат.',{trust:2})]),
+  V('solo',['На мокрой ступеньке отражается вершина. Снимок останется в истории поездки.'],[O('keep','Запомнить этот вид','В следующий раз ты узнаешь поворот.')])
+ ])
+ trip('trip.return','Обратная дорога',rel,[...routeOpen,F('visited','mountain'),N(hill)],[
+  V('help',['«Я теперь всегда буду брать запасные носки». Приходит фото того самого рюкзака.'],[O('reply','Написать в ответ','Уже есть повод встретиться.')],D('trip.help','help')),
+  V('home',['Серпантин остался позади. Релекс · Сколько вышла дорога? Проверь записи расходов.'],[O('check','Сверить расходы','Проезд уже учтён.')])
+ ])
+ trip('trip.south','Большие планы',lex,[away],[
+  V('local',['Лекси · Дальний маршрут можно сохранить на другой раз.'],[O('later','Остаться здесь','Никаких обязательств.')],D('trip.start','stay')),
+  V('invite',['Лекси · Дальше можно через Гагру к Сухуму. Если хочешь ещё побыть в горах, сначала закончи прогулку.'],[
+   gate(O('group','Ехать вместе','Встречаемся на побережье.'),F('group'),N(['flag','apart'])),
+   O('solo','Поехать самостоятельно','Выбирай любой открытый регион Абхазии.'),O('later','Отложить поездку','Бронь не оформлена.')])
+ ],'!')
+ const crossing=[south,N(D('trip.south','later')),N(D('trip.ab','skip')),N(D('trip.home'))]
+ trip('trip.prepare','Подготовка к Абхазии',rel,[...crossing,N(ab)],single('Релекс · В Гагре посмотри «Тихий Дон», в Сухуме несколько гостиниц. На карте можно выбрать и другой район. Сначала сравни проезд и жильё.',[
+  O('gagra','Гагра · короткая дорога','Выбери транспорт до Гагры.'),O('sukhum','Сухум · сравнить гостиницы','Выбери транспорт до Сухума.'),O('rent','Квартира вместо отеля','Смотри местную аренду после прибытия.')]))
+ trip('trip.ab','Абхазские приключения',rel,[south],[
+  V('skip',['Южный маршрут отложен.'],[O('skip','Перейти к итогам','Переезда не было.')],D('trip.south','later')),
+  V('gagra',['Гагра. У ворот «Тихого Дона» сушат пляжные зонты. Слышно прибой.'],[O('arrive','Осмотреться','Номер выбирается отдельно.')],['region','gagra']),
+  V('sukhum',['Сухум. Вывески «Аква Виллы» и «Блэк Си» видно с дороги.'],[O('arrive','Сравнить варианты','Открой жильё, чтобы посмотреть номера.')],['region','sukhum']),
+  V('coast',['За поворотом снова море. На остановке висит план посёлка.'],[O('arrive','Выбрать занятие','Можно прогуляться или найти жильё.')],ab),
+  V('wait',['Чтобы пересечь границу, выбери транспорт в Гагру, Сухум или другой район Абхазии. Если денег мало, можно изменить планы.'],[O('skip','Отказаться от переезда','Путешествие продолжится здесь.')])
+ ],'!')
+ const abroad=[...crossing,ab,D('trip.ab','arrive')]
+ trip('trip.hotel','Отель у моря',lex,abroad,[
+  V('hotel',['Ключ у тебя. Внизу доступны только услуги, которые предлагает эта гостиница.'],[O('stay','Оставить вещи в номере','Ночь уже оплачена.')],F('roomHere')),
+  V('rent',['Квартира оплачена. В окне качаются пальмы.'],[O('stay','Распаковать вещи','Второй ночлег сегодня не нужен.')],F('nightHere')),
+  V('day',['В разделе жилья проверь свободные номера и тариф сегодня. Можно просто провести день у моря.'],[O('day','Обойтись без номера','За жильё не списано ничего.')])
+ ])
+ trip('trip.see','Новые впечатления',rel,abroad,[
+  V('meal',['Хозяин ресторана показывает, как правильно разломить горячую лепёшку.'],[O('taste','Запомнить рецепт','На салфетке записаны три ингредиента.')],used('restaurant')),
+  V('tour',['Экскурсия сворачивает с главной улицы. За оградой старого сада гудят пчёлы.'],[O('garden','Задержаться в саду','Гид показывает короткий путь к морю.')],F('tourHere')),
+  V('walk',['У кромки воды под ногами перекатывается галька. На скамье кто-то оставил недочитанную книгу.'],[O('walk','Пройти весь берег','Нашёл тихий выход к воде.')],walkedNow)
+ ])
+ trip('trip.business','Возможность для бизнеса',['sergey'],[...abroad,outing],single(
+  'Сергей · Прежде чем говорить о доходе, сравни цену объекта, аренду и смету строительства. Доступные предложения смотри в разделе бизнеса.',[
+   reply('compare','Запомнить объект для расчёта','sergey','Сергей · Пришли расчёт, когда будет готов.',{respect:1}),
+   O('no','В этот раз я гость','Договоров нет.')]))
+ trip('trip.last','Последний вечер',lex,[...routeOpen,D('trip.ab')],[
+  V('conflict',['После спора все сидят за разными столиками.'],[O('invite','Позвать всех за один стол','Разговор начинается с дороги.',flag('peace')),O('alone','Оставить каждому время','Вечер проходит тихо.')],['flag','apart']),
+  V('close',['«Помнишь тот рюкзак? В следующий раз я понесу оба».'],[O('plan','Договориться о следующей поездке','Вы обменялись планами.',flag('next.trip'))],D('trip.help','help'),D('trip.south','group')),
+  V('quiet',['Лекси · Что из этой поездки ты хотел бы оставить себе?'],[O('place','Место, куда хочется вернуться','Решение осталось в дневнике.'),O('time','Время без расписания','Оставляешь следующий выходной свободным.')])
+ ])
+ trip('trip.home','Возвращение домой',rel,[D('trip.ab')],[
+  V('home',['Адлер. На знакомой остановке поменяли расписание. Расходы поездки собраны в дневнике.'],[O('home','Подвести итоги в Адлере','Итоги сохранены.')],coast),
+  V('road',['Можно вернуться в Адлер через транспорт или продолжить путь из текущего региона.'],[O('stay','Остаться здесь и закрыть дневник','Местоположение сохранено. Возврат не оплачен.')])
+ ],'!')
+ trip('trip.end','Новое начало',lex,[D('trip.home')],[
+  V('love',['Марина · Я оставила для тебя страницу в альбоме. Хочу услышать всю историю лично.'],[reply('call','Договориться о звонке','marina','Марина · До связи.',{closeness:1}),O('later','Оставить время себе','Вы не назначаете дату.')],N(['flag','marina.space']),OR(D('test.bounds','love'),D('sea.date','date')),N(D('test.bounds','friend'))),
+  V('work',['Сергей · Если соберёшь цифры по отелю, давай обсудим их после смены.'],[O('later','Сохранить контакт','Предложение осталось в переписке.',message('sergey','Напиши мне по поводу гостиницы.'))],D('trip.business','compare')),
+  V('new',['Лекси · Можно вернуться домой, сменить работу или позвать кого-нибудь на прогулку. Что возьмёшь с собой в следующую историю?'],[O('friends','Время для друзей','Твои встречи остаются в телефоне.'),O('solo','Свободу решать самому','Карта открыта.')])
+ ],'!')
  return {profiles,events,legacy,facts,observeLife};
 }
 

@@ -2121,8 +2121,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const personal641=(s,x)=>['home','couple'].includes(x.done['love.future']?.choice)&&!['split','solo'].includes(x.done['again.home']?.choice)
  const totalShifts641=s=>Object.values(s.career.counts||{}).reduce((a,b)=>a+b,0)
  const rhythmStart644=()=>({stress:20,workDays:0,recoveryDays:0,mixedDays:0,days:[],pending:null})
- const rhythmReport644=x=>{const r=x.stage13?.rhythm;return r?'Нагрузка (игровой индекс) '+r.stress+'/100 · рабочих дней '+r.workDays+' · дней с восстановлением '+r.recoveryDays+' · дней с работой и отдыхом '+r.mixedDays+' · закрыто суток '+r.days.length+'.':'Учёт нагрузки начнётся после первого решения.'}
- const load641=(s,x)=>'Энергия '+(s.personal399?.energy??100)+'/100 · смен с начала истории '+totalShifts641(s)+' · действующих договоров '+active640(s).length+' · передано графиков '+delegated641(s).length+' · открытых обещаний '+Object.values(x.promises).filter(p=>p.status==='open').length+'. '+rhythmReport644(x)
+ const rhythmReport644=(s,x)=>{const r=x.stage13?.rhythm;return r?'Нагрузка (игровой индекс) '+r.stress+'/100 · рабочих дней '+r.workDays+' · дней с восстановлением '+r.recoveryDays+' · дней с работой и отдыхом '+r.mixedDays+' · закрыто суток '+r.days.length+'.':'Учёт нагрузки начнётся после первого решения.'}
+ const load641=(s,x)=>'Энергия '+(s.personal399?.energy??100)+'/100 · смен с начала истории '+totalShifts641(s)+' · действующих договоров '+active640(s).length+' · передано графиков '+delegated641(s).length+' · открытых обещаний '+Object.values(x.promises).filter(p=>p.status==='open').length+'. '+rhythmReport644(s,x)
  const proof641=(x,k)=>!!x.stage13?.proof[k]
  const audit641=(s,x)=>{
   const a=x.stage13?.audit

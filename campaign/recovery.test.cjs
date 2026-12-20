@@ -592,6 +592,7 @@ test('13 refinement · closing work and rest days changes load once and survives
  g.walk();g.day();a.equal(rhythm().stress,20);a.equal(rhythm().recoveryDays,1)
  a.equal(rhythm().days.length,3);a.equal(new Set(rhythm().days.map(d=>d.day)).size,3)
  a.ok(g.scene('extra13.hobby'))
+ a.match(g.scene('extra13.hobby').lines.join(' '),/Нагрузка \(игровой индекс\) 20\/100/)
  const cash=g.s.cash;g.pick('own','extra13.hobby');a.equal(g.s.cash,cash)
  a.ok(!g.scene('extra13.hobby'));g.reload()
 })

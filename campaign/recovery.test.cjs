@@ -291,7 +291,7 @@ test('64.4 catalogue and all chapter shell data',()=>{
   a.equal(events.filter(e=>e.type==='main').length,m);a.equal(events.length,m+d)
  }
  a.equal(rows.filter(e=>e.chapter===13&&e.type==='main').length,15)
- a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,25)
+ a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,37)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='main').length,20)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='side').length,35)
  a.equal(rows.filter(e=>e.chapter===15&&e.type==='main').length,20)
@@ -577,7 +577,7 @@ test('15 · planned trip can be cancelled, and all assets remain available after
 test('campaign totals use actual data, not a count of choices',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events,main=rows.filter(e=>e.chapter>=1)
  console.log('campaign counts',JSON.stringify({events:main.length,main:main.filter(e=>e.type==='main').length,variants:main.reduce((n,e)=>n+e.variants.length,0),independent:rows.filter(e=>e.chapter===0).length}))
- a.equal(main.length,484)
+ a.equal(main.length,496)
 })
 
 
@@ -612,4 +612,65 @@ test('13 refinement · chapter end retains workload report without affecting cha
  a.ok(g.s.foundation.outlook641.rhythm)
  a.equal(g.s.foundation.outlook641.rhythm.recoveryDays,1)
  a.equal(g.main()?.id,'gen.talk');g.reload()
+})
+
+
+function encounters645(g){return g.s.foundation.stage13.encounters}
+function offer645(g){
+ to13(g);g.pick('review','price.overload')
+ g.day();a.equal(encounters645(g).active,null)
+ g.day();a.equal(encounters645(g).active,'recovery')
+ a.ok(g.scene('event13.recovery'))
+}
+test('13 encounters · actual rest fulfills the accepted promise once, replay is identical',()=>{
+ const g=game();offer645(g)
+ const trust=g.s.foundation.npc.max.trust,cash=g.s.cash
+ g.pick('accept','event13.recovery')
+ a.equal(g.s.foundation.promises['price.encounter.recovery'].status,'open')
+ a.equal(g.s.foundation.npc.max.trust,trust)
+ a.ok(!g.scene('event13.recovery'))
+ g.walk()
+ a.equal(g.s.foundation.promises['price.encounter.recovery'].status,'kept')
+ a.equal(encounters645(g).history[0].status,'kept')
+ a.equal(encounters645(g).active,null)
+ a.equal(g.s.foundation.npc.max.trust,trust+2)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('13 encounters · declined invitation is free, next offers are unique and replayable',()=>{
+ const g=game();offer645(g)
+ const cash=g.s.cash,trust=g.s.foundation.npc.max.trust
+ g.pick('decline','event13.recovery')
+ a.equal(encounters645(g).history[0].status,'declined')
+ a.ok(!g.s.foundation.promises['price.encounter.recovery'])
+ a.equal(g.s.foundation.npc.max.trust,trust)
+ for(let i=0;i<15;i++){
+  g.day()
+  const key=encounters645(g).active
+  if(key)g.pick('decline','event13.'+key)
+ }
+ const rows=encounters645(g).history
+ a.ok(rows.length>=3);a.equal(new Set(rows.map(r=>r.key)).size,rows.length)
+ a.ok(rows.every(r=>r.status==='declined'))
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('13 encounters · ignored offer expires without penalty; accepted obligation can be broken',()=>{
+ const g=game();offer645(g)
+ const trust=g.s.foundation.npc.max.trust
+ for(let i=0;i<3;i++)g.day()
+ a.equal(encounters645(g).history[0].status,'expired')
+ a.equal(g.s.foundation.npc.max.trust,trust)
+ a.ok(!g.scene('event13.recovery'))
+ const h=game();offer645(h);h.pick('accept','event13.recovery')
+ for(let i=0;i<3;i++)h.day()
+ a.equal(h.s.foundation.promises['price.encounter.recovery'].status,'broken')
+ a.equal(encounters645(h).history[0].status,'broken')
+ a.equal(h.s.foundation.npc.max.trust,trust-1);h.reload()
+})
+test('13 encounters · no additional offers after chapter completion',()=>{
+ const g=game();finish13(g)
+ const before=encounters645(g).history.length
+ for(let i=0;i<8;i++)g.day()
+ a.equal(encounters645(g).history.length,before)
+ a.ok(!g.view().available.some(e=>e.id.startsWith('event13.')))
+ a.equal(g.view().campaign.done,13);g.reload()
 })

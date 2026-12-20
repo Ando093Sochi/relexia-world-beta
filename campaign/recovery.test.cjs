@@ -198,7 +198,7 @@ function finish12(g,goal='dev'){
  const v=g.view()
  a.equal(v.campaign.done,12);a.equal(v.campaign.free,false);a.equal(v.campaign.total,15)
  a.equal(g.s.foundation.outlook640.goal,goal)
- a.ok(!v.available.some(e=>e.chapter>12||e.type==='main'))
+ a.equal(g.main()?.id,'price.overload');a.ok(!v.available.some(e=>e.chapter>13))
  a.ok(g.s.foundation.history.filter(e=>e.chapter>=10).every(h=>!/(undefined|NaN|\[object Object\])/.test(h.lines.join(' ')+h.result)))
 }
 for(const path of ['dev','chain','invest','chief','family','travel','reset'])test('1–12 · free choice and restart · '+path,()=>{
@@ -290,8 +290,10 @@ test('64.0 catalogue, 12/15 and identical shell data',()=>{
   const events=rows.filter(e=>e.chapter===ch)
   a.equal(events.filter(e=>e.type==='main').length,m);a.equal(events.length,m+d)
  }
- a.ok(!rows.some(e=>e.chapter>12))
- a.match(html,/12\/15. Глава 13 «Цена успеха» пока недоступна/)
+ a.equal(rows.filter(e=>e.chapter===13&&e.type==='main').length,15)
+ a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,20)
+ a.ok(!rows.some(e=>e.chapter>13))
+ a.match(html,/13\/15. Глава 14 «Новое поколение» пока недоступна/)
 })
 for(const kept of [true,false])test('actual couple from chapter 7 · promised evening · '+kept,()=>{
  const g=game(true);eleven(g);scale(g,'family')
@@ -364,4 +366,41 @@ test('Chapter 13 opens after scale.end and offers a real rest-or-work decision',
  const g=game();eleven(g);scale(g,'travel','adler_2','field');g.day();g.walk();finish12(g,'travel')
  a.equal(g.view().campaign.done,12)
  a.equal(g.main()?.id,'price.overload')
+})
+
+function to13(g){
+ eleven(g);scale(g,'travel','adler_2','field');g.day();g.walk();finish12(g,'travel')
+}
+function before13audit(g){
+ g.pick('review','price.overload');g.pick('later','price.promise');g.pick('rest','price.health')
+ a.ok(!g.main());g.walk();g.pick('self','price.delegate');g.pick()
+ g.pick('pass','price.offer');g.pick('boundary','price.conflict');g.pick('keep','price.home')
+ g.pick();g.pick('off','price.rest');a.ok(!g.main());g.walk();g.pick('honest','price.truth')
+ a.equal(g.main().id,'price.audit')
+}
+test('13 · independent life, real action gates, 13/15, no new money or property',()=>{
+ const g=game();to13(g);const cash=g.s.cash;before13audit(g)
+ a.ok(!g.main().options.some(o=>o.id==='start'))
+ g.pick('skip','price.audit');g.pick('inspect','price.community');a.ok(!g.main())
+ g.walk();g.pick('balance','price.priority');a.equal(g.main().variant,'balance');g.pick()
+ a.equal(g.view().campaign.done,13);a.equal(g.view().campaign.free,false)
+ a.equal(g.s.cash,cash);a.equal(g.s.foundation.outlook641.ending,'balance')
+ a.ok(g.s.foundation.outlook641.restDays>0);a.ok(!g.view().available.some(e=>e.chapter>13))
+ g.reload()
+})
+test('13 · no partner or business required; unproven career plan is not a title',()=>{
+ const g=game();to13(g);before13audit(g);g.pick('skip');g.pick('pass');g.pick('career')
+ a.equal(g.main().variant,'reset');g.pick();a.equal(g.view().campaign.done,13);g.reload()
+})
+test('13 · actual promise kept only after a real free evening and day close',()=>{
+ const g=game(true);to13(g);g.pick();a.equal(g.main().variant,'couple');g.pick('evening');g.pick('rest')
+ g.walk();g.day()
+ a.equal(g.s.foundation.promises['price.evening'].status,'kept')
+ a.ok(g.scene('extra13.evening'));g.reload()
+})
+test('13 · actual promise can expire without a free evening',()=>{
+ const g=game(true);to13(g);g.pick();g.pick('evening');g.pick('work')
+ g.day();g.day()
+ a.equal(g.s.foundation.promises['price.evening'].status,'broken')
+ a.ok(g.scene('extra13.repair'));g.reload()
 })

@@ -6768,6 +6768,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
+  if(x.done['scale.end'])record641(s,x,e,before,shift,delta,effectsForDay)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
   if(x.done['love.album']){
    const a=x.activities639??={}
@@ -8487,6 +8488,171 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  receipt12('reserve','Резерв компании','relex','firmDeposit','Вклад общий для игрока. Отдельного кошелька компании нет.',cash640)
  receipt12('holiday','Семейный отдых','marina','holiday','Марина · В следующий раз оставим ещё и утро.',deadline640)
  job12('long','Долгосрочный курс','lexi',[path640,assets640],[O('keep','Оставить первоначальный план',path640),O('change','Пересмотреть к финалу','Последнее направление выберешь в финале.')],D('scale.group'))
+
+ // 64.1 candidate · Chapter 13. Reuse real actions; decisions do not invent assets.
+ const price13=arc(13,'price','scale.end')
+ const delegated641=s=>active640(s).filter(id=>book640(s)[id].hr249?.delegate)
+ const available641=s=>active640(s).length>0&&delegated641(s).length===active640(s).length
+ const personal641=(s,x)=>['home','couple'].includes(x.done['love.future']?.choice)&&!['split','solo'].includes(x.done['again.home']?.choice)
+ const load641=(s,x)=>'Энергия '+(s.personal399?.energy??100)+'/100 · смен с начала истории '+s.career.shifts+' · действующих договоров '+active640(s).length+' · передано графиков '+delegated641(s).length+' · открытых обещаний '+Object.values(x.promises).filter(p=>p.status==='open').length+'.'
+ const proof641=(x,k)=>!!x.stage13?.proof[k]
+ const audit641=(s,x)=>{
+  const a=x.stage13?.audit
+  if(!a)return 'Проверка 30 дней не начата. Это необязательный эксперимент для действующих отелей с переданными графиками.'
+  return 'Контрольные сутки '+a.days.length+'/30 · ручных вмешательств в '+a.days.filter(d=>d.manual).length+' сутках · дней без полного делегирования '+a.days.filter(d=>!d.delegated).length+' · итог договоров '+a.days.reduce((n,d)=>n+d.net,0)+' RC'+(a.cancelled?' · прервано.':a.days.length===30?' · закончено.':' · продолжается.')
+ }
+ const audited641=(s,x)=>{const a=x.stage13?.audit;return !!a&&!a.cancelled&&a.days.length===30&&a.days.every(d=>!d.manual&&d.delegated)}
+ facts.price641=(s,x,k)=>{
+  const a=x.stage13?.audit
+  switch(k){
+   case 'partner':return personal641(s,x)
+   case 'delegate':return available641(s)
+   case 'auditing':return !!a&&!a.cancelled&&a.days.length<30
+   case 'auditReady':return !a||a.cancelled||a.days.length===30
+   case 'auditPass':return audited641(s,x)
+   case 'family':return personal641(s,x)&&x.promises['price.evening']?.status==='kept'
+   case 'balance':return proof641(x,'restWindow')
+   default:return proof641(x,k)
+  }
+ }
+ const f13=k=>F('price641',k)
+ function record641(s,x,e,before,shift,delta,emit){
+  if(e.kind==='choose636'){
+   if(e.id==='price.overload')x.stage13={open:snap640(s,x),energy:s.personal399?.energy??100,proof:{},restDays:[],workDays:[]}
+   const t=x.stage13
+   if(!t)return
+   if(e.id==='price.audit'&&e.choice==='start')t.audit={start:s.day,ids:[...active640(s)],days:[],manual:false,cancelled:false}
+   if(e.id==='extra13.auditstop'&&t.audit)t.audit.cancelled=true
+   if(e.id==='price.end')x.outlook641={ending:x.done[e.id].variant,priority:x.done['price.priority'].choice,open:t.open,close:snap640(s,x),
+    energy:s.personal399?.energy??100,restDays:t.restDays.length,workDays:t.workDays.length,delegated:delegated641(s),audit:t.audit??null,
+    promise:x.promises['price.evening']?.status??null,community:x.done['price.community'].choice}
+   return
+  }
+  const t=x.stage13
+  if(!t||x.done['price.end'])return
+  const p=t.proof,type=e.t,k=e.kind,id=e.id,row=s.log.at(-1)
+  const put=key=>{p[key]={day:before.day,text:row?.desc||k||type,delta}}
+  const rest=type==='life349'&&(k==='sleep'||k==='explore'&&e.kindOf==='walk')||type==='personal399'&&k==='activity'&&['rest','walk'].includes(id)
+  const paid=shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')
+  const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(type)
+  const travel=type==='life349'&&k==='travel'
+  if(rest){put('rest');if(t.restDays.at(-1)!==before.day)t.restDays.push(before.day)}
+  if(paid){put('paid');if(t.workDays.at(-1)!==before.day)t.workDays.push(before.day)}
+  if(travel)put('travel')
+  if(type==='hr249'&&k==='delegate'&&e.value)put('delegation')
+  if(type==='bank279'&&['pay','deposit','withdraw','recover','restructure'].includes(k))put('bank')
+  if(type==='personal399'&&k==='study')put('study')
+  if(type==='life349'&&['buyHome','renovate639','furnish639'].includes(k))put('home')
+  if(type==='grace199'&&k==='visit')put('visit')
+  if(x.done['price.health']&&(rest||paid||travel||manage))put('healthAction')
+  if(x.done['price.rest']&&(rest||paid||travel)){
+   put('window')
+   if(rest||travel)put('restWindow')
+  }
+  if(x.done['price.community']&&(rest||paid||travel||type==='grace199'&&k==='visit'))put('community')
+  if(x.promises['price.evening']?.status==='open'){
+   if(rest)t.promiseRest=before.day
+   if(paid||manage)t.promiseWork=before.day
+   if(type==='day'&&t.promiseRest===before.day&&t.promiseWork!==before.day)emit([['keep','price.evening']],'price.promise',before.day)
+  }
+  const a=t.audit
+  if(!a||a.cancelled||a.days.length>=30)return
+  if(manage)a.manual=true
+  if(type==='day'&&before.day>=a.start){
+   const active=active640(s)
+   a.days.push({day:before.day,manual:a.manual,delegated:a.ids.every(id=>active.includes(id)&&book640(s)[id].hr249?.delegate)&&active.every(id=>a.ids.includes(id)),
+    net:(s.econ229?.last||[]).filter(r=>a.ids.includes(r.id)).reduce((n,r)=>n+(r.amount||0),0)})
+   a.manual=false
+  }
+ }
+ price13('overload','Слишком много дел','lexi',[
+  V('busy',[load641,network640,'Лекси · У тебя в телефоне пять непрочитанных разговоров. Что из этого действительно должен решить ты?'],[O('review','Разобрать нагрузку','Сначала посмотрим, что можно передать.'),O('life','Проверить личные планы','Лекси · Давай начнём не с таблицы.')],eligible('hotel')),
+  V('independent',[load641,'Лекси · Необязательно руководить компанией, чтобы уставать. Какая часть дня у тебя остаётся своей?'],[O('review','Разобрать нагрузку','Посмотрим на свой распорядок.'),O('life','Оставить время себе','Новых расходов нет.')])])
+ price13('promise','Обещание близкому','lexi',[
+  V('couple',['Марина · Давно мы не проводили вечер без рабочих звонков. Только не обещай, если не получится.'],[
+   O('evening','До завтра оставлю нам вечер','Погуляй или отдохни в один из двух дней и закончи день без рабочей смены или ручных операций с отелем.',
+    ['promise','price.evening',{who:'marina',title:'Вечер без работы',days:1,kept:[B('marina',{trust:2,closeness:2},'Сдержал обещание о свободном вечере.')],broken:[B('marina',{trust:-2,resentment:1},'Обещал свободный вечер, но так и не пришёл.')]}]),
+   O('later','Сейчас не могу обещать','Марина · Лучше честно, чем в очередной раз ждать.',B('marina',{respect:1},'Заранее предупредил о планах.'))],f13('partner')),
+  V('independent',['Артём · Если появится окно, дай знать. Не хочется опять собираться в последнюю минуту.'],[O('later','Пока без обязательств','Оставим планы гибкими.'),O('own','Сначала разберусь со своим временем','Лекси · Это тоже нормальное решение.')])])
+ price13('health','Проверка организма','relex',[load641,'Релекс · Это не медицинский диагноз. В игре можно посмотреть энергию и выбрать нагрузку. Что сделаешь сегодня?'],[
+  O('rest','Восстановить силы','Открой прогулку или отдых, затем вернись к истории.'),
+  O('work','Сначала выполнить конкретное дело','Подойдёт оплаченная смена, поручение или действие с гостиницей.'),
+  O('travel','Сменить обстановку','Подойдёт поездка или бесплатная прогулка.')])
+ price13('delegate','Кому передать работу','sergey',[
+  V('business',[network640,load641,'Сергей · Переданный график — не то же самое, что полностью автоматический отель. Назначение, полномочия и закупки проверяются отдельно.'],[
+   O('team','Проверить руководителей в штабе','Делегирование происходит только в штатном разделе.'),
+   O('self','Пока отвечать самому','Это решение не меняет штат.')],eligible('hotel')),
+  V('life',[load641,'Сергей · Не у всех есть команда. Что из повседневных дел можно убрать из расписания?'],[O('self','Оставить одну важную задачу','Новых обязанностей нет.'),O('pause','Сделать перерыв','Смена не назначена.')])],[f13('healthAction')])
+ price13('friends','Старые друзья','artem',[
+  V('strain',['Артём · Мы давно не виделись. Иногда кажется, что ты вспоминаешь обо мне только когда нужен маршрут.'],[O('listen','Выслушать','Артём оценил, что разговор не превратился в спор.',B('artem',{respect:1},'Выслушал старого друга.')),O('distance','Не обещать больше, чем могу','Артём · Договорились.')],['relation','artem','resentment',2]),
+  V('warm',['Артём · Помнишь поездку? Мне хочется повторить не маршрут, а то ощущение, когда никто никуда не спешил.'],[O('listen','Вспомнить хорошие моменты','Разговор записан в память.',B('artem',{sympathy:1},'Вспомнил совместные впечатления.')),O('later','Вернуться к планам позже','Артём · Как будет время.')])])
+ price13('offer','Крупное предложение','denis',[cash640,network640,'Денис · Есть идея расширения. Сначала спроси себя, сколько времени и денег она реально потребует.'],[
+  O('study','Изучить цифры без подписания','Предложение не является сделкой.'),
+  O('pass','Не расширяться сейчас','Новые обязательства не возникли.')])
+ price13('conflict','Конфликт интересов','sergey',[flow640,scope640,'Сергей · Если работа потребует ещё одного вечера, что будем переносить?'],[
+  O('work','Договориться о рабочем окне','Проверь календарь и обещания.'),
+  O('boundary','Ограничить рабочее время','Границы сохранены в истории.'),
+  gate(O('release','Заранее отменить обещание','Марина знает об изменении планов.',['release','price.evening'],B('marina',{respect:1},'Заранее предупредил.')),['promise','price.evening','open'])])
+ price13('home','Дом мечты','lexi',[cash640,assets640,'Лекси · Дом — это не только цена. Нужно ли тебе больше пространства или сначала свободное время?'],[
+  O('keep','Оставить жильё как есть','Ничего не продано и не куплено.'),
+  O('improve','Рассмотреть обустройство','Покупки и ремонт выполняются в разделе жилья.'),
+  O('save','Сначала накопить','Цель не переводит деньги автоматически.')])
+ price13('betrayal','Сомнения в партнёре','denis',[
+  V('broken',['Денис · Мы не закрыли прошлый вопрос. Мне важно понять, будем ли дальше работать по договорённостям.'],[O('talk','Сверить факты, а не обвинять','Разговор сохранён.',B('denis',{respect:1},'Предложил сверить договорённости.')),O('pause','Приостановить обсуждение','Действующие договоры не расторгнуты.')],['promise','venture.report','broken']),
+  V('clear',['Денис · Кто-то сказал, что мы уже стали совладельцами. Нет: мы пока обменивались расчётами. Давай не строить планы на чужих деньгах.'],[O('clarify','Отделить договорённости от собственности','Новых долей и денег нет.',B('denis',{respect:1},'Уточнил реальные обязательства.')),O('pause','Не обсуждать новый проект','Ничего не изменилось в собственности.')])])
+ price13('rest','Время для себя','lexi',[load641,'Лекси · Выбери не обещание, а действие. Прогулка, поездка или работа — решать тебе.'],[
+  O('off','Выйти на прогулку','Выполни прогулку или отдых.'),
+  O('trip','Съездить в другой район','Поездка оплачивается по обычным правилам.'),
+  O('work','Закончить важную работу','Выполни оплаченный заказ или смену.')])
+ price13('truth','Разговор начистоту','lexi',[
+  V('family',['Марина · Мне важно не сколько ты зарабатываешь, а могу ли я рассчитывать на твои слова.',load641],[O('honest','Обсудить реальный график','Марина оценила прямой разговор.',B('marina',{respect:1},'Обсудил реальный график.')),O('space','Попросить личное пространство','Не меняет статус отношений автоматически.')],f13('partner')),
+  V('solo',['Лекси · Бывает, что человек сам себе ставит слишком много задач. Что оставишь в расписании?'],[O('honest','Оставлю время на важное','Решение сохранено.'),O('space','Пока не менять распорядок','Новых обязательств нет.')])],[f13('window')])
+ price13('audit','Тридцать дней без ручного управления','sergey',[network640,audit641,'Сергей · Проверим не обещание, а тридцать реально закрытых суток. Ручная операция или утрата делегирования будет видна в отчёте. Можно отказаться.'],[
+  gate(O('start','Начать контрольный период','В течение 30 игровых суток занимайся своими делами. Управленческие вмешательства будут отмечены.'),f13('delegate')),
+  O('skip','Не проводить 30-дневный эксперимент','Никакой фиктивной автоматизации и прибыли.')])
+ price13('community','Общественный проект','artem',[audit641,'Артём · У набережной обсуждают, как сделать прогулку удобнее. Можно пройти маршрут и записать наблюдения, а можно не брать новую задачу.'],[
+  O('inspect','Осмотреть район или объект','Пройди маршрут, посети объект или выполни доступное поручение. Это осмотр, не пожертвование.'),
+  O('pass','Не брать новый проект','Деньги не списаны, обязательства не возникли.')],[f13('auditReady')])
+ price13('priority','Новые приоритеты','lexi',[load641,'Лекси · Что ты хочешь сохранить на следующем этапе жизни?'],[
+  O('balance','Баланс и свободное время','Запишем намерение.'),
+  O('family','Близкие люди','Без обязательного создания семьи.'),
+  O('delegate','Команда и делегирование','Полномочия учитываются только по факту.'),
+  O('career','Профессиональное развитие','Доход определяется реальной работой.'),
+  O('travel','Путешествия','Маршруты остаются добровольными.'),
+  O('reset','Спокойный новый этап','Все имеющиеся активы и долги сохранены.')],[OR(D('price.community','pass'),f13('community'))])
+ const lifeReport641=(s,x)=>{const p=x.stage13;return 'С начала главы: кошелёк '+p.open.cash+' → '+s.cash+' RC · энергия '+p.energy+' → '+(s.personal399?.energy??100)+' · дней с отдыхом '+p.restDays.length+' · дней с оплаченной работой '+p.workDays.length+'. Изменение кошелька не равно прибыли.'}
+ const finish641=(id,title,line,...terms)=>V(id,[title,line,lifeReport641,cash640,audit641],[O('next','Продолжить жизнь','Итог сохранён. Глава 14 откроется после следующего обновления.')],...terms)
+ price13('end','Итоговый жизненный отчёт','relex',[
+  finish641('delegated','Команда вместо ручного контроля','Тридцать суток завершились без зарегистрированных ручных операций и потери делегирования.',D('price.priority','delegate'),f13('auditPass')),
+  finish641('family','Время для близких','Обещанный свободный вечер действительно состоялся.',D('price.priority','family'),f13('family')),
+  finish641('career','Уверенная карьера','После начала главы выполнена оплаченная работа.',D('price.priority','career'),f13('paid')),
+  finish641('travel','Свободный путешественник','После начала главы состоялась поездка.',D('price.priority','travel'),f13('travel')),
+  finish641('balance','Баланс','В запланированное окно действительно состоялись отдых или поездка.',D('price.priority','balance'),f13('balance')),
+  finish641('reset','Новый этап','Не все планы подтверждены поступками. Опыт, деньги, имущество и отношения остаются с тобой.')])
+ // Optional episodes: distinguish verified receipts from a conversation.
+ const side13=(key,title,who,lines,options,...terms)=>task(13,'extra13.'+key,title,[who],[D('price.overload'),...terms],[V('base',[lines].flat(),options)])
+ const receipt13=(key,title,who,k,line)=>side13(key,title,who,[line,(s,x)=>{const p=x.stage13.proof[k];return 'День '+p.day+' · '+p.text+' · '+p.delta+' RC.'}],[O('review','Сверить с журналом','Факт сохранён, повторной выплаты нет.')],f13(k))
+ receipt13('walk','Прогулка без звонков','lexi','rest','Отдых или прогулка зарегистрированы.')
+ receipt13('work','Рабочая нагрузка','sergey','paid','Выполнена оплаченная работа.')
+ receipt13('trip','Смена обстановки','artem','travel','Переезд зарегистрирован штатным транспортом.')
+ receipt13('team','Передача графика','sergey','delegation','Действие кадровой системы зафиксировано.')
+ receipt13('bank','Финансовая передышка','denis','bank','Банковская операция уже проведена.')
+ receipt13('course','Время на обучение','sergey','study','Курс отмечен в игровом журнале.')
+ receipt13('house','Обустройство дома','lexi','home','Операция жилья зарегистрирована.')
+ receipt13('object','Осмотр объекта','denis','visit','Посещение объекта зарегистрировано.')
+ side13('cash','Проверка резерва','relex',[cash640,flow640,scope640],[O('review','Сверить обязательства','Просмотр не меняет деньги.')])
+ side13('agenda','Что в календаре','lexi',load641,[O('review','Сверить планы','Обещания продолжают действовать.')])
+ side13('friend','Время на друзей','artem','Артём · Можно увидеться без дорогой программы.',[O('answer','Оставить приглашение открытым','Новая встреча пока не назначена.')],D('price.friends'))
+ side13('bounds','Личные границы','marina','Марина · Не хочу, чтобы ты соглашался только из чувства вины.',[O('answer','Обсудить границы','Договорённость о статусе не изменена.')],D('price.truth'),f13('partner'))
+ side13('proposal','Второй взгляд на сделку','denis',[network640,cash640],[O('review','Не подписывать без расчёта','Нет финансовой операции.')],D('price.offer'))
+ side13('homeplan','Планы по дому','lexi',assets640,[O('review','Сравнить с текущим жильём','Ничего не приобретено.')],D('price.home'))
+ side13('trust','Разбор обещаний','denis','Денис · Давай сначала проверим, какие договорённости действительно действуют.',[O('review','Открыть список обязательств','Новых обещаний нет.')],D('price.betrayal'))
+ side13('evening','Свободный вечер состоялся','marina','Марина · Спасибо, что оставил вечер нам.',[O('answer','Вспомнить этот вечер','Обещание уже закрыто.')],['promise','price.evening','kept'])
+ side13('repair','Разговор после несдержанного слова','marina','Марина · Мне важно, чтобы следующий план был реальным.',[O('answer','Признать ошибку','Марина услышала объяснение.',B('marina',{resentment:-1},'Признал несдержанное обещание.'))],['promise','price.evening','broken'])
+ side13('auditstop','Прервать контрольный период','sergey',audit641,[O('stop','Прервать эксперимент','Накопленные результаты останутся, успешный аудит не засчитан.')],D('price.audit','start'),f13('auditing'))
+ side13('auditreport','Отчёт за 30 суток','sergey',audit641,[O('review','Сверить результат','Награда не начисляется повторно.')],D('price.audit','start'),f13('auditReady'))
+ receipt13('community','Наблюдения в районе','artem','community','Действие после выбора общественного проекта зафиксировано.')
+
  return {profiles,events,legacy,facts,observeLife};
 }
 // END foundation636
@@ -13474,8 +13640,8 @@ function daily634Board(){
  for(const x of v.history.slice(-7).reverse()){const z=el('details');z.className='rw441zone';const a=el('summary');a.textContent='День '+x.day+' · '+M.life349Regions[x.region].name+' · '+x.title;z.append(a);const p=el('p');p.textContent=x.label+' — '+x.result;z.append(p);rows.append(z);}
  add('К сюжету',campaignHub,primary);
 }
-const chapterNames=['','Новая жизнь','Первые знакомства','Первые деньги','Курортная жизнь','Испытание дружбы','Большое путешествие','Любовь','Самостоятельность','Большие возможности','Чёрная полоса','Второй шанс','Большие амбиции']
-const lastStory=12
+const chapterNames=['','Новая жизнь','Первые знакомства','Первые деньги','Курортная жизнь','Испытание дружбы','Большое путешествие','Любовь','Самостоятельность','Большие возможности','Чёрная полоса','Второй шанс','Большие амбиции','Цена успеха']
+const lastStory=13
 function storyHint(s,v){
  const d=s.foundation?.done||{},c=v.campaign.done
  if(!c){
@@ -13801,7 +13967,7 @@ function foundationBoard(pier=true,focus=''){
   const w=M.world359Today(s)
   para(v.campaign.done+' из 15 глав · '+w.weatherName+' · '+w.temp+' °C'+(s.personal399?' · энергия '+s.personal399.energy:''))
   if(v.campaign.done===lastStory){
-   para('Доступная история пройдена · 12/15. Глава 13 «Цена успеха» пока недоступна. Встречи, работа и поездки открыты.')
+   para('Доступная история пройдена · 13/15. Глава 14 «Новое поколение» пока недоступна. Встречи, работа и поездки открыты.')
    if(current?.chapter===6)para('Маршрут и расходы доступны ниже.')
    if(s.foundation.outlook640){
     for(const id of ['dark.end','again.improve','scale.end']){
@@ -13835,6 +14001,9 @@ function foundationBoard(pier=true,focus=''){
     }
    }
 
+   if(ch===13&&missing){
+    para('Нужно действие в мире. Прогуляйся, выполни смену или поручение. Для 30-дневной проверки закрой сутки либо выбери «Прервать контрольный период» в дополнительных событиях.')
+   }
    if(missing||focus==='tools'){
     if(ch===10){
      add('Управление сетью',network547Board)

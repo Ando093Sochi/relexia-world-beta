@@ -955,3 +955,45 @@ test('65.1 · autonomous rivalry opens mediation; it does not change player mone
  a.equal(q().conflict.status,'discussed');a.ok(q().pairs[c.key].rivalry+q().pairs[c.key].jealousy<before)
  a.equal(g.s.cash,cash);a.equal(g.s.foundation.npc.marina.romance,romance);g.reload()
 })
+
+test('65.2 · enabled social circle survives chapter 13, preserves snapshot and repeats invitations',()=>{
+ const g=game();to13(g);before13audit(g);g.pick('enable','extra13.socialcircle')
+ g.pick('skip','price.audit');g.pick('pass','price.community');g.pick('balance','price.priority');g.pick()
+ const q=()=>g.s.foundation.stage13.social651,cash=g.s.cash,day=q().days
+ const snapshot=JSON.stringify(g.s.foundation.outlook641.social651)
+ for(let n=0;n<21&&!g.scene('extra13.groupinvite');n++)g.day()
+ a.ok(g.scene('extra13.groupinvite'));g.pick('decline','extra13.groupinvite')
+ const first=q().invite.offered
+ for(let n=0;n<21&&!g.scene('extra13.groupinvite');n++)g.day()
+ a.ok(g.scene('extra13.groupinvite'));a.ok(q().invite.offered>first)
+ g.pick('accept','extra13.groupinvite');while(g.s.day<q().invite.target)g.day()
+ g.walk();g.day();a.equal(q().invite.status,'kept')
+ a.ok(q().days>day);a.equal(JSON.stringify(g.s.foundation.outlook641.social651),snapshot)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('65.2 · free play can activate social circle after all fifteen chapters and runs 365 days',()=>{
+ const g=game();start15(g);to15choice(g);final15(g,'newlife')
+ a.ok(g.scene('extra13.socialcircle'));g.pick('enable','extra13.socialcircle')
+ const q=()=>g.s.foundation.stage13.social651,cash=g.s.cash
+ let invitations=0
+ for(let n=0;n<365;n++){
+  if(g.scene('extra13.groupinvite')){g.pick('decline','extra13.groupinvite');invitations++}
+  if(g.scene('extra13.groupconflict'))g.pick('space','extra13.groupconflict')
+  g.day()
+ }
+ a.equal(q().days,365);a.ok(invitations>10);a.ok(q().history.length<=24)
+ a.equal(g.view().campaign.free,true);a.equal(g.s.cash,cash);g.reload()
+})
+test('65.2 · multiple missed meetings count cumulatively, no double penalty',()=>{
+ const g=game();to13(g);g.pick('review','price.overload');g.pick('enable','extra13.socialcircle')
+ const q=()=>g.s.foundation.stage13.social651
+ const start=q().reputation.broken
+ for(let round=0;round<2;round++){
+  for(let n=0;n<21&&!g.scene('extra13.groupinvite');n++)g.day()
+  a.ok(g.scene('extra13.groupinvite'));g.pick('accept','extra13.groupinvite')
+  while(g.s.day<=q().invite.target)g.day()
+  a.equal(q().invite.status,'missed');a.equal(q().reputation.broken,start+round+1)
+  g.pick('review','extra13.groupresult');a.ok(!g.scene('extra13.groupresult'))
+ }
+ g.reload()
+})

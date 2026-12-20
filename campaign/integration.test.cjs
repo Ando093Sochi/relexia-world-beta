@@ -219,3 +219,21 @@ test('daily life encounters follow the game calendar and location and cannot be 
  s.day=21;q=M.daily634View(s);a.ok(q.current);a.notEqual(q.current.id,'mountain','avoid immediately repeating encounter');
  a.equal(M.daily634View(JSON.parse(JSON.stringify(s))).connections,4);
 });
+
+test('story smartphone invitations are persistent, unlock from actual episodes and accept only one valid response',()=>{
+ let s=fresh();const cash=s.cash,day=s.day,reply=(state,id,choice)=>M.step(state,{t:'story449',kind:'message635',day:state.day,id,choice});
+ let q=M.story635Inbox(s);a.equal(q.length,1);a.equal(q[0].id,'artem_invite');a.equal(q[0].read,false);
+ a.ok(M.phone389Inbox(s).some(m=>m.id==='story-artem_invite'));
+ a.throws(()=>reply(s,'marina_followup','warm'));a.throws(()=>reply(s,'artem_invite','fake'));
+ s=reply(s,'artem_invite','accept');a.equal(s.adventure633.invitation.choice,'join');
+ a.equal(M.story635Inbox(s).find(m=>m.id==='artem_invite').read,true);
+ a.throws(()=>reply(s,'artem_invite','accept'));
+ s=M.step(s,{t:'story449',kind:'personal632',day:s.day,id:'arrival',choice:'help'});
+ q=M.story635Inbox(s);a.ok(q.some(m=>m.id==='marina_followup'&&!m.read));
+ s=reply(s,'marina_followup','warm');a.equal(s.cash,cash);a.equal(s.day,day);
+ a.equal(M.story635Inbox(s).find(m=>m.id==='marina_followup').reply,'warm');
+ a.ok(M.story635Inbox(s).find(m=>m.id==='marina_followup').response);
+ const copy=JSON.stringify(s);M.story635Inbox(s);a.equal(JSON.stringify(s),copy);
+ s.day++;a.equal(M.story635Inbox(s).find(m=>m.id==='marina_followup').read,true);
+ a.equal(M.story635Inbox(JSON.parse(JSON.stringify(s))).find(m=>m.id==='marina_followup').reply,'warm');
+});

@@ -7634,6 +7634,20 @@ function network629Finance(cash,q){
  return {receipts,payments,net,projectedBalance,projectedShortfall:Math.max(0,-projectedBalance),debtShortfall:Math.max(0,debt-Math.max(0,balance)),budgetAvailable:Math.min(budget,Math.max(0,balance))};
 }
 
+// 63.0: comparable operating hotels; weighted occupancy, no financial mutations.
+function network630Performance(rows){
+ const list=[];let closed=0,other=0,unknown=0;
+ for(const r of rows){
+  if(!r.whole){other++;continue}
+  if(!r.open){closed++;continue}
+  if(!Number.isFinite(r.rooms)||r.rooms<=0||!Number.isFinite(r.sold)||r.sold<0||r.sold>r.rooms||!Number.isFinite(r.amount)){unknown++;continue}
+  list.push({...r,occupancy:r.sold/r.rooms*100,perRoom:r.amount/r.rooms});
+ }
+ list.sort((a,b)=>b.perRoom-a.perRoom||b.amount-a.amount||a.name.localeCompare(b.name,'ru'));
+ const sum=k=>list.reduce((n,r)=>n+(Number.isFinite(r[k])?r[k]:0),0),rooms=sum('rooms'),sold=sum('sold'),amount=sum('amount');
+ return {rows:list,rooms,sold,amount,occupancy:rooms?sold/rooms*100:null,closed,other,unknown};
+}
+
 function network548Board(){
  const s=S(),q=network548Closed(s,M);
  sheet('Финансовый отчёт · закрытые сутки','День '+q.day+' · отчёт по существующим начислениям, без повторных выплат.');
@@ -7672,6 +7686,27 @@ function accounting549Board(){
  add('Назад в офис',network547Board,'primary');
 }
 
+function network630Board(){
+ const s=S(),p=network630Performance(network547Summary(s,M).rows);
+ sheet('Эффективность гостиниц','Сравнение открытых гостиниц по прогнозу за игровые сутки. RC.');
+ const heading=para('Сопоставимых гостиниц: '+p.rows.length);heading.dataset.ownerPerformance='true';
+ if(!p.rows.length)para('Нет открытых гостиниц с корректными данными номерного фонда.');
+ else{
+  para('Загрузка сети '+p.occupancy.toFixed(1)+'% · продано '+p.sold+' из '+p.rooms+' номеров · результат игрока '+fmt(p.amount));
+  para('Рейтинг по результату игрока на доступный номер, а не по общему обороту. Условия аренды и собственности различаются.');
+  for(const [i,r] of p.rows.entries()){
+   const z=el('section');z.className='rw441zone';rows.append(z);
+   const name=el('strong');name.textContent=(i+1)+'. '+r.name+' · '+(r.mode==='lease'?'Аренда':'Собственность');z.append(name);
+   const p2=t=>{const e=el('p');e.textContent=t;z.append(e)};
+   p2('Загрузка '+r.occupancy.toFixed(1)+'% · '+r.sold+'/'+r.rooms+' · результат '+fmt(r.amount)+' · на доступный номер '+fmt(Math.round(r.perRoom)));
+   p2(r.amount<0?'Убыток: проверьте расходы, договор и загрузку.':r.occupancy<35?'Слабый спрос: проверьте сезон, тарифы и продвижение.':r.occupancy>=85?'Высокая загрузка: проверьте тарифы и мощность служб.':'Контролируйте расходы и качество обслуживания.');
+   add('Управление · '+r.name,()=>portal('hotel',r.id),'',false,z);
+  }
+ }
+ para('Исключены из рейтинга: закрытые '+p.closed+' · другие договоры '+p.other+' · недостаточно данных '+p.unknown+'. Это прогноз, не проведённые начисления.');
+ add('Назад в офис',network547Board,'primary');
+}
+
 let network547Sort='amount';
 function network547Board(){
  const s=S(),q=network547Summary(s,M),modes={owner:'Собственность',lease:'Аренда',manager:'Договор управления',units:'Апартаменты'};
@@ -7684,6 +7719,7 @@ function network547Board(){
  para('Коммунальный долг сейчас '+fmt(q.debt)+(f.debtShortfall?' · не хватает для полного погашения '+fmt(f.debtShortfall):' · текущих средств достаточно')+' · доступно к автозакупкам '+fmt(f.budgetAvailable));
  para('Прогноз не включает все операции личного кошелька. Долг и лимит закупок показаны отдельно, не вычитаются повторно и не означают автоматическое списание.');
  add('Банк и обязательства',()=>portal('bank'),'primary');
+ add('Эффективность гостиниц',network630Board,'primary');
 
  const alerts=network547Alerts(q.rows);
  const heading=para('Требуют внимания: '+alerts.length+' / '+q.rows.length);heading.dataset.ownerAlerts='true';

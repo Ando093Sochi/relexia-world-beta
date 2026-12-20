@@ -179,7 +179,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
   check(o,'Решение уже принято или условия изменились');
   check(!o.cost||s.cash>=o.cost,'Недостаточно RC');
   const row={id:e.id,day:s.day,variant:v.variant,choice:o.id,label:o.label,title:v.title,chapter:v.chapter,
-   lines:v.lines,phone:v.phone,people:v.people,result:o.result};
+   lines:v.lines,phone:v.phone,people:v.people,result:typeof o.result==="function"?o.result(s,x,e.id):o.result};
   x.done[e.id]={day:s.day,variant:e.variant,choice:o.id};
   if(v.chapter>=4)x.done[e.id].region=region(s)
   x.history.push(row);
@@ -210,7 +210,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  return {view,choose,observe};
 }
 
-function foundationData({personal,adventure,inbox,finance,audit,project,exert,world,change,place,lifeName}){
+function foundationData({personal,adventure,inbox,finance,audit,project,outcome,exert,world,change,place,lifeName}){
  const profiles={
   anna:{newcomer:true,name:'Анна',character:'Смеётся первой, бережёт выходные',interests:'Кино, SPA',job:'Киномеханик',schedule:[0,2]},
   max:{newcomer:true,name:'Максим',character:'Спокойный, встаёт на рассвете',interests:'Рыбалка, внедорожники',job:'Механик',schedule:[0,1]},
@@ -1311,7 +1311,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,exert,wo
    previous=id
   }
  }
- const list639=(pairs)=>Object.entries(pairs).map(([id,label])=>O(id,label,'Выбрано · '+label))
+ const list639=pairs=>Object.entries(pairs).map(([id,label])=>O(id,label,(s,x,event)=>outcome?.(s,x,event,id)||'Выбрано · '+label))
  const love=arc(7,'love','trip.end'),m='marina',L=(x,k)=>pick639(x,'love.'+k)
  const boundary=x=>x.flags['marina.space']?'space':x.history.findLast(h=>['test.bounds','sea.date','friends.us'].includes(h.id)&&['space','friend','love','date'].includes(h.choice))?.choice||pick639(x,'test.bounds')||pick639(x,'sea.date')||pick639(x,'friends.us')
  const together=x=>['couple','home'].includes(L(x,'future')||L(x,'status'))
@@ -1403,13 +1403,13 @@ function foundationData({personal,adventure,inbox,finance,audit,project,exert,wo
   ['move','Перенос встречи',m,'Подтвердишь новое время?','Написать сейчас','Марина меняет запись в календаре.','trust',D('love.shift','move')],
   ['mend','Восстановление доверия',m,'Почему в прошлый раз ты замолчал?','Признать ошибку','Марина принимает извинение.','resentment',F('tension')],
   ['privacy','Личные границы',m,'Можно публиковать переписку?','Только с согласия обоих','Чат останется личным.','respect'],
-  ['room','Обсуждение совместного жилья',m,'Я работаю допоздна. Тебе нужен покой?','Выделить тихую зону','Стол с лампой переезжает к окну.','closeness',D('love.house','home')],
-  ['saving','Совместная финансовая цель',m,'Сколько отложим до поездки?','Ориентир · семь ночей','Цель привязана к тарифу жилья.','respect',D('love.budget','goal')],
+  ['room','Обсуждение совместного жилья',m,'Я работаю допоздна. Тебе нужен покой?','Выделить тихую зону','Стол с лампой переезжает к окну.','closeness',[D('love.house','home'),pair]],
+  ['saving','Совместная финансовая цель',m,'Сколько отложим до поездки?','Ориентир · семь ночей','Цель привязана к тарифу жилья.','respect',[D('love.budget','goal'),pair]],
   ['date','Особенная дата',m,'Помнишь день нашего разговора?','Подписать страницу альбома','Теперь у вашей истории есть дата.','romance',pair],
   ['surprise','Неожиданный вечер','artem','У меня проектор и белая стена.','Позвать друзей','Двор превращается в летний кинотеатр.','trust',D('love.circle')]
  ]){
   const o=reply('yes',label,who,result,{[metric]:metric==='resentment'?-1:1})
-  task(7,'extra7.'+key,title,[who],[D('love.album'),...(who===m?[talk,K(m)]:[]),...(condition?[condition]:[])],single(profiles[who].name+' · '+line,[
+  task(7,'extra7.'+key,title,[who],[D('love.album'),...(who===m?[talk,K(m)]:[]),...(Array.isArray(condition?.[0])?condition:condition?[condition]:[])],single(profiles[who].name+' · '+line,[
    cost?paidChoice(cost,o):o,O('pass','Отказаться','Планы не меняются.')]),'@')
  }
  const self8=arc(8,'self','love.future')
@@ -1502,7 +1502,6 @@ function foundationData({personal,adventure,inbox,finance,audit,project,exert,wo
   offer639:(s,x)=>finance(s).funded&&(finance(s).qualified||rep639(x)>=4),
   sold639:(s,x)=>!!x.period639?.client,
   closed639:(s,x)=>!!x.period639?.client&&x.period639.closed>=x.period639.client,
-  partner639:(s,x)=>pick639(x,'big.partner')==='yes',
   service639:(s,x,key)=>!!x.operations639?.[key]
  })
  const business9=(id,title,who,lines,pairs,when)=>big(id,title,who,lines,list639(pairs),when)

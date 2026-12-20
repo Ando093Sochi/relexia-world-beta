@@ -6556,7 +6556,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
   check(o,'Решение уже принято или условия изменились');
   check(!o.cost||s.cash>=o.cost,'Недостаточно RC');
   const row={id:e.id,day:s.day,variant:v.variant,choice:o.id,label:o.label,title:v.title,chapter:v.chapter,
-   lines:v.lines,phone:v.phone,people:v.people,result:o.result};
+   lines:v.lines,phone:v.phone,people:v.people,result:typeof o.result==="function"?o.result(s,x,e.id):o.result};
   x.done[e.id]={day:s.day,variant:e.variant,choice:o.id};
   if(v.chapter>=4)x.done[e.id].region=region(s)
   x.history.push(row);
@@ -6587,7 +6587,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  return {view,choose,observe};
 }
 
-function foundationData({personal,adventure,inbox,finance,audit,project,exert,world,change,place,lifeName}){
+function foundationData({personal,adventure,inbox,finance,audit,project,outcome,exert,world,change,place,lifeName}){
  const profiles={
   anna:{newcomer:true,name:'Анна',character:'Смеётся первой, бережёт выходные',interests:'Кино, SPA',job:'Киномеханик',schedule:[0,2]},
   max:{newcomer:true,name:'Максим',character:'Спокойный, встаёт на рассвете',interests:'Рыбалка, внедорожники',job:'Механик',schedule:[0,1]},
@@ -7688,7 +7688,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,exert,wo
    previous=id
   }
  }
- const list639=(pairs)=>Object.entries(pairs).map(([id,label])=>O(id,label,'Выбрано · '+label))
+ const list639=pairs=>Object.entries(pairs).map(([id,label])=>O(id,label,(s,x,event)=>outcome?.(s,x,event,id)||'Выбрано · '+label))
  const love=arc(7,'love','trip.end'),m='marina',L=(x,k)=>pick639(x,'love.'+k)
  const boundary=x=>x.flags['marina.space']?'space':x.history.findLast(h=>['test.bounds','sea.date','friends.us'].includes(h.id)&&['space','friend','love','date'].includes(h.choice))?.choice||pick639(x,'test.bounds')||pick639(x,'sea.date')||pick639(x,'friends.us')
  const together=x=>['couple','home'].includes(L(x,'future')||L(x,'status'))
@@ -7780,13 +7780,13 @@ function foundationData({personal,adventure,inbox,finance,audit,project,exert,wo
   ['move','Перенос встречи',m,'Подтвердишь новое время?','Написать сейчас','Марина меняет запись в календаре.','trust',D('love.shift','move')],
   ['mend','Восстановление доверия',m,'Почему в прошлый раз ты замолчал?','Признать ошибку','Марина принимает извинение.','resentment',F('tension')],
   ['privacy','Личные границы',m,'Можно публиковать переписку?','Только с согласия обоих','Чат останется личным.','respect'],
-  ['room','Обсуждение совместного жилья',m,'Я работаю допоздна. Тебе нужен покой?','Выделить тихую зону','Стол с лампой переезжает к окну.','closeness',D('love.house','home')],
-  ['saving','Совместная финансовая цель',m,'Сколько отложим до поездки?','Ориентир · семь ночей','Цель привязана к тарифу жилья.','respect',D('love.budget','goal')],
+  ['room','Обсуждение совместного жилья',m,'Я работаю допоздна. Тебе нужен покой?','Выделить тихую зону','Стол с лампой переезжает к окну.','closeness',[D('love.house','home'),pair]],
+  ['saving','Совместная финансовая цель',m,'Сколько отложим до поездки?','Ориентир · семь ночей','Цель привязана к тарифу жилья.','respect',[D('love.budget','goal'),pair]],
   ['date','Особенная дата',m,'Помнишь день нашего разговора?','Подписать страницу альбома','Теперь у вашей истории есть дата.','romance',pair],
   ['surprise','Неожиданный вечер','artem','У меня проектор и белая стена.','Позвать друзей','Двор превращается в летний кинотеатр.','trust',D('love.circle')]
  ]){
   const o=reply('yes',label,who,result,{[metric]:metric==='resentment'?-1:1})
-  task(7,'extra7.'+key,title,[who],[D('love.album'),...(who===m?[talk,K(m)]:[]),...(condition?[condition]:[])],single(profiles[who].name+' · '+line,[
+  task(7,'extra7.'+key,title,[who],[D('love.album'),...(who===m?[talk,K(m)]:[]),...(Array.isArray(condition?.[0])?condition:condition?[condition]:[])],single(profiles[who].name+' · '+line,[
    cost?paidChoice(cost,o):o,O('pass','Отказаться','Планы не меняются.')]),'@')
  }
  const self8=arc(8,'self','love.future')
@@ -7879,7 +7879,6 @@ function foundationData({personal,adventure,inbox,finance,audit,project,exert,wo
   offer639:(s,x)=>finance(s).funded&&(finance(s).qualified||rep639(x)>=4),
   sold639:(s,x)=>!!x.period639?.client,
   closed639:(s,x)=>!!x.period639?.client&&x.period639.closed>=x.period639.client,
-  partner639:(s,x)=>pick639(x,'big.partner')==='yes',
   service639:(s,x,key)=>!!x.operations639?.[key]
  })
  const business9=(id,title,who,lines,pairs,when)=>big(id,title,who,lines,list639(pairs),when)
@@ -7968,6 +7967,56 @@ function storyFinance637(s){
  const qualified=Object.values(s.career.counts).some(n=>n>=3)||personal399State(s).skills.business>=1
  return {night,required,monthly,qualified,funded:s.cash>=required&&!b.workout}
 }
+// Scenario calculations are read-only. Only the original handlers book money.
+function outcome639(s,x,id,answer){
+ const q=life349Housing(s),f=storyFinance637(s),b=bank279Summary(s)
+ const key=x.done['big.market']?.choice||'ritsa',d=econ229Data[key],market=season53Profile(s,key)
+ const forecast=econ229Forecast(key,'base',market.cal.month),year=econ229Year(key,'base')
+ const rc=n=>Math.round(n).toLocaleString('ru-RU')+' RC'
+ const balance=n=>rc(n)+(n>s.cash?' · не хватает '+rc(n-s.cash):' · останется '+rc(s.cash-n))
+ const lease=econ229Quote(key,'lease',s)
+ const occupancy=market.capacity?Math.round(100*market.occupied/market.capacity)+'%':'закрыто'
+ const choice=options=>options[answer]
+ switch(id){
+  case 'self.home':return choice({buy:'Потребуется '+balance(q.buy),rent:'На семь ночей '+balance(q.rent*7),hotel:'Сравни цены категорий в бронировании.',units:'Лот в реестре приносит результат по договору. Ночлег оплачивается отдельно.',later:'Отложенная покупка оставляет в кошельке '+rc(s.cash)+'.'})
+  case 'self.priority':return answer==='debt'?'Сумма долгов банку и объектам '+rc(b.debt+b.operatingDebt)+'.':answer==='save'?'После резерва доступно '+rc(Math.max(0,s.cash-f.required))+'.':'Свободные деньги остаются в кошельке. Цель можно пересмотреть в заданиях.'
+  case 'self.bank':return answer==='deposit'?'Вклад на 90 дней · 10 000 RC под '+bank279Banks.capital.deposit+'% принесёт '+rc(Math.floor(10000*bank279Banks.capital.deposit*90/36500))+' при погашении в срок. Открывается отдельно.':answer==='pay'?'Долг банку '+rc(b.debt)+'. Платёж подтверждается в банке.':'В кошельке доступно '+rc(s.cash)+'. Вклад не открыт этим выбором.'
+  case 'self.auto':return answer==='bus'?'Дорога оплачивается за каждую поездку.':life349Cars[answer].name+' · '+balance(life349Cars[answer].price)
+  case 'self.reserve':return 'Расчётный запас · '+balance(f.required+(answer==='double'?7*f.night:0))+'. Средства не заблокированы.'
+  case 'extra8.rent':case 'extra8.view':return 'Аренда · '+balance(q.rent*(answer==='one'?1:7))
+  case 'extra8.cheap':return 'Семь ночей в текущем районе · '+balance(7*f.night)
+  case 'extra8.material':return 'Отделка · '+balance(answer==='paint'?3000:6000)+'. Оформи заказ в жилье.'
+  case 'extra8.quote':return 'Смета с покраской · '+balance(3000+(answer==='all'?2000:0))+'. Заказ не оформлен.'
+  case 'extra8.car':return Object.values(life349Cars).map(c=>c.name+' · '+rc(answer==='km'?100*c.km:c.price+c.service)).join(', ')+(answer==='km'?' на 100 км.':' с запасом на одно ТО.')
+  case 'extra8.route':return 'Поездка в одну сторону · '+balance(life349Travel(s,life349State(s).region==='adler'?'mountain':'adler',answer).cost)
+  case 'extra8.failure':return 'Обслуживание · '+balance(life349Cars[s.life349.car.id].service)+'. До ремонта доступен автобус.'
+  case 'extra8.deposit':return b.deposits?'На вкладах '+rc(b.deposits)+'. Ближайшее погашение в день '+Math.min(...s.bank279.deposits.map(v=>v.end))+'.':'Активных вкладов уже нет.'
+  case 'extra8.load':return 'Плановый платёж · '+balance(f.monthly)+'.'
+  case 'extra8.pay':return 'Банк подтверждает остаток задолженности '+rc(b.debt)+'.'
+  case 'extra9.season':{
+   const month={winter:1,summer:7,fall:10}[answer],v=econ229Forecast(key,'base',month)
+   return d.name+' · месяц '+month+' · прогноз выручки '+rc(v.gross)+', результата '+rc(v.net)+'.'
+  }
+  case 'extra9.rivals':case 'extra9.rate':return d.name+' · загрузка сегодня '+occupancy+', свободно '+market.free+'.'
+  case 'extra9.cost':return 'За модельный месяц · '+rc(forecast[{laundry:'laundry',food:'food',agent:'commission'}[answer]])+'.'
+  case 'extra9.linen':return forecast.sold?'На проданную ночь заложено '+rc(forecast.laundry/forecast.sold)+'.':'Нет проданных ночей для расчёта.'
+  case 'extra9.ads':return 'Прогноз за месяц '+rc(forecast.gross-(answer==='net'?forecast.commission:0))+'. Остальные расходы ещё не вычтены.'
+  case 'extra9.reserve':return 'Цель по затратам месяца · '+balance(forecast.opex*(answer==='quarter'?3:1))+'. Без перевода.'
+  case 'extra9.pay':return answer==='fee'?'Комиссия по примеру · '+rc(bank279Quote(s,'capital',360,100000).fee)+'.':'Обязательства по действующим кредитам остаются.'
+  case 'extra9.choice':case 'big.negotiate':
+   if(answer==='lease')return lease?'Аренда за год '+rc(d.rent)+'. При базовом сценарии останется '+rc(year.net-d.rent)+' до личных платежей.':'Сейчас нет предложения аренды.'
+   if(answer==='owner')return econ229Quote(key,'owner',s)?'Покупка · '+balance(d.price)+'. Базовый прогноз за год '+rc(year.net)+'.':'Объект целиком недоступен.'
+   if(answer==='manager')return 'В управлении выручка отеля не попадает в личный кошелёк.'
+   return 'Переговоры завершены без нового договора.'
+  case 'big.model':{
+   const y=econ229Year(key,answer)
+   return 'Модель за год · выручка '+rc(y.gross)+', итог '+rc(y.net)+'. Разница с базовым сценарием '+rc(y.net-year.net)+'.'
+  }
+  case 'big.open':return answer==='clean'?'Сергей · Пока нет отметки об уборке, ключ не выдаём. Теперь прими гостя на смене или выполни поручение.':'Сергей · Сверь даты, категорию и готовность комнаты. Затем прими гостя или выполни поручение.'
+  case 'big.team':return answer==='desk'?'Анна · Я останусь рядом с новичком. Ты проверь готовность комнат.':'Анна · Тогда стойку беру на себя. Дай знать, когда номер будет готов.'
+  case 'big.invest':return answer==='hold'?'Все '+rc(s.cash)+' остаются доступны.':answer==='debt'?'К погашению по банку '+rc(b.debt)+'.':'Ориентир после личного резерва · '+rc(Math.max(0,s.cash-f.required))+'. Сделка требует подтверждения.'
+ }
+}
 function project639(s,x){
  const id=x.done['big.market']?.choice||'ritsa',d=econ229Data[id],q=season53Profile(s,id)
  const month=q.cal.month,p=econ229Forecast(id,'base',month),year=econ229Year(id,'base')
@@ -8026,7 +8075,7 @@ function audit639(s,x){
 }
 const foundation636=createFoundation({
  calendar:econ229Calendar,region:s=>life349State(s).region,
- ...foundationData({personal:personal632Episodes,adventure:adventure633Episodes,inbox:story635Inbox,finance:storyFinance637,audit:audit639,project:project639,
+ ...foundationData({personal:personal632Episodes,adventure:adventure633Episodes,inbox:story635Inbox,finance:storyFinance637,audit:audit639,project:project639,outcome:outcome639,
  world:s=>world359Today(s),lifeName:r=>life349Regions[r].name,place:s=>life349State(s).region,
  change:(s,...d)=>{if(s.personal399)personal399Change(s.personal399,...d)},exert:s=>personal399Change(s.personal399,-5,-2,0)})
 });
@@ -13215,7 +13264,7 @@ function foundationBoard(pier=true,focus=''){
   para(v.campaign.done+' из 15 глав · '+w.weatherName+' · '+w.temp+' °C'+(s.personal399?' · энергия '+s.personal399.energy:''))
   if(v.campaign.done===lastStory){
    para('Доступная история пройдена · 9/15. Глава 10 «Чёрная полоса» пока недоступна. Встречи, работа и поездки открыты.')
-   if(current?.chapter!==6)tripLinks638(s,v,current)
+   if(current?.chapter===6)para('Маршрут и расходы доступны ниже.')
   }
   const loan=s.foundation.loan
   if(loan)para('Заём · '+v.profiles[loan.from].name+' · '+fmt(loan.amount)+(loan.repaid?' · возвращён в день '+loan.repaid:' · возврат в сообщениях с дня '+loan.due))
@@ -13250,6 +13299,12 @@ function foundationBoard(pier=true,focus=''){
     picture.setAttribute('role','img')
     picture.setAttribute('aria-label',M.life349Regions[r].name+' · панорама')
     picture.style.cssText='width:100%;border-radius:14px;background:'+(r==='mountain'?'url(regions.webp) right top/200% 200%':r==='central'?'url(sochi.webp) center/cover':r==='adler'?'url(regions.webp) left top/200% 200%':'url(regions.webp) left bottom/200% 200%')
+    const site=s.foundation.done['big.market']?.choice
+    if(site==='ritsa'&&['big.inspect','extra9.visit','big.model'].includes(e.id)){
+     const room=e.id==='extra9.visit'
+     picture.style.background='url(photos/'+(room?'standard':'front')+'.webp) center/cover'
+     picture.setAttribute('aria-label',room?'Рица · стандарт':'Рица · фасад')
+    }
     rows.append(picture)
     rows.lastChild.style.height='clamp(72px,12vh,116px)'
    }

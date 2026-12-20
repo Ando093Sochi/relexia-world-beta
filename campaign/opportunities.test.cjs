@@ -172,3 +172,23 @@ test('tariff, marketing and staff use native hotel handlers',()=>{
  run('hr249','promote',{n:chief.n})
  a.ok(g.scene('extra9.manager'))
 })
+test('economic answers reflect the selected forecast and never pay for review',()=>{
+ const g=resume();eight(g)
+ const cash=g.s.cash;g.pick('extra8.rent','week')
+ a.match(g.s.foundation.history.at(-1).result.replace(/\s/g,''),/8400RC/)
+ for(const c of [null,null,'ritsa','hotel',null,null,'low','lease'])next(g,c)
+ a.match(g.s.foundation.history.at(-1).result,/Аренда за год/)
+ g.pick('extra9.season','summer')
+ a.match(g.s.foundation.history.at(-1).result,/месяц 7/)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('real bank debt, quote schedule and early repayment · seeded earnings',()=>{
+ const g=resume();eight(g);g.act('bank279','start')
+ g.s.balance419.days=Array.from({length:30},(_,i)=>({day:i+1,wages:1800,net:0}))
+ const q=M.bank279Quote(g.s,'capital',360,100000)
+ a.equal(q.ready,true);const start=g.s.cash
+ g.act('bank279','loan',{bank:'capital',term:360,amount:100000})
+ a.equal(g.s.cash,start+100000-q.fee)
+ g.act('bank279','pay',{loan:1,amount:5000})
+ a.equal(M.bank279Summary(g.s).debt,95000);a.ok(g.scene('extra8.pay'))
+})

@@ -6768,7 +6768,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
-  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay)}
+  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay)}
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
@@ -8859,6 +8859,116 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
       broken:[B(who,def.pressure?{trust:-2,resentment:1}:{trust:-1,resentment:1},'Не выполнил принятое обещание: '+def.title+'.')]}]),f13('encounterReady645:'+key)),
     O('decline','Вежливо отказаться','Обязательство не создано. Штрафа нет.')])
   ],'@')
+ }
+
+ // 64.7 · Optional, independent daily calendar. Existing journals never enter it implicitly.
+ const calendarDefs647=[
+  {key:'artemwalk',who:'artem',title:'Прогулка с Артёмом',occupation:'фотосъёмка',days:[1,3,5],kind:'private',region:null},
+  {key:'sergeywork',who:'sergey',title:'Рабочий день с Сергеем',occupation:'работа в отеле',days:[0,2,4],kind:'work',region:null},
+  {key:'marinawalk',who:'marina',title:'Свободный день для Марины',occupation:'редакционные задачи',days:[1,4,6],kind:'private',region:null,partner:true},
+  {key:'denisroute',who:'denis',title:'Маршрут с Денисом',occupation:'экскурсии',days:[0,3,6],kind:'private',region:null},
+  {key:'maxbreak',who:'max',title:'Выходной с Максимом',occupation:'работа в мастерской',days:[2,5,6],kind:'private',region:null},
+  {key:'annawalk',who:'anna',title:'Прогулка с Анной',occupation:'работа в кинотеатре',days:[0,2,5],kind:'private',region:null},
+  {key:'davidwalk',who:'david',title:'День вне рабочих звонков',occupation:'горные маршруты',days:[1,3,6],kind:'private',region:null},
+  {key:'kristinawalk',who:'kristina',title:'Свободный день с Кристиной',occupation:'организация мероприятий',days:[2,4,6],kind:'private',region:null}
+ ]
+ const calendarMap647=Object.fromEntries(calendarDefs647.map(v=>[v.key,v]))
+ const calendarOn647=x=>x.done['extra13.calendar']?.choice==='enable'
+ const calendarState647=x=>x.stage13?.calendar647
+ const appointment647=x=>{const c=calendarState647(x);return c?.active?c.history.at(-1):null}
+ const weekday647=day=>((day%7)+7)%7
+ const nextDate647=(def,day)=>{for(let i=1;i<=7;i++)if(def.days.includes(weekday647(day+i)))return day+i;throw Error('Нет даты в графике')}
+ const calendarOpen647=(s,x,key,status)=>{const a=appointment647(x);return calendarOn647(x)&&!x.done['price.end']&&a?.key===key&&a.status===status&&s.day<a.target}
+ const calendarSummary647=(s,x)=>{
+  const c=calendarState647(x)
+  if(!c)return 'Календарь пока не включён.'
+  return 'Назначено '+c.history.filter(a=>a.accepted!=null).length+' · выполнено '+c.history.filter(a=>a.status==='kept').length+' · конфликтов '+c.history.filter(a=>a.status==='conflict').length+' · пропусков '+c.history.filter(a=>a.status==='missed').length+' · отмен '+c.history.filter(a=>a.status==='cancelled').length+'.'
+ }
+ const calendarDetails647=(s,x)=>{
+  const a=appointment647(x),def=calendarMap647[a.key]
+  return profiles[def.who].name+' · игровой день '+a.target+' · район: '+lifeName(a.region)+'. '+(def.kind==='private'?'В назначенный день нужна прогулка в этом районе и отсутствие оплаченной работы или ручного управления.':'В назначенный день нужна оплаченная смена, поручение или реальная операция управления. Не требуется платить за встречу.')+' Итог при закрытии суток.'
+ }
+ facts.calendar647=(s,x,k)=>{
+  const [mode,key]=k.split(':')
+  if(mode==='offer')return calendarOpen647(s,x,key,'offered')
+  if(mode==='booked')return calendarOpen647(s,x,key,'booked')
+  if(mode==='report')return !!calendarState647(x)?.history.some(a=>a.closed!=null)
+  return false
+ }
+ const cal647=k=>F('calendar647',k)
+ side13('calendar','Календарь друзей и работы','lexi',
+  ['Лекси · У каждого персонажа собственные рабочие и свободные дни. Теперь можно согласовывать будущие даты, переносить встречу или заранее отказаться.','График моделируется по семидневному циклу игровых суток, не по часам. Согласованный свободный день конфликтует с реальной работой.'],
+  [O('enable','Включить календарь','Новые приглашения придут через смартфон после закрытия суток.'),O('keep','Оставить прежний режим','Старые правила остаются без изменений.')],N(D('price.end')))
+ for(const def of calendarDefs647){
+  const key=def.key,who=def.who
+  task(13,'appointment13.'+key,def.title,[who],[D('price.overload'),cal647('offer:'+key)],[
+   V('base',[profiles[who].name+' · У меня уже есть дела: '+def.occupation+'. Предлагаю день, свободный в моём графике.',calendarDetails647,calendarSummary647],[
+    O('accept','Записать в календарь','Дата согласована, но встреча ещё не состоялась.'),
+    O('decline','Отказаться заранее','Персонаж займётся своими делами. Штрафа нет.')])
+  ],'@')
+  task(13,'appointment13.move.'+key,'Перенести: '+def.title,[who],[cal647('booked:'+key)],[
+   V('base',[calendarDetails647,'Перенос возможен один раз, до наступления назначенного дня. Персонаж предлагает следующий свободный день.'],[
+    O('move','Согласовать следующую дату','Старая дата освобождена, новая записана в календарь.')])
+  ],'@')
+  task(13,'appointment13.cancel.'+key,'Отменить: '+def.title,[who],[cal647('booked:'+key)],[
+   V('base',[calendarDetails647,'Предупреди заранее. На назначенную дату персонаж запланирует свои дела.'],[
+    O('cancel','Отменить без штрафа','Встреча отменена заранее, отношения не ухудшились.')])
+  ],'@')
+ }
+ function record647(s,x,e,before,shift,delta,emit){
+  if(!calendarOn647(x)||!x.stage13)return
+  const t=x.stage13,c=t.calendar647??={active:null,history:[]},a=appointment647(x)
+  const finish=(row,status,day)=>{row.status=status;row.closed=day;c.active=null}
+  if(e.kind==='choose636'){
+   if(e.id==='price.end'){
+    if(a)finish(a,'chapterClosed',s.day)
+    if(x.outlook641)x.outlook641.calendar647=structuredClone(c)
+    return
+   }
+   if(!a)return
+   const def=calendarMap647[a.key]
+   if(e.id==='appointment13.'+a.key&&a.status==='offered'){
+    if(e.choice==='accept'){a.status='booked';a.accepted=s.day}
+    else if(e.choice==='decline'){finish(a,'declined',s.day);a.npcPlan=def.occupation}
+   }else if(e.id==='appointment13.move.'+a.key&&a.status==='booked'){
+    a.previousTarget=a.target;a.target=nextDate647(def,a.target);a.moved=s.day
+   }else if(e.id==='appointment13.cancel.'+a.key&&a.status==='booked'){
+    finish(a,'cancelled',s.day);a.npcPlan=def.occupation
+   }
+   return
+  }
+  if(x.done['price.end'])return
+  const type=e.t,k=e.kind
+  const paid=shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')
+  const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(type)
+  if(a?.status==='booked'&&before.day===a.target){
+   if(paid||manage){a.worked=true;a.workReceipt={day:before.day,type,kind:k??null,delta}}
+   if(type==='life349'&&k==='explore'&&e.kindOf==='walk'&&place(s)===a.region){
+    a.walked=true;a.walkReceipt={day:before.day,region:place(s),type,kind:k}
+   }
+   if(type==='day'){
+    const def=calendarMap647[a.key],status=def.kind==='private'?(a.worked?'conflict':a.walked?'kept':'missed'):(a.worked?'kept':'missed')
+    if(status==='kept'){
+     a.receipt=def.kind==='private'?a.walkReceipt:a.workReceipt
+     emit([B(def.who,{trust:2,respect:1},'Выполнена договорённость: '+def.title),message(def.who,'Спасибо, что выполнил план в согласованный день.')],'price.calendar647',before.day)
+    }else{
+     a.npcPlan=def.occupation
+     emit([B(def.who,{trust:status==='conflict'?-2:-1,resentment:1},'Договорённость не состоялась: '+def.title),message(def.who,status==='conflict'?'Ты выбрал работу вместо согласованного свободного дня. Я занялся своими делами.':'Не получилось выполнить план. Я продолжил свои дела.')],'price.calendar647',before.day)
+    }
+    finish(a,status,before.day)
+   }
+  }else if(a?.status==='offered'&&type==='day'&&s.day>=a.target){
+   a.npcPlan=calendarMap647[a.key].occupation;finish(a,'expired',s.day)
+  }
+  if(type!=='day'||c.active)return
+  const last=c.history.at(-1)
+  if(last&&s.day<(last.closed??last.offered)+2)return
+  const used=new Set(c.history.map(v=>v.key))
+  const def=calendarDefs647.find(v=>!used.has(v.key)&&(!v.partner||personal641(s,x)))
+  if(!def)return
+  const target=nextDate647(def,s.day+1),region=def.region??place(s)
+  c.active=def.key;c.history.push({key:def.key,offered:s.day,target,region,status:'offered'})
+  emit([message(def.who,'Предлагаю согласовать игровой день '+target+'. Открой приглашение в смартфоне.')],'price.calendar647',s.day)
  }
 
  // 64.2 candidate · Chapter 14. Family data is separate from the wallet, not a second wallet.

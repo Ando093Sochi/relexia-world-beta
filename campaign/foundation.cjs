@@ -210,7 +210,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  return {view,choose,observe};
 }
 
-function foundationData({personal,adventure,inbox,finance,exert,world,change,place,lifeName}){
+function foundationData({personal,adventure,inbox,finance,audit,exert,world,change,place,lifeName}){
  const profiles={
   anna:{newcomer:true,name:'Анна',character:'Смеётся первой, бережёт выходные',interests:'Кино, SPA',job:'Киномеханик',schedule:[0,2]},
   max:{newcomer:true,name:'Максим',character:'Спокойный, встаёт на рассвете',interests:'Рыбалка, внедорожники',job:'Механик',schedule:[0,1]},
@@ -393,6 +393,8 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   if(x.done['love.album']){
    const a=x.activities639??={}
    if(shift)a.shift=s.day
+   if(e.t==='life349'&&e.kind==='travel'&&e.mode==='car')a.car=s.day
+   if(e.t==='life349'&&['sleep','serviceCar'].includes(e.kind)||e.t==='personal399'&&e.kind==='study'||e.t==='bank279'&&['deposit','pay'].includes(e.kind))a[e.kind]=s.day
    if(e.t==='life349'&&e.kind==='explore')a[place(s)==='mountain'?'mountain':place(s)==='adler'?'coast':'walk']=s.day
    if(e.t==='journey339'&&e.kind==='service')a[e.service]=s.day
    if(e.kind==='choose636'&&e.id==='love.house'&&e.choice==='home')x.address639=place(s)
@@ -1359,6 +1361,83 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   task(7,'extra7.'+key,title,[who],[D('love.album'),...(who===m?[talk,K(m)]:[]),...(condition?[condition]:[])],single(profiles[who].name+' · '+line,[
    cost?paidChoice(cost,o):o,O('pass','Отказаться','Планы не меняются.')]),'@')
  }
+ const self8=arc(8,'self','love.future')
+ const data639=k=>(s,x)=>audit(s,x)[k]
+ const family639=(s,x)=>({home:'Общий дом · '+lifeName(x.address639||place(s)),couple:'В паре',split:'После расставания',friend:'Дружба',space:'Дистанция',solo:'Самостоятельная жизнь'}[L(x,'future')]||'Личный бюджет')+
+  (together(x)?'. '+wallets[L(x,'budget')]+(x.goal639?' · цель '+x.goal639+' RC':''):'')+'. На общий адрес потрачено '+(x.household639||0)+' RC.'
+ const profile639=[...['cash','debt','inventory','career'].map(data639),family639]
+ const intent639={home:'Жильё',auto:'Автомобиль',business:'Своё дело',save:'Копить',divide:'Разделить между целями'}
+ const goalText=(s,x)=>'План · '+(intent639[pick639(x,'extra8.review')]||intent639[pick639(x,'self.plan')]||'решу позже')+'. До подтверждения деньги в кошельке.'
+ const review639=(id,title,who,lines,pairs,terms=[])=>self8(id,title,who,lines,list639(pairs),terms)
+ const own639=F('owns639')
+ Object.assign(facts,{
+  owns639:s=>!!s.life349?.homes.includes(place(s)),
+  auto639:s=>!!s.life349?.car,worn639:s=>s.life349?.car?.condition<90,
+  repaired639:s=>s.life349?.repairs?.[place(s)]?.end<=s.day,
+  furnished639:s=>!!s.life349?.repairs?.[place(s)]?.furnished,
+  independent639:s=>finance(s).funded&&s.cash>=finance(s).required*10
+ })
+ review639('audit','Моя жизнь — мои решения','lexi',profile639,{check:'Начать с обязательств',income:'Проверить источники дохода'})
+ review639('priority','Личный бюджет','relex',[data639('reserve'),'Что защищаем первым, если денег впритык?'],{urgent:'Срочные расходы',debt:'Выплаты по долгам',save:'Накопления',later:'Вернусь к цели позже'})
+ review639('home','Собственное жильё','lexi',data639('housing'),{hotel:'Гостиница',rent:'Посуточная аренда',buy:'Квартира',units:'Апартаменты в реестре',later:'Отложить покупку'})
+ review639('search','Поиск подходящего объекта','relex',[data639('housing'),data639('units')],{local:'Сравнить с местным жильём',register:'Проверить лоты в реестре'})
+ self8('deal','Покупка или аренда','lexi',[
+  V('owner',[data639('inventory')],list639({keep:'Оставить жильё за собой'}),own639),
+  V('night',['Размещение на сегодня оплачено.',data639('cash')],list639({stay:'Остаться на ночь'}),F('night639')),
+  V('wait',[data639('housing'),'Сделку можно провести через меню жилья или реестр.'],list639({later:'Обойтись без сделки',work:'Сначала заработать'}))
+ ])
+ review639('repair','Ремонт и обустройство','max',[data639('work'),'Максим · Прежде чем снимать старые обои, проверь, что квартира твоя.'],{quote:'Сохранить смету',later:'Не начинать новых работ'})
+ review639('auto','Автомобиль','max',[data639('costs'),'Максим · Машина изнашивается в поездках. Достаточно ли часто ты ездишь?'],{bus:'Оставить автобус',compact:'Присмотреть городской',suv:'Оценить внедорожник'})
+ review639('expense','Первый крупный расход','relex',[data639('inventory'),data639('work'),data639('housing'),'Подтверждай только нужные расходы в меню объекта.'],{night:'Заложить ночлег',service:'Запланировать обслуживание',no:'Отложить траты'})
+ review639('bank','Банк и накопления','relex',[data639('cash'),data639('debt'),'Переводы подтверждаются в банке. Вклад на срок связывает свободные деньги.'],{cash:'Свободные деньги',deposit:'Рассмотреть вклад',save:'Копить в кошельке',pay:'В приоритете погашение'})
+ review639('credit','Кредит','relex',[data639('credit'),'Это пример частичного финансирования. Предложение банка проверяется заново при выдаче.'],{no:'Отказаться от кредита',bank:'Проверить условия в банке'})
+ self8('bills','Совместные расходы','lexi',[
+  V('pair',[family639,'Марина · Я хочу знать, сколько у нас уходит на ночлег. Покажешь расходы?'],[
+   reply('show','Показать расходы по адресу',m,'Марина · Теперь можно планировать следующую поездку.'),O('private','Оставить счета раздельными','Личный счёт остаётся закрытым.')],pair),
+  V('alone',[family639,data639('reserve')],list639({personal:'Вести личный бюджет',help:'Предусмотреть помощь близким'}))
+ ])
+ self8('career','Карьера и стабильность','sergey',[
+  V('capital',[data639('inventory'),'Сергей · Сравни доход от капитала с ценой своего рабочего дня.',data639('career')],list639({manage:'Управлять',free:'Свободный график'}),OR(F('independent639'),F('enterprise639'))),
+  V('shift',[data639('career'),'Сергей · После третьей и восьмой смены ставка растёт.'],list639({study:'Пойти учиться',job:'Закрепиться в профессии'}))
+ ])
+ review639('reserve','Финансовая подушка','relex',data639('reserve'),{week:'Ориентир на неделю',double:'Две недели',recover:'Восстановить доход через смены'})
+ review639('plan','Большой выбор','lexi','Какое направление оставить в дневнике? Средства пока свободны.',intent639)
+ self8('end','Самостоятельная жизнь','lexi',[...profile639,goalText],[O('go','Обсудить возможности с друзьями','Личный отчёт сохранён в истории.')])
+ facts.night639=s=>s.life349?.homeDay===s.day||s.journey330?.lastStay?.day===s.day
+ facts.enterprise639=s=>Object.keys(s.econ229?.contracts||{}).length>0
+ const extra639=(ch,rows)=>{
+  for(const [key,title,who,detail,line,choices,terms=[]] of rows){
+   const lines=[...(typeof detail==='string'?[data639(detail)]:[detail].flat().filter(Boolean)),profiles[who].name+' · '+line]
+   task(ch,'extra'+ch+'.'+key,title,[who],[D(ch===8?'self.audit':'big.offer'),...terms],[V('base',lines,Array.isArray(choices)?choices:list639(choices))])
+  }
+ }
+ extra639(8,[
+  ['view','Просмотр квартиры','lexi','housing','Посчитай стоимость недели до решения.',{view:'Сохранить район',next:'Сменить район на карте'}],
+  ['units','Сравнение апартаментов','relex','units','Большая площадь ещё не означает меньшую цену за метр.',{price:'Сравнивать по цене',area:'Важнее площадь'}],
+  ['rent','Переговоры об аренде','sergey','housing','Ставка фиксирована. На сколько ночей рассчитываешь?',{one:'Только на ночь',week:'План на неделю без предоплаты'}],
+  ['cheap','Поиск доступного жилья','lexi','reserve','Сопоставь тариф с расходами на дорогу.',{stay:'Остаться',map:'Сравнить регионы'}],
+  ['quote','Расчёт стоимости ремонта','max','work','В смете учти ещё 2000 RC за кровать.',{base:'Только отделка',all:'С мебелью'}],
+  ['material','Выбор материалов','max','work','У панелей больше срок работ и лучше отдых.',{paint:'Предпочесть краску',panel:'Предпочесть панели'},[own639]],
+  ['bed','Приобретение мебели','max','work','Проверь, как спится на новой кровати.',{ok:'Принять доставку'},[F('furnished639')]],
+  ['finish','Обустройство жилья','lexi','work','Свет от окна падает прямо на подушку.',{east:'Оставить утреннее солнце',dark:'Задвинуть шторы'},[F('repaired639')]],
+  ['move','Переезд','artem','housing','Что разгружаем первым?',{case:'Чемоданы',art:'Картины'},[own639,active639('sleep')]],
+  ['party','Новоселье','artem','inventory','Кого позовём на чай?',[reply('art','Артёма','artem','Артём приносит фото дома.'),reply('den','Дениса','denis','Денис рисует схему проезда.')],[own639]],
+  ['car','Просмотр автомобиля','max','costs','На что смотришь первым?',{price:'Цена машины',km:'Цена километра'}],
+  ['route','Сравнение расходов на транспорт','max','route','На том же пути сравни такси и автобус.',{bus:'Автобус',taxi:'Такси'}],
+  ['service','Обслуживание автомобиля','max','inventory','После ТО проверь пробег.',{ok:'Принять машину'},[active639('serviceCar')]],
+  ['failure','Неожиданная неисправность','max','inventory','Износ уже позволяет пройти ТО. Дальше состояние снизится.',{stop:'Не ездить до сервиса',bus:'Пересесть на автобус'},[F('worn639')]],
+  ['ride','Поездка с Максимом','max','route','Какую часть дороги запомнил?',[reply('fuel','Расход на подъёме','max','Максим сверяет данные одометра.')],[active639('car')]],
+  ['deposit','Открытие вклада','relex','cash','Досрочное снятие лишает процентов.',{hold:'Дождаться срока',free:'Оставить второй резерв наличными'},[active639('deposit')]],
+  ['load','Анализ кредитной нагрузки','relex','debt','Хватит ли денег на очередной платёж?',{first:'Сначала платёж',stop:'Без новых кредитов'}],
+  ['pay','Досрочное погашение долга','relex','debt','Платёж зафиксирован банком.',{ok:'Сверить остаток'},[active639('pay')]],
+  ['no','Отказ от ненужной покупки','lexi','cash','В витрине ещё одна куртка. Что со старой?',{keep:'Оставить старую',wait:'Отложить решение'}],
+  ['income','Дополнительный заработок','sergey','cash','Куда направишь заработанное?',{food:'На питание',rent:'На ночлег'},[active639('shift')]],
+  ['study','Повышение квалификации','sergey','career','Применишь новые знания на смене?',{try:'Попробовать новую роль',same:'Продолжить практику'},[active639('study')]],
+  ['family','Планирование семейных расходов','lexi',family639,'С чего начать список обязательного?',{food:'Питание',rent:'Ночлег'}],
+  ['help','Помощь близкому','denis','debt','Поможешь перевезти вещи?',[reply('time','Помочь погрузить','denis','Денис благодарит за помощь.'),O('no','В этот раз не могу','Денис вызвал грузчиков.')]],
+  ['review','Пересмотр финансовых целей','lexi',goalText,'Какую цель поставить первой?',intent639,[D('self.plan')]],
+  ['firm','Первый шаг к своему делу','sergey','inventory','Что хочешь увидеть в отчёте владельца?',{cost:'Постоянные расходы',sales:'Продажи'},[D('self.career')]]
+ ])
  return {profiles,events,legacy,facts,observeLife};
 }
 

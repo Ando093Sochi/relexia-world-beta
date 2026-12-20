@@ -6549,7 +6549,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
   const watching=observeLife&&s.foundation?.done['life.arrival'];
   if(!watching&&!importing&&!fired.length&&!(s.foundation&&e.t==='day'))return;
   const x=state(s);
-  if(watching)observeLife(s,x,e,before);
+  if(watching)observeLife(s,x,e,before,(list,id,day)=>effects(s,x,list,id,day));
   if(importing&&s.foundation)recordLegacy(s,x);
   if(e.t==='day'){
    for(const [id,p] of Object.entries(x.promises)){
@@ -6565,7 +6565,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  return {view,choose,observe};
 }
 
-function foundationData({personal,adventure,inbox}){
+function foundationData({personal,adventure,inbox,finance}){
  const profiles={
   anna:{newcomer:true,name:'Анна',character:'Смеётся первой, бережёт выходные',interests:'Кино, SPA',job:'Киномеханик',schedule:[0,2]},
   max:{newcomer:true,name:'Максим',character:'Спокойный, встаёт на рассвете',interests:'Рыбалка, внедорожники',job:'Механик',schedule:[0,1]},
@@ -6607,7 +6607,7 @@ function foundationData({personal,adventure,inbox}){
  }
  const all=['marina','artem','denis'];
  const events=[];
- // Chapters 1–15 are reserved for authored data. Chapter zero is independent.
+ // Chapters 1–3 are live. Slots 4–15 are reserved. Chapter zero is independent.
  const side=(id,title,people,when,variants,phone=false)=>events.push({id,title,people,when,variants,phone,chapter:0,type:'side'});
  const option=(id,label,result,...effects)=>({id,label,result,effects});
  const message=(who,text)=>['message',who,text];
@@ -6708,14 +6708,38 @@ function foundationData({personal,adventure,inbox}){
   motor:s=>!!(s.life349?.tripDay||s.life349?.car),
   due:(s,x,id)=>x.promises[id]?.due===s.day,
   cash:(s,x,n)=>s.cash>=n,
-  // more facts
+  funded:s=>finance(s).funded,
+  team:s=>s.journey330?.path==='team',
+  hired:s=>!!s.career?.role,
+  qualified:s=>finance(s).qualified,
+  freeShift:s=>s.career.day!==s.day||!s.career.shifts,
+  pendingClash:(s,x)=>!!x.done['money.clash']&&!x.done['money.after'],
+  wage:(s,x)=>!!x.triggered.wage,
+  gig:(s,x)=>!!x.triggered.gig,
+  earned:(s,x)=>!!(x.triggered.wage||x.triggered.gig),
  };
- function observeLife(s,x,e,before){
+ function observeLife(s,x,e,before,effectsForDay){
   const t=x.triggered;
-  if(['personal399','life349','journey339','world359','story449'].includes(e.t)&&
+  if(x.done['life.day']&&(['personal399','life349','journey339','world359','story449'].includes(e.t)&&
    ['explore','travel','sleep','activity','study','roomStay','service','mission','visit','daily634','message635','personal632','adventure633'].includes(e.kind)
-   ||e.t.startsWith('shift')&&s.career.shifts)t.independent=s.day;
-  // action receipts
+   ||e.t.startsWith('shift')&&s.career.shifts))t.independent=s.day;
+  if(!before||!x.done['money.start'])return;
+  const delta=s.cash-before.cash,clash=x.done['money.clash'];
+  const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
+  if(shift){
+   t.wage??={day:s.day,amount:delta,role:e.role};
+   t.lastShift={day:s.day,amount:delta,role:e.role};
+   if(clash?.day===s.day)x.flags.covered=true;
+  }
+  if(delta>0&&(e.t==='journey339'&&e.kind==='mission'||e.t==='world359'&&e.kind==='daily'))
+   t.gig??={day:s.day,amount:delta};
+  if(e.t==='day'&&clash?.day===before.day){
+   const covered=x.flags.covered;
+   const consequences=[];
+   if(clash.choice==='work')consequences.push(bond('sergey',covered?{trust:2}:{trust:-2},covered?'Ты закрыл подмену.':'Ты согласился на подмену и не вышел.'));
+   if(clash.choice==='meet')consequences.push(bond('artem',covered?{trust:-2,resentment:1}:{closeness:2},covered?'Вместо встречи ты вышел на смену.':'Мы собрали альбом вместе.'));
+   effectsForDay(consequences,'money.clash.result',before.day);
+  }
  }
  const D=(key,choice)=>['done',key,choice],N=(...terms)=>['not',terms],F=(key,arg)=>['fact',key,arg],
   OR=(...terms)=>['any',terms.map(t=>[t])],later=(key,n=1,max)=>['since',key,n,max],
@@ -6944,12 +6968,147 @@ function foundationData({personal,adventure,inbox}){
    O('solo','Пойду один. Мне так хорошо','Для тебя останутся доступны самостоятельные занятия.',flag('solo'))
   ])
  ],main)
+ const funded=F('funded'),earned=F('earned'),paid=F('wage'),gig=F('gig')
+ const paths=[
+  O('job','Посмотреть предложения на смену','Релекс · Начни с отдела, где тебе проще освоиться. Для практики рекомендаций не нужно.'),
+  O('gig','Сначала возьму разовое поручение','Лекси · В команде можно брать поручения, даже если ты ещё не выбрал профессию.'),
+  gate(O('own','Поживу на свои. Хочу разобраться с расходами','Денег хватает на неделю аренды с учётом ближайшего платежа. Решение можно изменить.'),funded)
+ ]
+ scene(3,'money.start','Пора зарабатывать',rel,[],[
+  V('tight',['Релекс · Вижу, на неделю жилья с запасом уже не хватает. В команду можно вступить без взноса. Давай выбирать, чем заняться сегодня.'],paths,N(funded)),
+  V('business',['Релекс · Ты говорил о своём деле. Сначала посчитаем, сколько ты можешь прожить без выручки. На личные расходы деньги тоже нужны.'],paths,OR(D('life.plan','business'),D('friends.circle','work'))),
+  V('budget',['Из кармана куртки выпадают билеты и чек за жильё. Вчерашние мелочи складываются в заметную сумму.','Лекси · На что будешь жить через неделю? Посмотри кошелёк, пока можно спокойно выбирать.'],paths)
+ ],main)
+ scene(3,'money.change','Планы поменялись',rel,[D('money.start'),N(D('money.audit')),N(D('money.receipt'))],[
+  V('own',['Релекс · Деньги на счёте пока есть. Тебе всё ещё нужен график или возьмёшь время на свои дела?'],[
+   gate(O('own','Работу отложу. Сверю остаток завтра','Отказ от графика не закрывает доступ к сменам.'),funded),
+   O('gig','Возьму короткое поручение','В телефоне останутся разовые задания.')
+  ],D('money.start','job')),
+  V('job',['Сергей · Если хочешь посмотреть кухню отеля изнутри, приходи на собеседование.'],[
+   O('job','Хочу попробовать смену','Сергей ждёт в отделе кадров.'),
+   O('gig','Мне удобны разовые заказы','Остальные вакансии остаются доступны.')
+  ])
+ ])
+ const interview=[
+  O('learn','Начну с практики. Кто проверит мою работу?','Сергей · Старший смены. Выбери участок и доведи задачу до конца.',B('sergey',{trust:2},'Ты попросил проверить результат.'),flag('trainee')),
+  gate(O('lead','Могу отвечать за смену. Вот мой опыт','Сергей · Вижу подтверждённые результаты. Посмотри вакансию управляющего.',B('sergey',{respect:2},'Твой опыт подтверждён.'),flag('lead')),F('qualified')),
+  gate(O('refused','Хочу сразу руководить всей сменой','Сергей · Руководство пока не доверю. Сначала покажи три смены в одной службе или пройди курс управления. На практику возьму сегодня.',B('sergey',{trust:-1},'Ты просил должность без опыта.'),flag('refused')),N(F('qualified'))),
+  O('flex','Мне нужен гибкий график. Могу брать подмены','Сергей · Тогда звони утром. Подмены зависят от загрузки.',B('sergey',{respect:1},'Ты заранее обозначил свой график.'),flag('flex'))
+ ]
+ scene(3,'money.interview','Собеседование',['sergey'],[D('money.start'),F('team'),N(paid)],[
+  V('friend',['Сергей · На дне рождения мы говорили про ночные смены. Давай по делу. Гость уже у стойки, а комнату ещё проверяют. За что готов отвечать?'],interview,D('friends.sergey')),
+  V('new',['Сергей · Я отвечаю за смену. На стойке очередь, у горничной три выезда, повар ждёт поставку. За две минуты всё не исправишь. С чего хочешь начать?'],interview)
+ ])
+ scene(3,'money.shift','Перед первой сменой',rel,[F('team'),F('hired'),N(paid),D('money.interview')],[
+  V('practice',['Релекс · После отказа бывает неловко возвращаться. Пойдём вместе. Один хорошо принятый номер скажет о тебе больше, чем резюме.'],[
+   O('practice','Покажи обязанности по моей профессии','В отделе работы выбери свою службу и начни практику.'),
+   O('study','Сначала изучу требования','Курсы доступны через личный распорядок.')
+  ],['flag','refused']),
+  V('normal',['Утренний звонок из отеля. Коллега заболел. На столе лежат две папки, в одной задания твоей службы, в другой журнал всей команды.'],[
+   O('own','Возьму свой участок','Отвечаешь за свои рабочие действия. Оплата после проверки.'),
+   O('team','Хочу увидеть, как работает весь отель','Командная смена включает выезд, подготовку номеров и обслуживание гостей.')
+  ])
+ ])
+ const spend=[
+  O('save','Отложить часть в резерв','Резерв можно разместить на вкладе. Пока деньги остаются в кошельке.'),
+  O('stay','Посмотреть жильё на ночь','Сначала проверь свободные номера и сумму после оплаты.'),
+  O('rest','Хочу поесть и отдохнуть','В распорядке можно выбрать отдых и питание по средствам.'),
+  O('study','Узнать цену обучения','Курс повышает профильный навык. Посмотри его стоимость перед оплатой.'),
+  O('hold','Оставлю до завтра','Свободные деньги останутся в кошельке.')
+ ]
+ scene(3,'money.receipt','Деньги на счёте',lex,[D('money.start'),earned],[
+  V('pay',['Лекси · Первая зарплата по нашему плану уже в кошельке. Не забудь, что завтра жильё придётся оплачивать снова. Как распорядимся?'],spend,paid),
+  V('gig',['Лекси · Поручение оплатили. Сколько таких заказов понадобится на ночь в городе? Давай сверимся с ценами.'],spend)
+ ])
+ const conflict=[
+  O('work','Беру смену. Напишу, что опоздаю','Сергей ждёт результат до конца суток. Зарплата поступит только за выполненную работу.',B('artem',{respect:1},'Ты предупредил о работе.')),
+  O('meet','Сегодня встреча. На смену не выйду','Артём забирает снимки из печати. Если всё же уйти на работу, он это заметит.'),
+  O('move','Давайте перенесём встречу, пока не поздно','Артём · Ладно. Тогда сегодня отдам снимки в печать, завтра встретимся.',delay(1,message('artem','Альбом у меня. Заедешь посмотреть?')))
+ ]
+ scene(3,'money.clash','Смена или встреча?',['sergey','artem'],[D('money.receipt'),F('freeShift'),N(D('money.audit'))],[
+  V('alone',['Сергей · Нужна подмена сегодня. Помню, ты хотел свободный день. Успеешь?'],[
+   O('work','Да, беру подмену','Успей закрыть смену до конца дня.'),
+   O('rest','Сегодня оставлю время для себя','Вместо смены можно восстановить силы.')
+  ],['flag','solo']),
+  V('album',['Сергей · На вечер не хватает человека. Выйдешь?','Почти одновременно звонит Артём. «Альбом готов. Помнишь, мы спорили, кому подписать снимок? Давай решим сегодня».'],conflict,D('friends.debate')),
+  V('call',['Сергей · Можешь подменить коллегу сегодня вечером?','На экране ещё один звонок. Артём уже идёт за отпечатками и просит помочь собрать альбом. Обе встречи в одно время.'],conflict)
+ ],sms)
+ scene(3,'money.after','Наутро после звонка',['sergey'],[later('money.clash')],[
+  V('missed',['Сергей · Я держал для тебя смену. Пришлось срочно звонить другому человеку. В следующий раз предупреди.'],[
+   O('own','Прости, я переоценил силы','Сергей · Давай пока брать по одной задаче.',B('sergey',{respect:1},'Ты признал срыв.')),
+   O('quit','Такой график мне не подходит','Можешь сменить направление без штрафа.')
+  ],D('money.clash','work'),N(['flag','covered'])),
+  V('late',['Артём · Я прождал у мастерской. Ты же сказал, что свободен.'],[
+   O('sorry','Прости. Надо было позвонить','Артём · Договоримся в следующий раз заранее.',B('artem',{resentment:-1},'Ты объяснился после смены.')),
+   O('space','Понимаю. Пока без планов','Артём оставляет альбом у себя.')
+  ],D('money.clash','meet'),['flag','covered']),
+  V('worked',['Сергей · Подмену приняли. Сумму проверь по кошельку, а сам посмотри, сколько осталось сил.'],[
+   O('rest','Устрою передышку','Сегодня можно заняться собой.'),
+   O('extra','Покажите короткие поручения','Сначала проверь условия задания и запас сил.')
+  ],['flag','covered']),
+  V('free',['Лекси · За вчерашнюю смену ничего не пришло. Зато вечер остался твоим. Как теперь с деньгами?'],[
+   O('budget','Сверю расходы','Открой выписку за последние игровые дни.'),
+   O('extra','Найду короткий заказ','Список поручений обновляется с игровым днём.')
+  ])
+ ])
+ scene(3,'money.extra','Дополнительный заработок',lex,[D('money.start'),N(gig)],[
+  V('tip',['Лекси · Есть короткие поручения. На ответ даётся одна попытка в день. За ошибку деньги не спишут.','Релекс · Только сперва проверь силы и требования к опыту.'],[
+   O('take','Посмотрю задачу до ответа','Открой поручение наставника. Сумму увидишь заранее.'),
+   O('later','Оставлю до свободного дня','Доступ к поручениям сохранён.')
+  ])
+ ])
+ scene(3,'money.growth','Предложение Сергея',['sergey'],[paid],[
+  V('lead',['Сергей · Результаты вижу. Могу дать тебе весь журнал смены. Придётся следить и за гостями, и за расходами. Готов?'],[
+   O('yes','Покажите вакансию управляющего','Выбери управляющего в разделе работы. Действующую смену сначала надо закрыть.',flag('lead'),B('sergey',{respect:2},'Готов отвечать за смену.')),
+   O('no','Хочу остаться в своей службе','Стаж продолжит расти за выполненные смены.'),
+   O('own','Попробую своё дело','Сергей предлагает сравнить расходы разных предприятий.')
+  ],F('qualified')),
+  V('junior',['Сергей · Для повышения нужно показать результат в одной службе. После третьей смены растёт ставка. Можно ещё выучиться на управленца.'],[
+   O('study','Сколько стоит учёба?','Посмотри курсы и доступные деньги перед оплатой.'),
+   O('shift','Продолжу практику','Разряд растёт с числом оплаченных смен в этой профессии.'),
+   O('change','Я хочу сменить службу','Стаж сохранится отдельно для каждой профессии.')
+  ])
+ ])
+ scene(3,'money.promotion','Доверить ключи',['sergey'],[F('qualified'),D('money.growth'),N(['flag','lead'])],[
+  V('second',['Сергей · Вот теперь у тебя есть опыт или подготовка. Нужен человек, который закроет смену без перерасхода.'],[
+   O('lead','Беру ответственность','Управление доступно в списке вакансий.',flag('lead')),
+   O('stay','Пока нет, мне нравится моя служба','Решение останется за тобой.')
+  ])
+ ])
+ scene(3,'money.audit','Финансовая самостоятельность',rel,[later('money.start'),OR(D('money.receipt'),funded),N(F('pendingClash'))],[
+  V('earned',['Релекс · Отдели заработок от денег, которые уже были у тебя в день приезда. Если завтра смену отменят, на что хватит остатка?'],[
+   O('reserve','Сначала отложу на жильё','Проверь минимальный вклад. Для мелких расходов оставь деньги в кошельке.'),
+   O('review','Сохраню деньги под рукой','Ты сможешь вернуться к банковским операциям из кошелька.')
+  ],D('money.receipt')),
+  V('capital',['Релекс · Пока можно не выходить на смену. Но даже с деньгами на счёте полезно знать цену ещё одной недели. Хочешь сохранить запас?'],[
+   O('reserve','Сравню вклад и свободный остаток','Вклад уменьшит доступную сумму. Смотри условия в банке.'),
+   O('review','Пока оставлю деньги в кошельке','Обязательства по кредитам останутся в выписке.')
+  ],funded,OR(D('money.start','own'),D('money.change','own')))
+ ],main)
+ scene(3,'money.path','Мой способ заработка',lex,[D('money.audit'),OR(earned,funded)],[
+  V('direction',['Лекси · Мы знаем, сколько стоит твой день. Теперь представь, что завтра утром будильник не зазвонит. Чем захочешь заняться?','Это ближайший план. Никаких договоров и покупок без твоего решения.'],[
+   O('job','Найду постоянную работу','Продолжай карьеру в выбранной службе.'),
+   O('gig','Буду брать подработки по настроению','Поручения остаются доступны в телефоне.'),
+   O('self','Хочу работать на себя','Намерение сохранено. Пока доступны разовые заказы.'),
+   O('business','Попробую открыть предприятие','Сравни цены открытия и расходы в разделе бизнеса.'),
+   O('invest','Изучу варианты инвестиций','Доступные инструменты и риски смотри в банке.'),
+   gate(O('free','Пока поживу на накопления','Запас есть. Срок зависит от реальных трат.'),funded)
+  ])
+ ],main)
  return {profiles,events,legacy,facts,observeLife};
 }
 // END foundation636
+function storyFinance637(s){
+ const b=bank279Summary(s),monthly=balance419Summary(s).monthly
+ const housing=life349Housing(s),life=life349State(s)
+ const night=life.homes.includes(life.region)?housing.use:housing.rent
+ const required=7*night+monthly+b.arrears+b.operatingDebt
+ const qualified=Object.values(s.career.counts).some(n=>n>=3)||personal399State(s).skills.business>=1
+ return {night,required,monthly,qualified,funded:s.cash>=required&&!b.workout}
+}
 const foundation636=createFoundation({
  calendar:econ229Calendar,region:s=>life349State(s).region,
- ...foundationData({personal:personal632Episodes,adventure:adventure633Episodes,inbox:story635Inbox})
+ ...foundationData({personal:personal632Episodes,adventure:adventure633Episodes,inbox:story635Inbox,finance:storyFinance637})
 });
 function foundationInbox(s){
  const v=foundation636.view(s),out=[];
@@ -6971,7 +7130,19 @@ function story449Observe(s,e){if(!s.story449)return;for(const id of Object.keys(
  if(label)x.proof.push({day,label});
 }}
 let story449Depth=0;
-function step(s,e){story449Depth++;try{const out=step449Core(s,e);if(story449Depth===1&&e.t!=='story449'){story449Observe(out,e);story60Observe(out,e);}if(story449Depth===1)foundation636.observe(out,e,s);return out;}finally{story449Depth--;}}
+function step(s,e){
+ story449Depth++;
+ try{
+  // RW39 mutates its argument. Only retain the counters needed for a verified receipt.
+  const before=story449Depth===1&&s.foundation?.done['life.arrival']?{cash:s.cash,day:s.day,count:s.career.counts[e?.role]||0}:null;
+  const out=step449Core(s,e);
+  if(story449Depth===1){
+   if(e.t!=='story449'){story449Observe(out,e);story60Observe(out,e)}
+   foundation636.observe(out,e,before);
+  }
+  return out;
+ }finally{story449Depth--}
+}
 
 function step449Core(s,e){if(e?.t==='shift529'){exact109(e,'t,day,role');const v=hotel519View(s);if(e.day!==s.day||!v?.service||!v.ready||v.paid||v.role!==e.role||s.career.role!==e.role)throw Error('Командная смена не закрыта');const r=careerRole(e.role),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);const out=step(s,{t:'shift44',role:e.role,answers,rules:52});out.hotel519.paid=true;return out}if(e?.hotel51===true&&['shift440','shift441'].includes(e.t)){exact109(e,'t,day,role,hotel51');const v=hotel519View(s);if(e.day!==s.day||!v?.ready||v.paid||v.role!==e.role||s.career.role!==e.role||e.t!==(e.role==='maid'?'shift440':'shift441'))throw Error('Командная смена не закрыта');const r=careerRole(e.role),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);const out=step(s,{t:'shift44',role:e.role,answers,rules:52});out.hotel519.paid=true;return out}if(e?.t==='shift448')return ops448Shift(s,e);if(e?.t==='shift447'){if(Object.keys(e).sort().join(',')!=='day,hotel,role,t,trace'||e.day!==s.day||e.role!=='manager'||s.career.role!=='manager')throw Error('Некорректная смена');if(!manager447Replay(s,e.hotel,e.trace).ready)throw Error('Смена управляющего не закрыта');const r=careerRole('manager'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'manager',answers,rules:52});}if(e?.t==='shift446'){if(Object.keys(e).sort().join(',')!=='day,hotel,role,t,trace'||e.day!==s.day||e.role!=='admin'||s.career.role!=='admin')throw Error('Некорректная смена');if(!service446Replay(s,e.hotel,e.trace).ready)throw Error('Смена сервиса не закрыта');const r=careerRole('admin'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'admin',answers,rules:52});}if(e?.t==='shift445'){if(Object.keys(e).sort().join(',')!=='day,office,role,t,trace'||e.day!==s.day||e.role!=='sales'||s.career.role!=='sales')throw Error('Некорректная смена');if(!sales445Replay(s,e.office,e.trace).ready)throw Error('Смена продаж не закрыта');const r=careerRole('sales'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'sales',answers,rules:52});}if(e?.t==='shift444'){if(Object.keys(e).sort().join(',')!=='day,hotel,role,t,trace'||e.day!==s.day||e.role!=='tech'||s.career.role!=='tech')throw Error('Некорректная смена');if(!tech444Replay(s,e.hotel,e.trace).ready)throw Error('Смена техника не закрыта');const r=careerRole('tech'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'tech',answers,rules:52});}if(e?.t==='shift443'){if(Object.keys(e).sort().join(',')!=='day,role,t,trace'||e.day!==s.day||e.role!=='houseman'||s.career.role!=='houseman')throw Error('Некорректная смена');if(!laundry443Replay(s,e.trace).ready)throw Error('Смена прачечной не закрыта');const r=careerRole('houseman'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'houseman',answers,rules:52});}if(e?.t==='shift442'){if(Object.keys(e).sort().join(',')!=='day,role,t,trace'||e.day!==s.day||e.role!=='houseman'||s.career.role!=='houseman')throw Error('Некорректная смена');if(!house442Replay(s,e.trace).ready)throw Error('Смена хаусмена не закрыта');const r=careerRole('houseman'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'houseman',answers,rules:52});}if(e?.t==='shift441'){if(Object.keys(e).sort().join(',')!=='day,role,t,trace'||e.day!==s.day||e.role!=='admin'||s.career.role!=='admin')throw Error('Некорректная смена');if(!admin441Replay(s,e.trace).ready)throw Error('Смена администратора не закрыта');const r=careerRole('admin'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'admin',answers,rules:52});}if(e?.t==='shift440'){if(e.day!==s.day||e.role!=='maid'||s.career.role!=='maid')throw Error('Некорректная смена');const shape=Object.keys(e).sort().join(',');if(shape==='day,role,t,trace'){if(!maid440Replay(s,e.trace).ready)throw Error('Уборка не прошла контроль')}else if(shape==='day,role,t,traces'){if(!maid511Shift(s,e.traces).ready)throw Error('Не все номера прошли контроль')}else throw Error('Некорректный журнал смены');const r=careerRole('maid'),answers=workGame44(s,r)[2].map((x,i)=>order52(s,r,i)||x[3]);return step(s,{t:'shift44',role:'maid',answers,rules:52});}if(!e||typeof e!=='object')throw Error('Некорректная операция');const h=hotel(e.h);if(h&&['room','whole','buy','offer','auction'].includes(e.t)&&!oldBuy250(s,h,e.t==='room'?(e.u??''):e.u))throw Error('Этот объект покупается только через разрешённый рынок');if(h&&s.ownership258&&h.id==='ostrovsky'&&e.t==='sell')throw Error('Используй добровольный выкуп архивного актива');if(h&&s.ownership250&&h.id==='ritsa'&&e.t==='sell')throw Error('Для старой Рицы используй добровольный выкуп');if(h&&econ229Has(s,h.id)&&['room','whole','buy','offer','auction'].includes(e.t))throw Error('Объект уже в новой экономике');if(h&&!unlocked(s,h))throw Error('Объект откроется на следующем уровне');let delta=0,desc='',approved83=null;if(e.approval83!==undefined){if(e.approval83!==true||e.t!=='repair46')throw Error('Некорректное согласование');approved83=validateOffice83(s,h,e);if(!approved83.canApprove)throw Error('Недостаточно бюджета согласований или денег');}if(e.manager82!==undefined){if(e.manager82!==true||!h||!managerActions82(s,h).some(x=>x.t===e.t&&x.rate===e.rate&&x.mode===e.mode&&e.u===undefined))throw Error('Действие управляющего недоступно');}if(s.journey330&&s.journey330.path!=='team'&&['hire43','shift43','shift44','work61','event57','daily57','weekly57'].includes(e.t))throw Error('Сначала вступи в команду Релекса и Лекси');switch(e.t){case 'seasonWork53':{exact109(e,'t,kind,day,id,role');if(e.day!==s.day||s.journey330?.path!=='team'||s.career.day===s.day&&s.career.shifts>0)throw Error('Сезонное поручение недоступно');if(e.kind==='cancel'){if(s.seasonWork53?.day!==s.day||s.seasonWork53.paid||s.seasonWork53.id!==e.id||s.seasonWork53.role!==e.role)throw Error('Нет активного поручения');s.seasonWork53=null;desc='Сезонное поручение отменено';break;}const q=seasonWork53Quote(s,e.id,e.role);if(e.kind!=='accept'||!q||s.seasonWork53?.day===s.day||s.career.role!==e.role)throw Error('Сезонное поручение недоступно');s.seasonWork53={...q,paid:false};desc='Сезонное поручение сети: '+econ229Data[e.id].name+' · '+careerRole(e.role).name;break;}case 'start330':{if(Object.keys(e).join(',')!=='t'||s.log.length||s.career.zero||s.journey330)throw Error('Новый старт уже выполнен');s.career.zero=true;s.journey330={path:null,joined:false,stays:0,spent:0,lastStay:null};desc='Знакомство с Лекси и Релексом';break;}case 'balance419':{if(Object.keys(e).join(',')!=='t'||!s.ownership258||s.balance419)throw Error('Баланс уже включён или недоступен');s.balance419={start:s.day,days:[],wages:0};desc='Экономический баланс 41.9';break;}case 'personal399':{const r=personal399Event(s,e);delta=r.delta;desc=r.desc;break;}case 'phone389':{const r=phone389Event(s,e);delta=r.delta;desc=r.desc;break;}case 'biz379':{const r=biz379Event(s,e);delta=r.delta;desc=r.desc;break;}case 'social369':{const r=social369Event(s,e);delta=r.delta;desc=r.desc;break;}case 'story449':{const r=story449Event(s,e);delta=r.delta;desc=r.desc;break;}case 'world359':{const r=world359Event(s,e);delta=r.delta;desc=r.desc;break;}case 'life349':{const r=life349Event(s,e);delta=r.delta;desc=r.desc;break;}case 'journey339':{const r=journey339Event(s,e);delta=r.delta;desc=r.desc;break;}case 'journey330':{const r=journey330Event(s,e);delta=r.delta;desc=r.desc;break;}case 'settleLegacy252':{if(!s.ownership252||!registry252New(e.id)||Object.keys(e).sort().join(',')!=='id,t'||!legacy252Value(s,e.id))throw Error('Нет архивного актива');delta=legacy252Value(s,e.id);s.whole=s.whole.filter(v=>v!==e.id);s.rooms=s.rooms.filter(v=>!v.startsWith(e.id+':'));if(s.grace199?.assets)delete s.grace199.assets[e.id];desc='Добровольный выкуп старых учебных активов '+e.id;break;}case 'live319':{const a=live319Event(s,e);delta=a.delta;desc=a.desc;break;}case 'season53':{exact109(e,'t,day');if(e.day!==s.day||!s.journey330?.path||s.season53)throw Error('Календарь уже активен или недоступен');s.season53={start:s.day};desc='Включена суточная сезонность';break;}case 'hotel519':{desc=hotel519Event(s,e);break;}case 'guest309':{const a=guest309Event(s,e);delta=a.delta;desc=a.desc;break;}case 'tour299':{const a=tour299Event(s,e);delta=a.delta;desc=a.desc;break;}case 'build289':{const a=build289Event(s,e);delta=a.delta;desc=a.desc;break;}case 'bank279':{const a=bank279Event(s,e);delta=a.delta;desc=a.desc;break;}case 'network269':{const a=network269Event(s,e);delta=a.delta;desc=a.desc;break;}case 'ownership258':{if(!s.ownership257||s.ownership258||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.8 недоступна');project258Migrate(s);desc='25.8 · проектные инвестиции и реальные источники';break;}case 'project258':{const a=project258Event(s,e);delta=a.delta;desc=a.desc;break;}case 'settleProject258':{if(!s.ownership258||Object.keys(e).join(',')!=='t'||!project258Legacy(s))throw Error('Нет архивного актива');delta=project258LegacyValue(s);s.whole=s.whole.filter(v=>v!=='ostrovsky');s.rooms=s.rooms.filter(v=>!v.startsWith('ostrovsky:'));if(s.grace199?.assets)delete s.grace199.assets.ostrovsky;desc='Добровольный выкуп архивного учебного Островского';break;}case 'ownership257':{if(!s.ownership256||s.ownership257||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.7 недоступна');s.ownership257=true;desc='25.7 · виртуальные отделы продаж';break;}case 'ownership256':{if(!s.ownership255||s.ownership256||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.6 недоступна');s.ownership256=true;desc='25.6 · состояние и модернизация';break;}case 'ownership255':{if(!s.ownership254||s.ownership255||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.5 недоступна');s.ownership255=true;desc='25.5 · вторичный рынок';break;}case 'ownership254':{if(!s.ownership253||s.ownership254||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.4 недоступна');s.ownership254=true;desc='25.4 · раздельный финансовый учёт';break;}case 'ownership253':{if(!s.ownership252||s.ownership253||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.3 недоступна');s.ownership253=true;desc='25.3 · договоры управления';break;}case 'ownership252':{if(!s.ownership251||s.ownership252||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.2 недоступна');migrateRegistry252(s);for(const b of s.bots||[])for(const id of registry252Ids.filter(registry252New)){const h=hotel(id);b.cash+=b.whole.includes(id)?Math.floor(baseValue(h,undefined,s)*.9):owned(b,id).reduce((n,k)=>n+Math.floor(baseValue(h,k.split(':')[1],s)*.9),0);b.whole=b.whole.filter(v=>v!==id);b.rooms=b.rooms.filter(v=>!v.startsWith(id+':'));}s.ownership252=true;desc='25.2 · общий реестр апартаментов';break;}case 'ownership251':{if(!s.ownership250||s.ownership251||Object.keys(e).join(',')!=='t')throw Error('Миграция 25.1 недоступна');migrateRitsa251(s);s.ownership251=true;desc='25.1 · индивидуальный реестр Рицы';break;}case 'ownership250':{if(s.ownership250||Object.keys(e).join(',')!=='t')throw Error('Миграция уже выполнена');s.ownership250=true;for(const b of s.bots||[]){b.cash+=oldRitsaValue250(b,s);releaseRitsa250(b);}if(s.negotiation?.h==='ritsa')s.negotiation=null;desc='25.0 · новые правила собственности; старые активы игрока сохранены';break;}case 'settleRitsa250':{if(!s.ownership250||Object.keys(e).join(',')!=='t'||!s.whole.includes('ritsa')&&!owned(s,'ritsa').length)throw Error('Нет старых активов Рицы');delta=oldRitsaValue250(s,s);releaseRitsa250(s);desc='Добровольный выкуп прежних учебных активов Рицы';break;}case 'hr249':{const r=hr249Event(s,e);delta=r.delta;desc=r.desc;break;}case 'ops448':{const r=ops448Event(s,e);delta=r.delta;desc=r.desc;break;}case 'ops239':{const r=ops239Event(s,e);delta=r.delta;desc=r.desc;break;}case 'econ229':{const r=econ229Event(s,e);delta=r.delta;desc=r.desc;break;}case 'scope219':{delta=retire219(s,e);desc='Обновление состава сети · архивный выкуп';break;}case 'graceAsset199':{const r=grace199AssetEvent(s,e);delta=r.delta;desc=r.desc;break;}case 'grace199':{desc=grace199Event(s,e);break;}case 'cruise193':{desc=cruise193Event(s,e);break;}case 'lazur192':{desc=lazur192Event(s,e);break;}case 'global191':{desc=global191Event(s,e);break;}case 'hold189':{desc=h189Event(s,e);break;}case 'hold18':{desc=hold18Event(s,e);break;}case 'city179':{const r=cityEvent179(s,e);delta=r.delta;desc=r.desc;break;}case 'rw149':{desc=rw14Event(s,e);break;}case 'rw139':{desc=rw13Event(s,e);break;}case 'rw129':{const r=rw12Event(s,e);delta=r.delta;desc=r.desc;break;}case 'rw119':{desc=rw11Event(s,e);break;}case 'brand109':{exact109(e,'t,name');if(!s.rooms.length&&!s.whole.length)throw Error('Сначала приобрети недвижимость');if(typeof e.name!=='string'||e.name!==e.name.trim()||e.name.length<2||e.name.length>36||!/^[-\p{L}\p{N} .&]+$/u.test(e.name)||s.brand109===e.name)throw Error('Название должно содержать 2–36 букв, цифр, пробелов или дефисов');s.brand109=e.name;desc='Бренд сети: '+e.name;break;}case 'life107':{const r=life107(s,e);delta=r.delta;desc=r.desc;break;}case 'ops108':{desc=ops108(s,e);break;}case 'career112':{if(s.career112||Object.keys(s.work61||{}).length)throw Error('Заверши текущие смены перед обновлением');s.career112=true;return s;}case 'track90':{trackAlert90(s,e);desc='Директор: сигнал взят на контроль';break;}case 'renew88':{approveRenewal88(s,e);desc='Директор: утверждён следующий финансовый план';break;}case 'team87':{assignTeam87(s,e);desc='Директор: согласован состав команды';break;}case 'efficiency85':{enableEfficiency85(s);desc='Включено развитие управляющих';break;}case 'hire84':{hire84(s,h,e);desc='Нанят управляющий '+h.name+' · '+e.name;break;}case 'officeBudget83':{officeBudget83(s,e);desc='Установлен бюджет согласований: '+e.limit;break;}case 'decline83':{const q=validateOffice83(s,h,e);recordOffice83(s,h,q,'declined');desc='Отклонена заявка на ремонт '+h.name;break;}case 'assign82':{if(!managerEligible82(s,h)||!['Релекс','Лекси'].includes(e.name)||!Number.isSafeInteger(e.limit)||e.limit<0||e.limit>1000000)throw Error('Назначение недоступно');s.managers82??={};const old=s.managers82[h.id];s.managers82[h.id]={...old,name:e.name,limit:e.limit,enabled:true,history:old?.history||[]};desc='Назначен управляющий '+h.name+' · '+e.name;break;}case 'dismiss82':{if(!h||!s.managers82?.[h.id]?.enabled)throw Error('Управляющий не назначен');s.managers82[h.id].enabled=false;desc='Управляющий снят: '+h.name;break;}case 'report82':{const r=managerReport82(s,h);const pay=payroll84(s,h,r);delta=pay?-pay:0;desc='Доклад управляющего '+h.name+' · '+r.note+(r.payroll84?' · зарплата '+pay+' RC':'');break;}case 'plan81':{if(s.plan81?.active)throw Error('Сначала заверши или закрой текущий план');const q=network80(s).find(x=>x.id===e.id);if(!q)throw Error('План недоступен');s.plan81??={active:null,history:[]};s.plan81.active={id:q.id,name:q.name,start:s.day,rates:q.rates.slice(),forecast:q.curve.slice(),predicted:q.net,actual:[],rent:0,repair:0,other:0,rateDays:0,ownershipChanged:false};desc='Принят финансовый план: '+q.name;break;}case 'cancel81':{if(!s.plan81?.active)throw Error('Нет действующего плана');closePlan81(s,'cancelled');desc='Финансовый план закрыт';break;}case 'dynamic79':{if(!s.competition78||s.dynamic79)throw Error('Динамический рынок недоступен');s.dynamic79={start:s.day,last:null};desc='Включены динамические цены внешнего рынка';break;}case 'competition78':{if(s.competition78||!s.reputation77||!activeHotels(s).every(x=>s.whole.includes(x.id)))throw Error('Общий рынок недоступен');s.competition78={start:s.day};desc='Включён общий рынок туристов';break;}case 'reputation77':{if(s.reputation77||!s.market47||!activeHotels(s).every(x=>s.whole.includes(x.id)))throw Error('Режим репутации недоступен');s.reputation77={start:s.day,rows:{}};desc='Включена игровая репутация сети';break;}case 'audit76':{const q=quality76(s);if(!q.ready||q.done||e.week!==q.week||!Number.isInteger(e.answer)||e.answer<0||e.answer>=q.scenario[2].length)throw Error('Аттестация недоступна');const ok=e.answer===q.scenario[3];s.quality76??=[];s.quality76.push({week:q.week,day:s.day,ok,avg:q.avg,min:q.min,answer:e.answer});desc=(ok?'Аттестация пройдена: ':'Аттестация не пройдена: ')+q.scenario[0];break;}case 'work61':{
  const r=careerRole(e.role),c=s.career,d=e.d;if(!r||c.role!==r.id||c.last[r.id]===s.day||(c.day===s.day&&c.shifts>=(s.balance419?1:3)))throw Error('Смена недоступна');
@@ -7024,7 +7195,7 @@ function progress450Plan(s){
  return {cash,wage,role:role?.name||null,credit,liability,first,firm:firm?{...firm,shortfall:shortfall(firm.required),workDays:workDays(firm.required)}:null,lease:lease?{...lease,shortfall:shortfall(lease.recommended),workDays:workDays(lease.recommended)}:null,leases,unitCount:units.length,owned:registry252Rows(s).reduce((a,r)=>a+r.owned,0),firmsOwned:biz379State(s)?.firms?.length||0};
 }
 
-return {foundationView:foundation636.view,story635Inbox,daily634View,adventure633View,personal632View,story84View,story83View,story82View,story80View,story81View,story79View,story78View,story77View,story76View,story75View,story74View,story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,accounting549Adjust,manager546State,manager546Leader,manager546Report,wellness545Products,wellness545Unit,wellness545State,wellness545ProductsFor,wellness545Price,wellness545Slots,wellness545Guests,wellness545Free,wellness545PassQuote,wellness545Report,rest544Plans,rest544Meals,rest544Life,rest544Plan,rest544Guests,rest544Forecast,rest544Report,rest543Suppliers,rest543Price,rest543Unit,rest543MenuKeys,rest543Value,rest543ForecastCost,rest543Margin,rest542Clock,rest542Duration,rest542Ready,rest542CanStart,rest542KitchenSlots,rest541Stock,rest541Menu,rest541Cost,rest541State,rest541Guests,rest541Capacity,rest541CanCook,rest541Used,needs539Choice,needs539Prices,needs539Plan,seasonWork53Quote,progress450Plan,progress450Lease,story449Tracks,story449View,story449Contract,ops448Eligible,ops448State,ops448Outage,ops448Fraction,ops448Liability,ops448ShiftQuote,manager447Plan,manager447Replay,service446Hotels,service446Plan,service446Replay,sales445Offices,sales445Plan,sales445Replay,tech444Specialists,tech444Hotels,tech444Plan,tech444Replay,laundry443Location,laundry443Types,laundry443Plan,laundry443Replay,house442Items,house442Plan,house442Replay,admin441Categories,admin441Plan,admin441Replay,maid440Items,maid440Labels,maid440Plan,maid440Replay,maid511Shift,season53Profile,season53Rooms,hotel519View,hotel519Replay,hotel519Plans,balance419Summary,balance419Reserve,balance419Overhead,personal399State,personal399Activities,personal399Courses,personal399Course,personal399Rate,personal399Used,personal399Achievements,phone389Inbox,phone389Receipts,phone389Hotels,biz379Types,biz379State,biz379Daily,biz379Eligible,biz379Internal,biz379Value,social369People,social369View,social369ScoutCost,world359Today,world359Task,world359Factor,world359Events,life349State,life349Travel,life349Housing,life349Night,life349Regions,life349Cars,life349Clothes,journey339State,journey339Open,journey339Rooms,journey339Quote,journey339Offers,journey339Mission,journey339Services,journey330State,journey330Quote,live319Hotel,live319Eligible,live319Capacity,live319ZonesFor,live319Plan,live319Phases,live319Zones,guest309State,guest309Eligible,guest309AllRooms,guest309Rooms,guest309Rate,guest309Free,guest309Quote,guest309Types,tour299Products,tour299Plans,tour299State,tour299Eligible,tour299Daily,tour299Channels,build289Plots,build289Stages,build289Contractors,build289Materials,build289Services,build289State,build289Quote,build289Value,build289Quality,build289Escrow,build289Daily,build289Ost,bank279State,bank279Banks,bank279Terms,bank279Quote,bank279Mortgage,bank279Summary,bank279Locked,bank279Debt,bank279Arrears,bank279FundIndex,network269State,network269Ids,network269Regions,network269Region,network269Summary,network269Quote,network269Company,network269HireQuote,network269Rivals,network269Plans,project258Price,project258Owned,project258Legacy,project258LegacyValue,sales257Offices,sales257Questions,sales257Read,sales257Available,sales257Live,sales257Quote,condition256Quote,condition256Value,condition256Weight,market255Read,market255Price,ledger254Read,contract253Plans,contract253Penalty,hotel253Penalty,legacy252Value,registry252Ids,registry252New,registry252Catalog,registry252Owned,registry252Rows,cruise252Budget,unitAllowed250,ritsa250,ritsaRooms251,ritsaRoom251,ritsaCount250,oldRitsaValue250,hotels,activeHotels,activeGrace219,scope219Portfolio,fresh,replay,step,price,income,owned,awards,botOwner,roomPrice,worth,quote,freeAsset,saleQuote,auctionBids,baseValue,auctionOnly,levels,level,unlocked,achievements,grace,careers,careerRole,careerRank,careerCase,careerPay,workGame44,validWork44,order52,validOrder52,skillRows45,skillRates45,propertyIncome45,incomeBreakdown45,asset46,assetEconomy46,improvement46,estateIncome46,tariffs47,season47,staffing48,opsInfo48,adQuote48,quests55,final55,ready55,strategy56,brief57,offers57,scenes58,quality76,reputation77,review77,market78,tariffQuotes78,segments78,external79,forecast79,network80,managedDay82,managerActions82,proposal83,candidates84,employee84,qualification85,teamForecast85,optimize86,directorToken87,directorReport87,renewalToken88,renewal88,alerts89,journal90,rewards105,proof105,case107,npc107,pnl108,slots107,roster108,rate108,rw11State,rw11People,rw11Talk,rw11Stories,rw11Career,rw11Campaigns,rw11Goals,rw11GoalResult,rw12State,rw12Climate,rw12Demand,rw12Wear,rw12Games,rw12Chapters,rw12Challenge,rw13State,rw13Quote,rw13Finance,rw13Month,rw13Ops,rw13Roles,rw13Concepts,rw13Catalog,rw13Project,rw13Stages,rw13Rooms,rw14State,rw14Ranks,rw14Tasks,rw14Owners,rw14Vendors,rw14Crises,rw14Review,rw14Grid,rw14Layout,rw14Dims,rw14Order,rw14Site,rw14Business,rw14Demand,rw14BizOptions,cityPlaces179,cityTransport179,cityCases179,cityAudit179,cityContracts179,cityAssets179,cityState179,cityQuote179,cityAssetQuote179,cityReport179,citySeason179,cityFactor179,hold18Rivals,hold18Owners,hold18Plans,hold18State,hold18Quote,h189Managers,h189Programs,h189Companies,h189Policies,h189State,h189Market,h189Company,h189Forecast,h189Report,global191Zones,global191State,lazur192Zones,lazur192State,cruise193Zones,cruise193State,grace199Ids,grace199New,grace199Zones,grace199Progress,grace199State,grace199Forecast,grace199Missions,grace199AssetQuote,grace199Owned,grace199Income,grace199Slots,econ229Data,econ229State,econ229Has,econ229Legacy,econ229Forecast,econ229Year,econ229Quote,econ229Calendar,econ229Daily,econ229Open,econ229Value,ops239Eligible,ops239Gap,ops239RepairPrice,ops239Daily,econ229StaticDaily,hr249Roles,hr249Salary,hr249Seed,hr249On,hr249Metrics};})();
+return {storyFinance637,foundationView:foundation636.view,story635Inbox,daily634View,adventure633View,personal632View,story84View,story83View,story82View,story80View,story81View,story79View,story78View,story77View,story76View,story75View,story74View,story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,accounting549Adjust,manager546State,manager546Leader,manager546Report,wellness545Products,wellness545Unit,wellness545State,wellness545ProductsFor,wellness545Price,wellness545Slots,wellness545Guests,wellness545Free,wellness545PassQuote,wellness545Report,rest544Plans,rest544Meals,rest544Life,rest544Plan,rest544Guests,rest544Forecast,rest544Report,rest543Suppliers,rest543Price,rest543Unit,rest543MenuKeys,rest543Value,rest543ForecastCost,rest543Margin,rest542Clock,rest542Duration,rest542Ready,rest542CanStart,rest542KitchenSlots,rest541Stock,rest541Menu,rest541Cost,rest541State,rest541Guests,rest541Capacity,rest541CanCook,rest541Used,needs539Choice,needs539Prices,needs539Plan,seasonWork53Quote,progress450Plan,progress450Lease,story449Tracks,story449View,story449Contract,ops448Eligible,ops448State,ops448Outage,ops448Fraction,ops448Liability,ops448ShiftQuote,manager447Plan,manager447Replay,service446Hotels,service446Plan,service446Replay,sales445Offices,sales445Plan,sales445Replay,tech444Specialists,tech444Hotels,tech444Plan,tech444Replay,laundry443Location,laundry443Types,laundry443Plan,laundry443Replay,house442Items,house442Plan,house442Replay,admin441Categories,admin441Plan,admin441Replay,maid440Items,maid440Labels,maid440Plan,maid440Replay,maid511Shift,season53Profile,season53Rooms,hotel519View,hotel519Replay,hotel519Plans,balance419Summary,balance419Reserve,balance419Overhead,personal399State,personal399Activities,personal399Courses,personal399Course,personal399Rate,personal399Used,personal399Achievements,phone389Inbox,phone389Receipts,phone389Hotels,biz379Types,biz379State,biz379Daily,biz379Eligible,biz379Internal,biz379Value,social369People,social369View,social369ScoutCost,world359Today,world359Task,world359Factor,world359Events,life349State,life349Travel,life349Housing,life349Night,life349Regions,life349Cars,life349Clothes,journey339State,journey339Open,journey339Rooms,journey339Quote,journey339Offers,journey339Mission,journey339Services,journey330State,journey330Quote,live319Hotel,live319Eligible,live319Capacity,live319ZonesFor,live319Plan,live319Phases,live319Zones,guest309State,guest309Eligible,guest309AllRooms,guest309Rooms,guest309Rate,guest309Free,guest309Quote,guest309Types,tour299Products,tour299Plans,tour299State,tour299Eligible,tour299Daily,tour299Channels,build289Plots,build289Stages,build289Contractors,build289Materials,build289Services,build289State,build289Quote,build289Value,build289Quality,build289Escrow,build289Daily,build289Ost,bank279State,bank279Banks,bank279Terms,bank279Quote,bank279Mortgage,bank279Summary,bank279Locked,bank279Debt,bank279Arrears,bank279FundIndex,network269State,network269Ids,network269Regions,network269Region,network269Summary,network269Quote,network269Company,network269HireQuote,network269Rivals,network269Plans,project258Price,project258Owned,project258Legacy,project258LegacyValue,sales257Offices,sales257Questions,sales257Read,sales257Available,sales257Live,sales257Quote,condition256Quote,condition256Value,condition256Weight,market255Read,market255Price,ledger254Read,contract253Plans,contract253Penalty,hotel253Penalty,legacy252Value,registry252Ids,registry252New,registry252Catalog,registry252Owned,registry252Rows,cruise252Budget,unitAllowed250,ritsa250,ritsaRooms251,ritsaRoom251,ritsaCount250,oldRitsaValue250,hotels,activeHotels,activeGrace219,scope219Portfolio,fresh,replay,step,price,income,owned,awards,botOwner,roomPrice,worth,quote,freeAsset,saleQuote,auctionBids,baseValue,auctionOnly,levels,level,unlocked,achievements,grace,careers,careerRole,careerRank,careerCase,careerPay,workGame44,validWork44,order52,validOrder52,skillRows45,skillRates45,propertyIncome45,incomeBreakdown45,asset46,assetEconomy46,improvement46,estateIncome46,tariffs47,season47,staffing48,opsInfo48,adQuote48,quests55,final55,ready55,strategy56,brief57,offers57,scenes58,quality76,reputation77,review77,market78,tariffQuotes78,segments78,external79,forecast79,network80,managedDay82,managerActions82,proposal83,candidates84,employee84,qualification85,teamForecast85,optimize86,directorToken87,directorReport87,renewalToken88,renewal88,alerts89,journal90,rewards105,proof105,case107,npc107,pnl108,slots107,roster108,rate108,rw11State,rw11People,rw11Talk,rw11Stories,rw11Career,rw11Campaigns,rw11Goals,rw11GoalResult,rw12State,rw12Climate,rw12Demand,rw12Wear,rw12Games,rw12Chapters,rw12Challenge,rw13State,rw13Quote,rw13Finance,rw13Month,rw13Ops,rw13Roles,rw13Concepts,rw13Catalog,rw13Project,rw13Stages,rw13Rooms,rw14State,rw14Ranks,rw14Tasks,rw14Owners,rw14Vendors,rw14Crises,rw14Review,rw14Grid,rw14Layout,rw14Dims,rw14Order,rw14Site,rw14Business,rw14Demand,rw14BizOptions,cityPlaces179,cityTransport179,cityCases179,cityAudit179,cityContracts179,cityAssets179,cityState179,cityQuote179,cityAssetQuote179,cityReport179,citySeason179,cityFactor179,hold18Rivals,hold18Owners,hold18Plans,hold18State,hold18Quote,h189Managers,h189Programs,h189Companies,h189Policies,h189State,h189Market,h189Company,h189Forecast,h189Report,global191Zones,global191State,lazur192Zones,lazur192State,cruise193Zones,cruise193State,grace199Ids,grace199New,grace199Zones,grace199Progress,grace199State,grace199Forecast,grace199Missions,grace199AssetQuote,grace199Owned,grace199Income,grace199Slots,econ229Data,econ229State,econ229Has,econ229Legacy,econ229Forecast,econ229Year,econ229Quote,econ229Calendar,econ229Daily,econ229Open,econ229Value,ops239Eligible,ops239Gap,ops239RepairPrice,ops239Daily,econ229StaticDaily,hr249Roles,hr249Salary,hr249Seed,hr249On,hr249Metrics};})();
 if(typeof module!=='undefined')module.exports=RW39;
 // Read-only acquisition estimate: today's operating income, not a forward forecast.
 const RW103=(()=>{
@@ -8046,7 +8217,7 @@ function socialCards636(root,s,button){
  });
 }
 function phoneRender(){let d=$('rw389dialog');if(!d?.open)return;let s=B().read(),x=s.journey330,w=M.world359Today(s),v=M.bank279Summary(s),inbox=M.phone389Inbox(s),unread=inbox.filter(a=>!a.read).length,root=$('rw389body');if(!x?.path){phoneClose();return;}let day=w.cal.date+'.'+String(w.cal.month).padStart(2,'0')+'.'+w.cal.year;$('rw389date').textContent=day+' · '+M.life349Regions[w.region].name;$('rw389balance').textContent=fmt(s.cash);$('rw389name').textContent=phoneTab==='home'?'RELEXIA · смартфон':phoneApps.find(a=>a[0]===phoneTab)?.[2]||'RELEXIA';root.replaceChildren();let text=(t,tag='p')=>root.append(node(tag,t)),button=(label,key,fn,disabled=false)=>phoneBtn(root,label,key,fn,disabled),portal=(label,key,tab,id)=>button(label,key,()=>phonePortal(tab,id));
-if(phoneTab==='home'){button('Начало новой жизни','life',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-life'))});text('Все приложения работают с одним игровым кошельком.','small');let grid=node('div');grid.className='p389grid';for(let [id,icon,label] of phoneApps){let b=phoneBtn(grid,'','app-'+id,()=>phoneGo(id));b.append(node('span',icon),node('strong',label+(id==='messages'&&unread?' · '+unread:'')));}root.append(grid);text('Локальные сервисы игры. Без отправки сообщений, денег или данных в интернет.','small');}
+if(phoneTab==='home'){button('Вакансии и смены','jobs637',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-jobs'))});button('Начало новой жизни','life',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-life'))});text('Все приложения работают с одним игровым кошельком.','small');let grid=node('div');grid.className='p389grid';for(let [id,icon,label] of phoneApps){let b=phoneBtn(grid,'','app-'+id,()=>phoneGo(id));b.append(node('span',icon),node('strong',label+(id==='messages'&&unread?' · '+unread:'')));}root.append(grid);text('Локальные сервисы игры. Без отправки сообщений, денег или данных в интернет.','small');}
 else if(phoneTab==='personal'){personalWorld(root,s,button);}
 else if(phoneTab==='messages'){text('Новых: '+unread+' · сообщения дня и сюжетная переписка','small');socialCards636(root,s,button);for(let a of inbox){let c=node('article');c.className='p389card';c.append(node('strong',a.from+(a.read?'':' · новое')),node('p',a.text));if(a.ask){
  const e=a.ask;
@@ -9209,12 +9380,14 @@ function seasonWorkBoard53(){
  }
  add('Обычная практика',work);add('Карта курортов',travel);
 }
-function shift(role){
+function shift(role,practice=false){
+ if(!practice){
  if(['maid','admin','houseman','tech','waiter','cook','manager'].includes(role.id))return hotel519Board(role);
  if(role.id==='houseman')return house442Shift(role);
  if(role.id==='tech')return tech444Shift(role);
  if(role.id==='sales')return sales445Shift(role);
  if(role.id==='manager')return manager447Shift(role);
+ }
  let game=M.workGame44(S(),role),i=0,answers=game[2].map(()=>[]),day=S().day
  function stage(){
  let item=game[2][i],chosen=answers[i],order=M.order52(S(),role,i);
@@ -9224,7 +9397,7 @@ function shift(role){
  if(day!==S().day||done())return work()
  if(chosen.length!==item[3].length||!chosen.every((v,n)=>order?order[n]===v:item[3].includes(v))){tip.textContent=order?'Проверь порядок. Сначала обязательные проверки, выдача ключей или закрытие заявки — в конце.':'Проверь задание ещё раз. Выбранные действия подходят не все или чего-то не хватает.';tip.style.color='#9d3e2e';panel.firstChild.scrollTop=0;return}
  if(++i<answers.length)return stage()
- let before=S().cash;if(act({t:'shift44',role:role.id,answers,rules:52})){night=true;backDirty=true;sync();sheet('Смена закрыта',role.name+' · +'+fmt(S().cash-before)+'. Теперь у тебя '+fmt(S().cash)+'.');if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()
+ let before=S().cash;if(act({t:'shift44',role:role.id,answers,rules:52})){night=true;backDirty=true;sync();sheet('Смена закрыта',role.name+' · +'+fmt(S().cash-before)+'. Теперь у тебя '+fmt(S().cash)+'.');if(S().foundation?.done['money.start'])add('К заработку',()=>window.dispatchEvent(new Event('rw-life')),'primary');if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()
  },'primary',!chosen.length)
  }stage()
 }
@@ -9559,7 +9732,7 @@ function house442Shift(role){
   if(a.location==='stock')for(const [k,name]of Object.entries(M.house442Items)){let line=el('div');line.className='rw441room';z.append(line);let t=el('span');t.textContent=name+' · склад '+a.stock[k]+' · на тележке '+a.cart[k];line.append(t);for(let n of [1,2,3])button('Взять '+n+' · '+name,'load:'+k+':'+n,line);if(a.cart[k])button('Вернуть '+a.cart[k]+' · '+name,'unload:'+k+':'+a.cart[k],line)}
   z=zone('4 · Грязное бельё',p.dirty.room+' · '+p.dirty.units+' комплектов. '+(a.returned?'✓ Сдано':a.picked?'На тележке':'Ожидает вывоза'));
   if(!a.picked)button('Забрать грязное бельё','pickup:'+p.dirty.room,z);else if(!a.returned)button('Сдать на вывоз в прачечную','return',z);
-  if(!a.ready)button('5 · Проверить закрытие смены','audit');else{para('✓ Все заявки выполнены, грязное сдано, тележка на складе.');let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift442',day,role:'houseman',trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика хаусмена · +'+fmt(S().cash-before));if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.house442='submit'}
+  if(!a.ready)button('5 · Проверить закрытие смены','audit');else{para('✓ Все заявки выполнены, грязное сдано, тележка на складе.');let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift442',day,role:'houseman',trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика хаусмена · +'+fmt(S().cash-before));if(S().foundation?.done['money.start'])add('К заработку',()=>window.dispatchEvent(new Event('rw-life')),'primary');if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.house442='submit'}
   add('Сбросить учебную смену',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;
  }render();
 }
@@ -9588,7 +9761,7 @@ function laundry443Shift(role){
    }
    if(!r.packed)countForm(b,'pack',z);else button('Выдать гостинице','release:'+b.id,z);
   }
-  if(!a.ready)button('Закрыть смену после сверки','audit');else{para('✓ Все партии выданы, количество сверено.');let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift443',day,role:'houseman',trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика прачечной · +'+fmt(S().cash-before));if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.laundry443='submit'}
+  if(!a.ready)button('Закрыть смену после сверки','audit');else{para('✓ Все партии выданы, количество сверено.');let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift443',day,role:'houseman',trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика прачечной · +'+fmt(S().cash-before));if(S().foundation?.done['money.start'])add('К заработку',()=>window.dispatchEvent(new Event('rw-life')),'primary');if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.laundry443='submit'}
   add('Сбросить учебную смену',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;
  }render();
 }
@@ -9616,7 +9789,7 @@ function tech444Shift(role){
    if(['serviced','repaired'].includes(r.stage))button('Проверить работоспособность','verify:'+t.id,z);
    if(r.stage==='checked')button('Принять работу и закрыть заявку','close:'+t.id,z);
   }
-  if(!a.ready)button('Проверить журнал смены','audit');else{para('✓ Все заявки закрыты. Учебный расход гостиницы: '+fmt(a.cost)+'.');let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift444',day,role:'tech',hotel:h,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика техника · +'+fmt(S().cash-before));if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.tech444='submit'}
+  if(!a.ready)button('Проверить журнал смены','audit');else{para('✓ Все заявки закрыты. Учебный расход гостиницы: '+fmt(a.cost)+'.');let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift444',day,role:'tech',hotel:h,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика техника · +'+fmt(S().cash-before));if(S().foundation?.done['money.start'])add('К заработку',()=>window.dispatchEvent(new Event('rw-life')),'primary');if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.tech444='submit'}
   add('Сбросить учебную смену',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;
  }render();
 }
@@ -9639,7 +9812,7 @@ function sales445Shift(role,at){
    if(r.stage==='quoted'){button(l.kind==='apt'?'Раскрыть: виртуальный лот, без гарантий дохода':'Согласовать даты, тариф и условия отмены','terms:'+l.id+':'+(l.kind==='apt'?'virtual':'stay'),z);button('Обещать гарантированный доход / скидку без условий','terms:'+l.id+':guarantee',z)}
    if(r.stage==='terms')button('Зафиксировать согласованное учебное предложение','confirm:'+l.id,z);
   }
-  if(!a.ready)button('Проверить CRM','audit');else{let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift445',day,role:'sales',office:id,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика продаж · +'+fmt(S().cash-before));if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.sales445='submit'}
+  if(!a.ready)button('Проверить CRM','audit');else{let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift445',day,role:'sales',office:id,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика продаж · +'+fmt(S().cash-before));if(S().foundation?.done['money.start'])add('К заработку',()=>window.dispatchEvent(new Event('rw-life')),'primary');if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.sales445='submit'}
   add('Сбросить учебную смену',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;
  }render();
 }
@@ -9650,14 +9823,14 @@ para('Прошло '+a.time+' мин · расходы '+fmt(a.cost)+' / '+fmt(p
 const move=k=>{if(!valid())return work();try{M.service446Replay(S(),hotel,[...trace,k]);trace.push(k);message=''}catch(e){message=e.message}render(true)};const button=(label,k,z=rows)=>{let b=add(label,()=>move(k),'',false,z);b.dataset.service446=k;return b};
 for(let t of p.tickets){let r=a.records[t.id],z=el('section');z.className='rw441zone rw446zone';let title=el('strong');title.textContent=(t.severity===3?'⚠ Срочно · ':t.severity===2?'Приоритет · ':'Обычная · ')+t.title;z.append(title);let d=el('p');d.textContent=t.guest+' · '+t.department+' · ответ до '+t.deadline+' мин.';z.append(d);rows.append(z);if(r.stage==='new')button('Принять обращение','listen:'+t.id,z);if(r.stage==='accepted'){for(let k of ['a','b'])button(t[k].label+' · '+t[k].minutes+' мин · '+fmt(t[k].cost),'resolve:'+t.id+':'+k,z);button('Пообещать, ничего не предпринимая','resolve:'+t.id+':promise',z)}if(r.stage==='resolved'){button('Проверить результат и связаться с гостем','verify:'+t.id,z);button('Закрыть без проверки','skip:'+t.id,z)}if(r.stage==='closed'){let q=el('p');q.textContent='Закрыто · '+r.stars+'/5 · '+fmt(r.cost)+(r.verified?' · проверено':' · без подтверждения');z.append(q)}}
 let z=el('section');z.className='rw441zone';let d=el('p');d.textContent='Положительная обратная связь: '+p.praise[0];z.append(d);rows.append(z);if(!a.praise)button(p.praise[1],'praise:thank',z);else{let q=el('p');q.textContent='Благодарность передана · 5/5';z.append(q)}
-if(!a.ready)button('Проверить смену','audit');else{let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift446',day,role:'admin',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика гостевого сервиса · +'+fmt(S().cash-before)+' · учебная оценка '+a.average+'/5 · расходы '+fmt(a.cost));if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.service446='submit';let q=M.ops448ShiftQuote(S(),hotel,'admin',trace);if(q?.ready){let real=add('Сдать как рабочую смену своего отеля · расходы '+fmt(q.total),()=>{if(!valid())return work();if(act({t:'shift448',day,role:'admin',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Рабочая смена закрыта','Зарплата начислена. В конце суток гостиница оплатит работу и решения: '+fmt(q.total)+'. Коммунальный долг оплачивается отдельно. Изменение рейтинга '+(q.ratingDelta>=0?'+':'')+(q.ratingDelta/100).toFixed(2)+'.');add('Следующий день',endDay,'primary');add('Финансы эксплуатации',operations448)}else work()},'primary');real.dataset.ops448Submit='1';}}add('Сбросить учебную смену',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;}render();}
+if(!a.ready)button('Проверить смену','audit');else{let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift446',day,role:'admin',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика гостевого сервиса · +'+fmt(S().cash-before)+' · учебная оценка '+a.average+'/5 · расходы '+fmt(a.cost));if(S().foundation?.done['money.start'])add('К заработку',()=>window.dispatchEvent(new Event('rw-life')),'primary');if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.service446='submit';let q=M.ops448ShiftQuote(S(),hotel,'admin',trace);if(q?.ready){let real=add('Сдать как рабочую смену своего отеля · расходы '+fmt(q.total),()=>{if(!valid())return work();if(act({t:'shift448',day,role:'admin',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Рабочая смена закрыта','Зарплата начислена. В конце суток гостиница оплатит работу и решения: '+fmt(q.total)+'. Коммунальный долг оплачивается отдельно. Изменение рейтинга '+(q.ratingDelta>=0?'+':'')+(q.ratingDelta/100).toFixed(2)+'.');add('Следующий день',endDay,'primary');add('Финансы эксплуатации',operations448)}else work()},'primary');real.dataset.ops448Submit='1';}}add('Сбросить учебную смену',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;}render();}
 
 function manager447Shift(role){const day=S().day,count=S().career.counts.manager||0;let hotel='ritsa',trace=[],message='';const valid=()=>S().day===day&&(S().career.counts.manager||0)===count&&S().career.role==='manager'&&team()&&!done();
 function render(keep=false){if(!valid())return work();let scroll=keep?panel.firstChild.scrollTop:0,a=M.manager447Replay(S(),hotel,trace),p=a.plan;sheet('Управляющий · '+p.hotel.name,'Учебная диспетчерская. Распределяй работу между службами, контролируй смету и принимай результат.');let feed=para(message||'Критические обращения сначала обезопась. Сотрудники могут работать параллельно, но не на двух заявках одновременно.');feed.setAttribute('role','status');if(message)feed.style.color='#9d3e2e';let select=el('select');select.dataset.manager447Hotel='1';select.setAttribute('aria-label','Гостиница');select.style.width='100%';for(let h of M.service446Hotels){let o=el('option');o.value=h.id;o.textContent=h.name;select.append(o)}select.value=hotel;select.disabled=trace.length>0;select.onchange=()=>{hotel=select.value;message='';render()};rows.append(select);
 para('Время '+a.time+' мин · смета '+fmt(a.cost)+' / '+fmt(p.budget)+' · принято '+a.closed+'/4 · оценка '+(a.average??'—')+'/5');const move=k=>{if(!valid())return work();try{M.manager447Replay(S(),hotel,[...trace,k]);trace.push(k);message=''}catch(e){message=e.message}render(true)};const button=(label,k,z=rows)=>{let b=add(label,()=>move(k),'',false,z);b.dataset.manager447=k;return b};
 if(!a.brief)button('Провести планёрку и проверить состав смены','brief');let staff=el('section');staff.className='rw441zone';let st=el('strong');st.textContent='Доступность служб';staff.append(st);for(let d of p.staff){let q=el('p');q.textContent=d.name+' · '+(a.staff[d.id].available<=a.time?'свободен':'до '+a.staff[d.id].available+' мин');staff.append(q)}rows.append(staff);if(a.brief)button('Перейти к ближайшему завершению работы','wait');
 for(let t of p.tickets){let r=a.records[t.id],z=el('section');z.className='rw441zone rw447zone';let title=el('strong');title.textContent=(t.severity===3?'⚠ Срочно · ':t.severity===2?'Приоритет · ':'Обычная · ')+t.title;z.append(title);let d=el('p');d.textContent=t.guest+' · '+t.department;z.append(d);rows.append(z);if(r.stage==='new')button(t.severity===3?'Обезопасить и принять заявку':'Принять заявку','accept:'+t.id,z);if(r.stage==='accepted'){let sel=el('select');sel.dataset.manager447Staff=t.id;sel.setAttribute('aria-label','Ответственный '+t.title);sel.style.width='100%';for(let d of p.staff){let o=el('option');o.value=d.id;o.textContent=d.name;sel.append(o)}z.append(sel);for(let k of ['a','b']){let b=add(t[k].label+' · '+t[k].minutes+' мин · '+fmt(t[k].cost),()=>move('dispatch:'+t.id+':'+sel.value+':'+k),'',false,z);b.dataset.manager447Dispatch=t.id+':'+k;}}if(r.stage==='working'){let q=el('p');q.textContent='В работе до '+r.end+' мин · '+fmt(r.cost);z.append(q);button('Проверить и принять работу','verify:'+t.id,z)}if(r.stage==='closed'){let q=el('p');q.textContent='Принято · '+r.stars+'/5 · '+fmt(r.cost);z.append(q)}}
-if(!a.praise)button('Передать благодарность команде','praise');if(!a.ready)button('Закрыть смену: проверить все задачи','audit');else{let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift447',day,role:'manager',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика управляющего · +'+fmt(S().cash-before)+' · качество '+a.average+'/5 · учебная смета '+fmt(a.cost));if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.manager447='submit';let q=M.ops448ShiftQuote(S(),hotel,'manager',trace);if(q?.ready){let real=add('Сдать как рабочую смену своего отеля · расходы '+fmt(q.total),()=>{if(!valid())return work();if(act({t:'shift448',day,role:'manager',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Рабочая смена закрыта','Зарплата начислена. В конце суток гостиница оплатит работу и решения: '+fmt(q.total)+'. Коммунальный долг оплачивается отдельно. Изменение рейтинга '+(q.ratingDelta>=0?'+':'')+(q.ratingDelta/100).toFixed(2)+'.');add('Следующий день',endDay,'primary');add('Финансы эксплуатации',operations448)}else work()},'primary');real.dataset.ops448Submit='1';}}add('Сбросить учебную смену',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;}render();}
+if(!a.praise)button('Передать благодарность команде','praise');if(!a.ready)button('Закрыть смену: проверить все задачи','audit');else{let b=add('Сдать смену · '+fmt(M.careerPay(S(),role)),()=>{if(!valid())return work();let before=S().cash;if(act({t:'shift447',day,role:'manager',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Смена закрыта','Практика управляющего · +'+fmt(S().cash-before)+' · качество '+a.average+'/5 · учебная смета '+fmt(a.cost));if(S().foundation?.done['money.start'])add('К заработку',()=>window.dispatchEvent(new Event('rw-life')),'primary');if(M.journey339Mission(S())?.ready)add('Задание наставника',mission,'primary');add('Вернуться в отель',()=>go('lobby'),'rw43gold');add('Следующий день',endDay)}else work()},'primary');b.dataset.manager447='submit';let q=M.ops448ShiftQuote(S(),hotel,'manager',trace);if(q?.ready){let real=add('Сдать как рабочую смену своего отеля · расходы '+fmt(q.total),()=>{if(!valid())return work();if(act({t:'shift448',day,role:'manager',hotel,trace:[...trace]})){night=true;backDirty=true;sync();sheet('Рабочая смена закрыта','Зарплата начислена. В конце суток гостиница оплатит работу и решения: '+fmt(q.total)+'. Коммунальный долг оплачивается отдельно. Изменение рейтинга '+(q.ratingDelta>=0?'+':'')+(q.ratingDelta/100).toFixed(2)+'.');add('Следующий день',endDay,'primary');add('Финансы эксплуатации',operations448)}else work()},'primary');real.dataset.ops448Submit='1';}}add('Сбросить учебную смену',()=>{trace=[];message='';render()});add('К профессиям',work);panel.firstChild.scrollTop=scroll;}render();}
 
 function endDay(){let t=today();sheet('День '+S().day+' · '+t.weatherName,t.cal.date+'.'+String(t.cal.month).padStart(2,'0')+'.'+t.cal.year+' · '+(t.event?.name||'Обычный день')+'. Закрытие суток завершит проживание и проведёт расчёты предприятий и банка.');add('Завершить сутки',()=>{let before=S().cash;close();if(act({t:'day'})){let n=S().cash-before;toast('День '+S().day+' · '+(n>0?'+':'')+fmt(n))}},'rw43gold');add(night?'Показать день':'Показать ночь',()=>{night=!night;close();sync()});add('Прогноз и события',()=>{portal('home');$('rw389dialog').querySelector('[data-phone=app-news]')?.click()})}
 function nearby(){if(!S().season53&&S().journey330?.path)act({t:'season53',day:S().day});let region=today().region;sheet(M.life349Regions[region].name,'Нажми название отеля. Расположение меток по данным Grace, внешний вид и помещения стилизованы.');map50(region);for(let [id,a]of Object.entries(M.econ229Data))if(M.network269Region(id)===region)add(a.name+' · '+(M.journey339Open(S(),id)?'свободно '+M.journey339Rooms(S(),id).length:'закрыт на сезон'),()=>{hotel=id;go('street')},hotel===id?'rw43gold':'');if(region==='central')add('Островский · проект',()=>visit50('ostrovsky'));if(region==='adler')add('Прачечная Grace · Кирпичная',()=>open50('kirp','street'),'rw43gold');add('Другой регион',travel)}
@@ -11809,7 +11982,11 @@ function storyHint(s,v){
   if(d['friends.road']?.choice==='route'&&!s.adventure633?.trail)return 'Артём · Красная Поляна'
   if(d['friends.sea']?.choice==='cafe'&&!d['friends.table'])return 'Встреча в Сочи'
  }
- if(c===3)return 'Дальше · курортная жизнь'
+ if(c===2){
+  if(v.available.some(e=>e.id==='money.receipt'))return 'Заработок в кошельке'
+  if(v.available.some(e=>e.id==='money.clash'))return 'Смена или встреча?'
+ }
+ if(c===3)return 'Итоги трёх глав'
  return v.available.find(e=>e.type==='main')?.title||chapterNames[c+1]
 }
 function storyTile(){
@@ -11872,6 +12049,122 @@ function legacy637(kind){
  for(const o of ep.options)add(o.label,()=>{if(event('story449',kind,{id:ep.id,choice:o.id}))lifeStory()},primary)
  add('В другой раз',lifeStory)
 }
+function statement637(s){
+ const b=M.bank279Summary(s),f=M.storyFinance637(s),a=M.phone389Receipts(s)
+ const sum=sign=>a.reduce((n,r)=>n+Math.max(0,sign*r.delta),0)
+ para('Кошелёк '+fmt(s.cash)+' · вклады '+fmt(b.deposits))
+ para('По последним операциям ('+a.length+') · поступления '+fmt(sum(1))+' · списания '+fmt(sum(-1)))
+ para('Долг '+fmt(b.debt)+' · просрочка '+fmt(b.arrears)+' · долги отелей '+fmt(b.operatingDebt))
+ para('На 7 ночей по '+fmt(f.night)+' с платежами нужно '+fmt(f.required)+'. '+(f.funded?'Запас есть.':'Проверь обязательства и доступные смены.'))
+}
+function budget637(){
+ header()
+ const s=S(),b=M.bank279Summary(s)
+ sheet('Финансовая самостоятельность','День '+s.day+' · личная выписка')
+ statement637(s)
+ if(s.ownership258&&!b.workout&&!b.arrears&&!b.operatingDebt&&(s.bank279?.deposits.length||0)<12&&s.cash>=10000+M.balance419Summary(s).monthly){
+  add('В резерв · вклад 10 000 RC',()=>{
+   sheet('Капитал Банк','Вклад на 90 игровых дней · '+M.bank279Banks.capital.deposit+'% годовых. После размещения останется '+fmt(s.cash-10000)+'. Досрочное снятие через банк.')
+   add('Разместить 10 000 RC',()=>{
+    if(!S().bank279&&!event('bank279','start'))return
+    if(event('bank279','deposit',{amount:10000,term:90,bank:'capital'}))budget637()
+   },primary);add('Отмена',budget637)
+  },primary)
+ }else para('Минимальный вклад 10 000 RC. Сначала оставь деньги на платежи и погаси просрочку.')
+ add('Банк и счета',money);add('К истории',lifeStory)
+ for(const r of M.phone389Receipts(s))para('День '+r.day+' · '+r.desc+' · '+fmt(r.delta))
+}
+const duties637={
+ admin:'Заезд семьи, документы и выдача ключей',maid:'Осмотр и подготовка номера',houseman:'Комплектация и доставка белья',
+ waiter:'Сбор заказов и подача к столикам',cook:'Ингредиенты и контроль выдачи',tech:'Приём и устранение неисправностей',
+ manager:'Бюджет, расходы и проверка служб',sales:'Тариф и оформление предложения'
+}
+function jobs637(){
+ const s=S(),f=M.storyFinance637(s),r=today().region,x=M.personal399State(s)
+ sheet('Работа рядом',M.life349Regions[r].name+' · '+fmt(s.cash)+' · одна оплачиваемая смена в сутки')
+ if(!team())add('Вступить в команду бесплатно',()=>{if(event('journey330','choose',{path:'team'}))jobs637()},primary)
+ if(done()){para('За сегодня смена оплачена. Завтра можно выйти снова.');add('Завершить день',endDay)}
+ if(!s.personal399)add('Включить учёт сил и питания',()=>{if(event('personal399','start'))jobs637()})
+ else para('Энергия '+x.energy+' · сытость '+x.food+' · настроение '+x.mood)
+ if(M.foundationView(s).available.some(e=>e.id==='money.interview'))add('Собеседование с Сергеем',()=>foundationBoard(false,'money.interview'),primary)
+ add('Короткие поручения',gigs637)
+ para('Практика доступна круглый год. Сезонные поручения сети дают премию за ту же смену. Для них вступи в команду.')
+ for(const role of M.careers){
+  const count=s.career.counts[role.id]||0,locked=role.id==='manager'&&!f.qualified
+  const offers=Object.keys(M.econ229Data).map(k=>M.seasonWork53Quote(s,k,role.id)).filter(Boolean).sort((a,b)=>b.bonus-a.bonus)
+  const title=role.name+' · '+fmt(M.careerPay(s,role))
+  add(title+(locked?' · нужен опыт':offers.length?' · до +'+fmt(offers[0].bonus):''),()=>{
+   sheet(title,role.location+' · '+duties637[role.id])
+   const course=Object.values(M.personal399Courses).find(q=>q.roles.includes(role.id))
+   para('График · одна смена в выбранный день. Для подмены выбери поручение до начала работы.')
+   para('Профиль · '+course.name+'. '+(role.id==='manager'?'Нужны три смены в одной службе или курс управления.':'Практика без стажа. Подготовка повышает ставку.'))
+   para(M.careerRank(count)+' · смен '+count+'. Специалист с 3 смен (+10%), мастер с 8 (+25%).')
+   const active=s.seasonWork53?.day===s.day?s.seasonWork53:null,session=M.hotel519View(s)
+   const start=(q,advanced=false)=>{
+    if(!team()||done())return jobs637()
+    if(S().career.role!==role.id&&!act({t:'hire43',role:role.id}))return
+    if(q&&!event('seasonWork53','accept',{id:q.id,role:role.id}))return
+    if(session||s.foundation?.done['money.shift']?.choice==='team')return shift(role)
+    if(advanced){
+     const specific={admin:admin441Shift,maid:maid440Shift,houseman:house442Shift,tech:tech444Shift,manager:manager447Shift}
+     return (specific[role.id]||shift)(role)
+    }
+    shift(role,true)
+   }
+   if(!team())add('Вступить в команду',()=>{if(event('journey330','choose',{path:'team'}))jobs637()},primary)
+   else if(locked)add('Курс управления',educationHub)
+   else if(!done()){
+    if(session&&session.role!==role.id)add('Сначала завершить начатую смену',()=>shift(M.careerRole(session.role)))
+    else if(active&&active.role!==role.id)add('Изменить сезонное поручение',seasonWorkBoard53)
+    else if(s.foundation?.done['money.start']&&!s.foundation.done['money.interview']&&M.foundationView(s).available.some(e=>e.id==='money.interview'))add('Пройти собеседование',()=>foundationBoard(false,'money.interview'),primary)
+    else{
+     if(s.career.role!==role.id)add('Выбрать профессию',()=>{if(act({t:'hire43',role:role.id}))lifeStory()},primary)
+     if(active)para(M.econ229Data[active.id].name+' · премия '+fmt(active.bonus))
+     add('Начать смену · '+role.name,()=>start(null),primary)
+     if(!session)add('Расширенная практика',()=>start(null,true))
+     if(!active)for(const o of offers)add(M.econ229Data[o.id].name+' · '+M.life349Regions[r].name+' · загрузка '+Math.round(o.ratio*100)+'% · смена с премией +'+fmt(o.bonus),()=>start(o))
+    }
+   }
+   add('Все вакансии',jobs637);add('К истории',lifeStory)
+  })
+ }
+ add('Обучение',educationHub);add('К истории',lifeStory)
+}
+function gigs637(){
+ const s=S(),m=M.journey339Mission(s),q=M.world359Task(s)
+ sheet('Разовые поручения','Без взноса и оплаты жилья · энергия '+M.personal399State(s).energy+'/100')
+ if(!team())add('Вступить в команду бесплатно',()=>{if(event('journey330','choose',{path:'team'}))gigs637()},primary)
+ if(m){
+  para(m.host+' · '+m.title+' · '+fmt(m.pay)+' · нужно смен '+m.shifts+' · пройдено '+m.shiftsDone)
+  if(m.ready)add('Ответить наставнику',mission,primary)
+  else if(s.journey339?.missionDay===s.day)para('Одна попытка в день. Следующая завтра.')
+ }
+ if(!s.world359)add('Открыть календарь поручений',()=>{if(event('world359','start'))gigs637()})
+ if(q){
+  para(q.text+' · '+fmt(q.reward)+(q.claimed?' · оплачено':s.world359.start===s.day?' · доступно со следующих суток':''))
+  if(q.ready)add('Сдать поручение дня',()=>{if(event('world359','daily'))lifeStory()},primary)
+  else if(!q.claimed&&s.day>s.world359.start){
+   if(q.kind==='walk')add('Исследовать район',walk637)
+   if(q.kind==='stay')add('Выбрать жильё',housing637)
+   if(q.kind==='visit'&&today().event)add(today().event.name,()=>personalConfirm(today().event.name,today().event.fee,()=>{if(event('world359','visit'))gigs637()},gigs637))
+  }
+ }
+ add('Работа рядом',jobs637);add('К истории',lifeStory)
+}
+function workLinks637(s,v){
+ const d=s.foundation.done,plan=d['money.path']?.choice,pay=d['money.receipt']?.choice
+ if(!d['money.start'])return
+ if(plan==='business')add('Предприятия',firms,primary)
+ if(plan==='invest')add('Финансы и банк',money,primary)
+ if(pay==='stay'&&!M.life349Night(s))add('Оплатить жильё',housing637,primary)
+ if(pay==='study'||d['money.growth']?.choice==='study')add('Обучение',educationHub)
+ if(pay==='rest')add('Личный распорядок',personalHub)
+ if(d['money.start'].choice==='gig'||plan==='gig'||plan==='self')add('Взять поручение',gigs637,primary)
+ add('Вакансии и смены',jobs637,primary);add('Выписка и резерв',budget637)
+ if(!s.foundation.triggered.gig)add('Подработка',gigs637)
+ if(!plan&&d['money.start'].choice!=='own'&&!d['money.receipt'])para('Заработай на смене или выполни поручение. Если хватает накоплений, выбери «Планы поменялись».')
+ if(!plan&&d['money.start'].day===s.day)para('Завтра можно будет сверить итог дня.')
+}
 function ride637(to){
  const s=S(),name=M.life349Regions[to].name
  if(today().region===to)return lifeStory()
@@ -11902,7 +12195,7 @@ function dailyLinks637(s,v){
  }
  if(!s.personal632?.arrival&&r==='adler'&&s.life349?.exploreDay)add('На набережной ищут телефон',()=>legacy637('personal632'))
  if(v.campaign.done<2)add(M.life349Regions[r].spot,walk637)
- if(v.campaign.done>=1){
+ if(v.campaign.done>=1&&v.campaign.done<3){
   const next=M.adventure633View(s).current
   if(d['friends.road']&&d['friends.road'].choice!=='no'&&next&&['invitation','trail','rival'].includes(next.id)){
    if(next.ready)add(next.title,()=>legacy637('adventure633'),primary)
@@ -11919,18 +12212,21 @@ function dailyLinks637(s,v){
   if(s.foundation.flags.fishing&&!d['friends.fish']&&r!=='mountain')add('Максим · Красная Поляна',()=>ride637('mountain'))
   if(v.campaign.done===1&&!v.available.some(e=>e.id==='friends.circle')&&d['friends.road'])para('В ближайшие два дня можно провести время в городе, съездить в горы или побыть одному. Проверь сообщения перед закрытием суток.')
  }
- // other links
+ if(v.campaign.done>=2)workLinks637(s,v)
  add('Карта и транспорт',travel)
  add('Завершить день',endDay)
 }
 
 window.addEventListener('rw-life',lifeStory)
+window.addEventListener('rw-jobs',jobs637)
 function foundationBoard(pier=true,focus=''){
+ header()
  const s=S(),v=M.foundationView(s);
  const belongs=e=>e.id.startsWith('pier.')===pier;
  const options=v.available.filter(belongs),ch=Math.min(v.campaign.done+1,3)
- const urgent=options.find(e=>['friends.meet','friends.sorry','friends.birthday'].includes(e.id))
- const current=options.find(e=>e.id===focus)||urgent||options.find(e=>e.type==='main')||options.find(e=>e.chapter===ch)||options[0]
+ const urgent=options.find(e=>['friends.meet','friends.sorry','friends.birthday','money.clash'].includes(e.id))
+ const workPriority=['money.receipt','money.after','money.interview','money.shift','money.clash','money.growth','money.extra','money.change'].map(id=>options.find(e=>e.id===id)).find(Boolean)
+ const current=options.find(e=>e.id===focus)||urgent||options.find(e=>e.type==='main')||workPriority||options.find(e=>e.chapter===ch)||options[0]
  const available=pier?options:current?[current]:[];
  sheet(pier?'Встреча у причала':ch+' · '+chapterNames[ch],'День '+s.day+' · '+M.life349Regions[today().region].name+' · '+fmt(s.cash));
  if(!pier&&v.campaign.done===3)para('Первые три главы пройдены. Далее — «Курортная жизнь». Глава 4 пока недоступна. Можно жить в городе и продолжать встречи.');
@@ -11940,6 +12236,13 @@ function foundationBoard(pier=true,focus=''){
  for(const e of available){
   const title=para(e.id==='life.arrival'?'Прибытие':e.title);
   if(!pier){
+   if(['money.start','money.audit'].includes(e.id))statement637(s)
+   if(e.id==='money.receipt'||e.id==='money.after'){
+    const t=s.foundation.triggered
+    if(t.lastShift)para(M.careerRole(t.lastShift.role).name+' · день '+t.lastShift.day+' · +'+fmt(t.lastShift.amount))
+    if(t.gig)para('Поручение · день '+t.gig.day+' · +'+fmt(t.gig.amount))
+    if(s.personal399)para('Энергия '+s.personal399.energy+' · сытость '+s.personal399.food)
+   }
    title.style.cssText='color:#ffdc8f;font-weight:bold'
    if(e.id==='life.arrival')storyPhoto('art/coast.webp','Побережье')
   }
@@ -11950,9 +12253,15 @@ function foundationBoard(pier=true,focus=''){
   }).dataset.answer=o.id;
  }
  if(!pier){
-  for(const other of options)if(other!==current&&other.chapter===ch)add(other.title,()=>foundationBoard(false,other.id))
+  for(const other of options)if(other!==current&&other.chapter===ch&&ch!==3)add(other.title,()=>foundationBoard(false,other.id))
   dailyLinks637(s,v)
-  for(const other of options)if(other!==current&&other.chapter!==ch)add(other.title,()=>foundationBoard(false,other.id))
+  const more=options.filter(e=>e!==current&&(e.chapter!==ch||ch===3))
+  if(more.length){
+   const list=el('details'),head=el('summary')
+   head.textContent='Другие встречи и планы · '+more.length;head.style.cssText='padding:14px 0;color:#ffe1a3'
+   list.append(head);rows.append(list)
+   for(const e of more)add(e.title,()=>foundationBoard(false,e.id),'',false,list)
+  }
  }
  if(pier&&!available.length&&last)para(last.day===s.day&&['pier.meet','pier.shot'].includes(last.id)?'Завтра проверь сообщения в телефоне.':'Встреча завершена. Можно продолжить свободную игру.');
  if(story.length){

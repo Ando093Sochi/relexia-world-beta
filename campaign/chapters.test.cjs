@@ -59,3 +59,69 @@ test('birthday gift costs exactly once and only on the calendar day',()=>{
  const before=g.s.cash;g.pick('friends.birthday','gift');a.equal(g.s.cash,before-350)
  a.throws(()=>g.op('story449','choose636',{id:'friends.birthday',variant:'normal',choice:'gift'}));g.reload()
 })
+function shift(g,id='admin',season=false){
+ const r=M.careerRole(id),s=g.s
+ if(s.career.role!==id)g.act({t:'hire43',role:id})
+ let bonus=0
+ if(season){
+  const q=M.seasonWork53Quote(s,'ritsa',id)
+  a.ok(q);bonus=q.bonus;g.op('seasonWork53','accept',{id:q.id,role:id})
+ }
+ const pay=M.careerPay(s,r)+bonus,cash=s.cash
+ const answers=M.workGame44(s,r)[2].map((x,i)=>M.order52(s,r,i)||x[3])
+ const e={t:'shift44',role:id,rules:52,answers}
+ g.act(e);a.equal(g.s.cash,cash+pay);a.equal(g.s.foundation.triggered.lastShift.amount,pay)
+ a.throws(()=>M.step(structuredClone(g.s),e));a.equal(g.s.cash,cash+pay)
+}
+function career(g){
+ g.second();g.pick('money.start','job');g.op('journey330','choose',{path:'team'})
+ g.pick('money.interview','refused');a.equal(g.s.foundation.flags.refused,true)
+}
+test('interview rejection, real seasonal shift, no duplicate salary, growth, end of chapter 3',()=>{
+ const g=game(),{pick,day}=g;career(g)
+ g.act({t:'hire43',role:'admin'});pick('money.shift','practice')
+ a.throws(()=>M.step(structuredClone(g.s),{t:'shift44',role:'admin',answers:[],rules:52}))
+ a.ok(!g.scene('money.receipt'))
+ const energy=g.s.personal399.energy
+ shift(g,'admin',true);a.ok(g.s.personal399.energy<energy)
+ const money=g.s.cash;pick('money.receipt','hold');a.equal(g.s.cash,money);g.reload()
+ pick('money.growth','shift');day();pick('money.clash','work');shift(g);day()
+ a.ok(g.s.foundation.flags.covered);pick('money.after','extra')
+ a.equal(M.storyFinance637(g.s).qualified,false);shift(g);a.equal(M.storyFinance637(g.s).qualified,true)
+ pick('money.promotion','lead');pick('money.audit','review');pick('money.path','job');g.reload()
+ a.equal(g.view().campaign.done,3);a.equal(g.view().campaign.free,false);a.equal(g.view().campaign.total,15)
+ a.ok(!g.view().available.some(e=>e.chapter>=4));a.ok(M.story73View(g.s))
+})
+test('capital path with a native bank deposit, no hiring',()=>{
+ const g=game();g.second();g.pick('money.start','own');g.day()
+ g.op('bank279','start');g.op('bank279','deposit',{amount:10000,term:90,bank:'capital'})
+ a.equal(g.s.cash,8800);a.equal(M.bank279Summary(g.s).deposits,10000)
+ g.pick('money.audit','reserve');g.pick('money.path','free');g.reload()
+ a.equal(g.view().campaign.done,3);a.equal(g.s.career.role,null)
+})
+test('empty wallet: no fake stay or capital path, free recovery and successful gig',()=>{
+ const g=game();g.s.cash=0
+ a.throws(()=>M.step(structuredClone(g.s),{t:'life349',kind:'sleep',day:1}))
+ g.op('journey330','choose',{path:'team'})
+ const pay=M.careerPay(g.s,M.careerRole('admin'))
+ g.act({t:'hire43',role:'admin'});g.act({t:'shift44',role:'admin',rules:52,answers:[[1],[0,2,1]]})
+ a.equal(g.s.cash,pay);g.second();a.ok(!g.scene('money.start').options.some(o=>o.id==='own'))
+ g.pick('money.start','gig');const m=M.journey339Mission(g.s)
+ g.op('journey339','mission',{index:m.index,answer:(m.ok+1)%m.options.length})
+ a.ok(!g.scene('money.receipt'));g.day()
+ const now=g.s.cash;g.op('journey339','mission',{index:m.index,answer:m.ok});a.equal(g.s.cash,now+m.pay)
+ g.pick('money.receipt','hold');g.pick('money.audit','review');g.pick('money.path','self')
+ a.equal(g.s.cash,now+m.pay);a.equal(g.view().campaign.done,3)
+})
+test('missed cover changes work trust once across replay',()=>{
+ const g=game();career(g);shift(g);g.pick('money.receipt','rest');g.day()
+ const trust=g.s.foundation.npc.sergey.trust;g.pick('money.clash','work');g.day();g.day();g.reload()
+ a.equal(g.s.foundation.npc.sergey.trust,trust-2)
+})
+test('a shift despite a promised meeting costs trust and preserves the actual payment',()=>{
+ const g=game(),{pick,day}=g;g.first();pick('friends.sea','yes');pick('friends.road','no');day();day();pick('friends.circle','open')
+ pick('money.start','job');g.op('journey330','choose',{path:'team'});shift(g,'waiter');pick('money.receipt','hold');day()
+ const trust=g.s.foundation.npc.artem.trust
+ pick('money.clash','meet');shift(g,'cook');day();a.equal(g.s.foundation.npc.artem.trust,trust-2)
+ a.equal(g.scene('money.after').variant,'late');g.reload()
+})

@@ -6170,6 +6170,7 @@ function personal632View(s){
   if(ep.gate&&!s['campaign'+ep.gate]?.done){locked={title:ep.title,chapter:ep.gate};break}
   let scene=ep.scene;
   if(ep.id==='promise')scene=(s.personal632?.arrival?.choice==='help'?'Марина помнит, как ты помог ей на набережной. ':'Вы снова случайно встретились: Марина помнит, что в первый раз ты спешил. ')+scene;
+  if(ep.id==='promise'&&s.story635?.marina_followup)scene+=(s.story635.marina_followup.choice==='warm'?' Марина вспоминает твой тёплый ответ в переписке.':' Марина помнит, что ты предпочёл отложить встречу.');
   if(ep.id==='letter')scene=(trust>=4?'Марина доверяет тебе и говорит открыто. ':'Марина с осторожностью начинает разговор. ')+scene;
   current={id:ep.id,title:ep.title,scene,options:ep.options.map(o=>({id:o.id,label:o.label}))};break;
  }
@@ -6214,6 +6215,7 @@ function adventure633View(s){
   let scene=ep.scene;
   if(ep.id==='trail')scene=(s.adventure633?.invitation?.choice==='join'?'Артём встречает тебя у начала маршрута. ':'Ты находишь Артёма и Дениса уже на тропе. ')+scene;
   if(ep.id==='rival')scene=(rival>0?'Денис всё ещё помнит твою помощь. ':'Денис всё ещё обижен на тебя. ')+scene;
+  if(ep.id==='rival'&&s.story635?.denis_trail)scene+=(s.story635.denis_trail.choice==='meet'?' Денис ждал этой встречи после твоего сообщения.':' Денис удивлён, что ты всё-таки приехал.');
   if(ep.id==='message')scene=(friend>=4?'Артём надеется, что вы помиритесь. ':'Артём предпочитает не вмешиваться. ')+scene;
   current={id:ep.id,title:ep.title,region:ep.region,here,ready,scene,travel:ready?null:life349Travel(s,ep.region,'bus'),options:ep.options.map(o=>({id:o.id,label:o.label}))};break;
  }

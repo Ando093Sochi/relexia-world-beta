@@ -349,7 +349,8 @@ if '--nine' in sys.argv or resume:
                 day()
                 main_choice('travel')
                 check('Twelve')
-                assert js(panel+".innerText.includes('12/15')")
+                assert js(panel+".innerText.includes('12 из 15 глав')")
+                assert js("document.querySelector('[data-foundation]')?.dataset.foundation")=='price.overload'
                 assert js(state+".foundation.outlook640.goal")=='travel'
 
 

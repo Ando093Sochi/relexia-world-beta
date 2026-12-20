@@ -997,3 +997,63 @@ test('65.2 · multiple missed meetings count cumulatively, no double penalty',()
  }
  g.reload()
 })
+
+const phone65=(g,id)=>g.act('story449','social65',{id})
+const can65=(g,id)=>M.socialMenu(g.s).some(a=>a.id===id&&a.enabled)
+function date65(g,meet=true){
+ for(let i=0;i<14&&!can65(g,'date.walk');i++)g.day()
+ a.ok(can65(g,'date.walk'),JSON.stringify(M.socialMenu(g.s).slice(0,5)))
+ phone65(g,'date.walk')
+ const l=g.s.foundation.live65
+ while(g.s.day<l.date.target)g.day()
+ if(meet)g.walk()
+ g.day()
+}
+function marriage65(g){
+ finish13(g);phone65(g,'start');g.pick('talk')
+ a.ok(!g.main().options.some(o=>o.id==='offer'))
+ date65(g);date65(g)
+ g.pick('offer');g.pick('civil');g.pick('keep')
+}
+test('65.6 · missed date, conversation, repair, separation and mutual reunion',()=>{
+ const g=game(true);finish13(g);phone65(g,'start')
+ const l=g.s.foundation.live65
+ date65(g,false);a.ok(l.tension);a.ok(!can65(g,'date.walk'))
+ phone65(g,'listen');date65(g);a.ok(!l.tension);a.equal(l.dates,1)
+ phone65(g,'breakAsk');phone65(g,'break');a.ok(!can65(g,'reconnect'))
+ for(let i=0;i<7;i++)g.day()
+ phone65(g,'reconnect');date65(g);a.ok(!l.separated);g.reload()
+})
+test('65.6 · two mutual dates, partner payroll, equal split, education and autonomous adult job',()=>{
+ const g=game(true);marriage65(g)
+ g.pick('adopt');g.pick('later');g.pick('shared');g.pick('plan');g.pick('trip')
+ const f=g.s.foundation.family642
+ g.day();g.walk();a.ok(!f.proof.familyTrip)
+ g.pick('cancel','extra14.canceltrip')
+ const cash=g.s.cash
+ phone65(g,'study');g.day();g.walk()
+ for(let n=0;n<7;n++)g.day()
+ paidChoice14(g,'extra14.school','materials',300)
+ a.ok(f.partnerWallet.balance>=150)
+ const before=f.partnerWallet.balance
+ a.equal(phone65(g,'groceries'),-150);a.equal(f.partnerWallet.balance,before-150)
+ a.throws(()=>phone65(g,'groceries'))
+ for(let n=0;n<60;n++)g.day()
+ a.equal(g.s.cash,cash-450)
+ const j=f.person.employment
+ a.equal(j.status,'работает');a.equal(j.balance,j.shifts*850);a.ok(f.person.independent)
+ a.equal(f.partnerWallet.balance,f.partnerWallet.shifts*900-150)
+ g.reload()
+})
+test('65.6 · friendship does not give access to dates, wrong district is not a family address',()=>{
+ const g=game();finish13(g);phone65(g,'start')
+ a.ok(!can65(g,'date.walk'));g.pick('talk');g.pick('later');g.pick('later')
+ g.day();g.act('life349','sleep')
+ a.ok(g.main().options.some(o=>o.id==='address'))
+ a.throws(()=>g.act('life349','travel',{to:'central',mode:'bus'}))
+ g.day()
+ const hotel='global',room=M.journey339Rooms(g.s,hotel)[0]
+ g.act('life349','travel',{to:'central',mode:'bus'})
+ a.throws(()=>g.act('journey339','roomStay',{hotel,room}))
+ a.ok(!g.main().options.some(o=>o.id==='address'));g.reload()
+})

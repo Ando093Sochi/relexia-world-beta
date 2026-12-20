@@ -1339,7 +1339,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const list639=pairs=>Object.entries(pairs).map(([id,label])=>O(id,label,(s,x,event)=>outcome?.(s,x,event,id)||'Выбрано · '+label))
  const love=arc(7,'love','trip.end'),m='marina',L=(x,k)=>pick639(x,'love.'+k)
  const boundary=x=>x.flags['marina.space']?'space':x.history.findLast(h=>['test.bounds','sea.date','friends.us'].includes(h.id)&&['space','friend','love','date'].includes(h.choice))?.choice||pick639(x,'test.bounds')||pick639(x,'sea.date')||pick639(x,'friends.us')
- const together=x=>['couple','home'].includes(L(x,'future')||L(x,'status'))
+ const together=x=>!x.live65?.separated&&['couple','home'].includes(L(x,'future')||L(x,'status'))
  const contact=x=>!!x.npc.marina.memory.length&&boundary(x)!=='space'&&!['space','solo','split'].includes(L(x,'future')||L(x,'status')||L(x,'signal'))
  const conflict639=x=>x.npc.marina.resentment>0||Object.values(x.promises).some(p=>p.who===m&&p.status==='broken')||x.flags.apart&&!x.flags.peace
  Object.assign(facts,{
@@ -2138,7 +2138,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const price13=arc(13,'price','scale.end')
  const delegated641=s=>active640(s).filter(id=>book640(s)[id].hr249?.delegate)
  const available641=s=>active640(s).length>0&&delegated641(s).length===active640(s).length
- const personal641=(s,x)=>['home','couple'].includes(x.done['love.future']?.choice)&&!['split','solo'].includes(x.done['again.home']?.choice)
+ const personal641=(s,x)=>x.live65?committed65(x):['home','couple'].includes(x.done['love.future']?.choice)&&!['split','solo'].includes(x.done['again.home']?.choice)
  const totalShifts641=s=>Object.values(s.career.counts||{}).reduce((a,b)=>a+b,0)
  const rhythmStart644=()=>({stress:20,workDays:0,recoveryDays:0,mixedDays:0,days:[],pending:null})
  const rhythmReport644=(s,x)=>{const r=x.stage13?.rhythm;return r?'Нагрузка (игровой индекс) '+r.stress+'/100 · рабочих дней '+r.workDays+' · дней с восстановлением '+r.recoveryDays+' · дней с работой и отдыхом '+r.mixedDays+' · закрыто суток '+r.days.length+'.':'Учёт нагрузки начнётся после первого решения.'}
@@ -2649,6 +2649,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  function forecast65(x,start){
   return Array.from({length:7},(_,i)=>{
    const row=npcDay648(x,start+i),group=circle651(x)?.invite
+   if(x.live65?.date?.target===row.day)Object.assign(row.people.find(p=>p.who==='marina'),{status:'booked',plan:x.live65.date.text})
    if(x.live65&&group?.status==='accepted'&&row.day===group.target)
     for(const r of row.people)if(group.people.includes(r.who)){r.status='booked';r.plan=group.text}
    return row
@@ -2849,7 +2850,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const pairs651=people651.flatMap((a,i)=>people651.slice(i+1).map(b=>({a,b,key:[a,b].sort().join('.'),shared:tags651[a].filter(v=>tags651[b].includes(v))})))
  const circle651=x=>x.stage13?.social651
  const names651=ids=>ids.map(id=>profiles[id].name).join(' и ')
- const free651=(x,id,day)=>npcDay648(x,day,true).people.some(p=>p.who===id&&p.status==='free')&&(id!=='marina'||!x.flags['marina.space'])
+ const free651=(x,id,day)=>!(id==='marina'&&x.live65?.date?.target===day)&&npcDay648(x,day,true).people.some(p=>p.who===id&&p.status==='free')&&(id!=='marina'||!x.flags['marina.space'])
  const clip651=(n,max=100)=>Math.max(0,Math.min(max,n))
  const report651=(s,x)=>{
   const q=circle651(x);if(!q)return 'Круг общения пока не открыт.'
@@ -3037,9 +3038,9 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  facts.family642=(s,x,k)=>{
   const f=x.family642,p=person642(x)
   switch(k){
-   case 'address':return life349State(s).homes.includes(place(s))||!!life349Night(s)
+   case 'address':return x.live65?currentHome65(s,x):life349State(s).homes.includes(place(s))||!!life349Night(s)
    case 'partner':return !!f&&['partner','married'].includes(f.status)
-   case 'marriage':return !!f&&f.status==='partner'&&x.npc.marina.trust>=2&&x.npc.marina.resentment<3
+   case 'marriage':return (!x.live65||x.live65.dates>=2&&!x.live65.tension&&committed65(x))&&!!f&&f.status==='partner'&&x.npc.marina.trust>=2&&x.npc.marina.resentment<3
    case 'child':return !!p&&p.kind!=='mentor'
    case 'mentor':return p?.kind==='mentor'
    case 'person':return !!p
@@ -3063,7 +3064,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const adjust642=(p,k,n)=>{if(p)p[k]=Math.max(0,Math.min(100,p[k]+n))}
  function record642(s,x,e,before,shift,delta){
   if(e.kind==='choose636'){
-   if(e.id==='gen.talk')x.family642={status:personal641(s,x)?'partner':'independent',address:null,goal:0,expenses:[],proof:{},person:null,open:snap640(s,x),tradition:null}
+   if(e.id==='gen.talk')x.family642={status:personal641(s,x)?'partner':'independent',address:x.live65?.home||null,goal:0,expenses:[],proof:{},person:null,open:snap640(s,x),tradition:null}
    const f=x.family642;if(!f||!e.id||!(e.id.startsWith('gen.')||e.id.startsWith('extra14.')))return
    const c=e.choice,p=f.person
    const put=k=>f.proof[k]={day:s.day,text:e.id,delta}
@@ -3072,7 +3073,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(e.id==='gen.wedding'&&c==='celebrate')put('celebration')
    if(e.id==='gen.house'&&c==='address'){
     const life=life349State(s)
-    if(life.homes.includes(place(s))||life349Night(s))f.address=place(s)
+    if(facts.family642(s,x,'address'))f.address=place(s)
    }
    if(e.id==='gen.addition'&&['child','adopt','mentor'].includes(c)){
     f.person={kind:c==='adopt'?'adopted':c,name:c==='mentor'?'Никита':'Алекс',since:s.day,initialAge:c==='adopt'?4:0,
@@ -3084,7 +3085,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if((e.id==='gen.school'||e.id==='extra14.school')&&['enroll','materials'].includes(c)&&p&&school642(s,x)&&!p.schoolDay){
     p.schoolDay=s.day;adjust642(p,'education',c==='materials'?15:10);put('school')
    }
-   if(e.id==='gen.travel'&&['trip','local'].includes(c))f.tripPlan={day:s.day,kind:c,cancelled:false}
+   if(e.id==='gen.travel'&&['trip','local'].includes(c))f.tripPlan={day:s.day,kind:c,cancelled:false,strict:!!(x.live65||e.strict65)}
    if(e.id==='extra14.canceltrip'&&f.tripPlan)f.tripPlan.cancelled=true
    if(e.id==='gen.character'&&p&&['creative','practical','social'].includes(c)){p.interest=c;adjust642(p,'trust',3)}
    if(e.id==='gen.conflict'&&p)adjust642(p,'trust',c==='listen'?5:c==='boundary'?2:-3)
@@ -3125,23 +3126,23 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(p&&f.carePlan&&!f.carePlan.cancelled&&!f.proof.care&&rest&&before.day>=f.carePlan.day){
    put('care');adjust642(p,'wellbeing',8);adjust642(p,'trust',4);p.memories.push({day:before.day,type:'care'})
   }
-  if(f.tripPlan&&!f.tripPlan.cancelled&&!f.proof.familyTrip&&before.day>=f.tripPlan.day&&(travel||rest)){
+  if(f.tripPlan&&!f.tripPlan.cancelled&&!f.proof.familyTrip&&before.day>=f.tripPlan.day&&(!f.tripPlan.strict?travel||rest:f.tripPlan.kind==='trip'?travel:rest)){
    put('familyTrip');f.proof.familyTrip.kind=travel?'travel':'local'
    if(p){adjust642(p,'wellbeing',5);p.memories.push({day:before.day,type:travel?'trip':'local'})}
   }
   if(p&&f.projectPlan&&!f.proof.project&&adult642(s,x)&&before.day>=f.projectPlan.day&&(paid||visit||type==='build289'&&k==='stage')){
    put('project');p.projects++;adjust642(p,'education',5);p.memories.push({day:before.day,type:'project'})
   }
-  if(f.tradition&&x.done['gen.tradition']&&(rest||travel)&&!f.proof.tradition){put('tradition');if(p){adjust642(p,'wellbeing',3);p.memories.push({day:before.day,type:'tradition'})}}
+  if(f.tradition&&x.done['gen.tradition']&&(x.live65?(f.tradition==='trip'?travel:rest):rest||travel)&&!f.proof.tradition){put('tradition');if(p){adjust642(p,'wellbeing',3);p.memories.push({day:before.day,type:'tradition'})}}
  }
  gen14('talk','Серьёзный разговор','lexi',[
   V('pair',['Марина · Нам не нужно спешить. Я хочу понять, что ты считаешь семьёй и где видишь себя через несколько лет.'],[O('talk','Обсудить будущее вместе','Разговор не заключает брак.'),O('space','Сохранить своё пространство','Текущие отношения остаются.')],f13('partner')),
   V('solo',['Лекси · Следующее поколение — это не обязательно дети. Можно передавать опыт ученику, поддерживать близких или жить самостоятельно.'],[O('talk','Подумать о будущем','Откроется семейный профиль с возможностью независимого пути.'),O('space','Сохранить самостоятельность','Никаких обязательств.')])])
- gen14('proposal','Предложение','marina',[fam642,'Если оба готовы, можно договориться о браке. Это условная игровая механика, а не правовая симуляция.'],[
+ gen14('proposal','Предложение','marina',[fam642,(s,x)=>x.live65?'Для взаимного предложения нужны отношения, доверие и две состоявшиеся встречи без нерешённого спора. Их можно назначить в сообщениях.':'Если оба готовы, можно договориться о браке. Это условная игровая механика.'],[
   gate(O('offer','Предложить заключить брак','Решение о свадьбе будет отдельно.'),f14('marriage')),
   O('later','Не торопиться','Существующие отношения не изменены.')])
  gen14('wedding','Свадьба или собственный путь','lexi',[
-  V('offer',['Марина · Давай решим, будет ли это небольшой день для нас или праздник с друзьями.',fam642],[O('civil','Скромная регистрация без расходов','В игре фиксируется брак.'),pay14('celebrate','Праздник · 1 500 RC','В игре фиксируется брак и расход.',1500),O('later','Отложить свадьбу','Брак не заключён.')],D('gen.proposal','offer')),
+  V('offer',['Марина · Давай решим, будет ли это небольшой день для нас или праздник с друзьями.',fam642],[O('civil','Скромная регистрация без расходов','В игре фиксируется брак.'),pay14('celebrate','Праздник · 1 500 RC','В игре фиксируется брак и расход.',1500),O('later','Отложить свадьбу','Брак не заключён.')],D('gen.proposal','offer'),f14('marriage')),
   V('independent',['Лекси · Не нужно устраивать свадьбу, если ты этого не хочешь.'],[O('later','Продолжить свой путь','Текущее положение сохраняется.')])])
  gen14('house','Семейный дом','lexi',[fam642,assets640,'Купить жильё, оплатить ночь или ремонт можно в штатных разделах. Адрес — не право собственности.'],[
   O('keep','Оставить жильё без изменений','Ничего не приобретено.'),
@@ -3155,7 +3156,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  gen14('firstyears','Первые годы','lexi',[
   V('person',[fam642,'Лекси · Хорошо бы не только говорить о заботе. Запланируй совместное время и сделай реальную прогулку или отдых в игровом мире.'],[O('care','Выделить совместное время','Следующая прогулка или отдых завершат действие.'),O('later','Не обещать конкретное время','Можно продолжить без нового обязательства.')],f14('person')),
   V('solo',['Лекси · В самостоятельной жизни тоже есть первые шаги. Как проведёшь свои выходные?'],[O('own','Оставить время себе','Новых обязательств нет.')])])
- gen14('budget','Семейный бюджет','relex',[fam642,cash640,'Семейные расходы записываются только при реальной операции. Доход партнёра и отдельный банковский счёт не симулируются.'],[
+ gen14('budget','Семейный бюджет','relex',[fam642,cash640,(s,x)=>x.live65?'Марина получает оплату за дни в редакции. Совместные покупки делятся поровну через сообщения.':'Семейные расходы записываются только при реальной операции. Для раздельных кошельков включи личные планы друзей в сообщениях.'],[
   O('separate','Раздельные финансы','Нового списания нет.'),
   O('shared','Планировать бытовые расходы вместе','Выбран режим учёта, деньги остаются в общем игровом кошельке.'),
   gate(pay14('supplies','Бытовые покупки · 300 RC','Расход заносится в семейный журнал.',300),f14('person'),F('familyCash642',300))],[f14('careReady')])
@@ -3321,7 +3322,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(e.id==='heritage.roots'&&['visit','local'].includes(e.choice))t.rootPlan={kind:e.choice,day:s.day,cancelled:false}
    if(e.id==='extra15.cancelroot'&&t.rootPlan)t.rootPlan.cancelled=true
    if(e.id==='heritage.project'&&e.choice!=='none')t.projectPlan={kind:e.choice,day:s.day}
-   if(e.id==='heritage.travel'&&['trip','local'].includes(e.choice))t.tripPlan={kind:e.choice,day:s.day,cancelled:false}
+   if(e.id==='heritage.travel'&&['trip','local'].includes(e.choice))t.tripPlan={kind:e.choice,day:s.day,cancelled:false,strict:!!(x.live65||e.strict65)}
    if(e.id==='extra15.canceltrip'&&t.tripPlan)t.tripPlan.cancelled=true
    if(e.id==='heritage.evening'&&e.choice==='meet')t.eveningPlan={day:s.day,cancelled:false}
    if(e.id==='extra15.cancelevening'&&t.eveningPlan)t.eveningPlan.cancelled=true
@@ -3365,7 +3366,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    const kind=t.projectPlan.kind
    if(kind==='work'&&paid||kind==='hotel'&&(manage||type==='day'&&(s.econ229?.last||[]).length)||kind==='build'&&building||kind==='invest'&&invest||kind==='travel'&&travel)put('project')
   }
-  if(t.tripPlan&&!t.tripPlan.cancelled&&!p.tripPlan&&before.day>=t.tripPlan.day&&(travel||rest)){
+  if(t.tripPlan&&!t.tripPlan.cancelled&&!p.tripPlan&&before.day>=t.tripPlan.day&&(!t.tripPlan.strict?travel||rest:t.tripPlan.kind==='trip'?travel:rest)){
    put('tripPlan');p.tripPlan.kind=travel?'travel':'local'
   }
   if(t.eveningPlan&&!t.eveningPlan.cancelled&&!p.evening&&before.day>=t.eveningPlan.day&&(rest||visit))put('evening')
@@ -3492,6 +3493,139 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   p.mood=clampMood(p.mood+delta)
   if(text)remember(p.memories,{day,text,delta},6)
  }
+ // 65.6. Consent depends on the chapter route, open commitments and actual shared days.
+ const partner65=x=>['partner','married'].includes(x.family642?.status)
+ const open65=x=>!x.flags['marina.space']&&!['solo','space','split'].includes(x.done['again.home']?.choice)
+ const committed65=x=>open65(x)&&!x.live65?.separated&&['home','couple'].includes(x.done['love.future']?.choice)
+ const currentHome65=(s,x)=>life349State(s).homes.includes(place(s))||x.live65?.night?.day===s.day&&x.live65.night.region===place(s)
+ function romance65(s,x,add){
+  const l=x.live65,r=x.npc.marina,f=x.family642
+  if(!open65(x)||!x.done['love.signal'])return
+  const invited=['yes','time'].includes(L(x,'signal'))&&!x.done['love.status']
+  if(!invited&&!committed65(x)&&!l.separated)return
+  const section='Марина · наши планы'
+  const option=(id,label,note,fn)=>add(id,label,note,fn,section)
+  const friendly=r.trust>=2&&r.resentment<3&&r.sympathy>0&&l.people.marina.mood>=-3
+  const broken=Object.values(x.promises).some(p=>p.who==='marina'&&p.status==='open')
+  if(l.separated){
+   if(s.day>=l.separated+5&&!l.noContact&&!l.reconnect&&!broken&&friendly)
+    option('reconnect','Предложить начать с разговора','Марина готова поговорить. Новое решение вы примете после встречи.',()=>{l.reconnect=true})
+   if(!l.reconnect)return
+  }
+  if(l.tension&&!l.listened)
+   option('listen','Выслушать без оправданий',l.tension,()=>{l.listened=s.day})
+  if(l.date){
+   const d=l.date
+   option('dateNow','День '+d.target+' · '+lifeName(d.region),d.text)
+   if(s.day<d.target)option('cancelDate','Заранее отменить',null,()=>{delete l.date;l.pause=s.day+2})
+  }else if((friendly||l.listened)&&(!l.tension||l.listened)&&s.day>=(l.pause||0)&&!broken){
+   const target=Array.from({length:14},(_,n)=>s.day+n+1).find(day=>free651(x,'marina',day)&&!reserved65(x,day))
+   if(target){
+    const region=place(s)
+    for(const [kind,text] of [['walk','Прогулка с альбомом'],['tour','Экскурсия · 3 500 RC']]){
+     if(kind==='tour'&&s.cash<3500)continue
+     option('date.'+kind,text+' · день '+target,kind==='walk'?'Марина · Хочу рисовать у воды, без рабочих звонков. '+lifeName(region)+'.':null,emit=>{
+      l.date={kind,target,region,text:text+'. Нужен день без работы в районе '+lifeName(region)+'.'}
+      emit([message('marina','Жду тебя. День '+target+'. '+l.date.text)],'date65.plan')
+     })
+    }
+   }
+  }else option('later','Пока без свиданий',broken?'Марина ждёт исполнения обещания.':'Марине нужно время. Дай ей отдохнуть и вернись к разговору позже.')
+  if(l.lastMeeting)option('last','Наша последняя встреча',l.lastMeeting)
+  if(committed65(x)&&!l.tension&&l.dates>=2&&friendly&&!l.home&&currentHome65(s,x))
+   option('together','Принять предложение жить вместе','Марина · Мне здесь уютно. Оставить второй ключ? '+lifeName(place(s)),()=>{
+    l.home=place(s);if(f)f.address=l.home
+   })
+  if(l.home)option('address','Вместе · '+lifeName(l.home),'Обычные платежи за жильё остаются в разделе недвижимости.')
+  if(!invited&&!l.separated){
+   if(!l.breakAsked)option('breakAsk','Обсудить расставание',null,()=>{l.breakAsked=true})
+   else{
+    option('stay','Остаться вместе',null,()=>{delete l.breakAsked})
+    option('break','Завершить отношения','Совместные планы прекратятся. Деньги и ответственность за ребёнка сохранятся.',()=>{
+     l.separated=s.day;delete l.home;delete l.date;delete l.breakAsked;delete l.tension;delete l.listened
+     if(f){f.status='independent';f.budget='separate'}
+     l.dates=0
+    })
+   }
+  }
+  if(l.separated&&!l.noContact)option('distance','Больше не предлагать отношения',null,()=>{l.noContact=true;delete l.reconnect;delete l.date})
+ }
+ function dateDay65(s,x,day,emit){
+  const l=x.live65,d=l.date
+  if(!d)return
+  if(d.target===s.day)emit([message('marina','Сегодня у нас встреча. '+d.text)],'date65.reminder')
+  if(d.target!==day)return
+  delete l.date
+  if(!open65(x))return
+  const success=d.proof&&!l.today.work
+  if(success){
+   const shared=x.flags['values.compatible']||l.lastKind&&l.lastKind!==d.kind
+   l.dates=(l.dates||0)+1;l.lastKind=d.kind
+   l.lastMeeting='День '+day+' · '+lifeName(d.region)+' · '+(d.kind==='tour'?'экскурсия':'прогулка')
+   emit([B('marina',{trust:1,closeness:shared?3:1,romance:1,resentment:-1},l.lastMeeting),
+    message('marina',l.reconnect?'Хочу попробовать снова. Начнём без обещаний о свадьбе.':l.listened?'Спасибо, что услышал меня. Давай оставим спор позади.':'Я дорисовала лодки. Посмотри, здесь даже тень от твоей руки.')],'date65.met')
+   if(l.reconnect){delete l.separated;delete l.reconnect;if(x.family642)x.family642.status='partner'}
+   delete l.tension;delete l.listened;l.pause=s.day+1
+  }else{
+   l.tension=l.today.work?'Я ждала, а ты снова был на работе.':'Я ждала тебя одна. Мне важно, чтобы меня предупреждали.'
+   l.missed=day;l.pause=s.day+2;delete l.listened
+   emit([B('marina',{trust:-1,resentment:1},l.tension),message('marina',l.tension)],'date65.missed')
+  }
+ }
+ function household65(s,x,add){
+  const l=x.live65,f=x.family642,p=f?.person
+  if(!f)return
+  const section='Дом и семья',w=f.partnerWallet
+  if(partner65(x)){
+   add('wallet','Марина · '+(w?.balance||0)+' RC','Смен в редакции · '+(w?.shifts||0)+'. '+(f.budget==='shared'?'Бытовые расходы можно делить.':'Раздельные финансы.'),null,section)
+   if(f.budget==='shared'&&w?.balance>=150&&s.cash>=150&&w.purchase!==s.day)
+    add('groceries','Купить продукты · по 150 RC','Разовая покупка на двоих. С каждого кошелька спишется 150 RC.',()=>{
+     w.balance-=150;w.spent+=150;w.purchase=s.day
+     f.expenses.push({id:'groceries',day:s.day,cost:150,partner:150})
+     if(p)adjust642(p,'wellbeing',2)
+     return -150
+    },section)
+  }
+  if(!p)return
+  const job=p.employment
+  add('child',p.name+' · '+age642(s,x)+' лет',job?job.role+' · '+job.status+' · на личном счёте '+job.balance+' RC':
+   'Обучение · '+p.education+'. '+(p.schoolDay?'Учится в школе.':'Можно выбрать совместное занятие.'),null,section)
+  if(!adult642(s,x)&&!f.study&&s.day>=(f.nextStudy||0))
+   add('study','Договориться о занятии','За два дня выйдите на прогулку. Занятие пройдёт на свежем воздухе.',()=>{f.study={due:s.day+1}},section)
+  if(f.study)add('lesson','Занятие до дня '+f.study.due,'Нужна прогулка в свободном мире.',null,section)
+  if(p.dispute)add('reconcile','Обсудить сорванный план','Дайте ребёнку выбрать следующее занятие.',()=>{
+   delete p.dispute;adjust642(p,'trust',2);f.nextStudy=s.day+1
+  },section)
+ }
+ function householdDay65(s,x,day,emit){
+  const l=x.live65,f=x.family642,p=f?.person
+  if(!f)return
+  const agenda=x.stage13?.npc648||l.npc648
+  const marina=agenda?.history.at(-1)?.people.find(a=>a.who==='marina')
+  if(partner65(x)&&marina?.status==='busy'&&marina.plan==='редакционные задачи'){
+   const w=f.partnerWallet??={shifts:0,earned:0,spent:0,balance:0}
+   w.shifts++;w.earned+=900;w.balance+=900;w.lastShift=day
+  }
+  if(!p)return
+  if(f.study&&day>=f.study.due){
+   delete f.study;f.nextStudy=s.day+2;p.dispute=true;adjust642(p,'trust',-3)
+  }
+  if(!adult642(s,x)||p.kind==='mentor')return
+  if(!p.employment){
+   p.employment={role:p.education>=10?({creative:'Иллюстратор',practical:'Техник',social:'Администратор'}[p.interest]||'Помощник редактора'):'Стажёр',
+    applied:s.day,status:'собеседование',shifts:0,balance:0}
+   return
+  }
+  const j=p.employment
+  if(j.status==='собеседование'&&s.day>=j.applied+(p.education>=10?2:5)){
+   j.status='работает';j.start=s.day
+   emit([message('lexi',p.name+' самостоятельно нашёл работу. Должность — '+j.role+'.')],'family65.job')
+  }
+  if(day>=j.start&&weekday647(day)<5){
+   j.shifts++;j.balance+=j.role==='Стажёр'?450:850;j.lastShift=day
+   if(j.shifts===10){p.independent=day;adjust642(p,'trust',3)}
+  }
+ }
  function socialMenu(s,x){
   const rows=[],l=x.live65
   const add=(id,label,note,run,section='Сегодня')=>rows.push({id,label,note,run,section})
@@ -3502,6 +3636,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    })
    return rows
   }
+  romance65(s,x,add)
+  household65(s,x,add)
   for(const [tag,c] of Object.entries(l.circles||{}))
    add('club.'+tag,tag,names651(c.members)+' · '+(c.warmth>0?'рады видеть тебя':c.warmth<0?'ждут, что ты сдержишь слово':'знакомятся'),null,'Компании')
   for(const id of people651){
@@ -3522,6 +3658,19 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const l=x.live65,t=l.today
   const paid=shift||delta>0&&(e.t==='journey339'&&e.kind==='mission'||e.t==='world359'&&e.kind==='daily')
   const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(e.t)
+  if(e.t==='life349'&&e.kind==='sleep'||e.t==='journey339'&&e.kind==='roomStay')
+   l.night={day:s.day,region:e.hotel?network269Region(e.hotel):place(s)}
+  if(e.t==='life349'&&e.kind==='explore'){
+   if(l.date?.target===s.day&&l.date.kind===e.kindOf&&l.date.region===place(s))l.date.proof=s.day
+   const f=x.family642
+   if(f?.study&&e.kindOf==='walk'&&!adult642(s,x)){
+    adjust642(f.person,'education',f.person.schoolDay?5:2);adjust642(f.person,'trust',2)
+    f.nextStudy=s.day+3;delete f.study
+   }
+  }
+  if(e.kind==='choose636'&&['again.home','love.future','love.status'].includes(e.id)&&['space','solo','split','friend'].includes(e.choice)){
+   delete l.date;delete l.home
+  }
   if(paid||manage)t.work=true
   if(paid)t.paid=true
   if(e.t==='bank279'&&['deposit','pay'].includes(e.kind))t.money=true
@@ -3532,6 +3681,17 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const l=x.live65,day=before.day
   if(l.last===day)return
   l.last=day
+  dateDay65(s,x,day,emit)
+  householdDay65(s,x,day,emit)
+  const group=circle651(x)?.invite
+  if(committed65(x)&&group?.status==='kept'&&group.closed===day&&!group.people.includes('marina')){
+   l.outings=(l.outings||0)+1
+   if(l.outings>=2&&!l.tension){
+    l.tension='Ревную к вашим общим вечерам. Мне не хватает наших прогулок.'
+    emit([message('marina',l.tension)],'date65.jealous')
+   }
+  }
+  if(l.date||l.lastMeeting?.startsWith('День '+day+' ·'))l.outings=0
   const labels={work:'Рабочий день',money:'Деньги на будущее',family:'Семейное решение',rest:'Время на отдых'}
   for(const id of people651){
    const p=l.people[id],profile=profiles[id]
@@ -3552,6 +3712,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
     const group=circle651(x)?.invite
     if(group?.closed===day&&group.status==='kept'&&group.people.includes(r.who)){r.plan=outings65[group.kind||'walk'].split(' · ')[0]+' · '+names651(group.people);r.status='kept';continue}
     const p=l.people[r.who],profile=profiles[r.who]
+    if(r.who==='marina'&&l.lastMeeting?.startsWith('День '+day+' ·')){r.status='kept';r.plan=l.lastMeeting;continue}
     if(meeting?.people.includes(r.who)){
      r.plan='Встреча в кафе · '+names651(meeting.people)
      feel(x,r.who,meeting.kind==='friendship'?1:-2,day,r.plan)

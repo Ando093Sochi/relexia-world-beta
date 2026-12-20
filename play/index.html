@@ -10934,6 +10934,7 @@ function personal632Board(){
  const s=S(),v=M.personal632View(s);
  sheet('Личная история',v.done+' / '+v.total+' эпизодов · Марина, Лекси и Релекс');
  const p=para('Доверие Марины: '+(v.trust>0?'+':'')+v.trust);p.dataset.personalStory='true';
+ if(v.history.length){const latest=v.history.at(-1),result=para('Последствие последнего решения: '+latest.result);result.dataset.personalStoryResult=latest.id;}
  if(v.current){
   para(v.current.title);para(v.current.scene);
   for(const o of v.current.options)add(o.label,()=>{if(event('story449','personal632',{id:v.current.id,choice:o.id}))personal632Board()},'');

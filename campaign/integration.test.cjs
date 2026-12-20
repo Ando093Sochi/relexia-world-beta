@@ -138,3 +138,27 @@ test('hotel efficiency ranks comparable operating hotels by daily result per ava
  a.equal(JSON.stringify(rows),before);
  a.equal(performance([]).occupancy,null);
 });
+
+test('main story has twelve distinct narrative openings and earned endings; prior choices affect dialogue without changing saves',()=>{
+ const at=html.indexOf('function story631Dialogue('),end=html.indexOf('function story631Render(',at);
+ a.ok(at>=0&&end>at,'narrative scenes must exist');
+ const {dialogue}=vm.runInNewContext(html.slice(at,end)+';({dialogue:story631Dialogue})');
+ const openings=[],endings=[];
+ for(let id=73;id<=84;id++){
+  const s={};const before=JSON.stringify(s),intro=dialogue(s,id,'opening');
+  a.ok(intro.length>=2,id+' opening');a.equal(dialogue(s,id,'ending').length,0);
+  a.equal(JSON.stringify(s),before);
+  s['campaign'+id]={done:true};const ending=dialogue(s,id,'ending');
+  a.ok(ending.length>=2,id+' ending');openings.push(intro.join(' '));endings.push(ending.join(' '));
+ }
+ a.equal(new Set(openings).size,12);a.equal(new Set(endings).size,12);
+ const service={campaign73:{choice:'service',done:true}},sales={campaign73:{choice:'business',done:true}};
+ a.notEqual(dialogue(service,74,'opening').join(' '),dialogue(sales,74,'opening').join(' '));
+ const price={campaign75:{choice:'price',done:false}},staff={campaign75:{choice:'staff',done:false}};
+ a.notEqual(dialogue(price,75,'choice').join(' '),dialogue(staff,75,'choice').join(' '));
+ a.equal(dialogue({},76,'choice').length,0);
+ a.notEqual(dialogue({campaign76:{choice:'fast'}},76,'choice').join(' '),dialogue({campaign76:{choice:'slow'}},76,'choice').join(' '));
+ const state={campaign76:{choice:'fast',done:true}};const before=JSON.stringify(state);dialogue(state,76,'ending');a.equal(JSON.stringify(state),before);
+ const k=html.indexOf('function story79Home(){'),last=html.indexOf('\nfunction ',k+1);
+ a.ok(html.slice(k,last).includes("add('Большие переговоры',story80Home,primary)"));
+});

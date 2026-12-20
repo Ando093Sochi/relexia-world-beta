@@ -6256,26 +6256,48 @@ const daily634Scenes=Object.freeze({
   {id:'mediate',label:'Предложить спокойно обсудить планы',delta:2,result:'Вы находите вариант, подходящий всем.'},
   {id:'accuse',label:'Резко обвинить второго знакомого',delta:-2,result:'Разговор заканчивается ссорой. Люди неохотно обращаются к тебе за советом.'},
   {id:'pass',label:'Не вмешиваться',delta:0,result:'Знакомые продолжают обсуждение без тебя.'}]},
+ reunion:{title:'Встреча со знакомым',scene:'Вы снова встречаетесь и вспоминаете прошлый разговор. Знакомый предлагает провести время вместе.',options:[
+  {id:'talk',label:'Остановиться и пообщаться',delta:2,result:'Вы лучше узнаёте друг друга и договариваетесь встретиться снова.'},
+  {id:'pass',label:'Поздороваться и продолжить путь',delta:0,result:'Вы приветливо здороваетесь и расходитесь.'}]},
  memory:{title:'Старая встреча',scene:'Во время прогулки кто-то узнаёт тебя и напоминает о разговоре, который состоялся раньше.',options:[
   {id:'talk',label:'Остановиться и вспомнить знакомство',delta:2,result:'Вы продолжаете прежний разговор и обмениваетесь новостями.'},
   {id:'pass',label:'Поздороваться и уйти',delta:0,result:'Вы обмениваетесь коротким приветствием.'}]}
 });
+// 63.5 — persistent regional acquaintances, compatible with pre-63.5 event history.
+const daily635Names=Object.freeze({adler:'София',central:'Илья',resort:'Алина',mountain:'Никита',armenia:'Ани',gagra:'Леван',gudauta:'Тамара',sukhum:'Астамур',machara:'Мадина',tuapse:'Егор'});
+function daily635Contacts(x){
+ if(x.contacts)return Object.fromEntries(Object.entries(x.contacts).map(([k,v])=>[k,{...v}]));
+ const contacts={};
+ for(const r of x.history||[]){
+  if(!r.region||!r.delta)continue;
+  if(r.delta>0||contacts[r.region]){
+   const c=contacts[r.region]??={region:r.region,name:daily635Names[r.region]||'Алекс',trust:0,metDay:r.day,lastDay:r.day,meetings:0};
+   c.trust+=r.delta;c.lastDay=r.day;c.meetings++;
+  }
+ }
+ return contacts;
+}
 function daily634View(s){
  const x=s.daily634||{history:[],connections:0,total:0,lastDay:0},history=x.history.map(r=>({...r}));
- const region=life349State(s).region,today=world359Today(s,region),last=history.at(-1),connections=x.connections;
+ const region=life349State(s).region,today=world359Today(s,region),last=history.at(-1),connections=x.connections,contacts=daily635Contacts(x),contact=contacts[region];
  let current=null;
  if(s.journey330?.path&&x.lastDay<s.day){
   const local=['mountain','armenia'].includes(region)?'mountain':['central','adler','resort'].includes(region)?'city':['gagra','gudauta','sukhum','machara'].includes(region)?'market':'coast';
   let pool=today.event?['festival',local,'invitation','memory']:['storm','rain','snow'].includes(today.weather)?['rain',local,'conflict','memory']:s.day%3===2?[local,'invitation','conflict','memory']:s.day%3===0?['conflict','memory',local,'invitation']:['invitation','memory',local,'conflict'];
   if(!today.event&&s.day%3===2)pool=[local,...pool.filter(id=>id!==local)];
-  const id=pool.find(k=>k!==last?.id),scene=daily634Scenes[id];
+  if(!contact)pool=pool.filter(k=>k!=='memory');
+  if(contact&&contact.trust>0&&s.day-contact.lastDay>=3&&!today.event&&!['storm','rain','snow'].includes(today.weather)&&s.day%3===1)pool=['reunion',...pool];
+  const id=pool.find(k=>k!==last?.id)||pool[0],scene=daily634Scenes[id];
   let text=scene.scene;
   if(id==='festival')text=today.event.name+'. '+text;
+  if(id==='reunion'||id==='memory')text=contact.name+' узнаёт тебя. '+text;
+  if(id==='invitation')text=contact?contact.name+' предлагает встретиться вечером и показать любимый уголок города.':'На прогулке новый человек предлагает познакомиться и показать любимый уголок города.';
+  if(id==='conflict'&&!contact)text='Два человека спорят о маршруте и просят тебя помочь найти решение.';
   if(connections>=4)text='Тебя уже узнают по прежним встречам. '+text;
   if(connections<0)text='После недавних разногласий новые знакомые ведут себя осторожнее. '+text;
   current={id,region,title:scene.title,scene:text,options:scene.options.map(o=>({id:o.id,label:o.label}))};
  }
- return {current,history,connections,total:x.total,lastDay:x.lastDay,region,date:today.cal,weather:today.weatherName};
+ return {current,history,connections,total:x.total,lastDay:x.lastDay,region,date:today.cal,weather:today.weatherName,contacts:Object.values(contacts).sort((a,b)=>b.lastDay-a.lastDay||a.name.localeCompare(b.name))};
 }
 function daily634Event(s,e){
  exact109(e,'t,kind,day,id,choice');
@@ -6285,6 +6307,12 @@ function daily634Event(s,e){
  const option=daily634Scenes[c.id].options.find(o=>o.id===e.choice);
  if(!option)throw Error('Недоступный выбор');
  const x=s.daily634??={history:[],connections:0,total:0,lastDay:0};
+ const contacts=x.contacts??=daily635Contacts(x);
+ const known=contacts[c.region];
+ if(option.delta>0||known){
+  const person=contacts[c.region]??={region:c.region,name:daily635Names[c.region]||'Алекс',trust:0,metDay:s.day,lastDay:s.day,meetings:0};
+  person.trust+=option.delta;person.lastDay=s.day;person.meetings++;
+ }
  x.connections+=option.delta;x.total++;x.lastDay=s.day;
  x.history.push({id:c.id,title:c.title,choice:option.id,label:option.label,result:option.result,day:s.day,region:c.region,delta:option.delta});
  if(x.history.length>120)x.history.shift();
@@ -11079,6 +11107,11 @@ function daily634Board(){
  sheet('События жизни','День '+s.day+' · '+M.life349Regions[v.region].name+' · '+v.weather);
  const p=para('Знакомства и доверие: '+(v.connections>0?'+':'')+v.connections+' · встреч: '+v.total);p.dataset.dailyLife='true';
  if(v.history.length)para('Последнее событие: '+v.history.at(-1).result);
+ if(v.contacts.length){
+  const details=el('details');details.className='rw441zone';const summary=el('summary');summary.textContent='Мои знакомые · '+v.contacts.length;details.append(summary);
+  for(const person of v.contacts){const p=el('p');p.textContent=person.name+' · '+M.life349Regions[person.region].name+' · доверие '+(person.trust>0?'+':'')+person.trust+' · встреч '+person.meetings;details.append(p);}
+  rows.append(details);
+ }
  if(c){
   para(c.title);const scene=para(c.scene);scene.dataset.dailyEncounter=c.id;
   for(const o of c.options)add(o.label,()=>{if(event('story449','daily634',{id:c.id,choice:o.id}))daily634Board()});

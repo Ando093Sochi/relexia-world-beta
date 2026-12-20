@@ -219,3 +219,16 @@ test('daily life encounters follow the game calendar and location and cannot be 
  s.day=21;q=M.daily634View(s);a.ok(q.current);a.notEqual(q.current.id,'mountain','avoid immediately repeating encounter');
  a.equal(M.daily634View(JSON.parse(JSON.stringify(s))).connections,4);
 });
+
+
+test('daily life remembers named regional acquaintances, migrates old saves and offers actual reunions',()=>{
+ let s=fresh();const choose=(state,q,id)=>M.step(state,{t:'story449',kind:'daily634',day:state.day,id:q.current.id,choice:id});
+ let q=M.daily634View(s);a.equal(q.current.id,'festival');const cash=s.cash;s=choose(s,q,'join');q=M.daily634View(s);
+ a.equal(q.contacts.length,1);const name=q.contacts[0].name;a.equal(q.contacts[0].region,'adler');a.equal(q.contacts[0].trust,2);a.equal(q.current,null);
+ a.throws(()=>choose(s,{current:{id:'festival'}},'join'));
+ const saved=JSON.parse(JSON.stringify(s));a.equal(M.daily634View(saved).contacts[0].name,name);
+ const legacy=JSON.parse(JSON.stringify(s));delete legacy.daily634.contacts;a.equal(M.daily634View(legacy).contacts[0].name,name);
+ let re=null;for(let day=20;day<80;day++){s.day=day;const v=M.daily634View(s);if(v.current?.id==='reunion'){re=v;break}}
+ a.ok(re);a.ok(re.current.scene.includes(name));s=choose(s,re,'talk');a.equal(M.daily634View(s).contacts[0].trust,4);a.equal(s.cash,cash);
+ s.day+=3;s=M.step(s,{t:'life349',kind:'travel',day:s.day,to:'mountain',mode:'bus'});a.equal(M.daily634View(s).contacts[0].region,'adler');a.notEqual(M.daily634View(s).current?.id,'reunion');
+});

@@ -7621,6 +7621,19 @@ function network547Alerts(rows){
  return out.sort((a,b)=>b.priority-a.priority||b.debt-a.debt||a.amount-b.amount||a.name.localeCompare(b.name,'ru'))
 }
 
+// 62.9: independent liquidity preview; no changes to simulation or saved balances.
+function network629Finance(cash,q){
+ const num=v=>Number.isFinite(v)?v:0;
+ const balance=num(cash),debt=Math.max(0,num(q.debt)),budget=Math.max(0,num(q.remainingBudget));
+ let receipts=0,payments=0;
+ for(const r of q.rows){
+  const n=num(r.projectedCash);
+  if(n>0)receipts+=n;else payments-=n;
+ }
+ const net=receipts-payments,projectedBalance=balance+net;
+ return {receipts,payments,net,projectedBalance,projectedShortfall:Math.max(0,-projectedBalance),debtShortfall:Math.max(0,debt-Math.max(0,balance)),budgetAvailable:Math.min(budget,Math.max(0,balance))};
+}
+
 function network548Board(){
  const s=S(),q=network548Closed(s,M);
  sheet('Финансовый отчёт · закрытые сутки','День '+q.day+' · отчёт по существующим начислениям, без повторных выплат.');
@@ -7664,6 +7677,14 @@ function network547Board(){
  const s=S(),q=network547Summary(s,M),modes={owner:'Собственность',lease:'Аренда',manager:'Договор управления',units:'Апартаменты'};
  sheet('Офис собственника','Единый обзор действующих договоров. Игровые RC. Офис не проводит начисления и не создаёт новый кошелёк.');
  para('Общий кошелёк '+fmt(s.cash)+' · день '+s.day+' · договоров '+q.rows.length+' · гостиниц целиком '+q.wholeCount+' · работают '+q.openCount);
+ const f=network629Finance(s.cash,q);
+ const financeHeading=para('Ликвидность · прогноз закрытия договоров');financeHeading.dataset.ownerFinance='true';
+ para('Поступления '+fmt(f.receipts)+' · платежи '+fmt(f.payments)+' · чистый поток '+fmt(f.net));
+ para('Условный остаток после договоров '+fmt(f.projectedBalance)+(f.projectedShortfall?' · дефицит '+fmt(f.projectedShortfall):''));
+ para('Коммунальный долг сейчас '+fmt(q.debt)+(f.debtShortfall?' · не хватает для полного погашения '+fmt(f.debtShortfall):' · текущих средств достаточно')+' · доступно к автозакупкам '+fmt(f.budgetAvailable));
+ para('Прогноз не включает все операции личного кошелька. Долг и лимит закупок показаны отдельно, не вычитаются повторно и не означают автоматическое списание.');
+ add('Капитал и обязательства',capitalBoard,'primary');
+
  const alerts=network547Alerts(q.rows);
  const heading=para('Требуют внимания: '+alerts.length+' / '+q.rows.length);heading.dataset.ownerAlerts='true';
  if(!alerts.length)para(q.rows.length?'По текущим показателям замечаний нет.':'Добавьте первый объект, чтобы отслеживать его показатели.');

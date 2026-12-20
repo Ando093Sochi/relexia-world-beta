@@ -35,3 +35,15 @@ test('65.3 · individual reactions, initiative, memory, repeat protection',()=>{
  a.ok(p.artem.mood>p.sergey.mood);a.equal(p.sergey.memories.at(-1).text,'Время на отдых')
  a.equal(g.s.cash,cash);g.reload()
 })
+test('65.4 · one rolling agenda, work, changed plans, progress and unsolicited letters',()=>{
+ const g=play(require('./legacy-639.json'))
+ g.social('start')
+ const l=g.x.live65,n=l.npc648
+ a.equal(n.forecast.length,7)
+ for(let i=0;i<60;i++)g.day()
+ a.equal(n.history.length,14);a.equal(n.days,60)
+ a.ok(n.history.flatMap(d=>d.people).some(r=>r.plan.includes('смена по просьбе')))
+ a.ok(Object.values(l.people).some(p=>p.achieved))
+ a.ok(g.x.messages.some(m=>m.source.startsWith('news65.')))
+ g.reload()
+})

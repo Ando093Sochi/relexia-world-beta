@@ -30,3 +30,20 @@ jobs:
           node campaign/mobile-smoke.cjs
           node campaign/foundation-mobile.cjs
           node campaign/final-mobile.cjs
+  webkit:
+    if: github.ref_name == 'story-social-65-complete'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: WebKitGTK touch layout, replay and offline cache
+        env:
+          WEBKIT_DISABLE_COMPOSITING_MODE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth
+          xvfb-run -a python3 campaign/webkit-mobile.py 320 --six --nine --ten --eleven --twelve
+          for width in 320 360 390; do
+            xvfb-run -a python3 campaign/webkit-mobile.py "$width" --resume639 --ten --eleven --twelve
+          done

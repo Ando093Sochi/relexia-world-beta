@@ -377,7 +377,7 @@ test('synthetic data only: 15 chapter gates, native action/date/phase, optional 
  events.push({...make(1),id:'extra',type:'side'});
  const opts={profiles:{artem:{schedule:[1]}},legacy:()=>[],events};
  a.throws(()=>createFoundation({...opts,events:[make(1),make(1)]}));
- const src=html.slice(start,end).replace('return {profiles,events,legacy,facts,observeLife};', 'return {profiles,events:'+JSON.stringify(events)+',legacy};');
+ const src=html.slice(start,end).replace('return {profiles,events,legacy,facts,observeLife,socialMenu,socialDay};', 'return {profiles,events:'+JSON.stringify(events)+',legacy};');
  a.ok(src.includes('test.15'));
  const model=vm.runInNewContext(src+';RW39',{structuredClone,console,window:{}});
  const log=[...start636,{t:'life107',kind:'start',day:1}];

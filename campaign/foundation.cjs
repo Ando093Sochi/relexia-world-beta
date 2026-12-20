@@ -1664,6 +1664,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(end)x['stage'+end].close=snap640(s,x)
    if(e.id==='dark.decision'){x.stage10.plan={cash:s.cash,day:s.day};delete x.stage10.proof.managed}
    if(e.id==='dark.end')x.stage10.ending=x.done[e.id].variant
+   if(e.id==='again.terms')for(const key of ['managed','policy','staff','repair','sign'])delete x.stage11.proof[key]
    if(e.id==='again.end')x.stage11.method=x.done['again.improve'].choice
    if(e.id==='scale.end')x.outlook640={crisis:x.stage10.ending,recovery:x.stage11.method,goal:e.choice,
     strategy:x.done['scale.route'].choice,family:x.done['again.home'].choice,priority:x.done['scale.price'].choice,
@@ -1689,7 +1690,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(k==='explore'&&e.kindOf==='walk')put('walk')
   }
   if(type==='personal399'&&k==='study')put('study')
-  if(type==='bank279'&&['pay','restructure','deposit','workout','recover','withdraw'].includes(k))put(k)
+  if(type==='bank279'&&['pay','restructure','refinance','deposit','workout','recover','withdraw'].includes(k))put(k)
   if(type==='econ229'){
    if(k==='payDebt')put('pay')
    if(k==='sign')put('sign')
@@ -1705,7 +1706,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
     const net=rows.rows.reduce((n,v)=>n+v.amount,0)
     t.proof.closed={day:before.day,text:'Расчёт договоров',delta:net}
     const impact=t.proof.policy||t.proof.staff||t.proof.repair||t.proof.sign
-    if(impact&&rows.rows.some(r=>r.id===impact.id))t.proof.managed={day:before.day,text:'После изменений · '+econ229Data[impact.id].name,delta:rows.rows.find(r=>r.id===impact.id).amount,id:impact.id}
+    if(impact&&(ch!==11||impact.id===target640(s,x)&&impact!==t.proof.sign)&&rows.rows.some(r=>r.id===impact.id))t.proof.managed={day:before.day,text:'После изменений · '+econ229Data[impact.id].name,delta:rows.rows.find(r=>r.id===impact.id).amount,id:impact.id}
    }
   }
   if(ch===10&&t.plan){
@@ -1713,6 +1714,13 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(k==='explore'&&type==='life349'&&delta===0&&finance(s).funded)put('thrift')
    if(type==='econ229'&&['payDebt','exit','sellUnit252','sellRitsa251','accept255'].includes(k)||type==='bank279'&&k==='pay'&&delta<0)put('cut')
    if(t.proof.managed?.day>=t.plan.day&&type==='day')t.proof.turn=t.proof.managed
+  }
+  if(ch===11){
+   if(type==='grace199'&&k==='visit'&&e.hotel===target640(s,x)||type==='journey339'&&k==='roomStay'&&e.hotel===target640(s,x)||type==='city179'&&k==='travel'&&e.to===target640(s,x))put('visit')
+   if(x.done['again.terms']){
+    if(type==='life349'&&k==='explore')put('field')
+    if(type==='personal399'&&k==='study')put('course')
+   }
   }
   // 640 operations
  }
@@ -1776,6 +1784,95 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  side10('peace','Снова на связи','artem','Артём · На фото узнаю причал. Всё-таки дошёл?',[reply('ok','Да. В следующий раз напишу раньше','artem','Артём · Ладно. Договорились.',{trust:1,resentment:-1})],mark(10,'walk'))
  side10('income','Второй источник','sergey',[rec640(10,'shift'),rec640(10,'gig')],[O('mix','Сопоставить заработок','Два источника уже дали деньги.')],mark(10,'shift'),mark(10,'gig'))
  side10('task','Задача наставника','lexi',rec640(10,'gig'),[O('receipt','Сохранить чек','Выплата учтена один раз.')],mark(10,'gig'))
+ // 11 · A proposal is not evidence of delivery.
+ const again=arc(11,'again','dark.end')
+ const act11=k=>mark(11,k)
+ const courses640={restore:'Оздоровить свой объект',career:'Вернуться к профессии',new:'Открыть новое дело',manage:'Взять гостиницу в управление',units:'Изучать недвижимость',invest:'Инвестировать',solo:'Оставить время себе'}
+ const projects640=['ritsa','nairi','imperial','don']
+ const market640=(s,k)=>{
+  const q=season53Profile(s,k),h=dev61Plot(s,network269Region(k)+'_1'),r=lifeName(network269Region(k))
+  return r+' · '+econ229Data[k].name+' · '+q.period+', '+q.occupied+'/'+q.capacity+' номеров, тариф '+(q.rate||'—')+' RC'+(h?' · земля от '+h.land+' RC':'')
+ }
+ const survey640=s=>projects640.map(k=>market640(s,k)).join('. ')
+ const target640=(s,x)=>x.done['again.offer']?.choice||active640(s)[0]||x.outlook639.project
+ const hotel640=(s,x)=>{
+  const id=target640(s,x),p=econ229Forecast(id,'base',econ229Calendar(s.day).month)
+  return market640(s,id)+'. Модель месяца · выручка '+p.gross+', эксплуатация '+p.opex+', в ней штат '+p.staff+', после остальных удержаний '+p.net+' RC.'
+ }
+ const quote640=(s,x)=>{
+  const id=target640(s,x),c=book640(s)[id]
+  if(c)return 'Уже оформлено · '+mode640[c.mode]+'. Накоплено по договору '+c.earned+' RC.'
+  return ['manager','lease','owner'].map(mode=>{
+   const q=econ229Quote(id,mode,s)
+   return mode640[mode]+' · '+(q?('вход '+q.price+' RC, резерв '+q.reserve+(q.term?', срок '+q.term+' дн.':'')+(q.price+q.reserve>s.cash?' — денег мало':'')):'недоступно')
+  }).join('. ')+(econ229Open(s,id)?'. Проверь договор в карточке.':'. Для договора нужно пройти задание на объекте.')
+ }
+ const compare640=(s,x)=>[x.stage10.open,x.stage10.close,snap640(s,x)].map((p,i)=>
+  ['До кризиса','После','Сейчас'][i]+' · д. '+p.day+' · кошелёк '+p.cash+', банк и операционный долг '+(p.bank+p.owing)+', активы по оценке банка '+(p.property+p.deposit+p.fund)+', смен '+p.shifts+', доверие Марины '+p.trust+', репутация '+p.standing+'. За закрытый день · заработок '+p.income+', оборот '+p.turnover+', эксплуатация '+p.cost+', итог договоров '+p.result+' RC.').join(' ')
+ facts.neg640=(s,x,k)=>{
+  const id=target640(s,x),q=econ229Quote(id,k,s)
+  return !!q&&!book640(s)[id]&&econ229Open(s,id)&&!econ229State(s).debt&&s.cash>=q.price+q.reserve
+ }
+ facts.site640=(s,x)=>!!book640(s)[target640(s,x)]
+ facts.link640=(s,x)=>x.promises.control640?.status==='broken'||x.promises['venture.report']?.status==='broken'||x.npc.denis.resentment>0
+ const plan11=(s,x)=>'Цель · '+courses640[x.done['again.want'].choice]+'. '+({
+  restore:'Начни со своих ведомостей.',career:'Сергей оставил контакт смены.',new:'Сравни цены входа и аренды.',manage:'Виктор ждёт расчёт по номеру.',units:'Посмотри, что осталось в продаже.',invest:'Сравни депозит с сезонным риском.',solo:'Можешь ограничиться выездом без договора.'
+ })[x.done['again.want'].choice]
+ again('morning','Новое утро','lexi',[(s,x)=>endings640[x.stage10.ending]+'. Вчера вечером ты оставил себе записку: «Не забыть, с чего начинал».',cash640,data639('inventory'),data639('career')],[
+  O('past','Открыть прежние расчёты',result640),O('now','Сначала проверить резерв',data639('reserve'))])
+ again('want','Чего я хочу','lexi','Лекси · Восемь утра. Кто первым получит твой звонок, если сегодня можно всё поменять?',Object.entries(courses640).map(([k,label])=>O(k,label,'Первый ориентир · '+label)))
+ again('ties','Старые связи','denis',[
+  V('repair',['Денис · За прошлый отчёт я потом один объяснялся. Готов к разговору, когда будет свежая ведомость.'],[O('proof','Покажу выполненный заказ','После оплаты можно вернуть доверие.'),O('space','Дай мне время','Можно работать самостоятельно.')],F('link640')),
+  V('ally',['Денис · Мы тогда до копейки сошлись. Помнишь? Виктор как раз спросил, кто умеет проверять цифры.'],[reply('yes','Представь меня','denis','Виктор получил контакт. Договор ещё впереди.',{respect:1}),O('solo','Сам перезвоню','У тебя остался номер приёмной.')],['promise','control640','kept']),
+  V('work',[plan11,'Сергей · Скажу честно, на что могу рекомендовать. Стаж проверят в любом случае.'],[reply('job','Давай начнём с одной задачи','sergey','Сергей присылает условия.',{trust:1}),O('solo','Осмотрюсь самостоятельно','Маршруты остаются открыты.')])])
+ again('offer','Возможность','sergey',[plan11,survey640,'Виктор · Выбери объект. По каждому есть своя история. Там, где сегодня аншлаг, весной может быть пусто.'],
+  projects640.map(id=>O(id,({ritsa:'Адлер · Рица',nairi:'Сочи · Наири',imperial:'Поляна · Империал',don:'Абхазия · Тихий Дон'})[id],s=>market640(s,id))))
+ again('terms','Первый договор','sergey',[hotel640,quote640,'Виктор · Что берёшь на себя? Договор подписывается в отеле. Для пробы подойдёт оплаченное поручение или смена. Можно просто изучить район пешком.'],[
+  ...['owner','manager','lease'].map(k=>gate(O(k,'Обсудить · '+mode640[k],'Открой карточку, подтверди условия и измени работу отеля.'),F('neg640',k))),
+  gate(O('current','Работать по текущему договору','Измени цену, рекламу или кадры и закрой сутки.'),F('site640')),
+  O('practice','Выполнить пробный заказ','Оплата только после штатной проверки. Для отчёта нужна вторая задача, курс или прогулка по району.'),
+  O('pass','Отложить договор и осмотреть район','Пройдись бесплатно и сравни район с другим регионом. При желании можно взять заказ.')])
+ again('improve','Время перемен','sergey',[
+  V('hotel',[rec640(11,'managed'),result640,'Виктор · Где будем искать причину, если завтра результат просядет?'],[reply('hotel','Сравню тариф и фонд смен','sergey','Виктор берёт ведомость на встречу.',{respect:2}),O('cost','Пройдусь по списаниям','Расходы видны в бухгалтерии.')],act11('managed')),
+  V('career',[rec640(11,'delivery'),'Сергей · Первую задачу закрыл. Расскажи, что заметил на второй проверке.'],[reply('practice','Покажу, как сократить очередь','sergey','Сергей просит передать опыт новичкам.',{respect:2}),O('solo','Проверю сам','Выплата за работу осталась у тебя.')],act11('delivery'),act11('repeat|field|course')),
+  V('field',[rec640(11,'field'),'Лекси · Ты увидел всё своими глазами. Что важно для тех, кто приедет без машины?'],[O('local','Сколько идти от остановки','Ты отметил пеший путь.'),O('view','Где можно отдохнуть бесплатно','В списке остались открытые места отдыха.')],act11('field'),OR(D('again.terms','pass'),later('again.terms',1)))])
+ again('home','Совместное будущее','marina',[
+  V('pair',[family639,(s,x)=>'Марина · После того вечера '+(x.done['dark.home'].choice==='later'?'я рада, что ты позвонил заранее.':'мне хочется чаще оставаться дома.')+' Что мы сейчас можем планировать?'],[
+   reply('family','Сначала договоримся о быте','marina','Вы оставили воскресенье для разговора о семье.',{closeness:2}),
+   reply('goal','Отложим на общую поездку','marina','Деньги пока на твоём счету.',{trust:1}),O('space','Нужны отдельные планы','Адрес и платежи не изменились.')],pair),
+  V('friend',['Марина · У меня новая выставка. Заглянешь без всяких обязательств?'],[reply('friend','Как друг — с радостью','marina','Марина прислала афишу.',{sympathy:1}),O('solo','Пока хочу побыть один','Марина не настаивает.')],talk),
+  V('independent',['Артём · Я на неделю один в горах. Иногда полезно услышать собственные мысли.'],[O('solo','Оставлю себе несколько свободных дней','В планах свободные выходные.'),reply('friend','Пришли снимок, когда вернёшься','artem','Артём · Договорились.',{trust:1})])])
+ again('regions','За пределами города','artem',[survey640,'Артём · Смотри, как отличаются расстояния и цена ночи. Можно выехать или сравнить предложения из дома.'],[
+  gate(O('trip','Показать билет',rec640(11,'travel')),act11('travel')),O('compare','Сравнить удалённо',data639('route')),O('land','Сравнить участки',P('land'))])
+ again('meeting','Большая встреча','denis',[
+  V('signed',[quote640,'Виктор · Один объект в руках. Второй не возьмёшь, пока не поймёшь, кто заменит тебя завтра.'],[O('run','Сначала отлажу процессы','Штаб доступен у действующих объектов.'),O('later','Отложу расширение','Новых платежей нет.')],F('site640')),
+  V('counter',[quote640,'Виктор · На предложенных условиях я не подпишу. Принеси смету или приходи на смену.'],[O('revise','Пересмотреть условия',hotel640),reply('work','Начнём с подмены','sergey','Сергей присылает список вакансий.',{trust:1}),O('no','Выйти из переговоров','Тебе возвращают бумаги.')],N(F('neg640','manager'))),
+  V('offer',[quote640,'Виктор · Я видел твой резерв. Готов обсудить управление, но сначала прочти условия выхода.'],[O('open','Получить проект договора','Проверь цену и подтверди договор в карточке.'),O('no','Отказаться','Подписи нет.')])])
+ again('report','Результаты','relex',compare640,[O('flow','Разобрать движение денег',(s,x)=>'Изменение кошелька с начала кризиса '+(s.cash-x.stage10.open.cash)+' RC. Включает покупки, переводы и финансирование.'),O('people','Сверить карьеру',data639('career'))])
+ again('next','Новое предложение','denis',[(s,x)=>active640(s).length?'Денис · Можем сравнить два договора и посмотреть, где нужен управляющий.':'Денис · Есть расчёты по участкам и найму. Один комплект могу оставить тебе.',cash640],
+ routes640({network:['Посмотреть сеть','Решение о каждом договоре отдельно.'],build:['Запросить проект','В смете будут земля и этапы.'],invest:['Подобрать вложение','Откроем портфель.'],later:['Не сейчас','Обязательств не возникло.']}))
+ again('end','Большие амбиции','lexi',[plan11,data639('reserve'),family639,'Лекси · Чему ты теперь доверяешь больше?'],routes640({grow:['Результату своей работы','Сначала проверим возможность расширения.'],hold:['Своему запасу','Будем сравнивать покупки с платежами.'],life:['Свободному времени','Сохраним возможность отказаться от масштаба.']}))
+ const optional11=(k,title,who,lines,choices,...terms)=>opt640(11,k,title,who,lines,choices,...terms)
+ optional11('why','Откуда взялся кризис','relex',(s,x)=>x.history.find(h=>h.id==='dark.news').lines[1],[O('then','Сравнить с текущим положением',compare640)])
+ optional11('budget','Личный бюджет','lexi',[data639('housing'),scope640],[O('calc','Пересчитать запас',flow640)])
+ optional11('pay','Переговоры о задолженности','relex',cash640,[O('debt','Сверить изменённый график',flow640)],act11('pay|restructure|workout|refinance'))
+ optional11('shift','Дополнительная смена','sergey',rec640(11,'shift'),[reply('close','Передать смену','sergey','Сергей отметил подмену.',{respect:1})],act11('shift'))
+ optional11('course','Повышение квалификации','lexi',data639('career'),[O('cert','Забрать отметку о курсе',rec640(11,'study'))],act11('study'))
+ optional11('name','Восстановить репутацию','sergey','Сергей · Две выполненные задачи говорят громче обещаний.',[reply('yes','Попросить рекомендацию','sergey','Сергей согласился подтвердить опыт.',{respect:2})],act11('repeat'))
+ optional11('boss','У прежнего наставника','sergey',[data639('career'),'Сергей · Помнишь свой первый заезд? Что подсказал бы сменщику?'],[reply('time','Предупредить о задержке','sergey','Сергей · Запишу для стажёра.',{trust:1}),O('help','Помочь с багажом','Сергей кивает.')])
+ optional11('visit','Осмотр объекта','sergey',hotel640,[O('record','Сохранить итоги осмотра',rec640(11,'visit'))],act11('visit'))
+ optional11('load','Загрузка объекта','relex',hotel640,[O('compare','Сверить с соседями',survey640)],D('again.offer'))
+ optional11('rate','Изменённый тариф','denis',rec640(11,'price'),[O('net','Сравнить с закрытием',result640)],act11('price'),act11('managed'))
+ optional11('cost','Проверка издержек','relex',result640,[O('before','Сравнить с исходным днём',compare640)],act11('closed'))
+ optional11('staff','Кадровое решение','sergey',rec640(11,'staff'),[O('keep','Сверить кадровую запись','Решение действует в штатном расписании.')],act11('staff'))
+ optional11('service','Улучшение сервиса','anna','Анна · После обучения гостю уже не приходится объяснять всё дважды.',[O('listen','Записать отзыв',rec640(11,'train'))],act11('train'))
+ optional11('owner','Предложение собственника','denis',quote640,[O('cost','Попросить разбивку',hotel640),O('pass','Не связывать средства','Сделка не оформлена.')],D('again.offer'))
+ optional11('trust','Восстановить доверие','denis',[rec640(11,'delivery'),'Денис · На этот раз принёс цифры. Давай посмотрим.'],[reply('share','Передать подтверждение','denis','Денис снова готов обсуждать дела.',{trust:2,resentment:-2})],act11('delivery'),F('link640'))
+ optional11('task','Заказ от знакомого','lexi',rec640(11,'gig'),[O('check','Сверить награду','Чек остался в истории.')],act11('gig'))
+ optional11('region','Выезд в другой регион','artem',rec640(11,'travel'),[reply('photo','Отправить вид из окна','artem','Артём · Узнал место!',{sympathy:1})],act11('travel'))
+ optional11('market','Сравнение объектов','denis',survey640,[O('entry','Посчитать вход на выбранный объект',quote640)],D('again.offer'))
+ optional11('repair','План реконструкции','sergey',hotel640,[O('rooms','Узнать цену восстановления',(s,x)=>'Мест для восстановления · '+ops239Gap(target640(s,x))+'. Цена шага '+ops239RepairPrice(target640(s,x))+' RC.'),O('wait','Отложить работы','Нет нового заказа.')],D('again.offer'))
+ optional11('reserve','Финансовый резерв','relex',rec640(11,'deposit'),[O('check','Проверить вклад',cash640)],act11('deposit'))
  return {profiles,events,legacy,facts,observeLife};
 }
 

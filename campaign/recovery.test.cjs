@@ -111,3 +111,50 @@ test('zero capital can recover, investor and arrears have separate variants',()=
  a.equal(h.main().variant,'invest')
  h.s.econ229={...M.econ229State(h.s),debt:100};a.equal(h.main().variant,'due')
 })
+function terms(g,goal='career',method='practice'){
+ g.pick('now');g.pick(goal);g.pick();g.pick('ritsa');g.pick(method)
+ a.ok(!g.main())
+}
+function finish11(g,method){
+ g.pick(method,'again.improve')
+ g.pick();g.pick('compare');g.pick()
+ a.match(g.main().lines[0],/До кризиса.*После.*Сейчас/)
+ for(let i=0;i<3;i++)g.pick()
+ a.equal(g.view().campaign.done,11)
+}
+function eleven(g){
+ ten(g);terms(g);g.gig();a.ok(!g.main());g.walk();finish11(g,'practice')
+}
+test('ordinary career path, native wage and inspection without buying hotel',()=>{
+ const g=game();ten(g);terms(g)
+ a.equal(g.act('shift44',null,{role:'admin',answers:[[0],[0,1,3]],rules:52}),1800)
+ a.ok(!g.main());g.walk();finish11(g,'practice')
+ a.equal(g.s.cash,22900);a.equal(Object.keys(M.econ229State(g.s).contracts).length,0);g.reload()
+})
+test('actual binding management contract, change and P&L with seeded access',()=>{
+ const g=game();ten(g);access(g);g.s.cash=1000000
+ terms(g,'manage','manager');a.equal(Object.keys(M.econ229State(g.s).contracts).length,0)
+ contract(g,'ritsa','manager');g.day();a.ok(!g.main())
+ g.act('ops239','activate',{id:'ritsa'})
+ g.act('ops239','policy',{id:'ritsa',what:'ads',value:1})
+ g.day();finish11(g,'hotel')
+ a.equal(g.s.foundation.stage11.close.turnover,0)
+ a.equal(g.s.foundation.stage11.close.result,g.s.econ229.last[0].amount)
+})
+test('declining work and a partner, travel and no required purchase',()=>{
+ const g=game();ten(g);terms(g,'solo','pass')
+ g.act('life349','travel',{to:'central',mode:'bus'})
+ a.ok(g.scene('extra11.region'));g.walk();finish11(g,'local');g.reload()
+})
+test('zero capital and a failed negotiation still allow immediate tasks',()=>{
+ const g=game();g.s.cash=0;eleven(g)
+ a.equal(g.s.cash,1150);a.equal(g.s.foundation.done['again.meeting'].variant,'counter')
+})
+test('broken report followed by a delivered assignment recovers trust',()=>{
+ const g=game();plan(g,'joint');g.gig();g.day();g.day();end10(g)
+ a.equal(g.s.foundation.promises.control640.status,'broken')
+ terms(g);a.ok(!g.scene('extra11.trust'));g.gig()
+ const before=g.s.foundation.npc.denis.trust
+ g.pick('share','extra11.trust')
+ a.equal(g.s.foundation.npc.denis.trust,before+2);g.reload()
+})

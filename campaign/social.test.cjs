@@ -88,3 +88,30 @@ test('65.5 · a walk cannot stand in for restaurant service',()=>{
  g.walk();g.day();a.equal(i.status,'missed');a.equal(q.groupTotals.broken,1)
  g.day();a.equal(q.groupTotals.broken,1);g.reload()
 })
+test('65.7 · witness provenance, no idle gossip, no second penalty for a missed meeting',()=>{
+ const g=play(),q=joinCircle(g),l=g.x.live65
+ for(let n=0;n<16;n++)g.day()
+ a.ok(!l.news?.length)
+ g.gig();g.day()
+ a.equal(l.news.length,1);a.equal(l.news[0].source,'sergey')
+ const before=q.reputation.score
+ const i=offer(g);g.pick('extra13.groupinvite','accept')
+ while(g.s.day<=i.target)g.day()
+ a.equal(q.reputation.score,before-2);a.equal(l.news.at(-1).source,i.people[0])
+ const size=l.news.length;g.day();a.equal(l.news.length,size);a.equal(q.reputation.score,before-2)
+ g.reload()
+})
+test('65.7 · established friendship carries sourced impressions once, recovery remains possible',()=>{
+ const g=play(),q=joinCircle(g),l=g.x.live65
+ for(let i=0;i<60;i++)g.day()
+ for(let n=0;n<6;n++){
+  const i=offer(g)
+  g.pick('extra13.groupinvite','accept')
+  while(g.s.day<=i.target)g.day()
+ }
+ const heard=l.news.filter(m=>m.recipient)
+ a.ok(heard.length>0,JSON.stringify(l.news))
+ for(const m of heard){a.ok(m.credibility>=2);a.notEqual(m.source,m.recipient)}
+ a.ok(q.reputation.score>=-20);a.equal(g.x.outlook643.ending,'newlife')
+ g.reload()
+})

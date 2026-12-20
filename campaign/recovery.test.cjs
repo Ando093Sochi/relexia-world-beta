@@ -707,3 +707,58 @@ test('64.6 · work pressure is triggered by actual closed workdays and recovery 
  a.equal(g.s.foundation.stage13.rhythm.stress,40);a.equal(p().high,false);a.equal(p().recoveryDays,3)
  a.equal(p().history.length,2);g.reload()
 })
+
+
+function calendar647(g){
+ to13(g);g.pick('review','price.overload');g.pick('enable','extra13.calendar')
+ g.day()
+ const c=g.s.foundation.stage13.calendar647
+ a.equal(c.active,'artemwalk');a.ok(g.scene('appointment13.artemwalk'))
+ return ()=>g.s.foundation.stage13.calendar647
+}
+function work647(g){
+ const role=M.careerRole('admin'),answers=M.workGame44(g.s,role)[2].map((r,j)=>M.order52(g.s,role,j)||r[3])
+ a.ok(g.act('shift44',null,{role:'admin',answers,rules:52})>0)
+}
+test('64.7 · booked free day requires actual action on exact scheduled date, not just waiting',()=>{
+ const g=game(),c=calendar647(g),cash=g.s.cash,trust=g.s.foundation.npc.artem.trust
+ g.pick('accept','appointment13.artemwalk')
+ const date=c().history[0].target
+ a.ok(date>g.s.day)
+ g.walk()
+ while(g.s.day<date)g.day()
+ a.equal(c().history[0].status,'booked')
+ g.walk();g.day()
+ a.equal(c().history[0].status,'kept');a.equal(g.s.foundation.npc.artem.trust,trust+2)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('64.7 · actual work conflicts with booked private day, even after a walk',()=>{
+ const g=game(),c=calendar647(g),trust=g.s.foundation.npc.artem.trust
+ g.pick('accept','appointment13.artemwalk')
+ while(g.s.day<c().history[0].target)g.day()
+ g.walk();work647(g);g.day()
+ a.equal(c().history[0].status,'conflict');a.equal(g.s.foundation.npc.artem.trust,trust-2)
+ a.equal(c().history[0].worked,true);g.reload()
+})
+test('64.7 · one reschedule, cancellation without penalty and no appointment after chapter end',()=>{
+ const g=game(),c=calendar647(g),trust=g.s.foundation.npc.artem.trust
+ g.pick('accept','appointment13.artemwalk')
+ const old=c().history[0].target
+ g.pick('move','appointment13.move.artemwalk')
+ a.ok(c().history[0].target>old);a.ok(!g.scene('appointment13.move.artemwalk'))
+ g.pick('cancel','appointment13.cancel.artemwalk')
+ a.equal(c().history[0].status,'cancelled');a.equal(g.s.foundation.npc.artem.trust,trust)
+ g.reload()
+ const h=game();finish13(h);a.equal(h.s.foundation.stage13.calendar647,undefined)
+ h.day();a.ok(!h.view().available.some(e=>e.id.startsWith('appointment13.')))
+})
+test('64.7 · missed appointment is not a completed meeting and the NPC keeps their own plans',()=>{
+ const g=game(),c=calendar647(g)
+ g.pick('accept','appointment13.artemwalk')
+ while(g.s.day<=c().history[0].target)g.day()
+ a.equal(c().history[0].status,'missed');a.ok(!c().history[0].receipt)
+ a.ok(g.s.foundation.messages.some(m=>m.source==='price.calendar647'&&m.from==='artem'))
+ for(let i=0;i<8;i++)g.day()
+ a.ok(c().history.length>=2);a.equal(new Set(c().history.map(r=>r.key)).size,c().history.length)
+ g.reload()
+})

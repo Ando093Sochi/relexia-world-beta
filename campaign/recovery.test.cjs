@@ -284,7 +284,7 @@ test('no capital route to 12 with ordinary paid tasks and independent life',()=>
  g.day();g.gig();a.equal(g.main().variant,'funded')
  finish12(g,'reset')
 })
-test('64.0 catalogue, 12/15 and identical shell data',()=>{
+test('64.1 catalogue and chapter 13 shell data',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events
  for(const [ch,m,d] of [[10,10,10],[11,12,20],[12,15,30]]){
   const events=rows.filter(e=>e.chapter===ch)
@@ -375,14 +375,14 @@ function before13audit(g){
  g.pick('review','price.overload');g.pick('later','price.promise');g.pick('rest','price.health')
  a.ok(!g.main());g.walk();g.pick('self','price.delegate');g.pick()
  g.pick('pass','price.offer');g.pick('boundary','price.conflict');g.pick('keep','price.home')
- g.pick();g.pick('off','price.rest');a.ok(!g.main());g.walk();g.pick('honest','price.truth')
+ g.pick();g.pick('off','price.rest');a.ok(!g.main());g.day();g.walk();g.pick('honest','price.truth')
  a.equal(g.main().id,'price.audit')
 }
 test('13 · independent life, real action gates, 13/15, no new money or property',()=>{
  const g=game();to13(g);const cash=g.s.cash;before13audit(g)
  a.ok(!g.main().options.some(o=>o.id==='start'))
  g.pick('skip','price.audit');g.pick('inspect','price.community');a.ok(!g.main())
- g.walk();g.pick('balance','price.priority');a.equal(g.main().variant,'balance');g.pick()
+ g.day();g.walk();g.pick('balance','price.priority');a.equal(g.main().variant,'balance');g.pick()
  a.equal(g.view().campaign.done,13);a.equal(g.view().campaign.free,false)
  a.equal(g.s.cash,cash);a.equal(g.s.foundation.outlook641.ending,'balance')
  a.ok(g.s.foundation.outlook641.restDays>0);a.ok(!g.view().available.some(e=>e.chapter>13))
@@ -403,4 +403,34 @@ test('13 · actual promise can expire without a free evening',()=>{
  g.day();g.day()
  a.equal(g.s.foundation.promises['price.evening'].status,'broken')
  a.ok(g.scene('extra13.repair'));g.reload()
+})
+
+test('13 · real delegated hotel · optional 30-day audit records native financial result',()=>{
+ const g=game();to13(g);g.s.cash=140000000;contract(g)
+ const id='ritsa',hr=(kind,data={})=>g.act('hr249',kind,{id,...data})
+ g.act('ops239','activate',{id});hr('activate')
+ const p=g.s.econ229.contracts.ritsa.hr249.people.find(p=>p.role===0),n=p.n
+ if(p.skill<2)hr('train',{n})
+ hr('promote',{n});hr('delegate',{value:true})
+ before13audit(g);a.ok(g.main().options.some(o=>o.id==='start'))
+ g.pick('start');a.ok(!g.main())
+ let net=0
+ for(let i=0;i<30;i++){g.day();net+=g.s.econ229.last.filter(r=>r.id===id).reduce((n,r)=>n+r.amount,0)}
+ const a13=g.s.foundation.stage13.audit
+ a.equal(a13.days.length,30);a.ok(a13.days.every(d=>!d.manual&&d.delegated))
+ a.equal(a13.days.reduce((n,d)=>n+d.net,0),net)
+ g.pick('pass','price.community');g.pick('delegate','price.priority')
+ a.equal(g.main().variant,'delegated');g.pick();a.equal(g.view().campaign.done,13)
+})
+test('13 · cancelled audit is not credited as delegated success',()=>{
+ const g=game();to13(g);g.s.cash=140000000;contract(g)
+ const id='ritsa',hr=(kind,data={})=>g.act('hr249',kind,{id,...data})
+ g.act('ops239','activate',{id});hr('activate')
+ const p=g.s.econ229.contracts.ritsa.hr249.people.find(p=>p.role===0),n=p.n
+ if(p.skill<2)hr('train',{n})
+ hr('promote',{n});hr('delegate',{value:true})
+ before13audit(g);g.pick('start');g.day();g.pick('stop','extra13.auditstop')
+ a.ok(g.s.foundation.stage13.audit.cancelled)
+ g.pick('pass','price.community');g.pick('delegate','price.priority');a.equal(g.main().variant,'reset')
+ g.pick();a.equal(g.view().campaign.done,13)
 })

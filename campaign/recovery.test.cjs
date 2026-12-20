@@ -434,3 +434,12 @@ test('13 · cancelled audit is not credited as delegated success',()=>{
  g.pick('pass','price.community');g.pick('delegate','price.priority');a.equal(g.main().variant,'reset')
  g.pick();a.equal(g.view().campaign.done,13)
 })
+
+function finish13(g,priority='balance'){
+ to13(g);before13audit(g);g.pick('skip','price.audit');g.pick('pass','price.community');g.pick(priority,'price.priority');g.pick()
+ a.equal(g.view().campaign.done,13)
+}
+test('Chapter 14 opens after price.end without requiring marriage or capital',()=>{
+ const g=game();finish13(g)
+ a.equal(g.main()?.id,'gen.talk')
+})

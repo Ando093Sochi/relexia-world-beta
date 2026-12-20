@@ -391,7 +391,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
-  if(x.done['scale.end'])record641(s,x,e,before,shift,delta,effectsForDay)
+  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay)}
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
@@ -2132,6 +2132,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const audited641=(s,x)=>{const a=x.stage13?.audit;return !!a&&!a.cancelled&&a.days.length===30&&a.days.every(d=>!d.manual&&d.delegated)}
  facts.price641=(s,x,k)=>{
   const a=x.stage13?.audit
+  if(k.startsWith('encounter645:'))return encounterOpen645(s,x,k.slice(13))
+  if(k.startsWith('encounterReady645:'))return encounterOpen645(s,x,k.slice(18))&&encounterEligible645(s,x,k.slice(18))
   switch(k){
    case 'partner':return personal641(s,x)
    case 'delegate':return available641(s)
@@ -2270,7 +2272,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   O('career','Профессиональное развитие','Доход определяется реальной работой.'),
   O('travel','Путешествия','Маршруты остаются добровольными.'),
   O('reset','Спокойный новый этап','Все имеющиеся активы и долги сохранены.')],[OR(D('price.community','pass'),f13('community'))])
- const lifeReport641=(s,x)=>{const p=x.stage13;return 'С начала главы: кошелёк '+p.open.cash+' → '+s.cash+' RC · энергия '+p.energy+' → '+(s.personal399?.energy??100)+' · дней с отдыхом '+p.restDays.length+' · дней с оплаченной работой '+p.workDays.length+'. Изменение кошелька не равно прибыли.'}
+ const lifeReport641=(s,x)=>{const p=x.stage13;return 'С начала главы: кошелёк '+p.open.cash+' → '+s.cash+' RC · энергия '+p.energy+' → '+(s.personal399?.energy??100)+' · дней с отдыхом '+p.restDays.length+' · дней с оплаченной работой '+p.workDays.length+'. Изменение кошелька не равно прибыли. '+encounterReport645(s,x)}
  const finish641=(id,title,line,...terms)=>V(id,[title,line,lifeReport641,cash640,audit641],[O('next','Продолжить жизнь','Итог сохранён. Глава 14 откроется после следующего обновления.')],...terms)
  price13('end','Итоговый жизненный отчёт','relex',[
   finish641('delegated','Команда вместо ручного контроля','Тридцать суток завершились без зарегистрированных ручных операций и потери делегирования.',D('price.priority','delegate'),f13('auditPass')),
@@ -2320,6 +2322,106 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   O('pause','Запланировать восстановление','Воспользуйся штатным отдыхом и закрой сутки; сам разговор индекс не уменьшает.'),
   O('review','Проверить рабочие обязательства','Договоры и деньги не изменены.')],f13('burnout644'))
 
+
+
+ // 64.5 · Optional contextual encounters. The native promise engine remains authoritative.
+ const encounters645=[
+  {key:'recovery',who:'max',title:'Выходной, который ты откладывал',line:'Максим · Давно откладываешь время для себя. Договоримся, что сегодня или в ближайшие два дня ты действительно отдохнёшь?',action:'Выполни штатный отдых или прогулку. Это забота о себе, не встреча с NPC.',kind:'rest',eligible:()=>true},
+  {key:'paidwork',who:'sergey',title:'Нужен человек на подмену',line:'Сергей · Есть возможность заработать. Возьмёшь конкретное поручение или смену?',action:'Получи фактическую оплату за смену или поручение. Сумма определяется обычной экономикой.',kind:'paid',eligible:s=>!!s.career?.role||!!s.journey330?.path},
+  {key:'friendwalk',who:'artem',title:'Старый маршрут у моря',line:'Артём · Помнишь, как мы обсуждали город? Пройдись по знакомому району и расскажи, что изменилось.',action:'Выполни прогулку в текущем районе через обычное действие карты.',kind:'walk',eligible:()=>true},
+  {key:'course',who:'sergey',title:'Шанс освоить новое',line:'Сергей · Раз уж ты распределяешь своё время, можно вложить часть в квалификацию, а не только в работу.',action:'Пройди доступный штатный курс. Стоимость списывается только при оплате курса.',kind:'study',eligible:s=>!!s.personal399&&s.cash>=1400&&Object.values(s.personal399.skills||{}).some(v=>v<3)},
+  {key:'trip',who:'david',title:'Смена обстановки',line:'Давид · Не обязательно уезжать далеко. Если есть свободный бюджет, выбери новый маршрут.',action:'Совершить фактический переезд через транспорт. Стоимость зависит от маршрута.',kind:'travel',eligible:s=>s.cash>=2000},
+  {key:'marina',who:'marina',title:'Вечер без работы',line:'Марина · Я не прошу подарков. Просто хочу, чтобы у тебя остался хотя бы один свободный день.',action:'После принятия обещания отдохни или погуляй и закончи день без оплаченной работы или ручных операций с отелем.',kind:'evening',eligible:(s,x)=>personal641(s,x)},
+  {key:'repay',who:'denis',title:'Обязательства не исчезают',line:'Денис · Прежде чем брать новые проекты, проверь старые обязательства. Готов сделать реальный платёж?',action:'Проведи оплату существующего банковского или операционного долга. Просмотр графика не считается.',kind:'debt',eligible:s=>{const b=bank279Summary(s);return s.cash>0&&(b.debt>0||b.operatingDebt>0)}},
+  {key:'delegate',who:'sergey',title:'Передай хотя бы один график',line:'Сергей · Ты не обязан лично составлять каждую смену. Проверь, готов ли кто-то из руководителей принять полномочия.',action:'Передай график через кадровую систему действующего отеля. Сначала назначь подходящего руководителя, если нужно.',kind:'delegate',eligible:s=>active640(s).some(id=>!book640(s)[id].hr249?.delegate)},
+  {key:'tariff',who:'denis',title:'Тарифы требуют пересмотра',line:'Денис · Посмотри на спрос и сезон. Если старый тариф уже не подходит, измени его осознанно.',action:'Измени цену в действующем отеле штатным управленческим действием. Это не гарантия роста прибыли.',kind:'tariff',eligible:s=>active640(s).length>0},
+  {key:'visit',who:'david',title:'Посмотри на объект своими глазами',line:'Давид · Не все решения стоит принимать по таблице. Если появится возможность, осмотри объект.',action:'Посети доступную гостиничную зону через штатный осмотр. Приглашение не выдаёт право управления.',kind:'visit',eligible:()=>true},
+  {key:'home',who:'anna',title:'Дом, в который хочется возвращаться',line:'Анна · Если есть своё жильё и свободные деньги, можно сделать его удобнее. Не обязательно покупать новое.',action:'Оплати доступный ремонт или обустройство собственного жилья. Используется обычная стоимость операции.',kind:'home',eligible:s=>s.cash>=6000&&life349State(s).homes.includes(place(s))},
+  {key:'spa',who:'anna',title:'Отдохнуть в SPA',line:'Анна · Если бюджет позволяет, выбери настоящее посещение SPA, а не очередной разговор об отдыхе.',action:'Оплати и используй доступную SPA-услугу через штатную гостиничную карточку.',kind:'spa',eligible:s=>s.cash>=3000&&!!s.journey330?.lastStay}
+ ]
+ const encounterMap645=Object.fromEntries(encounters645.map(q=>[q.key,q]))
+ const encounterState645=x=>x.stage13?.encounters
+ const encounterEntry645=x=>{const q=encounterState645(x);return q?.active?q.history.at(-1):null}
+ const encounterPromise645=key=>'price.encounter.'+key
+ const encounterEligible645=(s,x,key)=>!!encounterMap645[key]?.eligible(s,x)
+ const encounterOpen645=(s,x,key)=>{const a=encounterEntry645(x);return !x.done['price.end']&&a?.key===key&&a.status==='offered'&&s.day<=a.expires}
+ const encounterReport645=(s,x)=>{
+  const q=encounterState645(x)
+  if(!q)return 'Контекстные события пока не открыты.'
+  const a=encounterEntry645(x)
+  return 'Приглашений '+q.history.length+' · выполнено '+q.history.filter(v=>v.status==='kept').length+' · нарушено '+q.history.filter(v=>v.status==='broken').length+' · отказов '+q.history.filter(v=>v.status==='declined').length+(a?' · текущее: '+encounterMap645[a.key].title+'.':'.')
+ }
+ function record645(s,x,e,before,shift,delta,emit){
+  const t=x.stage13;if(!t)return
+  const q=t.encounters??={active:null,history:[]}
+  const a=encounterEntry645(x)
+  const finish=(row,status,day)=>{row.status=status;row.closed=day;q.active=null}
+  if(e.kind==='choose636'){
+   if(e.id==='price.end'){
+    if(a?.status==='offered')finish(a,'chapterClosed',s.day)
+    if(x.outlook641)x.outlook641.encounters=structuredClone(q)
+    return
+   }
+   if(!a||e.id!=='event13.'+a.key||a.status!=='offered')return
+   if(e.choice==='decline'){finish(a,'declined',s.day);return}
+   if(e.choice==='accept'){
+    a.status='accepted';a.accepted=s.day
+    if(a.key==='marina'&&t.rhythm?.pending?.work)a.workDay=s.day
+   }
+   return
+  }
+  const type=e.t,k=e.kind,id=e.id
+  const rest=type==='life349'&&(k==='sleep'||k==='explore'&&e.kindOf==='walk')||type==='personal399'&&k==='activity'&&['rest','walk'].includes(id)
+  const paid=shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')
+  const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(type)
+  if(a?.status==='accepted'){
+   const def=encounterMap645[a.key],p=x.promises[encounterPromise645(a.key)]
+   if(p?.status!=='open'){finish(a,p?.status||'cancelled',s.day)}
+   else{
+    let done=false
+    switch(def.kind){
+     case 'rest':done=rest;break
+     case 'paid':done=paid;break
+     case 'walk':done=type==='life349'&&k==='explore'&&e.kindOf==='walk';break
+     case 'study':done=type==='personal399'&&k==='study';break
+     case 'travel':done=type==='life349'&&k==='travel';break
+     case 'evening':
+      if(rest)a.restDay=before.day
+      if(paid||manage)a.workDay=before.day
+      done=type==='day'&&a.restDay===before.day&&a.workDay!==before.day;break
+     case 'debt':done=delta<0&&(type==='bank279'&&k==='pay'||type==='econ229'&&k==='payDebt');break
+     case 'delegate':done=type==='hr249'&&k==='delegate'&&e.value===true&&book640(s)[id]?.hr249?.delegate===true;break
+     case 'tariff':done=type==='ops239'&&k==='policy'&&e.what==='price'&&before.policy!==e.value;break
+     case 'visit':done=type==='grace199'&&k==='visit';break
+     case 'home':done=type==='life349'&&['renovate639','furnish639'].includes(k)&&delta<0;break
+     case 'spa':done=type==='journey339'&&k==='service'&&e.service==='spa';break
+    }
+    if(done&&before.day>=a.accepted&&before.day<=p.due){
+     emit([['keep',encounterPromise645(a.key)]],'event13.'+a.key,before.day)
+     a.receipt={day:before.day,type,kind:k??null,delta};finish(a,'kept',before.day)
+    }else if(type==='day'&&s.day>p.due)finish(a,'broken',s.day)
+   }
+  }else if(a?.status==='offered'&&type==='day'&&s.day>a.expires)finish(a,'expired',s.day)
+  if(type!=='day'||x.done['price.end']||q.active||(t.rhythm?.days.length??0)<2)return
+  const last=q.history.at(-1)
+  if(last&&s.day<(last.closed??last.offered)+2)return
+  const used=new Set(q.history.map(v=>v.key))
+  const candidates=encounters645.filter(v=>!used.has(v.key)&&encounterEligible645(s,x,v.key))
+  if(!candidates.length)return
+  const def=!q.history.length?candidates[0]:candidates[(s.day*17+q.history.length*7)%candidates.length]
+  q.active=def.key;q.history.push({key:def.key,offered:s.day,expires:s.day+2,status:'offered'})
+ }
+ for(const def of encounters645){
+  const key=def.key,who=def.who
+  task(13,'event13.'+key,def.title,[who],[D('price.overload'),f13('encounter645:'+key)],[
+   V('base',[def.line,def.action,(s,x)=>'Ответить до игрового дня '+encounterEntry645(x).expires+'. После принятия — два следующих дня. Отказ и пропуск приглашения без штрафа.',encounterReport645],[
+    gate(O('accept','Принять обязательство','Задача открыта. Условия и срок сохранены в журнале; деньги и награда не начислены.',
+     ['promise',encounterPromise645(key),{who,title:def.title,days:2,
+      kept:[B(who,{trust:2},'Выполнил обещание: '+def.title+'.')],
+      broken:[B(who,{trust:-1,resentment:1},'Не выполнил принятое обещание: '+def.title+'.')]}]),f13('encounterReady645:'+key)),
+    O('decline','Вежливо отказаться','Обязательство не создано. Штрафа нет.')])
+  ],'@')
+ }
 
  // 64.2 candidate · Chapter 14. Family data is separate from the wallet, not a second wallet.
  const gen14=arc(14,'gen','price.end')

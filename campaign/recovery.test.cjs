@@ -284,7 +284,7 @@ test('no capital route to 12 with ordinary paid tasks and independent life',()=>
  g.day();g.gig();a.equal(g.main().variant,'funded')
  finish12(g,'reset')
 })
-test('64.4 catalogue and all chapter shell data',()=>{
+test('64.5 catalogue and all chapter shell data',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events
  for(const [ch,m,d] of [[10,10,10],[11,12,20],[12,15,30]]){
   const events=rows.filter(e=>e.chapter===ch)

@@ -100,7 +100,7 @@ def day():
 def check(name):
     assert js("innerWidth")==width
     assert js(f"{panel}.firstElementChild.scrollWidth<={panel}.firstElementChild.clientWidth+1"), name
-    if stage:
+    if stage and name in ('Love','Budget8','Offer','Forecast','Results','Nine'):
         import subprocess
         wait(.85)
         subprocess.run(['import','-display',os.environ['DISPLAY'],'-window','root','-crop',
@@ -239,12 +239,49 @@ if '--six' in sys.argv:
     answer('friends')
     check('Six')
     assert js(panel+".innerText.includes('6 из 15 глав')")
-    assert js(panel+".innerText.includes('Глава 7')")
+    assert js(panel+".innerText.includes('После путешествия')")
     assert expected-js(state+'.cash') == js(state+'.foundation.trip.total')
     expected=js(state+'.cash')
     assert js(state+'.foundation.trip.total')>0
+if '--nine' in sys.argv:
+    def main_choice(key=None):
+        current=js("document.querySelector('[data-foundation]')?.dataset.foundation")
+        assert current and current.split('.')[0] in ('love','self','big'), current
+        if key:
+            answer(key)
+        else:
+            click('#isle .scrim [data-answer]')
+    check('Love')
+    main_choice('keep')
+    main_choice('friend')
+    for i in range(10):
+        main_choice()
+    check('Budget8')
+    for i in range(15):
+        main_choice()
+    check('Offer')
+    for i in range(13):
+        if i==6:
+            check('Forecast')
+        main_choice('no' if i==8 else None)
+    row('Работа и смены')
+    if js(panel+".innerText.includes('Вступить в команду бесплатно')"):
+        row('Вступить в команду бесплатно')
+    row('Администратор ·')
+    row('Начать смену · Администратор')
+    actions=['В206','Дальше','Предложить хранение багажа','Уточнить время готовности','Согласовать альтернативу'] if js(panel+".innerText.includes('В206')") else ['В203','Дальше','Проверка документов','Подтверждение условий','Ключ от выбранного номера']
+    for action in actions+['Сдать смену','К заработку']:
+        row(action)
+    main_choice('check')
+    day()
+    check('Results')
+    for i in range(6):
+        main_choice()
+    check('Nine')
+    assert js(panel+".innerText.includes('9/15')")
+    expected=js(state+'.cash')
 ready('!!navigator.serviceWorker.controller')
-cache = js("(await caches.keys()).find(k=>k.endsWith('63.8-adventures-r1'))")
+cache = js("(await caches.keys()).find(k=>k.endsWith('63.9-opportunities-r1'))")
 assert cache
 requests = js(f"(await (await caches.open({json.dumps(cache)})).keys()).map(q=>new URL(q.url).pathname)")
 assert all('/'+file in requests for file in ('','index.html','mobile-release.json','manifest.webmanifest','icon-192.png','art/coast.webp'))
@@ -256,4 +293,4 @@ wait(4)
 ready("!!window.RELEXIA50 && !!RELEXIA50.snapshot().foundation")
 assert js(f"JSON.stringify({state}.foundation)===sessionStorage.getItem('test637')")
 assert js(state+'.cash') == expected
-print(width, 'trip' if '--trip' in sys.argv else 'career', 'WebKitGTK · chapters 1–'+('6' if '--six' in sys.argv else '3')+', phone, saved choices, offline reload OK · cached',len(requests))
+print(width, 'trip' if '--trip' in sys.argv else 'career', 'WebKitGTK · chapters 1–'+('9' if '--nine' in sys.argv else '6' if '--six' in sys.argv else '3')+', phone, saved choices, offline reload OK · cached',len(requests))

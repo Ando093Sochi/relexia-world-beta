@@ -180,5 +180,5 @@ test('story catalogue, version and PWA cache',()=>{
  a.equal(rows.length,65);a.equal(rows.filter(e=>e.type==='main').length,13)
  a.equal(rows.reduce((n,e)=>n+e.variants.length,0),142);a.ok(rows.every(e=>e.chapter<=6))
  const release=require('../play/mobile-release.json')
- a.equal(release.version,'63.8');a.ok(fs.readFileSync('play/sw.js','utf8').includes(release.variant))
+ a.equal(release.version,'63.9');a.ok(fs.readFileSync('play/sw.js','utf8').includes(release.variant))
 })

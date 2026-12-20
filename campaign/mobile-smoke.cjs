@@ -19,6 +19,17 @@ const assert=require('node:assert/strict');
  await row('Назад').tap();
  await row('→ Новая жизнь').waitFor();
  assert((await panel.textContent()).includes('0 / 12 основных глав'));
+ await row('Личная история · Марина').tap();
+ await panel.locator('[data-personal-story="true"]').waitFor();
+ await row('Помочь Марине найти телефон').tap();
+ assert((await panel.textContent()).includes('Доверие Марины: +2'));
+ assert((await panel.textContent()).includes('1 / 6 эпизодов'));
+ assert((await panel.textContent()).includes('Следующий эпизод: Обещание'));
+ assert.equal(await page.evaluate(()=>RELEXIA50.snapshot().personal632.arrival.choice),'help');
+ await row('К сюжету').tap();
+ await row('Личная история · Марина').tap();
+ assert((await panel.textContent()).includes('Доверие Марины: +2'));
+ await row('К сюжету').tap();
  for(const chapter of ['Большие переговоры','Девелопер','Гостиничная империя','Совет директоров','Наследие RELEXIA']){
    await row('○ '+chapter).tap();
    await row('К сюжету').waitFor();

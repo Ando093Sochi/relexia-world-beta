@@ -6376,7 +6376,7 @@ function story635Event(s,e){
 }
 // BEGIN foundation636
 // Canonical source. Run node campaign/embed-foundation.cjs after editing.
-function createFoundation({calendar, region, profiles, events, legacy, facts={}, observeLife, chapters=15}) {
+function createFoundation({calendar, region, profiles, events, legacy, facts={}, observeLife, socialMenu, socialDay, chapters=15}) {
  const metrics=['trust','sympathy','respect','closeness','romance','resentment'];
  const valid=id=>typeof id==='string' && /^[a-z][a-z0-9._-]*$/.test(id) && !(id in Object.prototype);
  const index=new Map(), required=new Map();
@@ -6546,6 +6546,13 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  function choose(s,e){
   check(s.journey330?.path&&e.day===s.day,'Событие устарело');
   const x=state(s);
+  if(e.kind==='social65'){
+   const a=socialMenu(s,x).find(a=>a.id===e.id&&a.run)
+   check(a,'Планы изменились. Открой сообщения заново.')
+   const delta=a.run((list,source)=>effects(s,x,list,source,s.day))??0
+   s.foundation=x
+   return {delta,desc:'Смартфон · '+a.label}
+  }
   if(e.kind==='read636'){
    const m=x.messages.find(m=>m.id===e.id);
    check(m&&!m.read,'Нет нового сообщения');
@@ -6581,11 +6588,12 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
    const due=x.pending.filter(p=>p.day<=s.day);
    x.pending=x.pending.filter(p=>p.day>s.day);
    for(const p of due)effects(s,x,p.list,p.source);
+   if(x.live65)socialDay(s,x,before,(list,id)=>effects(s,x,list,id,s.day))
   }
   for(const d of fired)x.triggered[d.id]??=s.day;
   s.foundation=x;
  }
- return {view,choose,observe};
+ return {view,choose,observe,social:s=>socialMenu(s,state(s)).map(({id,label,note,section,run})=>({id,label,note,section,enabled:!!run}))};
 }
 
 function foundationData({personal,adventure,inbox,finance,audit,project,outcome,exert,world,change,place,lifeName}){
@@ -6771,6 +6779,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before);record649(s,x,e,before,effectsForDay);record650(s,x,e,before,shift,delta,effectsForDay);record651(s,x,e,before,shift,delta,effectsForDay)}
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
+  if(x.live65)recordSocial(s,x,e,before,shift,delta,effectsForDay)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
   if(x.done['love.album']){
    const a=x.activities639??={}
@@ -9745,7 +9754,80 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  side15('canceltrip','Отменить поездку','artem','Планы меняются. Никакой обязательной покупки билета.',[O('cancel','Отменить план','Маршрут не засчитан.')],D('heritage.travel'),f15('tripPending'))
  side15('cancelevening','Отменить встречу','lexi','Можно закончить историю без дополнительной встречи.',[O('cancel','Отменить план','Вечер не засчитан, финал остаётся доступным.')],D('heritage.evening'),f15('eveningPending'))
 
- return {profiles,events,legacy,facts,observeLife};
+ // 65.3. All new rules start with an explicit journal action. No wall clock or view writes.
+ function character(id,temper,goal,activity,initiative,work,money,family,rest){
+  Object.assign(profiles[id],{temper,goal,activity,initiative,values:{work,money,family,rest}})
+ }
+ character('marina','Чуткая','Издать путеводитель','вычитка очерка',4,0,-1,3,2)
+ character('artem','Неусидчивый','Открыть фотовыставку','съёмка на причале',6,-1,0,2,3)
+ character('sergey','Сдержанный','Обучить смену управляющих','занятие со стажёром',2,3,2,1,-1)
+ character('denis','Прямой','Проложить авторский маршрут','проверка дороги',5,2,3,-1,1)
+ character('anna','Жизнерадостная','Собрать киноклуб','показ в кинотеатре',4,-2,-1,2,3)
+ character('max','Терпеливый','Восстановить старый внедорожник','поиск запчастей',2,1,2,0,2)
+ character('david','Созерцательный','Разметить горную тропу','разведка перевала',1,0,-2,1,3)
+ character('kristina','Импульсивная','Устроить концерт на берегу','репетиция в клубе',6,2,-1,1,1)
+ const remember=(rows,value,n=12)=>{rows.push(value);if(rows.length>n)rows.shift()}
+ const moodText=value=>value>=5?'в восторге':value>=2?'в хорошем настроении':value<=-5?'расстроен(а)':value<=-2?'не в духе':'спокойно'
+ const clampMood=n=>Math.min(9,Math.max(-9,n))
+ function feel(x,id,delta,day,text){
+  const p=x.live65.people[id]
+  if(!p)return
+  p.mood=clampMood(p.mood+delta)
+  if(text)remember(p.memories,{day,text,delta},6)
+ }
+ function socialMenu(s,x){
+  const rows=[],l=x.live65
+  const add=(id,label,note,run,section='Сегодня')=>rows.push({id,label,note,run,section})
+  if(!x.done['money.start'])return rows
+  if(!l){
+   add('start','Узнать, как живут друзья','Включить личные планы и реакции. Приглашения можно отклонять.',()=>{
+    x.live65={since:s.day,people:Object.fromEntries(people651.map(id=>[id,{mood:0,memories:[],progress:0}])),today:{}}
+   })
+   return rows
+  }
+  for(const id of people651){
+   const profile=profiles[id],p=l.people[id]
+   if(profile.newcomer&&!x.npc[id].memory.length||id==='marina'&&x.flags['marina.space'])continue
+   const detail=profile.temper+' · '+moodText(p.mood)+'. '+profile.goal+'.'
+   add('friend.'+id,profile.name,detail,null,'Близкие и знакомые')
+   if(l.callDay!==s.day)add('call.'+id,'Расспросить о планах',null,emit=>{
+    l.callDay=s.day
+    const good=p.mood>=-2
+    feel(x,id,good?1:0,s.day,good?'Ты нашёл время выслушать.':'Попросил(а) немного тишины.')
+    emit([message(id,good?'Моя цель — '+profile.goal.toLowerCase()+'. Сегодня в планах — '+profile.activity+'.':'Давай в другой раз. Мне нужно побыть наедине с собой.')],'call65.'+id)
+   },'Близкие и знакомые')
+  }
+  return rows
+ }
+ function recordSocial(s,x,e,before,shift,delta,emit){
+  const l=x.live65,t=l.today
+  const paid=shift||delta>0&&(e.t==='journey339'&&e.kind==='mission'||e.t==='world359'&&e.kind==='daily')
+  const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(e.t)
+  if(paid||manage)t.work=true
+  if(paid)t.paid=true
+  if(e.t==='bank279'&&['deposit','pay'].includes(e.kind))t.money=true
+  if(e.t==='life349'&&['explore','sleep'].includes(e.kind)||e.t==='personal399'&&e.kind==='activity'&&['rest','walk'].includes(e.id))t.rest=true
+  if(e.kind==='choose636'&&['gen.wedding','gen.conflict','extra14.school','gen.school'].includes(e.id)&&!['later','plan'].includes(e.choice))t.family=true
+ }
+ function socialDay(s,x,before,emit){
+  const l=x.live65,day=before.day
+  if(l.last===day)return
+  l.last=day
+  const labels={work:'Рабочий день',money:'Деньги на будущее',family:'Семейное решение',rest:'Время на отдых'}
+  for(const id of people651){
+   const p=l.people[id],profile=profiles[id]
+   p.mood-=Math.sign(p.mood)
+   for(const [key,text] of Object.entries(labels)){
+    if(l.today[key])feel(x,id,profile.values[key],day,text)
+   }
+   for(const event of Object.values(x.promises)){
+    if(event.closed===s.day&&event.who===id&&event.status==='broken')feel(x,id,-profile.initiative,day,event.title)
+    if(event.closed===day&&event.who===id&&event.status==='kept')feel(x,id,profile.initiative,day,event.title)
+   }
+  }
+  l.today={}
+ }
+ return {profiles,events,legacy,facts,observeLife,socialMenu,socialDay};
 }
 // END foundation636
 function storyFinance637(s){
@@ -9876,7 +9958,7 @@ function foundationInbox(s){
  return out;
 }
 function story449Event(s,e){
- if(e.kind==='choose636'||e.kind==='read636'){
+ if(e.kind==='choose636'||e.kind==='read636'||e.kind==='social65'){
   exact109(e,e.kind==='choose636'?'t,kind,day,id,variant,choice':'t,kind,day,id');
   return foundation636.choose(s,e);
  }
@@ -9953,7 +10035,7 @@ function progress450Plan(s){
  return {cash,wage,role:role?.name||null,credit,liability,first,firm:firm?{...firm,shortfall:shortfall(firm.required),workDays:workDays(firm.required)}:null,lease:lease?{...lease,shortfall:shortfall(lease.recommended),workDays:workDays(lease.recommended)}:null,leases,unitCount:units.length,owned:registry252Rows(s).reduce((a,r)=>a+r.owned,0),firmsOwned:biz379State(s)?.firms?.length||0};
 }
 
-return {storyFinance637,foundationView:foundation636.view,story635Inbox,daily634View,adventure633View,personal632View,story84View,story83View,story82View,story80View,story81View,story79View,story78View,story77View,story76View,story75View,story74View,story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,accounting549Adjust,manager546State,manager546Leader,manager546Report,wellness545Products,wellness545Unit,wellness545State,wellness545ProductsFor,wellness545Price,wellness545Slots,wellness545Guests,wellness545Free,wellness545PassQuote,wellness545Report,rest544Plans,rest544Meals,rest544Life,rest544Plan,rest544Guests,rest544Forecast,rest544Report,rest543Suppliers,rest543Price,rest543Unit,rest543MenuKeys,rest543Value,rest543ForecastCost,rest543Margin,rest542Clock,rest542Duration,rest542Ready,rest542CanStart,rest542KitchenSlots,rest541Stock,rest541Menu,rest541Cost,rest541State,rest541Guests,rest541Capacity,rest541CanCook,rest541Used,needs539Choice,needs539Prices,needs539Plan,seasonWork53Quote,progress450Plan,progress450Lease,story449Tracks,story449View,story449Contract,ops448Eligible,ops448State,ops448Outage,ops448Fraction,ops448Liability,ops448ShiftQuote,manager447Plan,manager447Replay,service446Hotels,service446Plan,service446Replay,sales445Offices,sales445Plan,sales445Replay,tech444Specialists,tech444Hotels,tech444Plan,tech444Replay,laundry443Location,laundry443Types,laundry443Plan,laundry443Replay,house442Items,house442Plan,house442Replay,admin441Categories,admin441Plan,admin441Replay,maid440Items,maid440Labels,maid440Plan,maid440Replay,maid511Shift,season53Profile,season53Rooms,hotel519View,hotel519Replay,hotel519Plans,balance419Summary,balance419Reserve,balance419Overhead,personal399State,personal399Activities,personal399Courses,personal399Course,personal399Rate,personal399Used,personal399Achievements,phone389Inbox,phone389Receipts,phone389Hotels,biz379Types,biz379State,biz379Daily,biz379Eligible,biz379Internal,biz379Value,social369People,social369View,social369ScoutCost,world359Today,world359Task,world359Factor,world359Events,life349State,life349Travel,life349Housing,life349Night,life349Regions,life349Cars,life349Clothes,journey339State,journey339Open,journey339Rooms,journey339Quote,journey339Offers,journey339Mission,journey339Services,journey330State,journey330Quote,live319Hotel,live319Eligible,live319Capacity,live319ZonesFor,live319Plan,live319Phases,live319Zones,guest309State,guest309Eligible,guest309AllRooms,guest309Rooms,guest309Rate,guest309Free,guest309Quote,guest309Types,tour299Products,tour299Plans,tour299State,tour299Eligible,tour299Daily,tour299Channels,build289Plots,build289Stages,build289Contractors,build289Materials,build289Services,build289State,build289Quote,build289Value,build289Quality,build289Escrow,build289Daily,build289Ost,bank279State,bank279Banks,bank279Terms,bank279Quote,bank279Mortgage,bank279Summary,bank279Locked,bank279Debt,bank279Arrears,bank279FundIndex,network269State,network269Ids,network269Regions,network269Region,network269Summary,network269Quote,network269Company,network269HireQuote,network269Rivals,network269Plans,project258Price,project258Owned,project258Legacy,project258LegacyValue,sales257Offices,sales257Questions,sales257Read,sales257Available,sales257Live,sales257Quote,condition256Quote,condition256Value,condition256Weight,market255Read,market255Price,ledger254Read,contract253Plans,contract253Penalty,hotel253Penalty,legacy252Value,registry252Ids,registry252New,registry252Catalog,registry252Owned,registry252Rows,cruise252Budget,unitAllowed250,ritsa250,ritsaRooms251,ritsaRoom251,ritsaCount250,oldRitsaValue250,hotels,activeHotels,activeGrace219,scope219Portfolio,fresh,replay,step,price,income,owned,awards,botOwner,roomPrice,worth,quote,freeAsset,saleQuote,auctionBids,baseValue,auctionOnly,levels,level,unlocked,achievements,grace,careers,careerRole,careerRank,careerCase,careerPay,workGame44,validWork44,order52,validOrder52,skillRows45,skillRates45,propertyIncome45,incomeBreakdown45,asset46,assetEconomy46,improvement46,estateIncome46,tariffs47,season47,staffing48,opsInfo48,adQuote48,quests55,final55,ready55,strategy56,brief57,offers57,scenes58,quality76,reputation77,review77,market78,tariffQuotes78,segments78,external79,forecast79,network80,managedDay82,managerActions82,proposal83,candidates84,employee84,qualification85,teamForecast85,optimize86,directorToken87,directorReport87,renewalToken88,renewal88,alerts89,journal90,rewards105,proof105,case107,npc107,pnl108,slots107,roster108,rate108,rw11State,rw11People,rw11Talk,rw11Stories,rw11Career,rw11Campaigns,rw11Goals,rw11GoalResult,rw12State,rw12Climate,rw12Demand,rw12Wear,rw12Games,rw12Chapters,rw12Challenge,rw13State,rw13Quote,rw13Finance,rw13Month,rw13Ops,rw13Roles,rw13Concepts,rw13Catalog,rw13Project,rw13Stages,rw13Rooms,rw14State,rw14Ranks,rw14Tasks,rw14Owners,rw14Vendors,rw14Crises,rw14Review,rw14Grid,rw14Layout,rw14Dims,rw14Order,rw14Site,rw14Business,rw14Demand,rw14BizOptions,cityPlaces179,cityTransport179,cityCases179,cityAudit179,cityContracts179,cityAssets179,cityState179,cityQuote179,cityAssetQuote179,cityReport179,citySeason179,cityFactor179,hold18Rivals,hold18Owners,hold18Plans,hold18State,hold18Quote,h189Managers,h189Programs,h189Companies,h189Policies,h189State,h189Market,h189Company,h189Forecast,h189Report,global191Zones,global191State,lazur192Zones,lazur192State,cruise193Zones,cruise193State,grace199Ids,grace199New,grace199Zones,grace199Progress,grace199State,grace199Forecast,grace199Missions,grace199AssetQuote,grace199Owned,grace199Income,grace199Slots,econ229Data,econ229State,econ229Has,econ229Legacy,econ229Forecast,econ229Year,econ229Quote,econ229Calendar,econ229Daily,econ229Open,econ229Value,ops239Eligible,ops239Gap,ops239RepairPrice,ops239Daily,econ229StaticDaily,hr249Roles,hr249Salary,hr249Seed,hr249On,hr249Metrics};})();
+return {storyFinance637,socialMenu:foundation636.social,foundationView:foundation636.view,story635Inbox,daily634View,adventure633View,personal632View,story84View,story83View,story82View,story80View,story81View,story79View,story78View,story77View,story76View,story75View,story74View,story73View,story72View,bank279Collateral,dev68BuyoutQuote,dev68LoanQuote,dev67Quote,dev65Quote,dev64Quote,dev63Styles,dev63Colors,dev62Regions,dev62Classes,dev62RoomQuote,dev61Sites,dev61Plot,dev61View,dev61Season,story60View,story60Episodes,accounting549Period,accounting549Adjust,manager546State,manager546Leader,manager546Report,wellness545Products,wellness545Unit,wellness545State,wellness545ProductsFor,wellness545Price,wellness545Slots,wellness545Guests,wellness545Free,wellness545PassQuote,wellness545Report,rest544Plans,rest544Meals,rest544Life,rest544Plan,rest544Guests,rest544Forecast,rest544Report,rest543Suppliers,rest543Price,rest543Unit,rest543MenuKeys,rest543Value,rest543ForecastCost,rest543Margin,rest542Clock,rest542Duration,rest542Ready,rest542CanStart,rest542KitchenSlots,rest541Stock,rest541Menu,rest541Cost,rest541State,rest541Guests,rest541Capacity,rest541CanCook,rest541Used,needs539Choice,needs539Prices,needs539Plan,seasonWork53Quote,progress450Plan,progress450Lease,story449Tracks,story449View,story449Contract,ops448Eligible,ops448State,ops448Outage,ops448Fraction,ops448Liability,ops448ShiftQuote,manager447Plan,manager447Replay,service446Hotels,service446Plan,service446Replay,sales445Offices,sales445Plan,sales445Replay,tech444Specialists,tech444Hotels,tech444Plan,tech444Replay,laundry443Location,laundry443Types,laundry443Plan,laundry443Replay,house442Items,house442Plan,house442Replay,admin441Categories,admin441Plan,admin441Replay,maid440Items,maid440Labels,maid440Plan,maid440Replay,maid511Shift,season53Profile,season53Rooms,hotel519View,hotel519Replay,hotel519Plans,balance419Summary,balance419Reserve,balance419Overhead,personal399State,personal399Activities,personal399Courses,personal399Course,personal399Rate,personal399Used,personal399Achievements,phone389Inbox,phone389Receipts,phone389Hotels,biz379Types,biz379State,biz379Daily,biz379Eligible,biz379Internal,biz379Value,social369People,social369View,social369ScoutCost,world359Today,world359Task,world359Factor,world359Events,life349State,life349Travel,life349Housing,life349Night,life349Regions,life349Cars,life349Clothes,journey339State,journey339Open,journey339Rooms,journey339Quote,journey339Offers,journey339Mission,journey339Services,journey330State,journey330Quote,live319Hotel,live319Eligible,live319Capacity,live319ZonesFor,live319Plan,live319Phases,live319Zones,guest309State,guest309Eligible,guest309AllRooms,guest309Rooms,guest309Rate,guest309Free,guest309Quote,guest309Types,tour299Products,tour299Plans,tour299State,tour299Eligible,tour299Daily,tour299Channels,build289Plots,build289Stages,build289Contractors,build289Materials,build289Services,build289State,build289Quote,build289Value,build289Quality,build289Escrow,build289Daily,build289Ost,bank279State,bank279Banks,bank279Terms,bank279Quote,bank279Mortgage,bank279Summary,bank279Locked,bank279Debt,bank279Arrears,bank279FundIndex,network269State,network269Ids,network269Regions,network269Region,network269Summary,network269Quote,network269Company,network269HireQuote,network269Rivals,network269Plans,project258Price,project258Owned,project258Legacy,project258LegacyValue,sales257Offices,sales257Questions,sales257Read,sales257Available,sales257Live,sales257Quote,condition256Quote,condition256Value,condition256Weight,market255Read,market255Price,ledger254Read,contract253Plans,contract253Penalty,hotel253Penalty,legacy252Value,registry252Ids,registry252New,registry252Catalog,registry252Owned,registry252Rows,cruise252Budget,unitAllowed250,ritsa250,ritsaRooms251,ritsaRoom251,ritsaCount250,oldRitsaValue250,hotels,activeHotels,activeGrace219,scope219Portfolio,fresh,replay,step,price,income,owned,awards,botOwner,roomPrice,worth,quote,freeAsset,saleQuote,auctionBids,baseValue,auctionOnly,levels,level,unlocked,achievements,grace,careers,careerRole,careerRank,careerCase,careerPay,workGame44,validWork44,order52,validOrder52,skillRows45,skillRates45,propertyIncome45,incomeBreakdown45,asset46,assetEconomy46,improvement46,estateIncome46,tariffs47,season47,staffing48,opsInfo48,adQuote48,quests55,final55,ready55,strategy56,brief57,offers57,scenes58,quality76,reputation77,review77,market78,tariffQuotes78,segments78,external79,forecast79,network80,managedDay82,managerActions82,proposal83,candidates84,employee84,qualification85,teamForecast85,optimize86,directorToken87,directorReport87,renewalToken88,renewal88,alerts89,journal90,rewards105,proof105,case107,npc107,pnl108,slots107,roster108,rate108,rw11State,rw11People,rw11Talk,rw11Stories,rw11Career,rw11Campaigns,rw11Goals,rw11GoalResult,rw12State,rw12Climate,rw12Demand,rw12Wear,rw12Games,rw12Chapters,rw12Challenge,rw13State,rw13Quote,rw13Finance,rw13Month,rw13Ops,rw13Roles,rw13Concepts,rw13Catalog,rw13Project,rw13Stages,rw13Rooms,rw14State,rw14Ranks,rw14Tasks,rw14Owners,rw14Vendors,rw14Crises,rw14Review,rw14Grid,rw14Layout,rw14Dims,rw14Order,rw14Site,rw14Business,rw14Demand,rw14BizOptions,cityPlaces179,cityTransport179,cityCases179,cityAudit179,cityContracts179,cityAssets179,cityState179,cityQuote179,cityAssetQuote179,cityReport179,citySeason179,cityFactor179,hold18Rivals,hold18Owners,hold18Plans,hold18State,hold18Quote,h189Managers,h189Programs,h189Companies,h189Policies,h189State,h189Market,h189Company,h189Forecast,h189Report,global191Zones,global191State,lazur192Zones,lazur192State,cruise193Zones,cruise193State,grace199Ids,grace199New,grace199Zones,grace199Progress,grace199State,grace199Forecast,grace199Missions,grace199AssetQuote,grace199Owned,grace199Income,grace199Slots,econ229Data,econ229State,econ229Has,econ229Legacy,econ229Forecast,econ229Year,econ229Quote,econ229Calendar,econ229Daily,econ229Open,econ229Value,ops239Eligible,ops239Gap,ops239RepairPrice,ops239Daily,econ229StaticDaily,hr249Roles,hr249Salary,hr249Seed,hr249On,hr249Metrics};})();
 if(typeof module!=='undefined')module.exports=RW39;
 // Read-only acquisition estimate: today's operating income, not a forward forecast.
 const RW103=(()=>{
@@ -10955,6 +11037,18 @@ function personalWorld(root,s,button){let x=M.personal399State(s);root.append(no
 function socialCards636(root,s,button){
  const v=M.foundationView(s);
 
+ const sections=new Map()
+ for(const a of M.socialMenu(s)){
+  if(!sections.has(a.section)){
+   const box=node('details')
+   box.className='p389card';box.open=a.section==='Сегодня'
+   box.append(node('summary',a.section));sections.set(a.section,box);root.append(box)
+  }
+  const box=sections.get(a.section)
+  if(!a.enabled)box.append(node('strong',a.label))
+  if(a.note)box.append(node('p',a.note))
+  if(a.enabled)phoneBtn(box,a.label,'social-'+a.id,()=>phoneModel('story449','social65',{id:a.id}))
+ }
  const rhythm=s.foundation?.stage13?.long649;
  if(rhythm){
   const panel=node('details');panel.className='p389card';
@@ -11012,6 +11106,11 @@ function socialCards636(root,s,button){
    node('small','На связи · '+p.schedule.map(i=>M.slots107[i].slice(0,5)).join(' / ')),
    node('p','Доверие '+r.trust+' · Симпатия '+r.sympathy+' · Уважение '+r.respect),
    node('p','Близость '+r.closeness+' · Романтический интерес '+r.romance+' · Обида '+r.resentment));
+  const person=s.foundation?.live65?.people[id]
+  if(person){
+   d.append(node('p',p.temper+' · '+p.goal))
+   for(const m of person.memories.slice(-3).reverse())d.append(node('small','День '+m.day+' · '+m.text+(m.delta>0?' · радует':m.delta<0?' · тревожит':'')))
+  }
   for(const m of r.memory.slice().reverse())d.append(node('p','День '+m.day+' · '+m.text));
   details.append(d);
  }

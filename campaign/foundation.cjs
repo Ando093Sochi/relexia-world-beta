@@ -1,5 +1,5 @@
 // Canonical source. Run node campaign/embed-foundation.cjs after editing.
-function createFoundation({calendar, region, profiles, events, legacy, facts={}, observeLife, chapters=15}) {
+function createFoundation({calendar, region, profiles, events, legacy, facts={}, observeLife, socialMenu, socialDay, chapters=15}) {
  const metrics=['trust','sympathy','respect','closeness','romance','resentment'];
  const valid=id=>typeof id==='string' && /^[a-z][a-z0-9._-]*$/.test(id) && !(id in Object.prototype);
  const index=new Map(), required=new Map();
@@ -169,6 +169,13 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  function choose(s,e){
   check(s.journey330?.path&&e.day===s.day,'Событие устарело');
   const x=state(s);
+  if(e.kind==='social65'){
+   const a=socialMenu(s,x).find(a=>a.id===e.id&&a.run)
+   check(a,'Планы изменились. Открой сообщения заново.')
+   const delta=a.run((list,source)=>effects(s,x,list,source,s.day))??0
+   s.foundation=x
+   return {delta,desc:'Смартфон · '+a.label}
+  }
   if(e.kind==='read636'){
    const m=x.messages.find(m=>m.id===e.id);
    check(m&&!m.read,'Нет нового сообщения');
@@ -204,11 +211,12 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
    const due=x.pending.filter(p=>p.day<=s.day);
    x.pending=x.pending.filter(p=>p.day>s.day);
    for(const p of due)effects(s,x,p.list,p.source);
+   if(x.live65)socialDay(s,x,before,(list,id)=>effects(s,x,list,id,s.day))
   }
   for(const d of fired)x.triggered[d.id]??=s.day;
   s.foundation=x;
  }
- return {view,choose,observe};
+ return {view,choose,observe,social:s=>socialMenu(s,state(s)).map(({id,label,note,section,run})=>({id,label,note,section,enabled:!!run}))};
 }
 
 function foundationData({personal,adventure,inbox,finance,audit,project,outcome,exert,world,change,place,lifeName}){
@@ -394,6 +402,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before);record649(s,x,e,before,effectsForDay);record650(s,x,e,before,shift,delta,effectsForDay);record651(s,x,e,before,shift,delta,effectsForDay)}
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
+  if(x.live65)recordSocial(s,x,e,before,shift,delta,effectsForDay)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
   if(x.done['love.album']){
    const a=x.activities639??={}
@@ -3368,7 +3377,80 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  side15('canceltrip','Отменить поездку','artem','Планы меняются. Никакой обязательной покупки билета.',[O('cancel','Отменить план','Маршрут не засчитан.')],D('heritage.travel'),f15('tripPending'))
  side15('cancelevening','Отменить встречу','lexi','Можно закончить историю без дополнительной встречи.',[O('cancel','Отменить план','Вечер не засчитан, финал остаётся доступным.')],D('heritage.evening'),f15('eveningPending'))
 
- return {profiles,events,legacy,facts,observeLife};
+ // 65.3. All new rules start with an explicit journal action. No wall clock or view writes.
+ function character(id,temper,goal,activity,initiative,work,money,family,rest){
+  Object.assign(profiles[id],{temper,goal,activity,initiative,values:{work,money,family,rest}})
+ }
+ character('marina','Чуткая','Издать путеводитель','вычитка очерка',4,0,-1,3,2)
+ character('artem','Неусидчивый','Открыть фотовыставку','съёмка на причале',6,-1,0,2,3)
+ character('sergey','Сдержанный','Обучить смену управляющих','занятие со стажёром',2,3,2,1,-1)
+ character('denis','Прямой','Проложить авторский маршрут','проверка дороги',5,2,3,-1,1)
+ character('anna','Жизнерадостная','Собрать киноклуб','показ в кинотеатре',4,-2,-1,2,3)
+ character('max','Терпеливый','Восстановить старый внедорожник','поиск запчастей',2,1,2,0,2)
+ character('david','Созерцательный','Разметить горную тропу','разведка перевала',1,0,-2,1,3)
+ character('kristina','Импульсивная','Устроить концерт на берегу','репетиция в клубе',6,2,-1,1,1)
+ const remember=(rows,value,n=12)=>{rows.push(value);if(rows.length>n)rows.shift()}
+ const moodText=value=>value>=5?'в восторге':value>=2?'в хорошем настроении':value<=-5?'расстроен(а)':value<=-2?'не в духе':'спокойно'
+ const clampMood=n=>Math.min(9,Math.max(-9,n))
+ function feel(x,id,delta,day,text){
+  const p=x.live65.people[id]
+  if(!p)return
+  p.mood=clampMood(p.mood+delta)
+  if(text)remember(p.memories,{day,text,delta},6)
+ }
+ function socialMenu(s,x){
+  const rows=[],l=x.live65
+  const add=(id,label,note,run,section='Сегодня')=>rows.push({id,label,note,run,section})
+  if(!x.done['money.start'])return rows
+  if(!l){
+   add('start','Узнать, как живут друзья','Включить личные планы и реакции. Приглашения можно отклонять.',()=>{
+    x.live65={since:s.day,people:Object.fromEntries(people651.map(id=>[id,{mood:0,memories:[],progress:0}])),today:{}}
+   })
+   return rows
+  }
+  for(const id of people651){
+   const profile=profiles[id],p=l.people[id]
+   if(profile.newcomer&&!x.npc[id].memory.length||id==='marina'&&x.flags['marina.space'])continue
+   const detail=profile.temper+' · '+moodText(p.mood)+'. '+profile.goal+'.'
+   add('friend.'+id,profile.name,detail,null,'Близкие и знакомые')
+   if(l.callDay!==s.day)add('call.'+id,'Расспросить о планах',null,emit=>{
+    l.callDay=s.day
+    const good=p.mood>=-2
+    feel(x,id,good?1:0,s.day,good?'Ты нашёл время выслушать.':'Попросил(а) немного тишины.')
+    emit([message(id,good?'Моя цель — '+profile.goal.toLowerCase()+'. Сегодня в планах — '+profile.activity+'.':'Давай в другой раз. Мне нужно побыть наедине с собой.')],'call65.'+id)
+   },'Близкие и знакомые')
+  }
+  return rows
+ }
+ function recordSocial(s,x,e,before,shift,delta,emit){
+  const l=x.live65,t=l.today
+  const paid=shift||delta>0&&(e.t==='journey339'&&e.kind==='mission'||e.t==='world359'&&e.kind==='daily')
+  const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(e.t)
+  if(paid||manage)t.work=true
+  if(paid)t.paid=true
+  if(e.t==='bank279'&&['deposit','pay'].includes(e.kind))t.money=true
+  if(e.t==='life349'&&['explore','sleep'].includes(e.kind)||e.t==='personal399'&&e.kind==='activity'&&['rest','walk'].includes(e.id))t.rest=true
+  if(e.kind==='choose636'&&['gen.wedding','gen.conflict','extra14.school','gen.school'].includes(e.id)&&!['later','plan'].includes(e.choice))t.family=true
+ }
+ function socialDay(s,x,before,emit){
+  const l=x.live65,day=before.day
+  if(l.last===day)return
+  l.last=day
+  const labels={work:'Рабочий день',money:'Деньги на будущее',family:'Семейное решение',rest:'Время на отдых'}
+  for(const id of people651){
+   const p=l.people[id],profile=profiles[id]
+   p.mood-=Math.sign(p.mood)
+   for(const [key,text] of Object.entries(labels)){
+    if(l.today[key])feel(x,id,profile.values[key],day,text)
+   }
+   for(const event of Object.values(x.promises)){
+    if(event.closed===s.day&&event.who===id&&event.status==='broken')feel(x,id,-profile.initiative,day,event.title)
+    if(event.closed===day&&event.who===id&&event.status==='kept')feel(x,id,profile.initiative,day,event.title)
+   }
+  }
+  l.today={}
+ }
+ return {profiles,events,legacy,facts,observeLife,socialMenu,socialDay};
 }
 
 if(typeof module!=='undefined')module.exports={createFoundation,foundationData};

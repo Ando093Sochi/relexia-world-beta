@@ -244,3 +244,51 @@ test('65.9 · repeated shifts after the finale affect invitations, recovery pres
  a.ok(!g.x.live65.pressure)
  a.equal(JSON.stringify(g.x.outlook641),snap);g.reload()
 })
+
+
+test('66.0 · Anna dates, distinct days, real actions, exclusive relationship and replay',()=>{
+ const g=play(require('./legacy-639.json')),cash=g.s.cash
+ g.social('start');a.ok(g.has('romance.anna'));a.ok(!g.has('romance.kristina'))
+ g.social('romance.anna');const p=g.x.live65.alt660
+ a.equal(p.status,'dating');a.ok(!g.has('alt.couple'))
+ for(let i=0;i<2;i++){
+  while(!g.has('alt.walk'))g.day()
+  g.social('alt.walk');a.ok(!g.has('alt.couple'))
+  while(g.s.day<p.date.target)g.day()
+  g.walk();g.day();a.equal(p.dates,i+1)
+ }
+ a.ok(g.has('alt.couple'));g.social('alt.couple')
+ a.equal(p.status,'couple');a.equal(p.who,'anna')
+ a.ok(!g.has('romance.kristina')&&!g.has('date.walk'))
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('66.0 · missed date, no automatic success, reconciliation, advance cancellation',()=>{
+ const g=play(require('./legacy-639.json')),cash=g.s.cash
+ g.social('start');g.social('romance.anna');const p=g.x.live65.alt660
+ g.social('alt.walk');g.social('alt.cancel');a.equal(p.dates,0);a.ok(!p.tension)
+ while(!g.has('alt.walk'))g.day()
+ g.social('alt.walk');while(g.s.day<=p.date?.target&&p.date)g.day()
+ a.ok(p.tension);a.equal(p.dates,0);a.ok(!g.has('alt.couple'))
+ g.social('alt.listen')
+ while(!g.has('alt.walk'))g.day()
+ g.social('alt.walk');while(g.s.day<p.date.target)g.day();g.walk();g.day()
+ a.equal(p.dates,1);a.ok(!p.tension)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('66.0 · alternative family uses actual partner, separate wallet, marriage and breakup',()=>{
+ const g=play();g.social('start');g.social('romance.anna')
+ const p=g.x.live65.alt660,f=g.x.family642
+ for(let n=0;n<2;n++){
+  while(!g.has('alt.walk'))g.day()
+  g.social('alt.walk');while(g.s.day<p.date.target)g.day();g.walk();g.day()
+ }
+ g.social('alt.couple');a.equal(f.partnerId,'anna');a.equal(f.status,'partner')
+ g.social('alt.propose');a.ok(!g.has('alt.marry'));g.day();g.social('alt.marry');a.equal(f.status,'married')
+ for(let n=0;n<10;n++)g.day()
+ a.ok(f.partnerWallet.balance>=150);g.social('alt.budget')
+ const cash=g.s.cash,w=f.partnerWallet.balance;g.social('groceries');a.equal(g.s.cash,cash-150);a.equal(f.partnerWallet.balance,w-150)
+ a.throws(()=>g.social('groceries'))
+ g.social('alt.breakAsk');g.social('alt.break')
+ a.equal(f.status,'independent');a.equal(p.status,'separated');a.equal(f.partnerWallet.balance,w-150)
+ a.equal(g.s.cash,cash-150);g.reload()
+})

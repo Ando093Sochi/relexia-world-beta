@@ -164,7 +164,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
   const v=e.variants.find(v=>matches(s,x,v.when));
   if(!v)return;
   const options=v.options.filter(o=>matches(s,x,o.when));
-  if(options.length)return {id:e.id,title:e.title,type:e.type,chapter:e.chapter,people:e.people,phone:e.phone||!!x.live65&&/^extra13\.(socialcircle|group)/.test(e.id),variant:v.id,lines:v.lines.map(l=>typeof l==="function"?l(s,x):l),options};
+  if(options.length)return {id:e.id,title:e.title,type:e.type,chapter:e.chapter,people:x.family642?.partnerId&&['gen.proposal','extra14.wedding'].includes(e.id)?[x.family642.partnerId]:e.people,phone:e.phone||!!x.live65&&/^extra13\.(socialcircle|group)/.test(e.id),variant:v.id,lines:v.lines.map(l=>typeof l==="function"?l(s,x):l),options};
  }
  function view(s){
   const x=state(s),campaign=progress(x);
@@ -2658,6 +2658,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  function forecast65(x,start){
   return Array.from({length:7},(_,i)=>{
    const row=npcDay648(x,start+i),group=circle651(x)?.invite
+   const alt=x.live65?.alt660
+   if(alt?.date?.target===row.day)Object.assign(row.people.find(p=>p.who===alt.who),{status:'booked',plan:alt.date.text})
    if(x.live65?.date?.target===row.day)Object.assign(row.people.find(p=>p.who==='marina'),{status:'booked',plan:x.live65.date.text})
    if(x.live65&&group?.status==='accepted'&&row.day===group.target)
     for(const r of row.people)if(group.people.includes(r.who)){r.status='booked';r.plan=group.text}
@@ -2859,7 +2861,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const pairs651=people651.flatMap((a,i)=>people651.slice(i+1).map(b=>({a,b,key:[a,b].sort().join('.'),shared:tags651[a].filter(v=>tags651[b].includes(v))})))
  const circle651=x=>x.stage13?.social651
  const names651=ids=>ids.map(id=>profiles[id].name).join(' и ')
- const free651=(x,id,day)=>!(id==='marina'&&x.live65?.date?.target===day)&&npcDay648(x,day,true).people.some(p=>p.who===id&&p.status==='free')&&relationAllowed650(x,id)
+ const free651=(x,id,day)=>!(id===x.live65?.alt660?.who&&x.live65.alt660.date?.target===day)&&!(id==='marina'&&x.live65?.date?.target===day)&&npcDay648(x,day,true).people.some(p=>p.who===id&&p.status==='free')&&relationAllowed650(x,id)
  const clip651=(n,max=100)=>Math.max(0,Math.min(max,n))
  const report651=(s,x)=>{
   const q=circle651(x);if(!q)return 'Круг общения пока не открыт.'
@@ -2897,7 +2899,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  }
  function reserved65(x,day){
   const a=appointment647(x),i=circle651(x)?.invite
-  return a?.status==='booked'&&a.target===day||i?.status==='accepted'&&i.target===day||x.live65?.date?.target===day
+  return a?.status==='booked'&&a.target===day||i?.status==='accepted'&&i.target===day||x.live65?.date?.target===day||x.live65?.alt660?.date?.target===day
  }
  function suggest65(s,x,q,emit){
   const l=x.live65
@@ -3045,7 +3047,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const fam642=(s,x)=>{
   const f=x.family642,p=f?.person
   if(!f)return 'Семейный профиль ещё не открыт.'
-  return 'Отношения: '+({independent:'самостоятельная жизнь',partner:'партнёрство',married:'брак'}[f.status])+' · адрес '+(f.address?lifeName(f.address):'не закреплён')+
+  return 'Отношения: '+({independent:'самостоятельная жизнь',partner:'партнёрство',married:'брак'}[f.status])+(f.partnerId&&f.status!=='independent'?' · '+familyName660(x):'')+' · адрес '+(f.address?lifeName(f.address):'не закреплён')+
    ' · фактические дополнительные семейные расходы '+f.expenses.reduce((n,e)=>n+e.cost,0)+' RC · цель '+f.goal+' RC (не отдельный счёт).'+
    (p?' '+p.name+' · '+({child:'ребёнок',adopted:'приёмный ребёнок',mentor:'взрослый подопечный'}[p.kind])+' · возраст '+age642(s,x)+(p.calendar65?' (до 18 лет год за три дня, затем за 365 дней)':' по условной шкале')+', доверие '+p.trust+'/100, благополучие '+p.wellbeing+'/100, обучение '+p.education+'/100.':' Дети и наставничество необязательны.')
  }
@@ -3055,7 +3057,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   switch(k){
    case 'address':return x.live65?currentHome65(s,x):life349State(s).homes.includes(place(s))||!!life349Night(s)
    case 'partner':return !!f&&['partner','married'].includes(f.status)
-   case 'marriage':return (!x.live65||x.live65.dates>=2&&!x.live65.tension&&committed65(x))&&!!f&&f.status==='partner'&&x.npc.marina.trust>=2&&x.npc.marina.resentment<3
+   case 'marriage':if(f?.partnerId&&f.partnerId!=='marina')return f.status==='partner'&&altPartner660(x)===f.partnerId&&!x.live65.alt660.tension&&x.live65.alt660.dates>=2&&friendly660(x,f.partnerId)&&x.npc[f.partnerId].trust>=3;return (!x.live65||x.live65.dates>=2&&!x.live65.tension&&committed65(x))&&!!f&&f.status==='partner'&&x.npc.marina.trust>=2&&x.npc.marina.resentment<3
    case 'child':return !!p&&p.kind!=='mentor'
    case 'mentor':return p?.kind==='mentor'
    case 'person':return !!p
@@ -3079,7 +3081,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const adjust642=(p,k,n)=>{if(p)p[k]=Math.max(0,Math.min(100,p[k]+n))}
  function record642(s,x,e,before,shift,delta){
   if(e.kind==='choose636'){
-   if(e.id==='gen.talk')x.family642={status:personal641(s,x)?'partner':'independent',address:x.live65?.home||null,goal:0,expenses:[],proof:{},person:null,open:snap640(s,x),tradition:null}
+   if(e.id==='gen.talk'){const alt=altPartner660(x);x.family642={status:personal641(s,x)||alt?'partner':'independent',address:(alt?x.live65.alt660.home:x.live65?.home)||null,goal:0,expenses:[],proof:{},person:null,open:snap640(s,x),tradition:null,...(alt?{partnerId:alt}:{})}}
    const f=x.family642;if(!f||!e.id||!(e.id.startsWith('gen.')||e.id.startsWith('extra14.')))return
    const c=e.choice,p=f.person
    const put=k=>f.proof[k]={day:s.day,text:e.id,delta}
@@ -3117,7 +3119,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(p&&e.id==='extra14.reconcile'&&c==='talk'){adjust642(p,'trust',3);put('reconcile')}
    if(p&&e.id==='extra14.interests'&&c==='encourage'){adjust642(p,'trust',2);put('interests')}
    if(p&&e.id==='extra14.mentoring'&&c==='agree'){adjust642(p,'trust',2);put('mentoring')}
-   if(e.id==='gen.end')x.outlook642={ending:x.done[e.id].variant,priority:x.done['gen.next'].choice,status:f.status,address:f.address,goal:f.goal,budget:f.budget||'separate',
+   if(e.id==='gen.end')x.outlook642={ending:x.done[e.id].variant,priority:x.done['gen.next'].choice,status:f.status,...(f.partnerId?{partnerId:f.partnerId}:{}),address:f.address,goal:f.goal,budget:f.budget||'separate',
     person:p?{kind:p.kind,name:p.name,age:age642(s,x),trust:p.trust,wellbeing:p.wellbeing,education:p.education,projects:p.projects}:null,
     expenses:f.expenses.reduce((n,q)=>n+q.cost,0),transfer:f.transfer,open:f.open,close:snap640(s,x)}
    return
@@ -3151,13 +3153,13 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(f.tradition&&x.done['gen.tradition']&&(x.live65?(f.tradition==='trip'?travel:rest):rest||travel)&&!f.proof.tradition){put('tradition');if(p){adjust642(p,'wellbeing',3);p.memories.push({day:before.day,type:'tradition'})}}
  }
  gen14('talk','Серьёзный разговор','lexi',[
-  V('pair',['Марина · Нам не нужно спешить. Я хочу понять, что ты считаешь семьёй и где видишь себя через несколько лет.'],[O('talk','Обсудить будущее вместе','Разговор не заключает брак.'),O('space','Сохранить своё пространство','Текущие отношения остаются.')],f13('partner')),
+  V('pair',[(s,x)=>familyName660(x)+' · Нам не нужно спешить. Я хочу понять, что ты считаешь семьёй и где видишь себя через несколько лет.'],[O('talk','Обсудить будущее вместе','Разговор не заключает брак.'),O('space','Сохранить своё пространство','Текущие отношения остаются.')],OR(f13('partner'),F('altPartner660'))),
   V('solo',['Лекси · Следующее поколение — это не обязательно дети. Можно передавать опыт ученику, поддерживать близких или жить самостоятельно.'],[O('talk','Подумать о будущем','Откроется семейный профиль с возможностью независимого пути.'),O('space','Сохранить самостоятельность','Никаких обязательств.')])])
  gen14('proposal','Предложение','marina',[fam642,(s,x)=>x.live65?'Для взаимного предложения нужны отношения, доверие и две состоявшиеся встречи без нерешённого спора. Их можно назначить в сообщениях.':'Если оба готовы, можно договориться о браке. Это условная игровая механика.'],[
   gate(O('offer','Предложить заключить брак','Решение о свадьбе будет отдельно.'),f14('marriage')),
   O('later','Не торопиться','Существующие отношения не изменены.')])
  gen14('wedding','Свадьба или собственный путь','lexi',[
-  V('offer',['Марина · Давай решим, будет ли это небольшой день для нас или праздник с друзьями.',fam642],[O('civil','Скромная регистрация без расходов','В игре фиксируется брак.'),pay14('celebrate','Праздник · 1 500 RC','В игре фиксируется брак и расход.',1500),O('later','Отложить свадьбу','Брак не заключён.')],D('gen.proposal','offer'),f14('marriage')),
+  V('offer',[(s,x)=>familyName660(x)+' · Давай решим, будет ли это небольшой день для нас или праздник с друзьями.',fam642],[O('civil','Скромная регистрация без расходов','В игре фиксируется брак.'),pay14('celebrate','Праздник · 1 500 RC','В игре фиксируется брак и расход.',1500),O('later','Отложить свадьбу','Брак не заключён.')],D('gen.proposal','offer'),f14('marriage')),
   V('independent',['Лекси · Не нужно устраивать свадьбу, если ты этого не хочешь.'],[O('later','Продолжить свой путь','Текущее положение сохраняется.')])])
  gen14('house','Семейный дом','lexi',[fam642,assets640,'Купить жильё, оплатить ночь или ремонт можно в штатных разделах. Адрес — не право собственности.'],[
   O('keep','Оставить жильё без изменений','Ничего не приобретено.'),
@@ -3171,7 +3173,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  gen14('firstyears','Первые годы','lexi',[
   V('person',[fam642,'Лекси · Хорошо бы не только говорить о заботе. Запланируй совместное время и сделай реальную прогулку или отдых в игровом мире.'],[O('care','Выделить совместное время','Следующая прогулка или отдых завершат действие.'),O('later','Не обещать конкретное время','Можно продолжить без нового обязательства.')],f14('person')),
   V('solo',['Лекси · В самостоятельной жизни тоже есть первые шаги. Как проведёшь свои выходные?'],[O('own','Оставить время себе','Новых обязательств нет.')])])
- gen14('budget','Семейный бюджет','relex',[fam642,cash640,(s,x)=>x.live65?'Марина получает оплату за дни в редакции. Совместные покупки делятся поровну через сообщения.':'Семейные расходы записываются только при реальной операции. Для раздельных кошельков включи личные планы друзей в сообщениях.'],[
+ gen14('budget','Семейный бюджет','relex',[fam642,cash640,(s,x)=>x.live65?(x.family642?.partnerId?familyName660(x)+' получает оплату за рабочие дни.':'Марина получает оплату за дни в редакции.')+' Совместные покупки делятся поровну через сообщения.':'Семейные расходы записываются только при реальной операции. Для раздельных кошельков включи личные планы друзей в сообщениях.'],[
   O('separate','Раздельные финансы','Нового списания нет.'),
   O('shared','Планировать бытовые расходы вместе','Выбран режим учёта, деньги остаются в общем игровом кошельке.'),
   gate(pay14('supplies','Бытовые покупки · 300 RC','Расход заносится в семейный журнал.',300),f14('person'),F('familyCash642',300))],[f14('careReady')])
@@ -3343,7 +3345,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(e.id==='extra15.cancelevening'&&t.eveningPlan)t.eveningPlan.cancelled=true
    if(e.id==='heritage.inheritance')t.legacyPlan={choice:e.choice,day:s.day}
    if(e.id==='heritage.end')x.outlook643={ending:x.done[e.id].variant,title:endings643[x.done[e.id].variant][0],day:s.day,chosen:x.done['heritage.choice'].choice,
-    finances:{...snap640(s,x),totalShifts:totalShifts641(s)},owned:property643(s),regions:visited643(s,x),family:x.family642?{status:x.family642.status,person:person642(x)?{kind:person642(x).kind,name:person642(x).name,age:age642(s,x),education:person642(x).education}:null}:null,
+    finances:{...snap640(s,x),totalShifts:totalShifts641(s)},owned:property643(s),regions:visited643(s,x),family:x.family642?{status:x.family642.status,...(x.family642.partnerId?{partnerId:x.family642.partnerId}:{}),person:person642(x)?{kind:person642(x).kind,name:person642(x).name,age:age642(s,x),education:person642(x).education}:null}:null,
     legacyPlan:t.legacyPlan,project:t.proof.project??null,openPromises:Object.values(x.promises).filter(p=>p.status==='open').map(p=>({who:p.who,title:p.title,due:p.due})),
     personalLoan:x.loan&&!x.loan.repaid?x.loan.amount:0}
    return
@@ -3530,7 +3532,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const currentHome65=s=>life349State(s).homes.includes(place(s))||s.life349?.homeDay===s.day||s.journey330?.lastStay?.day===s.day&&network269Region(s.journey330.lastStay.hotel)===place(s)
  function romance65(s,x,add){
   const l=x.live65,r=x.npc.marina,f=x.family642
-  if(!open65(x)||!x.done['love.signal']||l.noContact)return
+  if(altActive660(x)||!open65(x)||!x.done['love.signal']||l.noContact)return
   const invited=['yes','time'].includes(L(x,'signal'))&&!x.done['love.status']
   if(!invited&&!committed65(x)&&!l.separated)return
   const section='Марина · наши планы'
@@ -3602,12 +3604,116 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    emit([B('marina',{trust:-1,resentment:1},l.tension),message('marina',l.tension)],'date65.missed')
   }
  }
+
+ // 66.0: optional alternative relationships after the original chapter 7 choice.
+ // Existing Marina journals keep their own story, and native operations own cash.
+ const altProfiles660={
+  anna:{walk:'Тихая прогулка после кино',tour:'Экскурсия по старому городу',invite:'Хочу провести вечер спокойно, без спешки.',met:'С тобой даже паузы в разговоре приятные.',miss:'Мне важно, чтобы мы заранее предупреждали друг друга.',future:'Мне хочется своего уютного дома и времени для нас.',job:'работа в кинотеатре'},
+  kristina:{walk:'Прогулка после репетиции',tour:'Поездка за новыми впечатлениями',invite:'Давай сменим обстановку. Мне нужны новые идеи!',met:'У меня уже есть идея для нашего следующего выхода!',miss:'Я освободила время. Обидно, что мы не встретились.',future:'Хочу строить свою карьеру и не терять наши общие приключения.',job:'организация мероприятий'}
+ }
+ const altActive660=x=>['dating','couple'].includes(x.live65?.alt660?.status)
+ const altPartner660=x=>x.live65?.alt660?.status==='couple'?x.live65.alt660.who:null
+ const familyName660=x=>profiles[x.family642?.partnerId||altPartner660(x)||'marina'].name
+ const friendly660=(x,id)=>!!x.npc[id].memory.length&&x.npc[id].trust>=1&&x.npc[id].resentment<3&&x.live65.people[id].mood>=-3
+ facts.altPartner660=(s,x)=>!!altPartner660(x)
+ function attachFamily660(x,id){
+  const f=x.family642
+  if(!f)return
+  const old=f.partnerId||'marina'
+  if(old!==id){
+   f.formerPartnerWallets??={}
+   if(f.partnerWallet)f.formerPartnerWallets[old]=f.partnerWallet
+   if(f.formerPartnerWallets[id]){
+    f.partnerWallet=f.formerPartnerWallets[id];delete f.formerPartnerWallets[id]
+   }else delete f.partnerWallet
+   f.partnerId=id
+  }
+  f.status='partner';f.budget='separate'
+ }
+ function alternative660(s,x,add){
+  const l=x.live65,a=l.alt660,f=x.family642
+  if(!x.done['love.future']||committed65(x)||partner65(x)&&!altPartner660(x))return
+  const section='Личная жизнь · Анна и Кристина'
+  const option=(id,label,note,fn)=>add(id,label,note,fn,section)
+  if(!altActive660(x)){
+   if(s.day<(a?.pause||0))return
+   for(const [id,p] of Object.entries(altProfiles660)){
+    if(!friendly660(x,id))continue
+    option('romance.'+id,'Предложить свидание · '+profiles[id].name,p.invite,emit=>{
+     if(a){l.altHistory660??=[];remember(l.altHistory660,{who:a.who,dates:a.dates,status:a.status},6)}
+     l.alt660={who:id,status:'dating',since:s.day,dates:0,meetings:[],pause:s.day}
+     emit([message(id,p.invite+' Договоримся о свободном дне.')],'date65.altStart')
+    })
+   }
+   return
+  }
+  const who=a.who,p=altProfiles660[who],name=profiles[who].name
+  option('alt.status',name+' · '+(a.status==='couple'?'пара':'знакомимся ближе'),a.dates+' состоявшихся встреч. '+(a.tension||p.future))
+  if(a.tension&&!a.listened)option('alt.listen','Обсудить разногласие',a.tension,()=>{a.listened=true})
+  if(a.date){
+   option('alt.booked','День '+a.date.target+' · '+lifeName(a.date.region),a.date.text)
+   if(s.day<a.date.target)option('alt.cancel','Предупредить и отменить',null,()=>{delete a.date;a.pause=s.day+1})
+  }else if((friendly660(x,who)||a.listened)&&(!a.tension||a.listened)&&s.day>=a.pause){
+   const target=Array.from({length:14},(_,n)=>s.day+n+1).find(day=>free651(x,who,day)&&!reserved65(x,day))
+   if(target)for(const kind of ['walk','tour']){
+    if(kind==='tour'&&s.cash<3500)continue
+    option('alt.'+kind,p[kind]+' · день '+target,kind==='tour'?'Штатная экскурсия · 3 500 RC.':'Бесплатная прогулка.',emit=>{
+     a.date={target,kind,region:place(s),text:p[kind]+'. День без работы в районе '+lifeName(place(s))+'.'}
+     emit([message(who,a.date.text)],'date65.altPlan')
+    })
+   }
+  }
+  if(a.status==='dating'&&a.dates>=2&&!a.tension&&!a.date&&friendly660(x,who)&&x.npc[who].trust>=3){
+   option('alt.couple','Стать парой',p.future,emit=>{
+    a.status='couple';a.since=s.day;attachFamily660(x,who)
+    emit([B(who,{romance:2,trust:1},'Мы выбрали отношения.'),message(who,'Да. Давай уважать планы друг друга.')],'date65.altCouple')
+   })
+  }
+  if(a.status==='couple'&&!a.tension&&!a.home&&currentHome65(s))
+   option('alt.home','Общий адрес · '+lifeName(place(s)),'Жильё уже доступно. Собственность не меняется.',()=>{a.home=place(s);if(f)f.address=a.home})
+  if(f?.partnerId===who&&f.status==='partner'&&x.done['gen.wedding']&&!a.tension&&friendly660(x,who)&&!a.date){
+   if(!a.proposal)option('alt.propose','Обсудить брак',p.future,()=>{a.proposal=s.day})
+   else if(s.day>a.proposal)option('alt.marry','Подтвердить брак без расходов','Добровольная игровая регистрация.',emit=>{
+    f.status='married';f.marriedDay=s.day;delete a.proposal
+    emit([message(who,'Мы приняли решение вместе.')],'date65.altMarriage')
+   })
+  }
+  if(f?.partnerId===who&&partner65(x))option('alt.budget',f.budget==='shared'?'Раздельный бытовой бюджет':'Делить бытовые расходы','Меняется только режим следующих покупок.',()=>{f.budget=f.budget==='shared'?'separate':'shared'})
+  if(!a.breakAsked)option('alt.breakAsk','Обсудить расставание',null,()=>{a.breakAsked=true})
+  else {
+   option('alt.stay','Продолжить отношения',null,()=>{delete a.breakAsked})
+   option('alt.break','Подтвердить расставание','Имущество, личные деньги и дети сохраняются.',()=>{
+    a.status='separated';a.pause=s.day+5;delete a.date;delete a.home;delete a.breakAsked;delete a.proposal
+    if(f?.partnerId===who){f.status='independent';f.budget='separate'}
+   })
+  }
+ }
+ function alternateDay660(s,x,day,emit){
+  const a=x.live65.alt660,d=a?.date
+  if(!d)return
+  const who=a.who,p=altProfiles660[who]
+  if(d.target===s.day)emit([message(who,'Сегодня наша встреча. '+d.text)],'date65.altReminder')
+  if(d.target!==day)return
+  delete a.date
+  const kept=!!d.proof&&!x.live65.today.work
+  remember(a.meetings,{day,kind:d.kind,region:d.region,kept},12)
+  if(kept){
+   a.dates++;a.lastDay=day;a.lastMeeting=p[d.kind];a.pause=s.day+1
+   const repaired=!!a.tension
+   delete a.tension;delete a.listened
+   emit([B(who,{trust:1,closeness:2,romance:1,resentment:-1},p[d.kind]),message(who,repaired?'Спасибо, что выслушал меня. '+p.met:p.met)],'date65.altMet')
+  }else{
+   a.tension=p.miss;a.pause=s.day+2;delete a.listened;delete a.proposal
+   emit([B(who,{trust:-1,resentment:1},p.miss),message(who,p.miss)],'date65.altMissed')
+  }
+ }
+
  function household65(s,x,add){
   const l=x.live65,f=x.family642,p=f?.person
   if(!f)return
   const section='Дом и семья',w=f.partnerWallet
   if(partner65(x)){
-   add('wallet','Марина · '+(w?.balance||0)+' RC','Смен в редакции · '+(w?.shifts||0)+'. '+(f.budget==='shared'?'Бытовые расходы можно делить.':'Раздельные финансы.'),null,section)
+   add('wallet',familyName660(x)+' · '+(w?.balance||0)+' RC',(f.partnerId?'Рабочих смен':'Смен в редакции')+' · '+(w?.shifts||0)+'. '+(f.budget==='shared'?'Бытовые расходы можно делить.':'Раздельные финансы.'),null,section)
    if(f.budget==='shared'&&w?.balance>=150&&s.cash>=150&&w.purchase!==s.day)
     add('groceries','Купить продукты · по 150 RC','Разовая покупка на двоих. С каждого кошелька спишется 150 RC.',()=>{
      w.balance-=150;w.spent+=150;w.purchase=s.day
@@ -3631,8 +3737,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const l=x.live65,f=x.family642,p=f?.person
   if(!f)return
   const agenda=x.stage13?.npc648||l.npc648
-  const marina=agenda?.history.at(-1)?.people.find(a=>a.who==='marina')
-  if(partner65(x)&&marina?.status==='busy'&&marina.plan==='редакционные задачи'){
+  const who=f.partnerId||'marina',worker=agenda?.history.at(-1)?.people.find(a=>a.who===who)
+  if(partner65(x)&&worker?.status==='busy'&&worker.plan===(altProfiles660[who]?.job||'редакционные задачи')){
    const w=f.partnerWallet??={shifts:0,earned:0,spent:0,balance:0}
    w.shifts++;w.earned+=900;w.balance+=900;w.lastShift=day
   }
@@ -4031,6 +4137,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(l.pressure)add('rest','Пора выдохнуть','Встречи пока рядом с домом. Дни отдыха без работы снижают нагрузку.')
   lettersMenu65(s,x,add)
   romance65(s,x,add)
+  alternative660(s,x,add)
   household65(s,x,add)
   if(x.done['money.start'])business65(s,x,add)
   else if(!people651.some(id=>visibleSocial65(x,id)))add('meet','Сначала познакомься с кем-нибудь','Прогулка и сюжетные встречи откроют контакты. Общение необязательно.')
@@ -4059,6 +4166,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(e.t)
   if(e.t==='life349'&&e.kind==='explore'){
    if(l.date?.target===s.day&&l.date.kind===e.kindOf&&l.date.region===place(s))l.date.proof=s.day
+   const ad=l.alt660?.date
+   if(ad?.target===s.day&&ad.kind===e.kindOf&&ad.region===place(s))ad.proof=s.day
    const f=x.family642
    if(f?.study&&e.kindOf==='walk'&&!adult642(s,x)){
     adjust642(f.person,'education',f.person.schoolDay?5:2);adjust642(f.person,'trust',2)
@@ -4105,6 +4214,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   workload65(x,day,emit)
   drawLetter65(s,x,emit)
   dateDay65(s,x,day,emit)
+  alternateDay660(s,x,day,emit)
   householdDay65(s,x,day,emit)
   successionDay65(s,x,day,emit)
   reputation65(s,x,day)
@@ -4138,6 +4248,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
     const group=circle651(x)?.invite
     if(group?.closed===day&&group.status==='kept'&&group.people.includes(r.who)){r.plan=outings65[group.kind||'walk'].split(' · ')[0]+' · '+names651(group.people);r.status='kept';continue}
     const p=l.people[r.who],profile=profiles[r.who]
+    if(r.who===l.alt660?.who&&l.alt660.lastDay===day){r.status='kept';r.plan=l.alt660.lastMeeting;continue}
     if(r.who==='marina'&&l.met===day){r.status='kept';r.plan=l.lastMeeting;continue}
     if(meeting?.people.includes(r.who)){
      r.plan='Встреча в кафе · '+names651(meeting.people)

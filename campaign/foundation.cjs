@@ -3674,6 +3674,92 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(t.deal)opinion65(s,x,day,'denis','deal',t.deal.text,t.deal.weight)
   if(q)q.reputation.score=Math.max(-20,Math.min(20,q.reputation.kept-2*q.reputation.broken+(l.standing||0)))
  }
+ // 65.8. The referral and the joint assignment are optional. RW39 owns the job,
+ // tender, hotel, training and pricing operations, including all charges.
+ function business65(s,x,add){
+  const l=x.live65,b=l.business,section='Работа и связи'
+  const action=(id,label,note,fn)=>add(id,label,note,fn,section)
+  const trusted=x.npc.sergey.trust>=1||l.standing>0||totalShifts641(s)>=3
+  if(!trusted){
+   action('intro','Сергей · встреча после работы','Выполни оплачиваемое поручение или смену. Вакансии открыты и без знакомства.')
+   return
+  }
+  if(!b){
+   action('referral','Попросить рекомендацию у Сергея','Кадровая служба предложит практику. Выбор профессии и оплата идут через обычные смены.',emit=>{
+    l.business={trust:1,projects:0,met:s.day,role:s.career.role==='admin'?'maid':'admin'}
+    emit([message('sergey','Я передал твой контакт в отдел кадров. Загляни в «Вакансии и смены», если есть время.')],'offer65.intro')
+   })
+   return
+  }
+  const role=careerRole(b.role)
+  action('contact','Сергей · '+(b.trust<=0?'ждёт нового результата':b.projects?'доверяет тебе':'рекомендует тебя'),
+   b.introduced?'Денис познакомил тебя с владельцами сети.':'Вакансия по рекомендации · '+role.name+'. Выполни смену по рекомендации или три обычные смены.')
+  if(!b.introduced&&(b.reference||totalShifts641(s)>=3))
+   action('network','Попросить представить владельцам','Денис готов познакомить с участниками тендеров.',emit=>{
+    b.introduced=s.day
+    emit([message('denis','Владельцам нужен пример совместной работы. Начните со смены или обучения команды.')],'offer65.owner')
+   })
+  if(b.project){
+   const p=b.project
+   action('current','Совместный проект до дня '+p.due,p.id?
+    econ229Data[p.id].name+' · обучи сотрудника и измени тариф. '+(p.staff?'Обучение принято. ':'')+(p.price?'Тариф принят.':''):
+    role.name+' · нужны две оплаченные смены в разные дни. Выполнено '+p.days.length+' из 2.')
+  }else if(!b.pitch&&s.day>=(b.next||0)){
+   action('project','Принять практику · 5 дней','Сергей предлагает вместе наладить работу службы. Нужны две смены по рекомендации. При срыве доверие уменьшится.',()=>{
+    b.project={start:s.day,due:s.day+4,days:[]}
+   })
+   for(const id of active640(s).filter(id=>book640(s)[id].hr249).slice(0,3))
+    action('project.'+id,'Обновить сервис · '+econ229Data[id].name,'За 7 дней оплати обучение и измени тариф в управлении отелем. Проверь бюджет перед согласием.',()=>{
+     b.project={id,start:s.day,due:s.day+6,days:[]}
+    })
+  }
+  if(!b.introduced)return
+  if(b.project){
+   action('conflict','Конфликт интересов','Пока идёт совместный проект, Денис не представляет тебя на переговорах. Обычная заявка остаётся доступной.')
+   return
+  }
+  if(b.pitch){
+   const p=b.pitch
+   action('negotiating',econ229Data[p.id].name+' · до дня '+p.due,
+    'Предпочтение собственника · '+network269Plans[p.plan]+', '+(p.mode==='manager'?'управление':'аренда')+'. Бонус к оценке только за совпадение обоих условий. Заявка платная.')
+   action('withdraw','Отказаться от представительства','Подготовка завершится без заявки.',()=>{delete b.pitch;b.next=s.day+1})
+  }else if(b.projects&&b.trust>0&&s.network269){
+   for(const id of network269Ids().filter(id=>!book640(s)[id]&&network269Region(id)===place(s))){
+    const q=network269Quote(s,id,'manager','service')
+    if(!q||!s.network269.scouted.includes(q.region))continue
+    action('pitch.'+id,'Переговоры · '+econ229Data[id].name,'Пять дней на подготовку. Тендер, визит, резерв и оплата остаются обязательными.',()=>{
+     b.pitch={id,mode:q.preferredMode,plan:q.preferred,due:s.day+4,bonus:Math.min(3,b.trust)}
+    })
+   }
+  }else action('prepare','Как открыть переговоры','Заверши проект, открой конкуренцию и исследуй текущий регион. Отрицательное доверие восстанавливается новой практикой.')
+ }
+ function recordBusiness65(s,x,e,shift,delta,before,emit){
+  const l=x.live65,b=l.business
+  if(!b)return
+  if(shift&&e.role===b.role&&!b.reference){
+   b.reference=s.day
+   emit([message('sergey','Твою смену подтвердили. Могу представить тебя Денису.')],'offer65.reference')
+  }
+  if(e.t==='network269'&&e.kind==='bid'&&b.pitch?.id===e.id){
+   b.lastBid={...b.pitch,day:s.day,won:!!book640(s)[e.id],paid:-delta}
+   delete b.pitch
+  }
+  if(e.t==='day'&&b.pitch&&s.day>b.pitch.due)delete b.pitch
+  const p=b.project
+  if(!p)return
+  if(p.id){
+   if(e.id===p.id&&e.t==='hr249'&&e.kind==='train'&&delta<0)p.staff=s.day
+   if(e.id===p.id&&e.t==='ops239'&&e.kind==='policy'&&e.what==='price'&&e.value!==before.policy)p.price=s.day
+  }else if(shift&&e.role===b.role&&!p.days.includes(s.day))p.days.push(s.day)
+  const success=p.id?!!(p.staff&&p.price&&active640(s).includes(p.id)):p.days.length===2
+  if(!success&&s.day<=p.due)return
+  b.last={...p,success,closed:s.day};delete b.project;b.next=s.day+2
+  b.trust=Math.max(-2,Math.min(5,b.trust+(success?2:-2)))
+  if(success)b.projects++
+  const text=success?'Совместный проект принят':'Нарушен срок совместного проекта'
+  l.today.deal={text,weight:success?2:-2}
+  emit([B('sergey',{trust:success?1:-1},text),message('sergey',text+'. '+(success?'Спасибо за работу.':'Обсудим новую задачу через пару дней.'))],'offer65.result')
+ }
  function socialMenu(s,x){
   const rows=[],l=x.live65
   const add=(id,label,note,run,section='Сегодня')=>rows.push({id,label,note,run,section})
@@ -3690,6 +3776,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   }
   romance65(s,x,add)
   household65(s,x,add)
+  business65(s,x,add)
   for(const [tag,c] of Object.entries(l.circles||{}))
    add('club.'+tag,tag,names651(c.members)+' · '+(c.warmth>0?'рады видеть тебя':c.warmth<0?'ждут, что ты сдержишь слово':'знакомятся'),null,'Компании')
   for(const id of people651){
@@ -3708,6 +3795,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  }
  function recordSocial(s,x,e,before,shift,delta,emit){
   const l=x.live65,t=l.today
+  recordBusiness65(s,x,e,shift,delta,before,emit)
   const paid=shift||delta>0&&(e.t==='journey339'&&e.kind==='mission'||e.t==='world359'&&e.kind==='daily')
   const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(e.t)
   if(e.t==='life349'&&e.kind==='sleep'||e.t==='journey339'&&e.kind==='roomStay')

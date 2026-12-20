@@ -115,3 +115,41 @@ test('65.7 · established friendship carries sourced impressions once, recovery 
  a.ok(q.reputation.score>=-20);a.equal(g.x.outlook643.ending,'newlife')
  g.reload()
 })
+function paidShift(g,role=g.s.career.role){
+ const r=M.careerRole(role)
+ const answers=M.workGame44(g.s,r)[2].map((q,i)=>M.order52(g.s,r,i)||q[3])
+ g.act('shift44',null,{role,answers,rules:52})
+}
+test('65.8 · referral is not employment, two shifts complete a project, owner requires scout and tender',()=>{
+ const g=play(),cash=g.s.cash
+ g.social('start');g.social('referral')
+ const b=g.x.live65.business
+ a.notEqual(g.s.career.role,b.role);a.equal(g.s.cash,cash)
+ g.social('project')
+ g.act('hire43',null,{role:b.role})
+ g.day();paidShift(g);g.social('network')
+ a.ok(!b.pitch);a.ok(!g.has('pitch.paraiso'));a.equal(b.projects,0)
+ g.day();paidShift(g)
+ a.equal(b.projects,1);a.equal(b.trust,3)
+ const earned=g.s.cash;g.act('network269','start')
+ a.ok(!g.has('pitch.paraiso'))
+ g.act('network269','scout',{region:'adler'})
+ const id='paraiso',read=(mode,plan)=>M.network269Quote(g.s,id,mode,plan)
+ const {preferredMode:mode,preferred:plan}=read('manager','service')
+ const q=read(mode,plan)
+ g.social('pitch.'+id);a.equal(read(mode,plan).score,q.score+3)
+ a.equal(read(mode,plan==='service'?'cost':'service').backing,0)
+ a.equal(read(mode,plan).price,q.price)
+ a.throws(()=>g.act('network269','bid',{id,mode,plan}))
+ a.ok(!g.s.econ229?.contracts[id]);a.ok(g.s.cash<earned)
+ for(let n=0;n<5;n++)g.day()
+ a.ok(!b.pitch);a.equal(read(mode,plan).backing,0);g.reload()
+})
+test('65.8 · overdue project reduces trust once, no fine, independent work stays available',()=>{
+ const g=play(),cash=g.s.cash
+ g.social('start');g.social('referral');g.social('project')
+ for(let n=0;n<8;n++)g.day()
+ const b=g.x.live65.business
+ a.equal(b.trust,-1);a.equal(b.last.success,false);a.equal(g.s.cash,cash)
+ a.ok(g.has('project'));paidShift(g);a.ok(g.s.cash>cash);g.reload()
+})

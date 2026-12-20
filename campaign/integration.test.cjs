@@ -117,3 +117,24 @@ test('owner finance preview separates receipts, payments and independent debt se
  a.equal(low.projectedBalance,-400);a.equal(low.projectedShortfall,400);a.equal(low.budgetAvailable,100);
  const empty=finance(1000,{rows:[],debt:0,remainingBudget:0});a.equal(empty.projectedBalance,1000);a.equal(empty.receipts,0);
 });
+
+test('hotel efficiency ranks comparable operating hotels by daily result per available room and uses weighted occupancy',()=>{
+ const at=html.indexOf('function network630Performance('),end=html.indexOf('function network548Board(',at);
+ a.ok(at>=0&&end>at,'hotel efficiency model must be present');
+ const {performance}=vm.runInNewContext(html.slice(at,end)+';({performance:network630Performance})');
+ const rows=[
+ {id:'large',name:'Large',whole:true,open:true,rooms:100,sold:90,gross:30000,opex:25000,amount:5000},
+ {id:'small',name:'Small',whole:true,open:true,rooms:10,sold:2,gross:5000,opex:4000,amount:1000},
+ {id:'loss',name:'Loss',whole:true,open:true,rooms:20,sold:10,gross:1000,opex:2000,amount:-1000},
+ {id:'closed',name:'Closed',whole:true,open:false,rooms:40,sold:0,gross:0,opex:1000,amount:-1000},
+ {id:'unit',name:'Unit',whole:false,open:true,rooms:2,sold:2,gross:10000,opex:0,amount:10000},
+ {id:'unknown',name:'Unknown',whole:true,open:true,rooms:null,sold:null,gross:0,opex:0,amount:0}
+ ];
+ const before=JSON.stringify(rows),q=performance(rows);
+ a.equal(q.rows.map(r=>r.id).join(','),'small,large,loss');
+ a.equal(q.rooms,130);a.equal(q.sold,102);a.equal(q.occupancy,102/130*100);
+ a.equal(q.amount,5000);a.equal(q.rows[0].perRoom,100);a.equal(q.rows[2].perRoom,-50);
+ a.equal(q.closed,1);a.equal(q.other,1);a.equal(q.unknown,1);
+ a.equal(JSON.stringify(rows),before);
+ a.equal(performance([]).occupancy,null);
+});

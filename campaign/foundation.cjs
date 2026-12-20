@@ -404,7 +404,15 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(x.done['life.day']&&!x.done['life.plan']&&(['personal399','life349','journey339','world359','story449'].includes(e.t)&&
    ['explore','travel','sleep','activity','study','roomStay','service','mission','visit','daily634','message635','personal632','adventure633'].includes(e.kind)
    ||e.t.startsWith('shift')&&s.career.shifts))t.independent=s.day;
-  if(!before||!x.done['money.start'])return;
+  if(!before)return;
+  if(!x.done['money.start']){
+   if(x.live65){
+    record648(s,x,e,before)
+    const delta=s.cash-before.cash,shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
+    recordSocial(s,x,e,before,shift,delta,effectsForDay)
+   }
+   return;
+  }
   if(x.live65&&!x.done['scale.end'])record648(s,x,e,before)
   if(e.t==='personal399'&&e.kind==='study')t.study=s.day;
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
@@ -3651,7 +3659,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  // 65.7. One witness and at most one recipient. No propagation from retellings.
  function opinion65(s,x,day,source,kind,text,weight,alreadyScored=false){
   const l=x.live65,q=circle651(x)
-  if(!relationAllowed650(x,source))return
+  if(!visibleSocial65(x,source)||!relationAllowed650(x,source))return
   const news=l.news??=[]
   if(news.some(r=>r.day===day&&r.kind===kind&&r.source===source))return
   const row={source,day,kind,text,weight}
@@ -4001,13 +4009,16 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   h.active=id;h.seen.push(id)
   emit([message(letters65[id].who,letters65[id].text)],'news65.city')
  }
+ // Early acquaintance phase: only met contacts are shown until the money chapter.
+ const earlySocial65=x=>!!x.live65?.early&&!x.done['money.start']
+ const visibleSocial65=(x,id)=>!earlySocial65(x)||!!x.npc[id]?.memory.length
  function socialMenu(s,x){
   const rows=[],l=x.live65
   const add=(id,label,note,run,section='Сегодня')=>rows.push({id,label,note,run,section})
-  if(!x.done['money.start'])return rows
+  if(!x.done['money.start']&&!x.done['life.plan'])return rows
   if(!l){
    add('start','Узнать, как живут друзья','Включить личные планы и реакции. Приглашения можно отклонять.',()=>{
-    x.live65={since:s.day,open:Object.keys(x.promises).filter(k=>x.promises[k].status==='open'),people:Object.fromEntries(people651.map(id=>[id,{mood:0,memories:[],progress:0}])),today:{}}
+    x.live65={since:s.day,...(x.done['money.start']?{}:{early:true}),open:Object.keys(x.promises).filter(k=>x.promises[k].status==='open'),people:Object.fromEntries(people651.map(id=>[id,{mood:0,memories:[],progress:0}])),today:{}}
    })
    return rows
   }
@@ -4021,13 +4032,14 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   lettersMenu65(s,x,add)
   romance65(s,x,add)
   household65(s,x,add)
-  business65(s,x,add)
+  if(x.done['money.start'])business65(s,x,add)
+  else if(!people651.some(id=>visibleSocial65(x,id)))add('meet','Сначала познакомься с кем-нибудь','Прогулка и сюжетные встречи откроют контакты. Общение необязательно.')
   succession65(s,x,add)
   for(const [tag,c] of Object.entries(l.circles||{}))
    add('club.'+tag,tag,names651(c.members)+' · '+(c.warmth>0?'рады видеть тебя':c.warmth<0?'ждут, что ты сдержишь слово':'знакомятся'),null,'Компании')
   for(const id of people651){
    const profile=profiles[id],p=l.people[id]
-   if(profile.newcomer&&!x.npc[id].memory.length||!relationAllowed650(x,id))continue
+   if(!visibleSocial65(x,id)||profile.newcomer&&!x.npc[id].memory.length||!relationAllowed650(x,id))continue
    const detail=(p.impression<0?'Осторожничает. ':p.impression>0?'Слышит о тебе хорошее. ':'')+profile.temper+' · '+moodText(p.mood)+'. '+profile.goal+'.'
    add('friend.'+id,profile.name,detail,null,'Близкие и знакомые')
    if(l.callDay!==s.day)add('call.'+id,'Расспросить о планах',null,emit=>{
@@ -4108,6 +4120,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const labels={work:'Рабочий день',money:'Деньги на будущее',family:'Семейное решение',rest:'Время на отдых'}
   for(const id of people651){
    const p=l.people[id],profile=profiles[id]
+   if(!visibleSocial65(x,id))continue
    p.mood-=Math.sign(p.mood)
    for(const [key,text] of Object.entries(labels)){
     if(l.today[key])feel(x,id,profile.values[key],day,text)
@@ -4140,7 +4153,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(s.day-(l.lastLetter??l.since)>=4){
     const sender=closed.people.find(({who})=>{
      const p=l.people[who]
-     return (x.npc[who].memory.length||!profiles[who].newcomer)&&relationAllowed650(x,who)&&p.mood>=-2&&
+     return visibleSocial65(x,who)&&(x.npc[who].memory.length||!profiles[who].newcomer)&&relationAllowed650(x,who)&&p.mood>=-2&&
        (p.achieved===day||(day+people651.indexOf(who))%9<profiles[who].initiative)
     })
     if(sender){

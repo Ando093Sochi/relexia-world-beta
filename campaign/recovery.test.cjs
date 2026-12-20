@@ -284,14 +284,14 @@ test('no capital route to 12 with ordinary paid tasks and independent life',()=>
  g.day();g.gig();a.equal(g.main().variant,'funded')
  finish12(g,'reset')
 })
-test('64.5 catalogue and all chapter shell data',()=>{
+test('64.6 catalogue and all chapter shell data',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events
  for(const [ch,m,d] of [[10,10,10],[11,12,20],[12,15,30]]){
   const events=rows.filter(e=>e.chapter===ch)
   a.equal(events.filter(e=>e.type==='main').length,m);a.equal(events.length,m+d)
  }
  a.equal(rows.filter(e=>e.chapter===13&&e.type==='main').length,15)
- a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,37)
+ a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,66)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='main').length,20)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='side').length,35)
  a.equal(rows.filter(e=>e.chapter===15&&e.type==='main').length,20)
@@ -693,8 +693,10 @@ test('64.6 · forty unique contextual events and opt-in preserves legacy route',
 })
 test('64.6 · work pressure is triggered by actual closed workdays and recovery is not idle time',()=>{
  const g=game();to13(g);g.pick('review','price.overload');g.pick('enable','extra13.extended')
+ const role=M.careerRole('admin')
  for(let i=0;i<5;i++){
-  g.gig();g.day()
+  const answers=M.workGame44(g.s,role)[2].map((r,j)=>M.order52(g.s,role,j)||r[3])
+  a.ok(g.act('shift44',null,{role:'admin',answers,rules:52})>0);g.day()
   const key=encounters645(g).active;if(key)g.pick('decline','event13.'+key)
  }
  const p=()=>g.s.foundation.stage13.pressure646

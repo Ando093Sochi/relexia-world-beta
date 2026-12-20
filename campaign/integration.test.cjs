@@ -237,3 +237,12 @@ test('story smartphone invitations are persistent, unlock from actual episodes a
  s.day++;a.equal(M.story635Inbox(s).find(m=>m.id==='marina_followup').read,true);
  a.equal(M.story635Inbox(JSON.parse(JSON.stringify(s))).find(m=>m.id==='marina_followup').reply,'warm');
 });
+
+test('smartphone replies change later story dialogue without requiring a second save',()=>{
+ let s=fresh();s=M.step(s,{t:'story449',kind:'personal632',day:s.day,id:'arrival',choice:'help'});
+ let warm=M.step(s,{t:'story449',kind:'message635',day:s.day,id:'marina_followup',choice:'warm'});
+ let later=M.step(s,{t:'story449',kind:'message635',day:s.day,id:'marina_followup',choice:'later'});
+ warm.campaign73={done:true};later.campaign73={done:true};
+ a.ok(M.personal632View(warm).current.scene.includes('тёплый ответ'));
+ a.ok(M.personal632View(later).current.scene.includes('отложить встречу'));
+});

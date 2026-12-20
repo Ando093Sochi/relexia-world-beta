@@ -162,3 +162,19 @@ test('main story has twelve distinct narrative openings and earned endings; prio
  const k=html.indexOf('function story79Home(){'),last=html.indexOf('\nfunction ',k+1);
  a.ok(html.slice(k,last).includes("add('Большие переговоры',story80Home,primary)"));
 });
+
+test('personal storyline saves choices, unlocks episodes chronologically and remembers trust without changing cash or day',()=>{
+ let s=fresh();const cash=s.cash,day=s.day,choose=(state,id,choice)=>M.step(state,{t:'story449',kind:'personal632',day:state.day,id,choice});
+ let q=M.personal632View(s);a.equal(q.total,6);a.equal(q.current.id,'arrival');a.equal(q.done,0);a.equal(q.trust,0);
+ a.throws(()=>choose(s,'promise','keep'));a.throws(()=>choose(s,'arrival','invalid'));
+ const copy=JSON.stringify(s);M.personal632View(s);a.equal(JSON.stringify(s),copy);
+ s=choose(s,'arrival','help');a.equal(M.personal632View(s).trust,2);a.equal(M.personal632View(s).done,1);
+ a.throws(()=>choose(s,'arrival','help'));
+ a.equal(M.personal632View(s).current,null);
+ s.campaign73={done:true};let v=M.personal632View(s);a.equal(v.current.id,'promise');a.ok(v.current.scene.includes('помог'));
+ let alternate=fresh();alternate=choose(alternate,'arrival','leave');alternate.campaign73={done:true};a.notEqual(M.personal632View(alternate).current.scene,v.current.scene);
+ s=choose(s,'promise','keep');s.campaign75={done:true};s=choose(s,'rumor','ask');s.campaign76={done:true};s=choose(s,'mountains','go');s.campaign79={done:true};s=choose(s,'letter','listen');s.campaign84={done:true};s=choose(s,'home','friends');
+ q=M.personal632View(s);a.equal(q.done,6);a.equal(q.current,null);a.equal(q.trust,12);a.equal(q.ending,'friends');a.equal(q.history.length,6);a.equal(s.cash,cash);a.equal(s.day,day);
+ a.throws(()=>choose(s,'home','friends'));
+ a.equal(M.personal632View(JSON.parse(JSON.stringify(s))).ending,'friends');
+});

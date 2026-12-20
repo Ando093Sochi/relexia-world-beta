@@ -90,7 +90,7 @@ test('interview rejection, real seasonal shift, no duplicate salary, growth, end
  a.equal(M.storyFinance637(g.s).qualified,false);shift(g);a.equal(M.storyFinance637(g.s).qualified,true)
  pick('money.promotion','lead');pick('money.audit','review');pick('money.path','job');g.reload()
  a.equal(g.view().campaign.done,3);a.equal(g.view().campaign.free,false);a.equal(g.view().campaign.total,15)
- a.ok(!g.view().available.some(e=>e.chapter>=4));a.ok(M.story73View(g.s))
+ a.ok(g.scene('sea.off'));a.ok(!g.view().available.some(e=>e.chapter>4));a.ok(M.story73View(g.s))
 })
 test('capital path with a native bank deposit, no hiring',()=>{
  const g=game();g.second();g.pick('money.start','own');g.day()

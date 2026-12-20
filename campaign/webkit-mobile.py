@@ -202,9 +202,9 @@ else:
     answer('job')
     expected=before+1800
 check('Finish')
-assert 'Глава 4 пока недоступна' in js(panel+'.innerText')
+assert 'Заслуженный выходной' in js(panel+'.innerText')
 ready('!!navigator.serviceWorker.controller')
-cache = js("(await caches.keys()).find(k=>k.endsWith('63.7-new-life-r2'))")
+cache = js("(await caches.keys()).find(k=>k.endsWith('story-04-r1'))")
 assert cache
 requests = js(f"(await (await caches.open({json.dumps(cache)})).keys()).map(q=>new URL(q.url).pathname)")
 assert all('/'+file in requests for file in ('','index.html','mobile-release.json','manifest.webmanifest','icon-192.png','art/coast.webp'))

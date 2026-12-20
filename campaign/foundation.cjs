@@ -181,6 +181,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
   const row={id:e.id,day:s.day,variant:v.variant,choice:o.id,label:o.label,title:v.title,chapter:v.chapter,
    lines:v.lines,phone:v.phone,people:v.people,result:o.result};
   x.done[e.id]={day:s.day,variant:e.variant,choice:o.id};
+  if(v.chapter>=4)x.done[e.id].region=region(s)
   x.history.push(row);
   effects(s,x,o.effects,e.id);
   s.foundation=x;
@@ -209,7 +210,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  return {view,choose,observe};
 }
 
-function foundationData({personal,adventure,inbox,finance,exert}){
+function foundationData({personal,adventure,inbox,finance,exert,world,change,place}){
  const profiles={
   anna:{newcomer:true,name:'Анна',character:'Смеётся первой, бережёт выходные',interests:'Кино, SPA',job:'Киномеханик',schedule:[0,2]},
   max:{newcomer:true,name:'Максим',character:'Спокойный, встаёт на рассвете',interests:'Рыбалка, внедорожники',job:'Механик',schedule:[0,1]},
@@ -251,7 +252,7 @@ function foundationData({personal,adventure,inbox,finance,exert}){
  }
  const all=['marina','artem','denis'];
  const events=[];
- // Chapters 1–3 are live. Slots 4–15 are reserved. Chapter zero is independent.
+ // Chapters 1–4 are live. Slots 5–15 are reserved. Chapter zero is independent.
  const side=(id,title,people,when,variants,phone=false)=>events.push({id,title,people,when,variants,phone,chapter:0,type:'side'});
  const option=(id,label,result,...effects)=>({id,label,result,effects});
  const message=(who,text)=>['message',who,text];
@@ -341,6 +342,11 @@ function foundationData({personal,adventure,inbox,finance,exert}){
  }
  // Native facts are read at selection time as well as when rendering the sheet.
  const facts={
+  service:(s,x,k)=>s.journey330?.lastStay?.day===s.day&&s.journey330.lastStay.services?.includes(k),
+  wet:s=>['rain','storm','snow'].includes(world(s).weather),
+  evening:s=>!s.live109||s.live109.phase===2,
+  samePlace:(s,x,k)=>x.done[k]?.region===place(s),
+  lived:(s,x)=>!!x.triggered.leisure,
   hotel:s=>!!s.journey330?.lastStay,
   stayed:s=>!!(s.journey330?.lastStay||s.life349?.homeDay||s.life349?.homes?.length),
   walked:s=>!!s.life349?.exploreDay,
@@ -373,6 +379,20 @@ function foundationData({personal,adventure,inbox,finance,exert}){
   if(e.t==='personal399'&&e.kind==='study')t.study=s.day;
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
+  if(x.done['sea.off']){
+   if(shift||e.t==='personal399'&&e.kind==='activity'||e.t==='life349'&&['explore','travel','sleep'].includes(e.kind)||
+     e.t==='journey339'&&['service','roomStay','mission'].includes(e.kind)||e.t==='story449'&&e.kind==='choose636'&&
+     (['sea.pier','sea.date','sea.guests','sea.beach','sea.sport'].includes(e.id)||e.id==='sea.off'&&e.choice==='rest'))t.leisure=s.day
+   if(e.t==='story449'&&e.kind==='choose636'){
+    if(e.id==='sea.off'&&e.choice==='rest')change(s,18,0,6)
+    if(e.id==='sea.sport'&&['go','swim'].includes(e.choice))change(s,-8,-4,8)
+    if(e.id==='sea.night'&&e.choice==='show'){
+     change(s,-15,-5,6)
+     effectsForDay([delay(1,message('kristina','Слышишь пианино? До сих пор звенит в ушах.'))],e.id)
+    }
+   }
+   if(e.t==='day'&&x.done['sea.night']?.choice==='show'&&x.done['sea.night'].day===before.day)change(s,-10,0,0)
+  }
   if(shift){
    t.wage??={day:s.day,amount:delta,role:e.role};
    t.lastShift={day:s.day,amount:delta,role:e.role};
@@ -804,6 +824,102 @@ function foundationData({personal,adventure,inbox,finance,exert}){
    O('study','Сначала освою смежную профессию','Сергей · Хорошая мысль. Второй курс откроется в другие сутки.',flag('multi.skill'))
   ])
  ],{afterStart:'life.arrival',on:{t:'personal399',kind:'study'}})
+ // 63.8 · dates, free time and the journey share the original journal.
+ const A=p=>['available',p],R=(p,k,n)=>['relation',p,k,n],K=p=>F('known',p)
+ const friendly=p=>[A(p),N(R(p,'resentment',3)),R(p,'trust',0)]
+ const mutual=[R('marina','trust',2),R('marina','sympathy',1),N(R('marina','resentment',2)),N(['flag','marina.space']),N(D('friends.us','friend'))]
+ const paidChoice=(n,o,...terms)=>gate({...o,cost:n},F('cash',n),...terms)
+ const reply=(id,label,p,result,delta={trust:1})=>O(id,label,result,B(p,delta,label))
+ const single=(line,options)=>[V('base',[line],options)]
+ const task=(ch,key,title,people,terms,variants,mode='')=>scene(ch,key,title,people,terms,variants,
+  {type:mode.includes('!')?'main':'side',phone:mode.includes('@')})
+ const resort=(...args)=>task(4,...args)
+ const freeDay=D('sea.off'),walkedNow=F('walkNow'),dry=N(F('wet')),freshBody=N(F('tired'))
+ const used=k=>F('service',k),outing=OR(walkedNow,used('pool'),used('spa'),used('restaurant'))
+ const offOptions=[
+  O('rest','Выспаться без будильника','Лекси · Отключаю уведомления на час.'),
+  O('walk','Пройтись без маршрута','Открой прогулку в своём районе.'),
+  O('friends','Собрать друзей у воды','Артём · Буду на набережной Адлера. Заходи после прогулки.',message('artem','Захвати вчерашнюю газету. Покажу кое-что.')),
+  O('work','Посмотреть свободные смены','Оплата поступит после работы. Встречи можно оставить на потом.')
+ ]
+ resort('sea.off','Заслуженный выходной',lex,[],[
+  V('sleep',['Лекси · Ты уже третий раз перечитываешь одно сообщение. Может, сначала поспишь?'],offOptions,F('tired')),
+  V('buffer',['Лекси · Если снять ещё одну ночь, останется ли на дорогу? На пляж можно и с термосом.'],offOptions,N(funded)),
+  V('desk',['Сергей оставил ключи сменщику. Лекси · Помнишь, как ты искал первую работу? Теперь можешь выбрать и выходной.'],offOptions,OR(D('money.path','job'),D('life.arrival','earn'))),
+  V('alone',['Лекси · Ты оставил вечер себе. Если передумаешь, мы внизу, у воды.'],offOptions,D('friends.circle','solo')),
+  V('sea',['Лекси · Прилив смыл все следы. Хочешь первым пройти по мокрому песку?'],offOptions)
+ ],'!')
+ const pierTalk=[reply('show','Артём, что за газета?','artem','На обложке его снимок. Внизу мелким шрифтом ищут фотографа в отель.',{closeness:2}),reply('idea','А если снять город глазами ночной смены?','artem','Артём · Начнём с тех, кто печёт хлеб к завтраку.',{respect:2})]
+ resort('sea.pier','Вечер на набережной',duo,[freeDay,coast,walkedNow,A('artem')],[
+  V('both',['Денис · Пока вы спали, я уже два рейса до вокзала сделал. Артём, покажи, куда ушли твои выходные.'],pierTalk,K('denis'),...friendly('denis'),N(D('friends.debate','artem'))),
+  V('old',['Артём · В этот раз оставил штатив дома. Садись, посмотри, что вышло в печать.'],pierTalk,K('artem')),
+  V('new',['Парень с камерой придерживает край газеты. «Я Артём. Скажи честно, на этом фото город узнаётся?»'],pierTalk)
+ ])
+ resort('sea.invite','Неожиданное приглашение',mar,[freeDay,K('marina'),N(['flag','marina.space'])],single(
+  'Марина · Редакция отпустила пораньше. Пройдёмся по Адлеру? Если захочешь поужинать, зайди в ресторан при отеле.',[
+   O('yes','Да, встретимся у воды','Марина · Ищи меня у лодок. После прогулки загляни в историю.'),
+   O('move','Давай со следующего дня','Марина · Завтра тоже подойдёт.',delay(1,message('marina','Я снова в Адлере. Свистни, когда будешь рядом.'))),
+   O('city','Лучше центр Сочи','Марина · Договорились. Прогуляйся до фонтана.'),
+   reply('no','В этот раз пропущу','marina','Марина · Хорошего выходного!',{respect:1})
+  ]),'@')
+ const meeting=[reply('friend','Покажешь свой первый рисунок?','marina','Марина разворачивает салфетку. На обороте нарисован этот самый столик.',{closeness:2,trust:1}),
+  gate(reply('date','Можно взять тебя за руку?','marina','Марина · Да. Я весь вечер хотела спросить то же самое.',{romance:2,closeness:2}),...mutual),
+  reply('leave','Спасибо за встречу. Мне пора','marina','Марина · До связи!',{respect:1})]
+ resort('sea.date','Первое свидание',mar,[...friendly('marina'),N(['flag','marina.space']),OR(walkedNow,used('restaurant')),
+  ['any',[[D('sea.invite','yes'),coast],[D('sea.invite','move'),later('sea.invite'),coast],[D('sea.invite','city'),city]]]],[
+  V('table',['Марина отодвигает меню. «Я сюда зашла ради окна. Здесь даже в дождь видно маяк».'],meeting,used('restaurant')),
+  V('walk',['Вы находите свободный столик у киоска. Марина · Редкий вечер, когда мне никуда не надо бежать.'],meeting)
+ ])
+ resort('sea.sport','Спортивный интерес',['artem'],[freeDay,A('artem'),OR(walkedNow,used('pool'))],[
+  V('slow',['Артём · Что-то ты побледнел. Посидим в тени?'],[reply('stop','Сесть рядом','artem','Вы слушаете, как спорят чайки.')],F('tired')),
+  V('pool',['Артём · Кто тише войдёт в воду?'],[reply('swim','Проплыть дорожку вместе','artem','Вы финишируете одновременно.')],used('pool')),
+  V('path',['Артём · Видишь поворот? Дойдём и снимем вид сверху.'],[gate(reply('go','Пройти ещё один подъём','artem','Внизу блестят крыши.'),dry),reply('slow','Пойдём короткой дорогой','artem','Артём · И успеем на ужин.')])
+ ])
+ resort('sea.bday','День рождения Анны',['anna'],[freeDay,K('anna'),later('sea.off',1,1)],single(
+  'Анна · Сегодня мой день рождения. Кинотеатр отдал мне зал до первого сеанса. Покажу домашнюю хронику!',[
+   gate(reply('party','Прийти в Адлере','anna','Анна узнаёт себя на экране и смеётся первой.',{closeness:2}),coast,A('anna')),
+   paidChoice(450,reply('gift','Подарить коробку плёнки · 450 RC','anna','Анна · Проектор ещё работает!',{sympathy:2})),
+   reply('text','Записать голосовое поздравление','anna','Анна · Сохраню для титров.',{sympathy:2})]),'@')
+ resort('sea.night','Ночной город',['kristina'],[freeDay,K('kristina')],single(
+  'Кристина · На крыше в центре Сочи показываем немое кино с живым пианино. Билет 600 RC. Обратно после ночёвки или смены суток. Утром сил будет меньше.',[
+   paidChoice(600,reply('show','Остаться до титров · 600 RC','kristina','Пианист играет на бис. До утра осталось совсем немного.'),city,A('kristina'),freshBody,F('evening')),
+   reply('skip','Сегодня пораньше домой','kristina','Кристина · Тогда вышлю афишу следующего показа.',{respect:1})]),'@')
+ resort('sea.beach','День у моря',['anna'],[freeDay,A('anna'),OR(coast,city,['region','resort']),outing],[
+  V('water',['Анна · Видела, как ты ныряешь. Я так и не научилась.'],[reply('float','Показать, как держаться на воде','anna','Анна впервые отпускает бортик.')],used('pool')),
+  V('sand',['Анна · У меня с собой два полотенца. В гостинице можно проверить бассейн и SPA, а здесь можно просто слушать прибой.'],[reply('sea','Остаться на берегу бесплатно','anna','Через час море добирается до полотенец.'),gate(reply('spa','Поделиться впечатлениями от SPA','anna','Анна записывает название отеля.'),F('spaNow'))],walkedNow)
+ ])
+ resort('sea.company','Новая компания',['anna','kristina','sergey'],[OR(D('sea.pier'),D('sea.beach'),D('life.plan','people')),freeDay],single(
+  'В чате набережной собирают команду для показа. Анна отвечает за плёнку, Кристина ищет площадку, Сергей знает владельцев отелей.',[
+   ...[['anna','Предложить Анне помощь с плёнкой','Анна · Дам тебе перчатки.'],['kristina','Спросить Кристину про крышу','Кристина · Пришлю приглашение!'],['sergey','Обсудить с Сергеем зал отеля','Сергей · Принеси план рассадки.']].map(([p,l,t])=>reply(p,l,p,t,{respect:1}))]),'@')
+ const revise=[O('move','Перенести на завтра','Артём · Внесу в календарь.',delay(1,message('artem','Проверишь прогноз перед выходом?'))),reply('inside','Встретимся под крышей','artem','Артём · Беру настольные игры.'),reply('no','Сегодня без меня','artem','Артём · Хорошо, я отменю бронь.',{respect:1})]
+ resort('sea.cancel','Испорченные планы',['artem'],[freeDay],[
+  V('rain',['Артём · Прогноз испортился. Аппаратуру на улицу не вынесу.'],revise,F('wet')),
+  V('shift',['Артём · Твоя смена закончилась позже, чем мы думали. Солнце уже за домами.'],revise,N(F('freeShift'))),
+  V('busy',['Артём · Заказчик задержал съёмку. К закату я точно не успею.'],revise)
+ ],'@')
+ resort('sea.lux','Дорогие удовольствия',rel,[freeDay],single('Релекс · За частный павильон просят 2 400 RC. Чай можно взять и на общую террасу.',[
+  paidChoice(2400,O('box','Арендовать павильон · 2 400 RC','До заката у тебя свой уголок у воды.'),OR(coast,city)),
+  paidChoice(120,O('tea','Взять чай · 120 RC','Стакан греет ладони.')),
+  O('save','Оставить деньги на дорогу','Сумма в кошельке не изменилась.')]))
+ resort('sea.host','Особенный вечер',lex,[freeDay],single('Лекси · Где собираемся? Сегодня можно устроить пикник у моря или позвать друзей в отель. Завтра можно снова проверить расписание.',[
+  gate(O('park','Сегодня у моря · бесплатно','Позови тех, кто свободен сегодня.'),OR(coast,city),dry),
+  gate(O('hotel','Сегодня за столиком отеля','Ужин уже оплачен. Осталось позвать гостей.'),used('restaurant')),
+  O('later','Завтра на прогулке · бесплатно','После прогулки выбери компанию.')]))
+ resort('sea.guests','Кого позвать?',lex,[['any',[[D('sea.host','later'),later('sea.host'),walkedNow],[D('sea.host'),N(D('sea.host','later')),later('sea.host',0,0),F('samePlace','sea.host')]]]],single('Лекси · Кто сегодня сможет прийти?',[
+  ...['anna','artem','denis','marina'].map(p=>gate(reply(p,profiles[p].name,p,'Вечер заканчивается разговором до темноты.',{closeness:2}),K(p),...friendly(p),...(p==='marina'?[N(['flag','marina.space'])]:[]))),
+  gate(O('pair','Артём и Денис','Они договариваются о новой съёмке.',flag('pair')),K('artem'),K('denis'),...friendly('artem'),...friendly('denis'),OR(N(D('friends.debate')),D('friends.debate','both'),D('friends.return'))),
+  O('solo','Побуду один','Телефон остаётся в кармане.')]))
+ const confide=p=>[reply('listen','Я слушаю. Расскажи с начала',p,'На другом конце наконец выдыхают.',{trust:2,closeness:1}),reply('support','Я рядом, даже если заказ сорвётся',p,'«Спасибо. Страшно было даже набрать номер».',{sympathy:2}),reply('help','Давай вместе проверим смету',p,'На почту приходит смета.',{trust:2}),reply('no','Мне сейчас трудно включиться',p,'«Понимаю. Спасибо за честность».',{respect:1})]
+ resort('sea.talk','Важный разговор',duo,[freeDay],[
+  V('denis',['Денис · Я внёс аванс за автобус. Группа отменила выезд, а водителю надо платить. Дома пока не сказал.'],confide('denis'),K('denis'),R('denis','respect',2)),
+  V('artem',['Артём · Клиент просит переснять целый день. Карта памяти подвела, а запасной камеры нет. Мне стыдно просить.'],confide('artem'),K('artem'))
+ ],'@')
+ resort('sea.balance','Выбор приоритетов',lex,[freeDay,F('lived')],single('Лекси · Если завтра снова позвонят все сразу, кому оставишь время?',[
+  ...[['job','Работе'],['rest','Себе'],['friend','Друзьям'],['love','Личной встрече'],['cash','Подработке']].map(([id,label])=>O(id,label,'Лекси · Запомню, когда будем составлять планы.'))]),'!')
+ resort('sea.future','Планы на будущее',rel,[D('sea.balance')],[
+  V('call',['Релекс · Видел смету? Похоже, за одной поездкой у каждого своя история.'],[O('call','Узнать, чем всё кончилось','Телефон вибрирует в кармане.'),O('later','Сначала закончу свои дела','Сообщение останется в телефоне.')],D('sea.talk')),
+  V('road',['Релекс · На выходных можно выбраться в горы. Только сперва проверь сообщения, там ищут помощника.'],[O('go','Посмотреть, кто написал','В телефоне новый разговор.'),O('solo','Пока планирую сам','Никому ничего не обещано.')])
+ ],'!')
  return {profiles,events,legacy,facts,observeLife};
 }
 

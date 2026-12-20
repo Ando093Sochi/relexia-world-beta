@@ -232,3 +232,64 @@ test('daily life remembers named regional acquaintances, migrates old saves and 
  a.ok(re);a.ok(re.current.scene.includes(name));s=choose(s,re,'talk');a.equal(M.daily634View(s).contacts[0].trust,4);a.equal(s.cash,cash);
  s.day+=3;s=M.step(s,{t:'life349',kind:'travel',day:s.day,to:'mountain',mode:'bus'});a.equal(M.daily634View(s).contacts[0].region,'adler');a.notEqual(M.daily634View(s).current?.id,'reunion');
 });
+
+test('story smartphone invitations are persistent, unlock from actual episodes and accept only one valid response',()=>{
+ let s=fresh();const cash=s.cash,day=s.day,reply=(state,id,choice)=>M.step(state,{t:'story449',kind:'message635',day:state.day,id,choice});
+ let q=M.story635Inbox(s);a.equal(q.length,1);a.equal(q[0].id,'artem_invite');a.equal(q[0].read,false);
+ a.ok(M.phone389Inbox(s).some(m=>m.id==='story-artem_invite'));
+ a.throws(()=>reply(s,'marina_followup','warm'));a.throws(()=>reply(s,'artem_invite','fake'));
+ s=reply(s,'artem_invite','accept');a.equal(s.adventure633.invitation.choice,'join');
+ a.equal(M.story635Inbox(s).find(m=>m.id==='artem_invite').read,true);
+ a.throws(()=>reply(s,'artem_invite','accept'));
+ s=M.step(s,{t:'story449',kind:'personal632',day:s.day,id:'arrival',choice:'help'});
+ q=M.story635Inbox(s);a.ok(q.some(m=>m.id==='marina_followup'&&!m.read));
+ s=reply(s,'marina_followup','warm');a.equal(s.cash,cash);a.equal(s.day,day);
+ a.equal(M.story635Inbox(s).find(m=>m.id==='marina_followup').reply,'warm');
+ a.ok(M.story635Inbox(s).find(m=>m.id==='marina_followup').response);
+ const copy=JSON.stringify(s);M.story635Inbox(s);a.equal(JSON.stringify(s),copy);
+ s.day++;a.equal(M.story635Inbox(s).find(m=>m.id==='marina_followup').read,true);
+ a.equal(M.story635Inbox(JSON.parse(JSON.stringify(s))).find(m=>m.id==='marina_followup').reply,'warm');
+});
+
+test('smartphone replies change later story dialogue without requiring a second save',()=>{
+ let s=fresh();s=M.step(s,{t:'story449',kind:'personal632',day:s.day,id:'arrival',choice:'help'});
+ let warm=M.step(structuredClone(s),{t:'story449',kind:'message635',day:s.day,id:'marina_followup',choice:'warm'});
+ let later=M.step(s,{t:'story449',kind:'message635',day:s.day,id:'marina_followup',choice:'later'});
+ warm.campaign73={done:true};later.campaign73={done:true};
+ a.ok(M.personal632View(warm).current.scene.includes('тёплый ответ'));
+ a.ok(M.personal632View(later).current.scene.includes('отложить встречу'));
+});
+
+test('shared scene remembers all three characters and gives different outcomes for the same choice',()=>{
+ const pick=(s,kind,id,choice)=>M.step(s,{t:'story449',kind,day:s.day,id,choice});
+ const travel=(s,to)=>{s.day++;return M.step(s,{t:'life349',kind:'travel',day:s.day,to,mode:'bus'})};
+ const path=good=>{
+  let s=fresh();a.equal(M.story636View(s).ready,false);a.throws(()=>pick(s,'meeting636','meeting','listen'));
+  s=pick(s,'personal632','arrival',good?'help':'leave');
+  s=pick(s,'message635','marina_followup',good?'warm':'later');
+  s=pick(s,'message635','artem_invite',good?'accept':'solo');
+  s=travel(s,'mountain');s=pick(s,'adventure633','trail',good?'share':'separate');
+  s=pick(s,'message635','denis_trail',good?'meet':'later');
+  s=travel(s,'central');s=pick(s,'adventure633','rival',good?'fair':'challenge');
+  s=travel(s,'gagra');s=pick(s,'adventure633','message',good?'trust':'refuse');
+  s=travel(s,'adler');s=pick(s,'adventure633','return',good?'together':'alone');return s;
+ };
+ let good=path(true),bad=path(false);
+ const before=JSON.stringify(good),v=M.story636View(good),other=M.story636View(bad);
+ a.equal(v.ready,true);a.equal(v.current.dialogue.length,3);a.notEqual(v.current.dialogue.join(' '),other.current.dialogue.join(' '));a.equal(JSON.stringify(good),before);
+ a.throws(()=>pick(good,'meeting636','meeting','invalid'));
+ a.throws(()=>M.step(good,{t:'story449',kind:'meeting636',day:good.day-1,id:'meeting',choice:'listen'}));
+ const cash=good.cash,day=good.day;
+ const leave=pick(structuredClone(good),'meeting636','meeting','leave');a.equal(M.story636View(leave).history.outcome,'alone');
+ const press=pick(structuredClone(good),'meeting636','meeting','press');a.equal(M.story636View(press).history.outcome,'fragile');
+ const away=travel(structuredClone(good),'central');a.equal(M.story636View(away).ready,false);a.throws(()=>pick(away,'meeting636','meeting','listen'));
+ good=pick(good,'meeting636','meeting','listen');bad=pick(bad,'meeting636','meeting','listen');
+ a.equal(M.story636View(good).history.outcome,'together');a.equal(M.story636View(bad).history.outcome,'split');
+ a.equal(good.cash,cash);a.equal(good.day,day);a.equal(good.story635.marina_followup.choice,'warm');a.equal(good.personal632.arrival.choice,'help');
+ a.throws(()=>pick(good,'meeting636','meeting','listen'));a.equal(M.story636View(JSON.parse(JSON.stringify(good))).history.outcome,'together');
+});
+test('legacy saves can use new meeting with no smartphone or acquaintance keys; views never modify state',()=>{
+ let s=fresh();s.personal632={arrival:{choice:'help',day:1}};s.adventure633={invitation:{choice:'join',day:1},trail:{choice:'share',day:2},rival:{choice:'fair',day:3},message:{choice:'trust',day:4},return:{choice:'together',day:5}};
+ const before=JSON.stringify(s);a.equal(M.story636View(s).ready,true);a.equal(JSON.stringify(s),before);
+ s=M.step(s,{t:'story449',kind:'meeting636',day:s.day,id:'meeting',choice:'listen'});a.equal(M.story636View(s).history.outcome,'together');a.equal(s.story635,undefined);
+});

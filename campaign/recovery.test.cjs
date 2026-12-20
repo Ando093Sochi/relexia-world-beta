@@ -765,3 +765,36 @@ test('64.7 · missed appointment is not a completed meeting and the NPC keeps th
  a.ok(c().history.length>=2);a.equal(new Set(c().history.map(r=>r.key)).size,c().history.length)
  g.reload()
 })
+
+test('64.8 · independent NPC calendar forecasts seven days, follows booked plans and preserves history',()=>{
+ const g=game(),c=calendar647(g),cash=g.s.cash
+ a.equal(g.s.foundation.stage13.npc648,undefined)
+ g.pick('enable','extra13.npclife')
+ const n=()=>g.s.foundation.stage13.npc648
+ a.equal(n().forecast.length,7)
+ a.equal(n().forecast[0].day,g.s.day)
+ a.ok(n().forecast.every(d=>d.people.length===8&&new Set(d.people.map(p=>p.who)).size===8))
+ a.ok(n().forecast.some(d=>d.people.some(p=>p.status==='busy')))
+ a.ok(n().forecast.some(d=>d.people.some(p=>p.status==='free')))
+ g.pick('accept','appointment13.artemwalk')
+ const date=c().history[0].target
+ a.equal(n().forecast.find(d=>d.day===date).people.find(p=>p.who==='artem').status,'booked')
+ while(g.s.day<date)g.day()
+ g.walk();g.day()
+ const closed=n().history.find(d=>d.day===date)
+ a.equal(closed.people.find(p=>p.who==='artem').status,'kept')
+ a.ok(closed.people.some(p=>p.who!=='artem'&&['free','busy'].includes(p.status)))
+ for(let i=0;i<20;i++)g.day()
+ a.equal(n().history.length,14);a.ok(n().days>=21)
+ a.equal(n().forecast[0].day,g.s.day)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('64.8 · cancellation restores independent schedule without new relationship or cash effects',()=>{
+ const g=game(),c=calendar647(g)
+ g.pick('enable','extra13.npclife');g.pick('accept','appointment13.artemwalk')
+ const date=c().history[0].target,trust=g.s.foundation.npc.artem.trust,cash=g.s.cash
+ g.pick('cancel','appointment13.cancel.artemwalk')
+ const n=g.s.foundation.stage13.npc648
+ a.equal(n.forecast.find(d=>d.day===date).people.find(p=>p.who==='artem').status,'free')
+ a.equal(g.s.foundation.npc.artem.trust,trust);a.equal(g.s.cash,cash);g.reload()
+})

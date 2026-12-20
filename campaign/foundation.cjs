@@ -391,7 +391,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
-  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay)}
+  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before)}
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
@@ -2597,6 +2597,44 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const target=nextDate647(def,s.day+1),region=def.region??place(s)
   c.active=def.key;c.history.push({key:def.key,offered:s.day,target,region,status:'offered'})
   emit([message(def.who,'Предлагаю согласовать игровой день '+target+'. Открой приглашение в смартфоне.')],'price.calendar647',s.day)
+ }
+
+
+ // 64.8 · Observable independent daily plans. Explicit opt-in; no invented movements or cash.
+ const npcOn648=x=>x.done['extra13.npclife']?.choice==='enable'
+ side13('npclife','Личная жизнь друзей','lexi',
+  ['В смартфоне можно посмотреть планы восьми знакомых на ближайшие семь игровых дней. Рабочие и свободные дни существуют независимо от тебя.','Согласованные встречи временно заменяют план персонажа; отменённые встречи освобождают день. Это расписание, а не физическое перемещение NPC.'],
+  [O('enable','Открыть расписание друзей','Доступно в сообщениях смартфона.'),O('keep','Оставить прежний календарь','Ничего не меняется.')],D('extra13.calendar','enable'),N(D('price.end')))
+ function npcDay648(x,day,closed=false){
+  const rows=x.stage13?.calendar647?.history||[]
+  return {day,people:calendarDefs647.map(def=>{
+   const a=rows.find(r=>r.key===def.key&&r.target===day&&r.accepted!=null&&
+    (r.status==='booked'||closed&&r.closed===day&&['kept','conflict','missed'].includes(r.status)))
+   const free=def.days.includes(weekday647(day))
+   const status=a?a.status:free?'free':'busy'
+   const plan=a&&['booked','kept'].includes(status)?def.title:free?'личные дела и отдых':def.occupation
+   return {who:def.who,status,plan}
+  })}
+ }
+ function record648(s,x,e,before){
+  if(!npcOn648(x)||!x.stage13)return
+  const t=x.stage13,n=t.npc648??={started:s.day,days:0,history:[],forecast:[]}
+  if(x.done['price.end']){
+   if(e.kind==='choose636'&&e.id==='price.end'){
+    n.forecast=[]
+    if(x.outlook641)x.outlook641.npc648=structuredClone(n)
+   }
+   return
+  }
+  if(e.t==='day'){
+   if(n.history.at(-1)?.day!==before.day){
+    n.history.push(npcDay648(x,before.day,true));n.days++
+    if(n.history.length>14)n.history.shift()
+   }
+  }
+  if(e.t==='day'||e.kind==='choose636'||!n.forecast.length){
+   n.forecast=Array.from({length:7},(_,i)=>npcDay648(x,s.day+i))
+  }
  }
 
  // 64.2 candidate · Chapter 14. Family data is separate from the wallet, not a second wallet.

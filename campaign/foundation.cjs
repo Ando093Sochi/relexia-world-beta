@@ -157,7 +157,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
   const v=e.variants.find(v=>matches(s,x,v.when));
   if(!v)return;
   const options=v.options.filter(o=>matches(s,x,o.when));
-  if(options.length)return {id:e.id,title:e.title,type:e.type,chapter:e.chapter,people:e.people,phone:e.phone,variant:v.id,lines:v.lines,options};
+  if(options.length)return {id:e.id,title:e.title,type:e.type,chapter:e.chapter,people:e.people,phone:e.phone,variant:v.id,lines:v.lines.map(l=>typeof l==="function"?l(s,x):l),options};
  }
  function view(s){
   const x=state(s),campaign=progress(x);
@@ -252,7 +252,7 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
  }
  const all=['marina','artem','denis'];
  const events=[];
- // Chapters 1–6 are live. Slots 7–15 are reserved. Chapter zero is independent.
+ // Chapters 1–9 are live. Slots 10–15 are reserved. Chapter zero is independent.
  const side=(id,title,people,when,variants,phone=false)=>events.push({id,title,people,when,variants,phone,chapter:0,type:'side'});
  const option=(id,label,result,...effects)=>({id,label,result,effects});
  const message=(who,text)=>['message',who,text];
@@ -390,6 +390,16 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
+  if(x.done['love.album']){
+   const a=x.activities639??={}
+   if(shift)a.shift=s.day
+   if(e.t==='life349'&&e.kind==='explore')a[place(s)==='mountain'?'mountain':place(s)==='adler'?'coast':'walk']=s.day
+   if(e.t==='journey339'&&e.kind==='service')a[e.service]=s.day
+   if(e.kind==='choose636'&&e.id==='love.house'&&e.choice==='home')x.address639=place(s)
+   if(e.kind==='choose636'&&e.id==='love.future'&&e.choice!=='home')delete x.address639
+   if(e.kind==='choose636'&&e.id==='extra7.saving'&&e.choice==='yes')x.goal639=7*finance(s).night
+   if(x.address639&&place(s)===x.address639&&delta<0&&e.t==='life349'&&e.kind==='sleep')x.household639=(x.household639||0)-delta
+  }
   if(x.done['sea.off']){
    if(shift||e.t==='personal399'&&e.kind==='activity'||e.t==='life349'&&['explore','travel','sleep'].includes(e.kind)||
      e.t==='journey339'&&['service','roomStay','mission'].includes(e.kind)||e.t==='story449'&&e.kind==='choose636'&&
@@ -1239,6 +1249,116 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   V('work',['Сергей · Если соберёшь цифры по отелю, давай обсудим их после смены.'],[O('later','Сохранить контакт','Предложение осталось в переписке.',message('sergey','Напиши мне по поводу гостиницы.'))],D('trip.business','compare')),
   V('new',['Лекси · Можно вернуться домой, сменить работу или позвать кого-нибудь на прогулку. Что возьмёшь с собой в следующую историю?'],[O('friends','Время для друзей','Твои встречи остаются в телефоне.'),O('solo','Свободу решать самому','Карта открыта.')])
  ],'!')
+ // 63.9. Only resolved text goes into history. Choices remain journal IDs.
+ const pick639=(x,id)=>x.done[id]?.choice
+ const arc=(chapter,prefix,previous)=>{
+  return (key,title,who,lines,options,extra=[])=>{
+   const id=prefix+'.'+key
+   task(chapter,id,title,[who],[D(previous),...extra],options?[V('base',[lines].flat(),options)]:lines,'!')
+   previous=id
+  }
+ }
+ const list639=(pairs)=>Object.entries(pairs).map(([id,label])=>O(id,label,'Выбрано · '+label))
+ const love=arc(7,'love','trip.end'),m='marina',L=(x,k)=>pick639(x,'love.'+k)
+ const boundary=x=>x.flags['marina.space']?'space':pick639(x,'test.bounds')||pick639(x,'sea.date')||pick639(x,'friends.us')
+ const together=x=>['couple','home'].includes(L(x,'future')||L(x,'status'))
+ const contact=x=>boundary(x)!=='space'&&!['space','solo','split'].includes(L(x,'future')||L(x,'status')||L(x,'signal'))
+ const conflict639=x=>x.npc.marina.resentment>0||Object.values(x.promises).some(p=>p.who===m&&p.status==='broken')||x.flags.apart&&!x.flags.peace
+ Object.assign(facts,{
+  contact:(s,x)=>contact(x),couple:(s,x)=>together(x),tension:(s,x)=>conflict639(x),
+  interest:(s,x)=>contact(x)&&boundary(x)!=='friend'&&x.npc.marina.trust>=2&&x.npc.marina.sympathy>=1&&x.npc.marina.resentment<2,
+  sharedNight:(s,x)=>!!s.life349?.homes.includes(place(s))||s.life349?.homeDay===s.day,
+  activity639:(s,x,k)=>!!x.activities639?.[k]
+ })
+ const talk=F('contact'),pair=F('couple'),active639=k=>F('activity639',k)
+ const memory639=(s,x)=>{
+  const t=x.trip,party=t?.party?.map(p=>profiles[p]?.name).filter(Boolean).join(', ')
+  return (t?.regions?.length>1?'В дневнике — '+t.regions.map(lifeName).join(' → ')+(party?'. Компания · '+party:'. Соло')+'.':'Лекси · Ты остался в городе. Что запомнилось на знакомых улицах?')+
+   (pick639(x,'trip.help')==='help'?' Помнишь, как выручил с рюкзаком?':'')+(x.flags.apart?(x.flags.peace?' После спора снова собрались за столом.':' Спор так и остался без ответа.'):'')
+ }
+ love('album','После путешествия','lexi',memory639,[
+  gate(reply('share','Показать Марине дневник',m,'Марина · Я узнала твой почерк даже на полях.',{closeness:1}),talk,K(m)),
+  O('keep','Оставить записи себе','В альбоме остаётся место для новой главы.')])
+ const distance=O('space','Мне нужна дистанция','Личные приглашения прекращаются.',flag('marina.space'))
+ const friends639=reply('friend','Давай дружить',m,'Марина · Тогда никаких намёков. По рукам.',{respect:1})
+ love('signal','Не просто друзья',m,[
+  V('invite',['Марина · Я три раза стирала это сообщение. Мне хочется увидеть тебя вдвоём. Как ты на это смотришь?'],[
+   reply('yes','Я тоже этого хочу',m,'Марина · Тогда выбери место.',{romance:1}),friends639,O('time','Дай мне время','Марина · Я подожду твоего ответа.'),distance],F('interest')),
+  V('quiet',['Лекси · Вечер свободен. С кем хочешь его провести?'],[gate(friends639,talk,K(m)),O('solo','Сегодня один','Оставляешь вечер себе.')])
+ ])
+ love('meet','Особенная встреча','lexi',[
+  V('date',['Марина · Я свободна до работы и после восьми. Давай там, где можно говорить без музыки.'],[
+   reply('pier','Утром у воды · 0 RC',m,'Пока город спит, вы рисуете лодки.',{trust:1}),
+   paidChoice(320,reply('tea','После восьми · чай в кафе за 320 RC',m,'Два стакана чая остывают за разговором.',{trust:1})),
+   O('call','Вечером по телефону · 0 RC','Говорите до последнего автобуса.')],talk),
+  V('solo',['В городе выключают витрины. В кармане карандаш и сложенный лист.'],list639({pier:'Зарисовать причал утром',call:'Вечером позвонить Артёму'}))
+ ])
+ const values={career:'Карьера',freedom:'Свобода',family:'Семья',road:'Путешествия',business:'Своё дело'}
+ love('values','Откровенный разговор','lexi','Когда-то ты приехал сюда с одной сумкой. Ради чего сейчас согласишься снова всё поменять?',Object.entries(values).map(([id,label])=>O(id,label,
+  ['family','road'].includes(id)?'Марина тоже ценит время с близкими и поездки.':'В расписании придётся защищать время для себя и близких.',...(['family','road'].includes(id)?[B(m,{sympathy:1},label)]:[]))))
+ love('status','Первые серьёзные отношения',m,[
+  V('mutual',[(s,x)=>'Марина · Ты выбрал «'+values[L(x,'values')]+'». Мне важно, чтобы и у меня осталось время на рисунки. Попробуем быть парой?'],[
+   reply('couple','Да, и будем уважать планы друг друга',m,'Марина · Договорились. Мы вместе.',{romance:2,trust:1}),friends639,distance],F('interest'),OR(D('love.signal','yes'),D('love.signal','time'))),
+  V('open',['Лекси · Решать за другого не будем. Как обозначить ваши отношения?'],[gate(friends639,talk,K(m)),O('solo','Жить самостоятельно','Сохраняешь независимость.')])
+ ])
+ love('trust','Ревность и доверие',m,[
+  V('repair',[(s,x)=>'Марина · '+(Object.values(x.promises).find(p=>p.who===m&&p.status==='broken')?.title||x.npc.marina.memory.at(-1)?.text||'Помнишь тот спор?')+' Я не хочу снова гадать, что произошло.'],[
+   reply('explain','Объяснить и выслушать',m,'Марина · Теперь понимаю, почему так вышло.',{resentment:-1,trust:1}),O('pause','Взять паузу','Вопрос остался открытым.')],talk,F('tension')),
+  V('calm',['Артём · На фото кроме нас случайные прохожие. Выкладывать?'],[reply('ask','Сначала спросим всех','artem','Артём убирает телефон.',{respect:1}),O('private','Оставим в личном архиве','Снимок остаётся у тебя.')])
+ ])
+ love('shift','Работа или личная жизнь','sergey','Сергей · Подменишь на стойке? Это как раз тот вечер, который ты оставил свободным.',[
+  reply('work','Выбрать работу · выйти через меню смен','sergey','Подмена оплачивается только за пройденную смену.',{respect:1}),
+  O('rest','Сохранить вечер','Сергей ищет другого сотрудника.',B('sergey',{respect:-1},'Ты отказался от подмены.')),
+  gate(reply('move','Согласовать перенос',m,'Марина · Завтра. Только напиши заранее.'),talk),
+  reply('split','Разделить дежурство с коллегой','sergey','Сергей · Я открою стойку сам. Проверь доступные смены.')])
+ love('escape','Совместное путешествие','lexi',[
+  V('two',['Марина · У меня выходной. Хоть на час уйдём из города? Дорогу и услуги выбирай в телефоне.'],list639({walk:'Пешком по берегу',mountain:'На автобусе в горы',spa:'Отель, ресторан и SPA',skip:'В другой раз'}),talk),
+  V('one',['Лекси · Поедешь за город?'],list639({walk:'Пройтись',skip:'Остаться дома'}))
+ ])
+ love('circle','Знакомство с близкими','anna',[
+  V('guest',['Марина · Анна показывает старые плёнки нашей семьи. Составишь компанию?'],[reply('join','Помочь Анне собрать показ','anna','Анна · Когда понадобится зал, обращайся.',{trust:2}),O('no','В другой раз','Встречу отложили.')],talk,R(m,'trust',3)),
+  V('own',['Артём · С кем из своих давно не виделся?'],[reply('call','Позвонить Артёму','artem','Обсуждаете летний фотоархив.'),O('rest','Взять выходной','Телефон в беззвучном режиме.')])
+ ])
+ const night639=s=>'В этом районе жильё обходится в '+finance(s).night+' RC за ночь. Второго списания нет.'
+ love('house','Совместная жизнь',m,[
+  V('ask',['Марина · Попробуем жить вместе? Сначала выбери квартиру или оплати аренду.',night639],[
+   gate(O('home','Жить вместе в текущем районе','Сохраняете общий адрес.'),F('sharedNight')),...list639({apart:'Жить раздельно',later:'Вернуться к вопросу позже',no:'Отказаться от переезда'})],pair),
+  V('own',[night639],list639({apart:'Сохранить личное пространство',later:'Пока без постоянного адреса'}))
+ ])
+ const wallets={separate:'Раздельные финансы',bills:'Общие бытовые расходы',goal:'Копить на поездку',own:'Полная самостоятельность'}
+ love('budget','Общие деньги','relex','Релекс · Чьи счета будем отслеживать? Учитываю только твои реальные платежи.',[
+  ...list639({own:wallets.own,separate:wallets.separate}),...list639({bills:wallets.bills,goal:wallets.goal}).map(o=>gate(o,pair))])
+ love('future','Наше будущее','lexi',[(s,x)=>'Твой приоритет — '+values[L(x,'values')]+'. '+wallets[L(x,'budget')]+'. Что оставим в планах?'],[
+  gate(O('home','Продолжить жить вместе','Общий адрес сохранён.'),pair,D('love.house','home')),
+  gate(O('couple','Серьёзные отношения без переезда','Решение о семье впереди.'),pair),
+  gate(O('split','Расстаться','Счета и планы снова личные.',flag('marina.space')),pair),
+  gate(friends639,talk),distance,O('solo','Независимая жизнь','Личные цели в приоритете.')])
+ for(const [key,title,who,line,label,result,metric,condition,cost] of [
+  ['morning','Утреннее сообщение',m,'На фото две чашки и солнце на стене.','Отправить вид из окна','В ответ приходит рисунок окна.','sympathy'],
+  ['breakfast','Совместный завтрак',m,'Последний тост. Делим?','Разломить пополам','За завтраком появляется традиция делить последний кусок.','closeness',active639('restaurant')],
+  ['sea','Прогулка у моря',m,'На берег вынесло стекло.','Собрать осколки','Марина помогает очистить пляж.','respect',active639('coast')],
+  ['film','Вечер кино','anna','Плёнка порвалась перед финалом.','Придумать свой финал','Анна записывает твою версию на коробке.','sympathy'],
+  ['gift','Подарок без повода',m,'В киоске остался блокнот с маяком.','Купить блокнот · 180 RC','Первая страница отведена под твой портрет.','closeness',null,180],
+  ['hill','Поездка в горы','denis','Облака закрыли вершину.','Снять отражение в луже','Денис добавляет точку в фотомаршрут.','respect',active639('mountain')],
+  ['spa','Совместное посещение SPA',m,'Здесь просят убрать телефоны.','Оставить в шкафчике','Час тишины оказался лучшим подарком.','trust',active639('spa')],
+  ['dinner','Ужин после работы',m,'После смены сил только на суп.','Приготовить вместе','Обмениваетесь домашними рецептами.','closeness',active639('shift')],
+  ['help','Помощь в сложной ситуации',m,'До сдачи макета час, подписи перепутаны.','Сверить даты','Номер успевает в печать.','trust'],
+  ['advice','Артём об отношениях','artem','Ты спрашивал, чего она сама хочет?','Сначала выслушаю','Артём делится своей историей.','trust'],
+  ['plans','Денис о будущем','denis','Если завтра переезжать, что заберёшь?','Дорожный дневник','Денис просит сохранить и его карту.','sympathy'],
+  ['photo','Совместная фотография','artem','Таймер на десять секунд!','Успеть в кадр','В архиве появляется групповой портрет.','closeness'],
+  ['rain','Неудачное свидание',m,'Ливень. Укрытие только у остановки.','Отдать сухую куртку','До дома добираетесь порознь.','respect',pair],
+  ['move','Перенос встречи',m,'Подтвердишь новое время?','Написать сейчас','Марина меняет запись в календаре.','trust',D('love.shift','move')],
+  ['mend','Восстановление доверия',m,'Почему в прошлый раз ты замолчал?','Признать ошибку','Марина принимает извинение.','resentment',F('tension')],
+  ['privacy','Личные границы',m,'Можно публиковать переписку?','Только с согласия обоих','Чат останется личным.','respect'],
+  ['room','Обсуждение совместного жилья',m,'Я работаю допоздна. Тебе нужен покой?','Выделить тихую зону','Стол с лампой переезжает к окну.','closeness',D('love.house','home')],
+  ['saving','Совместная финансовая цель',m,'Сколько отложим до поездки?','Ориентир · семь ночей','Цель привязана к тарифу жилья.','respect',D('love.budget','goal')],
+  ['date','Особенная дата',m,'Помнишь день нашего разговора?','Подписать страницу альбома','Теперь у вашей истории есть дата.','romance',pair],
+  ['surprise','Неожиданный вечер','artem','У меня проектор и белая стена.','Позвать друзей','Двор превращается в летний кинотеатр.','trust',D('love.circle')]
+ ]){
+  const o=reply('yes',label,who,result,{[metric]:metric==='resentment'?-1:1})
+  task(7,'extra7.'+key,title,[who],[D('love.album'),...(who===m?[talk,K(m)]:[]),...(condition?[condition]:[])],single(profiles[who].name+' · '+line,[
+   cost?paidChoice(cost,o):o,O('pass','Отказаться','Планы не меняются.')]),'@')
+ }
  return {profiles,events,legacy,facts,observeLife};
 }
 

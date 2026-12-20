@@ -99,7 +99,7 @@ function finish(g){
  g.pick('trip.home',g.s.life349.region==='adler'?'home':'stay')
  g.pick('trip.end',g.scene('trip.end').options[0].id)
  a.equal(g.view().campaign.done,6);a.equal(g.view().campaign.total,15)
- a.equal(g.view().campaign.free,false);a.ok(!g.view().available.some(e=>e.chapter>6))
+ a.equal(g.view().campaign.free,false);a.ok(g.scene('love.album'));a.ok(!g.view().available.some(e=>e.chapter>7))
  a.equal(log.expenses.reduce((n,r)=>n+r.amount,0),log.total)
  g.reload()
 }
@@ -176,7 +176,7 @@ test('romance, agreed space and no unsolicited Marina response',()=>{
 })
 test('story catalogue, version and PWA cache',()=>{
  const {events}=require('./foundation.cjs').foundationData({})
- const rows=events.filter(e=>e.chapter>=4)
+ const rows=events.filter(e=>e.chapter>=4&&e.chapter<=6)
  a.equal(rows.length,65);a.equal(rows.filter(e=>e.type==='main').length,13)
  a.equal(rows.reduce((n,e)=>n+e.variants.length,0),142);a.ok(rows.every(e=>e.chapter<=6))
  const release=require('../play/mobile-release.json')

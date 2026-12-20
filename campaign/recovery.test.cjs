@@ -500,3 +500,8 @@ test('14 · adult mentor practical project requires a real player action, not fi
  a.ok(g.scene('extra14.project'));a.equal(g.s.foundation.family642.person.projects,1);a.equal(g.s.foundation.family642.person.education,5)
  g.reload()
 })
+
+test('Chapter 15 opens after independent chapter 14 and keeps old campaign available',()=>{
+ const g=game();independent14(g)
+ a.equal(g.main()?.id,'heritage.path');a.ok(M.story73View(g.s))
+})

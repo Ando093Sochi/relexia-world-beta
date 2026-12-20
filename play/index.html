@@ -7683,7 +7683,7 @@ function network547Board(){
  para('Условный остаток после договоров '+fmt(f.projectedBalance)+(f.projectedShortfall?' · дефицит '+fmt(f.projectedShortfall):''));
  para('Коммунальный долг сейчас '+fmt(q.debt)+(f.debtShortfall?' · не хватает для полного погашения '+fmt(f.debtShortfall):' · текущих средств достаточно')+' · доступно к автозакупкам '+fmt(f.budgetAvailable));
  para('Прогноз не включает все операции личного кошелька. Долг и лимит закупок показаны отдельно, не вычитаются повторно и не означают автоматическое списание.');
- add('Капитал и обязательства',capitalBoard,'primary');
+ add('Банк и обязательства',()=>portal('bank'),'primary');
 
  const alerts=network547Alerts(q.rows);
  const heading=para('Требуют внимания: '+alerts.length+' / '+q.rows.length);heading.dataset.ownerAlerts='true';

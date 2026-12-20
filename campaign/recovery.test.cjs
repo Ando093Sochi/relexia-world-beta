@@ -359,3 +359,9 @@ test('ordinary save, earn entry price and qualify for Ritsa management without s
  console.log('ordinary contract',count,before,price,g.s.cash,g.s.econ229.last[0].amount)
  finish11(g,'hotel');g.reload()
 })
+
+test('Chapter 13 opens after scale.end and offers a real rest-or-work decision',()=>{
+ const g=game();eleven(g);scale(g,'travel','adler_2','field');g.day();g.walk();finish12(g,'travel')
+ a.equal(g.view().campaign.done,12)
+ a.equal(g.main()?.id,'price.overload')
+})

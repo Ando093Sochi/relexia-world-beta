@@ -1,0 +1,16 @@
+name: Story chapter 13 isolated QA
+on:
+  push:
+    branches: [story-chapters-13-15-self]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test campaign/integration.test.cjs campaign/chapters.test.cjs campaign/adventure.test.cjs campaign/opportunities.test.cjs campaign/recovery.test.cjs

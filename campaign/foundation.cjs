@@ -55,6 +55,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  for(const e of events){
   validateTerms(e.when);
   if(e.on)check(typeof e.on.t==='string','Missing action type');
+  if(e.afterStart)check(index.has(e.afterStart),'Missing trigger dependency');
   for(const v of e.variants){
    validateTerms(v.when);
    for(const o of v.options){validateTerms(o.when);validateEffects(o.effects)}
@@ -188,7 +189,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  }
  function observe(s,e,before){
   const importing=e.t==='story449'&&['personal632','adventure633','message635'].includes(e.kind);
-  const fired=triggers.filter(d=>Object.entries(d.on).every(([k,v])=>e[k]===v));
+  const fired=triggers.filter(d=>(!d.afterStart||s.foundation?.done[d.afterStart])&&Object.entries(d.on).every(([k,v])=>e[k]===v));
   const watching=observeLife&&s.foundation?.done['life.arrival'];
   if(!watching&&!importing&&!fired.length&&!(s.foundation&&e.t==='day'))return;
   const x=state(s);
@@ -208,7 +209,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  return {view,choose,observe};
 }
 
-function foundationData({personal,adventure,inbox,finance}){
+function foundationData({personal,adventure,inbox,finance,exert}){
  const profiles={
   anna:{newcomer:true,name:'Анна',character:'Смеётся первой, бережёт выходные',interests:'Кино, SPA',job:'Киномеханик',schedule:[0,2]},
   max:{newcomer:true,name:'Максим',character:'Спокойный, встаёт на рассвете',interests:'Рыбалка, внедорожники',job:'Механик',schedule:[0,1]},
@@ -347,6 +348,8 @@ function foundationData({personal,adventure,inbox,finance}){
   prior:s=>!!(s.personal632?.arrival||s.adventure633?.invitation||s.journey330?.stays||s.life349?.history?.length),
   known:(s,x,key)=>!!x.npc[key].memory.length,
   tired:s=>s.personal399?.energy<40||s.personal399?.food<30,
+  spaNow:s=>s.journey330?.lastStay?.day===s.day&&s.journey330.lastStay.services?.includes('spa'),
+  studied:(s,x)=>x.triggered.study>=x.done['money.start']?.day,
   walkNow:s=>s.life349?.exploreDay===s.day,
   motor:s=>!!(s.life349?.tripDay||s.life349?.car),
   due:(s,x,id)=>x.promises[id]?.due===s.day,
@@ -363,10 +366,11 @@ function foundationData({personal,adventure,inbox,finance}){
  };
  function observeLife(s,x,e,before,effectsForDay){
   const t=x.triggered;
-  if(x.done['life.day']&&(['personal399','life349','journey339','world359','story449'].includes(e.t)&&
+  if(x.done['life.day']&&!x.done['life.plan']&&(['personal399','life349','journey339','world359','story449'].includes(e.t)&&
    ['explore','travel','sleep','activity','study','roomStay','service','mission','visit','daily634','message635','personal632','adventure633'].includes(e.kind)
    ||e.t.startsWith('shift')&&s.career.shifts))t.independent=s.day;
   if(!before||!x.done['money.start'])return;
+  if(e.t==='personal399'&&e.kind==='study')t.study=s.day;
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(shift){
@@ -374,8 +378,10 @@ function foundationData({personal,adventure,inbox,finance}){
    t.lastShift={day:s.day,amount:delta,role:e.role};
    if(clash?.day===s.day)x.flags.covered=true;
   }
-  if(delta>0&&(e.t==='journey339'&&e.kind==='mission'||e.t==='world359'&&e.kind==='daily'))
+  if(delta>0&&(e.t==='journey339'&&e.kind==='mission'||e.t==='world359'&&e.kind==='daily')){
    t.gig??={day:s.day,amount:delta};
+   if(s.personal399&&e.t==='journey339'&&!x.done['money.path'])exert(s);
+  }
   if(e.t==='day'&&clash?.day===before.day){
    const covered=x.flags.covered;
    const consequences=[];
@@ -398,9 +404,9 @@ function foundationData({personal,adventure,inbox,finance}){
  ];
  scene(1,'life.arrival','Новая жизнь',lex,[],[
   V('return',['Лекси · Смотрю, у тебя уже есть своя история. Давай решим, на что выкроить время сейчас.'],intentions,F('prior')),
-  V('train',['Адлер. Двери вагона открываются, в лицо бьёт тёплый воздух. Впереди целый город. Ни ключей в кармане, ни смены по графику.',
-   'Лекси · Видишь море между домами? Я по нему в первый день ориентировалась.',
-   'Релекс · А у тебя на сегодня какие планы? Завтра можно всё переиграть.'],intentions)
+  V('train',['Адлер. С перрона пахнет морем. Ни ключей в кармане, ни смены по графику.',
+   'Лекси · Видишь море между домами? Я так в первый день нашла дорогу.',
+   'Релекс · Какие планы на сегодня?'],intentions)
  ],main);
  const roof=[
   O('quiet','Нужна тишина. Вечером останусь дома','Лекси · Тогда с утра открой окно. Тут поезда слышно раньше будильника.',flag('quiet')),
@@ -474,6 +480,7 @@ function foundationData({personal,adventure,inbox,finance}){
   V('return',['Артём · Листаю наши снимки с причала. Давай на этот раз без камеры? Посидим у воды.'],evening,D('pier.meet')),
   V('light',['Артём · Помнишь свет на капоте? Такой же сейчас на волнах. Мы идём на набережную. С нами?'],evening,D('life.lens','light')),
   V('quiet',['В местном чате фотограф выложил кадр пустой набережной.','Артём · Сегодня гуляем без экскурсовода. Можно просто прийти и помолчать.'],evening,D('life.plan','wait')),
+  V('music',['Артём · У тебя во дворе играли мои знакомые. Ребята несут гитару на набережную. Присоединишься?'],evening,['flag','music']),
   V('open',['Артём · У нас традиция. После съёмки каждый приносит одну фотографию и рассказывает, что осталось за кадром. Приходи к морю, можно с пустыми руками.'],evening)
  ],{...main,...sms})
  const tea=[O('story','Расскажу, зачем приехал','Артём выключает диктофон. «Это между нами».',B('artem',{closeness:2},'Мы говорили о переезде.')),
@@ -538,7 +545,7 @@ function foundationData({personal,adventure,inbox,finance}){
  const gallery=[
   O('yes','Да, завтра точно буду','Марина · Записала. Жду у маяка в Адлере до конца завтрашнего дня.', ['promise',date,{
    title:'Встретить Марину у маяка в Адлере',who:'marina',days:1,
-   kept:[B('marina',{trust:3,closeness:1},'Мы повесили рисунки до дождя.'),message('marina','Ты всё-таки пришёл. На последнем рисунке теперь есть и твоя тень.')],
+   kept:[B('marina',{trust:3,closeness:1},'Ты помог мне с рамами у маяка.'),message('marina','Спасибо, что пришёл. На последнем рисунке теперь есть и твоя тень.')],
    broken:[B('marina',{trust:-3,resentment:3},'Я ждала у маяка, ты не ответил.'),message('marina','Я всё развесила одна. Что случилось? Я правда переживала.')]
   }]),
   O('no','Боюсь подвести. Не рассчитывай на меня','Марина · Спасибо, что сразу сказал. Попрошу ребят из кафе.',B('marina',{respect:1},'Ты честно отказался.')),
@@ -555,7 +562,13 @@ function foundationData({personal,adventure,inbox,finance}){
    {...warn,label:'Завтра не смогу. Давай отменим'}
   ],later('friends.invite',0,0))
  ],sms)
+ scene(2,'friends.notice','Подтверждение переноса',mar,[openDate,D('friends.deadline','move')],[
+  V('rescheduled',['Марина · Мы всё ещё встречаемся завтра, когда я буду снимать картины?'],[{...warn,label:'Завтра не смогу. Давай отменим'}],later('friends.invite',1,1),N(F('due',date)))
+ ],sms)
  scene(2,'friends.meet','Рамы на ветру',mar,[openDate,F('due',date)],[
+  V('moved',['Марина · Всё, выставка закрыта. Поможешь донести рамы? Машина за кафе, а здесь ветер срывает упаковку.'],[
+   O('keep','Взять рамы и проводить Марину','Вы укладываете картины в машину и идёте пить чай.', ['keep',date]),warn
+  ],coast,['available','marina'],later('friends.invite',2)),
   V('here',['На парапете звенят крючки. Марина держит раму коленом и пытается достать рулетку.','Марина · Лови левый угол!'],[
    O('keep','Подхватить раму и помочь','Вы работаете вдвоём. Ветер наконец стихает.', ['keep',date]),warn
   ],coast,['available','marina']),
@@ -595,7 +608,7 @@ function foundationData({personal,adventure,inbox,finance}){
    O('party','Сегодня отдыхаю. Вам тоже советую','Сергей смеётся и оставляет чашки в покое.',B('sergey',{sympathy:2},'Ты напомнил мне про выходной.'))
   ])
  ])
- scene(2,'friends.us','Ещё одна остановка',mar,[F('known','marina'),N(['flag','marina.space']),N(openDate),OR(D('friends.repair'),['promise',date,'kept'],D('friends.table'),D('friends.frames'))],[
+ scene(2,'friends.us','Ещё одна остановка',mar,[F('known','marina'),N(['flag','marina.space']),N(openDate),OR(N(brokenDate),D('friends.repair')),OR(D('friends.repair'),['promise',date,'kept'],D('friends.table'),D('friends.frames'))],[
   V('talk',['Марина · Вот уже третий автобус пропускаем. То говорим о поездках, то замолкаем. Я иногда не понимаю, как тебя приглашать в следующий раз.'],[
    O('friend','Давай дружить. С тобой можно быть собой','Марина · Тогда в субботу покажу тебе любимый двор.',B('marina',{closeness:2},'Мы решили дружить.')),
    O('partner','Давай соберём путеводитель из твоих рисунков','Марина · Сначала обсудим авторство. Потом выберем кафе для первой встречи.',B('marina',{respect:2},'Мы задумали путеводитель.'),flag('partner')),
@@ -622,7 +635,7 @@ function foundationData({personal,adventure,inbox,finance}){
   V('business',['Релекс · Ты говорил о своём деле. Сначала посчитаем, сколько ты можешь прожить без выручки. На личные расходы деньги тоже нужны.'],paths,OR(D('life.plan','business'),D('friends.circle','work'))),
   V('budget',['Из кармана куртки выпадают билеты и чек за жильё. Вчерашние мелочи складываются в заметную сумму.','Лекси · На что будешь жить через неделю? Посмотри кошелёк, пока можно спокойно выбирать.'],paths)
  ],main)
- scene(3,'money.change','Планы поменялись',rel,[D('money.start'),N(D('money.audit')),N(D('money.receipt'))],[
+ scene(3,'money.change','Планы поменялись',rel,[D('money.start'),N(D('money.audit')),N(D('money.receipt')),N(earned)],[
   V('own',['Релекс · Деньги на счёте пока есть. Тебе всё ещё нужен график или возьмёшь время на свои дела?'],[
    gate(O('own','Работу отложу. Сверю остаток завтра','Отказ от графика не закрывает доступ к сменам.'),funded),
    O('gig','Возьму короткое поручение','В телефоне останутся разовые задания.')
@@ -638,8 +651,9 @@ function foundationData({personal,adventure,inbox,finance}){
   gate(O('refused','Хочу сразу руководить всей сменой','Сергей · Руководство пока не доверю. Сначала покажи три смены в одной службе или пройди курс управления. На практику возьму сегодня.',B('sergey',{trust:-1},'Ты просил должность без опыта.'),flag('refused')),N(F('qualified'))),
   O('flex','Мне нужен гибкий график. Могу брать подмены','Сергей · Тогда звони утром. Подмены зависят от загрузки.',B('sergey',{respect:1},'Ты заранее обозначил свой график.'),flag('flex'))
  ]
- scene(3,'money.interview','Собеседование',['sergey'],[D('money.start'),F('team'),N(paid)],[
+ scene(3,'money.interview','Собеседование',['sergey'],[D('money.start'),F('team'),N(paid),N(D('money.audit'))],[
   V('friend',['Сергей · На дне рождения мы говорили про ночные смены. Давай по делу. Гость уже у стойки, а комнату ещё проверяют. За что готов отвечать?'],interview,D('friends.sergey')),
+  V('eyes',['Сергей · Я помню, как ты наблюдал за работой стойки. Теперь попробуешь с другой стороны? Семья уже здесь, а комнату ещё проверяют.'],interview,['flag','service.eye']),
   V('new',['Сергей · Я отвечаю за смену. На стойке очередь, у горничной три выезда, повар ждёт поставку. За две минуты всё не исправишь. С чего хочешь начать?'],interview)
  ])
  scene(3,'money.shift','Перед первой сменой',rel,[F('team'),F('hired'),N(paid),D('money.interview')],[
@@ -738,6 +752,58 @@ function foundationData({personal,adventure,inbox,finance}){
    gate(O('free','Пока поживу на накопления','Запас есть. Срок зависит от реальных трат.'),funded)
   ])
  ],main)
+ // Optional conversations start only after a successful operation in RW39.
+ scene(1,'life.table','Окно на кухню',rel,[D('life.city')],[
+  V('restaurant',['За соседним столиком гость отодвигает тарелку. Официант присаживается рядом и выслушивает его. Через минуту оба улыбаются.',
+   'Релекс · Я бы раньше побежал за управляющим. А ты заметил, о чём он спросил первым?'],[
+   O('ask','Что именно гость хотел заказать?','Релекс · Оказалось, у человека сегодня годовщина. Он просил свечку к десерту.',flag('heard')),
+   O('watch','На минуту стало тихо. Он просто слушал','Релекс · Вот за это люди и возвращаются.',flag('heard.silence')),
+   O('eat','Я бы сейчас просто поел','У окна приносят горячий хлеб. На время обеда ты выключаешь звук телефона.',flag('quiet.lunch'))
+  ])
+ ],{afterStart:'life.arrival',on:{t:'journey339',kind:'service',service:'restaurant'}})
+ scene(1,'life.night','Чужие окна',lex,[D('life.keys'),N(D('life.plan')),later('life.keys')],[
+  V('quiet',['Утром вместо будильника слышишь, как в соседнем дворе открывают ставни. На экране пропущенный от Лекси.',
+   'Лекси · Ты вчера так хотел тишины, что я не стала стучать. Внизу уже собираются на прогулку.'],[
+   O('go','Оставь мне маршрут. Я догоню','Лекси оставляет на карте точку у маяка.',flag('morning.walk')),
+   O('rest','Позвоню, когда высплюсь','Лекси · Тогда до обеда тебя не трогаем.',flag('morning.rest'))
+  ],['flag','quiet']),
+  V('street',['Кроссовки за ночь не высохли. Между страницами путеводителя песок.','Релекс · Вчера дошёл до конца набережной? За поворотом есть ещё один пляж.'],[
+   O('again','В следующий раз пойду дальше','Релекс · Только захвати сменную обувь!',flag('morning.walk')),
+   O('stay','Лучше посижу во дворе','Над головой звенит посуда. Из окна тянет кофе.',flag('morning.rest'))
+  ])
+ ],{afterStart:'life.arrival',on:{t:'day'}})
+ scene(2,'friends.mist','Нижняя тропа',['david'],[hill,D('friends.david','hike'),later('friends.david'),F('walkNow')],[
+  V('cloud',['Давид · Опять пришёл! Сегодня веду группу. Дальше со мной нельзя, у меня уже все места заняты.','Он замечает, что ты принёс обещанный чай, и снимает с плеч рюкзак.'],[
+   O('wait','Налью по чашке, а потом пойду обратно','Давид · Хорошо, что ты не стал спорить при гостях. У меня свободный день через неделю.',B('david',{respect:2},'Мы встретились перед выходом группы.'),delay(7,message('david','Я сегодня свободен. Помню про чай. Встретимся у указателя в Поляне?'))),
+   O('route','Оставлю термос. Заберу в городе','Давид · Подпишу твоим именем, чтобы ребята не разобрали.',B('david',{trust:1},'Ты оставил чай для всей группы.'))
+  ])
+ ])
+ scene(2,'friends.spa','День без телефона',['anna'],[D('friends.anna','spa'),later('friends.anna',2),F('spaNow')],[
+  V('quiet',['Анна выходит из зоны отдыха с мокрыми волосами.','Анна · Ну наконец-то мы в одном месте. Я думала, мы так и будем только переносить. У меня ровно час до сеанса.'],[
+   O('film','На какой фильм ты ходила бы каждую неделю?','Анна смеётся. «На тот, где в конце все остаются в маленьком городе».',B('anna',{closeness:2},'Мы спорили о любимых финалах.'),flag('poster')),
+   O('quiet','Давай час без разговоров и телефонов','Анна · Ты только что придумал мой идеальный выходной.',B('anna',{trust:2},'Мы умеем отдыхать в тишине.'))
+  ])
+ ],{afterStart:'life.arrival',on:{t:'journey339',kind:'service',service:'spa'}})
+ scene(2,'friends.return','На обороте отпечатка',['artem','denis'],[D('friends.debate'),later('friends.debate'),D('pier.meet')],[
+  V('credit',['Денис · Я тогда психанул из-за заказа. Знаешь, сколько я потратил на бензин? А потом хозяин кафе сам попросил снимок без людей.','Артём молча подаёт маркер.'],[
+   O('budget','В следующий раз договоримся о расходах до выезда','Денис вписывает дорогу первой строкой в блокнот.',B('denis',{respect:2},'Ты помог договориться об оплате дороги.')),
+   O('listen','Артём, а что скажешь ты?','Артём · Мне важно, чтобы нас спрашивали. Денис кивает.',B('artem',{trust:1},'Ты дал мне договорить.'))
+  ],OR(D('friends.debate','artem'),D('friends.debate','both'))),
+  V('late',['Артём · Я тогда промолчал, а зря. На обороте нашего снимка даже места под моё имя не осталось.','Денис · Я думал, раз ты молчишь, значит согласен.'],[
+   O('credit','Давайте подпишем новый отпечаток вместе','На этот раз Артём подписывает первым.',B('artem',{closeness:2},'Мы восстановили авторство.'),B('denis',{respect:1},'Договорились вместе.')),
+   O('decline','Я не буду решать за вас','Они забирают снимок, разговор останется между ними.',B('denis',{respect:1},'Ты дал нам разобраться.'))
+  ])
+ ])
+ scene(3,'money.lessons','После занятий',['sergey'],[D('money.start'),F('studied')],[
+  V('service',['Сергей · При заезде гость говорит, что его не слышат. С чего начнёшь?'],[
+   O('ask','Уточню, чего он ждал от нас','Сергей · Ты это уже видел в ресторане. Теперь сможешь показать новичкам.',B('sergey',{respect:2},'Ты вспомнил разговор в ресторане.')),
+   O('listen','Дам ему договорить','Сергей · На смене порой это самое трудное.',B('sergey',{trust:1},'Ты не перебиваешь гостей.'))
+  ],D('life.table')),
+  V('shift',['Сергей · Курс окончен. В отделе кадров уже видна новая квалификация. Будешь пробовать её на практике или продолжишь учиться?'],[
+   O('try','На следующей смене проверю новую ставку','Сергей · Сравни оплату по профилю курса с другой службой.',B('sergey',{respect:1},'Ты решил проверить знания в деле.')),
+   O('study','Сначала освою смежную профессию','Сергей · Хорошая мысль. Второй курс откроется в другие сутки.',flag('multi.skill'))
+  ])
+ ],{afterStart:'life.arrival',on:{t:'personal399',kind:'study'}})
  return {profiles,events,legacy,facts,observeLife};
 }
 

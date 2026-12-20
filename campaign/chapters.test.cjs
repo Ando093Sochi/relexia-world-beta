@@ -125,3 +125,29 @@ test('a shift despite a promised meeting costs trust and preserves the actual pa
  pick('money.clash','meet');shift(g,'cook');day();a.equal(g.s.foundation.npc.artem.trust,trust-2)
  a.equal(g.scene('money.after').variant,'late');g.reload()
 })
+for(const id of ['admin','maid','waiter','cook','tech','houseman','manager'])test('native shift · '+id,()=>{
+ const g=game();g.second();g.pick('money.start','job');g.op('journey330','choose',{path:'team'})
+ if(id==='manager'){
+  a.ok(!g.scene('money.interview').options.some(o=>o.id==='lead'))
+  g.op('personal399','study',{id:'business'})
+  a.ok(g.scene('money.lessons'));g.pick('money.interview','lead')
+ }else g.pick('money.interview','learn')
+ shift(g,id);a.equal(g.scene('money.receipt').variant,'pay');g.reload()
+})
+test('real hotel and restaurant with no repeated spend',()=>{
+ const g=game(),{op,pick}=g
+ pick('life.arrival','build')
+ const room=M.journey339Rooms(g.s,'global')[0],rate=M.journey339Quote(g.s,'global',room)
+ op('journey339','roomStay',{hotel:'global',room});pick('life.keys','quiet')
+ op('life349','explore',{kindOf:'walk'});pick('life.city','service')
+ a.ok(!g.scene('life.table'));op('journey339','service',{service:'restaurant'})
+ a.ok(g.scene('life.table'));pick('life.table','watch');g.reload()
+ a.equal(g.s.cash,20000-rate-M.journey339Services.restaurant.price)
+})
+test('moving an appointment cannot be repeated, date cannot be kept remotely',()=>{
+ const g=game(),{op,pick,day}=g;g.first(true);pick('friends.sea','later');pick('friends.road','route')
+ day();pick('friends.invite','yes');pick('friends.deadline','move');day()
+ a.ok(!g.scene('friends.deadline'));a.deepEqual(Array.from(g.scene('friends.notice').options,o=>o.id),['warn']);a.ok(!g.scene('friends.meet'));day()
+ op('life349','travel',{to:'central',mode:'bus'})
+ a.ok(!g.scene('friends.meet').options.some(o=>o.id==='keep'));pick('friends.meet','warn');g.reload()
+})

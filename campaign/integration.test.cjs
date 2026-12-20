@@ -183,3 +183,25 @@ test('personal story distinguishes reconciliation from a solitary ending',()=>{
  const state=()=>({campaign84:{done:true},personal632:{arrival:{choice:'leave',day:1},promise:{choice:'cancel',day:2},rumor:{choice:'accuse',day:3},mountains:{choice:'stay',day:4},letter:{choice:'ignore',day:5},home:{choice:'friends',day:6}}});
  const s=state();a.equal(M.personal632View(s).ending,'rebuild');s.personal632.home.choice='alone';a.equal(M.personal632View(s).ending,'alone');a.equal(M.personal632View(s).done,6);
 });
+
+test('regional adventures use native travel, preserve choices and unlock consequences without artificial money rewards',()=>{
+ let s=fresh();const day=s.day,cash=s.cash,choose=(state,id,choice)=>M.step(state,{t:'story449',kind:'adventure633',day:state.day,id,choice});
+ let q=M.adventure633View(s);a.equal(q.total,5);a.equal(q.current.id,'invitation');a.equal(q.current.ready,true);
+ const before=JSON.stringify(s);M.adventure633View(s);a.equal(JSON.stringify(s),before);
+ a.throws(()=>choose(s,'trail','share'));a.throws(()=>choose(s,'invitation','fake'));
+ s=choose(s,'invitation','join');a.equal(s.cash,cash);a.equal(s.day,day);a.equal(M.adventure633View(s).friend,2);
+ a.throws(()=>choose(s,'invitation','join'));q=M.adventure633View(s);a.equal(q.current.id,'trail');a.equal(q.current.region,'mountain');a.equal(q.current.ready,false);
+ a.throws(()=>choose(s,'trail','share'));
+ const cost=M.life349Travel(s,'mountain','bus').cost;
+ s=M.step(s,{t:'life349',kind:'travel',day:s.day,to:'mountain',mode:'bus'});
+ a.equal(s.cash,cash-cost);a.equal(M.adventure633View(s).current.ready,true);
+ s=choose(s,'trail','share');a.equal(s.cash,cash-cost);
+ a.equal(M.adventure633View(s).current.region,'central');
+ a.equal(M.adventure633View(s).current.travel.ready,false);
+ for(const [region,id,choice] of [['central','rival','fair'],['gagra','message','trust'],['adler','return','together']]){
+  s.day++;s=M.step(s,{t:'life349',kind:'travel',day:s.day,to:region,mode:'bus'});s=choose(s,id,choice);
+ }
+ q=M.adventure633View(s);a.equal(q.done,5);a.equal(q.current,null);a.equal(q.ending,'team');a.equal(q.history.length,5);
+ a.equal(M.adventure633View(JSON.parse(JSON.stringify(s))).ending,'team');
+ let alt=fresh();alt=choose(alt,'invitation','solo');a.notEqual(M.adventure633View(alt).current.scene,M.adventure633View(choose(fresh(),'invitation','join')).current.scene);
+});

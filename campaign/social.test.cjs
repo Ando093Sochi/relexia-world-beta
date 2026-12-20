@@ -47,3 +47,44 @@ test('65.4 · one rolling agenda, work, changed plans, progress and unsolicited 
  a.ok(g.x.messages.some(m=>m.source.startsWith('news65.')))
  g.reload()
 })
+function joinCircle(g){
+ g.social('start');g.pick('extra13.socialcircle','enable')
+ return g.x.stage13.social651
+}
+function offer(g){
+ for(let n=0;n<18&&!g.scene('extra13.groupinvite');n++)g.day()
+ a.ok(g.scene('extra13.groupinvite')?.phone)
+ return g.x.stage13.social651.invite
+}
+test('65.5 · actual walk, hotel restaurant, bus and tour with only native charges',()=>{
+ const g=play(),q=joinCircle(g),start=g.s.cash
+ let charges=0
+ for(const kind of ['walk','restaurant','travel','tour']){
+  const i=offer(g);a.equal(i.kind,kind)
+  g.pick('extra13.groupinvite','accept')
+  while(g.s.day<i.target)g.day()
+  a.ok(g.x.stage13.npc648.forecast[0].people.some(p=>p.status==='booked'))
+  const from=g.s.cash
+  if(kind==='walk')g.walk()
+  if(kind==='restaurant'){
+   const hotel='global',room=M.journey339Rooms(g.s,hotel)[0]
+   g.act('journey339','roomStay',{hotel,room})
+   g.act('journey339','service',{service:'restaurant'})
+  }
+  if(kind==='travel')g.act('life349','travel',{to:i.region,mode:'bus'})
+  if(kind==='tour')g.act('life349','explore',{kindOf:'tour'})
+  charges+=from-g.s.cash
+  g.day();a.equal(i.status,'kept',JSON.stringify(i));a.ok(i.receipt)
+  a.equal(g.s.cash,start-charges)
+ }
+ a.equal(q.groupTotals.kept,4);a.ok(Object.keys(g.x.live65.circles).length>1)
+ g.reload()
+})
+test('65.5 · a walk cannot stand in for restaurant service',()=>{
+ const g=play(),q=joinCircle(g)
+ offer(g);g.pick('extra13.groupinvite','decline')
+ const i=offer(g);g.pick('extra13.groupinvite','accept')
+ while(g.s.day<i.target)g.day()
+ g.walk();g.day();a.equal(i.status,'missed');a.equal(q.groupTotals.broken,1)
+ g.day();a.equal(q.groupTotals.broken,1);g.reload()
+})

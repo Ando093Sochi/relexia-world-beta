@@ -6541,7 +6541,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
   const v=e.variants.find(v=>matches(s,x,v.when));
   if(!v)return;
   const options=v.options.filter(o=>matches(s,x,o.when));
-  if(options.length)return {id:e.id,title:e.title,type:e.type,chapter:e.chapter,people:e.people,phone:e.phone,variant:v.id,lines:v.lines.map(l=>typeof l==="function"?l(s,x):l),options};
+  if(options.length)return {id:e.id,title:e.title,type:e.type,chapter:e.chapter,people:e.people,phone:e.phone||!!x.live65&&/^extra13\.(socialcircle|group)/.test(e.id),variant:v.id,lines:v.lines.map(l=>typeof l==="function"?l(s,x):l),options};
  }
  function view(s){
   const x=state(s),campaign=progress(x);
@@ -6573,6 +6573,10 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
    lines:v.lines,phone:v.phone,people:v.people,result:typeof o.result==="function"?o.result(s,x,e.id):o.result};
   x.done[e.id]={day:s.day,variant:e.variant,choice:o.id};
   if(v.chapter>=4)x.done[e.id].region=region(s)
+  if(def.repeat&&x.live65){
+   const past=x.history.filter(h=>h.id===e.id)
+   if(past.length>=4)x.history.splice(x.history.indexOf(past[0]),1)
+  }
   x.history.push(row);
   effects(s,x,o.effects,e.id);
   s.foundation=x;
@@ -6783,7 +6787,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
-  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before);record649(s,x,e,before,effectsForDay);record650(s,x,e,before,shift,delta,effectsForDay);record651(s,x,e,before,shift,delta,effectsForDay)}
+  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record649(s,x,e,before,effectsForDay);record650(s,x,e,before,shift,delta,effectsForDay);record651(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before)}
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
   if(x.live65)recordSocial(s,x,e,before,shift,delta,effectsForDay)
@@ -8896,7 +8900,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const calendarState647=x=>x.stage13?.calendar647
  const appointment647=x=>{const c=calendarState647(x);return c?.active?c.history.at(-1):null}
  const weekday647=day=>((day%7)+7)%7
- const nextDate647=(def,day)=>{for(let i=1;i<=7;i++)if(def.days.includes(weekday647(day+i)))return day+i;throw Error('Нет даты в графике')}
+ const nextDate647=(def,day,x)=>{for(let i=1;i<=21;i++)if(def.days.includes(weekday647(day+i))&&(!x.live65||!reserved65(x,day+i)&&free651(x,def.who,day+i)))return day+i;throw Error('Нет даты в графике')}
  const calendarOpen647=(s,x,key,status)=>{const a=appointment647(x);return calendarOn647(x)&&!x.done['price.end']&&a?.key===key&&a.status===status&&s.day<a.target}
  const calendarSummary647=(s,x)=>{
   const c=calendarState647(x)
@@ -8909,7 +8913,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  }
  facts.calendar647=(s,x,k)=>{
   const [mode,key]=k.split(':')
-  if(mode==='offer')return calendarOpen647(s,x,key,'offered')
+  if(mode==='offer')return calendarOpen647(s,x,key,'offered')&&(!x.live65||!reserved65(x,appointment647(x).target))
   if(mode==='booked')return calendarOpen647(s,x,key,'booked')
   if(mode==='report')return !!calendarState647(x)?.history.some(a=>a.closed!=null)
   return false
@@ -8950,7 +8954,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
     if(e.choice==='accept'){a.status='booked';a.accepted=s.day;emit([message(def.who,'Дата согласована. '+calendarDetails647(s,x))],'price.calendar647',s.day)}
     else if(e.choice==='decline'){finish(a,'declined',s.day);a.npcPlan=def.occupation}
    }else if(e.id==='appointment13.move.'+a.key&&a.status==='booked'){
-    a.previousTarget=a.target;a.target=nextDate647(def,a.target);a.moved=s.day
+    a.previousTarget=a.target;a.target=nextDate647(def,a.target,x);a.moved=s.day
     emit([message(def.who,'Встреча перенесена. '+calendarDetails647(s,x))],'price.calendar647',s.day)
    }else if(e.id==='appointment13.cancel.'+a.key&&a.status==='booked'){
     finish(a,'cancelled',s.day);a.npcPlan=def.occupation
@@ -8990,7 +8994,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const used=new Set(c.history.map(v=>v.key))
   const def=calendarDefs647.find(v=>!used.has(v.key)&&(!v.partner||personal641(s,x)))
   if(!def)return
-  const target=nextDate647(def,s.day+1),region=def.region??place(s)
+  if(x.live65&&!relationAllowed650(x,def.who))return
+  const target=nextDate647(def,s.day+1,x),region=def.region??place(s)
   c.active=def.key;c.history.push({key:def.key,offered:s.day,target,region,status:'offered'})
   emit([message(def.who,'Предлагаю согласовать игровой день '+target+'. Открой приглашение в смартфоне.')],'price.calendar647',s.day)
  }
@@ -9018,6 +9023,14 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   })
   return {day,people}
  }
+ function forecast65(x,start){
+  return Array.from({length:7},(_,i)=>{
+   const row=npcDay648(x,start+i),group=circle651(x)?.invite
+   if(x.live65&&group?.status==='accepted'&&row.day===group.target)
+    for(const r of row.people)if(group.people.includes(r.who)){r.status='booked';r.plan=group.text}
+   return row
+  })
+ }
  function record648(s,x,e,before){
   if(!npcOn648(x)||!(x.stage13||x.live65))return
   const t=x.stage13||x.live65,n=t.npc648??={started:s.day,days:0,history:[],forecast:[]}
@@ -9029,7 +9042,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    }
   }
   if(e.t==='day'||e.kind==='choose636'||e.kind==='social65'||!n.forecast.length){
-   n.forecast=Array.from({length:7},(_,i)=>npcDay648(x,s.day+i))
+   n.forecast=forecast65(x,s.day)
   }
  }
 
@@ -9221,7 +9234,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  }
  facts.social651=(s,x,k)=>{
   const q=circle651(x);if(!q)return false
-  if(k==='offered')return q.invite?.status==='offered'&&s.day<q.invite.target&&q.invite.people.every(id=>free651(x,id,q.invite.target))
+  if(k==='offered')return (!x.live65||!reserved65(x,q.invite?.target))&&q.invite?.status==='offered'&&s.day<q.invite.target&&q.invite.people.every(id=>free651(x,id,q.invite.target))
   if(k==='accepted')return q.invite?.status==='accepted'&&s.day<=q.invite.target
   if(k==='result')return !q.invite?.reviewed&&['kept','missed','cancelled','unavailable'].includes(q.invite?.status)
   if(k==='conflict')return q.conflict?.status==='open'&&q.conflict.people.every(id=>id!=='marina'||!x.flags['marina.space'])
@@ -9232,17 +9245,74 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   'В смартфоне можно смотреть историю. Твоя репутация зависит от реальных договорённостей. Отказ от приглашений не штрафуется.'
  ],[O('enable','Открыть круг общения','Связи будут меняться при закрытии игровых суток, в том числе после финала.'),O('keep','Оставить всё как раньше','Сюжет не блокируется.')])
  side13('groupinvite','Общее приглашение','lexi',[report651,(s,x)=>circle651(x).invite.text,
-  'В назначенный день нужна прогулка в указанном районе без оплаченной работы или ручного управления. Встречу можно отменить заранее.'],
+  (s,x)=>circle651(x).invite.kind?'Участвовать необязательно. Отмена доступна до закрытия дня.':'В назначенный день нужна прогулка в указанном районе без оплаченной работы или ручного управления. Встречу можно отменить заранее.'],
   [O('accept','Согласиться','Результат определяется поступком в назначенный день.'),O('decline','Вежливо отказаться','Без штрафа.')],F('social651','offered'))
  side13('groupcancel','Изменились планы компании','lexi',report651,
   [O('cancel','Отменить встречу','Без штрафа, если планы изменились до закрытия суток.')],F('social651','accepted'))
- side13('groupresult','Чем закончилась общая встреча','lexi',[report651,(s,x)=>({kept:'Прогулка подтверждена журналом.',missed:'Договорённость не состоялась.',cancelled:'Встреча отменена заранее.',unavailable:'У друзей изменился график; штрафа нет.'}[circle651(x).invite.status])],
+ side13('groupresult','Чем закончилась общая встреча','lexi',[report651,(s,x)=>({kept:'Встреча подтверждена журналом.',missed:'Договорённость не состоялась.',cancelled:'Встреча отменена заранее.',unavailable:'У друзей изменился график; штрафа нет.'}[circle651(x).invite.status])],
   [O('review','Принять итог','Никакой повторной награды.')],F('social651','result'))
  side13('groupconflict','Разногласия в компании','lexi',[(s,x)=>names651(circle651(x).conflict.people)+' · '+circle651(x).conflict.reason,
   'Не обязательно вставать на чью-то сторону. Можно предложить спокойно обсудить разногласия либо не вмешиваться.'],
   [O('mediate','Предложить разговор','Снижает напряжение между знакомыми, не меняет романтические отношения.'),O('space','Не вмешиваться','Штрафа для тебя нет.')],F('social651','conflict'))
  // Only these four side scenes are repeatable; the main campaign and other one-shot events remain locked.
  for(const id of ['groupinvite','groupcancel','groupresult','groupconflict'])events.find(e=>e.id==='extra13.'+id).repeat=true
+ const outings65={
+  walk:'Прогулка · выйди пешком на прогулку',
+  restaurant:'Ужин · заселись в отель района и оплати ресторан (1 200 RC)',
+  travel:'Выезд · приезжай в район в этот день',
+  tour:'Экскурсия · оплати экскурсию в разделе прогулок (3 500 RC)'
+ }
+ function reserved65(x,day){
+  const a=appointment647(x),i=circle651(x)?.invite
+  return a?.status==='booked'&&a.target===day||i?.status==='accepted'&&i.target===day||x.live65?.date?.target===day
+ }
+ function suggest65(s,x,q,emit){
+  const l=x.live65
+  l.circles??={}
+  const candidates=[]
+  for(const d of pairs651){
+   if(!d.shared.length||!relationAllowed650(x,d.a)||!relationAllowed650(x,d.b))continue
+   const tag=d.shared[0],club=l.circles[tag],pair=q.pairs[d.key]
+   if(pair.rivalry>=6&&pair.rivalry>pair.friendship)continue
+   const lead=q.reputation.score<0||club?.warmth<0?3:1
+   for(let target=s.day+lead;target<=s.day+8;target++){
+    if(reserved65(x,target)||!free651(x,d.a,target)||!free651(x,d.b,target))continue
+    const people=[d.a,d.b,...people651.filter(id=>id!==d.a&&id!==d.b&&tags651[id].includes(tag)&&free651(x,id,target))]
+    candidates.push({key:d.key,tag,target,people,priority:(club?.last??0)*100+target-s.day-people.length*3-Math.min(4,pair.friendship)})
+    break
+   }
+  }
+  const plan=candidates.sort((a,b)=>a.priority-b.priority)[0]
+  if(!plan)return
+  const {tag,people,target,key}=plan
+  const club=l.circles[tag]??={warmth:0,met:0}
+  club.last=s.day;club.members=people
+  const kind=Object.keys(outings65)[(l.offers??0)%4];l.offers=(l.offers??0)+1
+  const region=kind==='travel'?(place(s)==='central'?'adler':'central'):kind==='restaurant'?'adler':place(s)
+  const text=(club.warmth<0?'Дадим встрече ещё один шанс? ':club.warmth>0?'Повторим? ':'')+outings65[kind]+' · '+lifeName(region)+'. В этот день оставь работу и ручное управление на потом.'
+  q.invite={kind,key,tag,people,target,region,status:'offered',offered:s.day,text}
+  emit([message(people[0],names651(people)+' · '+tag+'. День '+target+'. '+text)],'social651.invite',s.day)
+ }
+ function resolveClub65(x,i,day,emit){
+  const club=x.live65.circles[i.tag],kept=i.status==='kept'
+  if(!kept&&i.status!=='missed')return
+  club.warmth=clampMood(club.warmth+(kept?2:-2))
+  for(const id of i.people){
+   const text=kept?'Встреча компании · '+i.tag:'Пропущенная встреча · '+i.tag
+   feel(x,id,kept?profiles[id].values.rest:-profiles[id].initiative,day,text)
+   if(kept&&!x.npc[id].memory.length)emit([B(id,{trust:1},'Нас познакомили друзья · '+i.tag)],'met65.'+id,day)
+  }
+  if(!kept)return
+  club.met++
+  for(const [key,p] of Object.entries(circle651(x).pairs)){
+   if(key===i.key||!p.people.every(id=>i.people.includes(id)))continue
+   p.meetings++;p.friendship=clip651(p.friendship+1)
+  }
+  // Existing named acquaintances can introduce a newcomer who shares an interest.
+  const next=people651.find(id=>profiles[id].newcomer&&!x.npc[id].memory.length&&
+   i.people.some(who=>tags651[who].some(t=>tags651[id].includes(t))))
+  if(next)emit([B(next,{sympathy:1},'Знакомство через '+names651(i.people)),message(next,'Мне дали твой контакт. Общее увлечение — '+profiles[next].interests+'.')],'intro65.'+next,day)
+ }
  function record651(s,x,e,before,shift,delta,emit){
   if(x.done['extra13.socialcircle']?.choice!=='enable'||!x.stage13)return
   const t=x.stage13,q=t.social651??={started:s.day,days:0,lastDay:null,pairs:Object.fromEntries(pairs651.map(p=>[p.key,{people:[p.a,p.b],shared:p.shared,friendship:0,rivalry:0,jealousy:0,meetings:0}])),history:[],reputation:{score:0,kept:0,broken:0},invite:null,conflict:null}
@@ -9262,7 +9332,12 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    }
   }
   if(i?.status==='accepted'&&type!=='day'&&s.day===i.target){
-   if(type==='life349'&&k==='explore'&&e.kindOf==='walk'&&place(s)===i.region)i.walk=true
+   if(type==='life349'&&place(s)===i.region){
+    if(k==='explore'&&e.kindOf==='walk')i.walk=true
+    if(i.kind==='tour'&&k==='explore'&&e.kindOf==='tour'&&delta<0||i.kind==='travel'&&k==='travel'&&delta<0)i.proof={day:s.day,region:i.region,cost:-delta}
+   }
+   if(i.kind==='restaurant'&&type==='journey339'&&k==='service'&&e.service==='restaurant'&&delta<0&&network269Region(s.journey330.lastStay.hotel)===i.region&&place(s)===i.region)
+    i.proof={day:s.day,region:i.region,cost:-delta,hotel:s.journey330.lastStay.hotel}
    if(shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')||['hr249','ops239','hotel519','live319','econ229','network269'].includes(type))i.work=true
   }
   if(type!=='day'||q.lastDay===before.day)return
@@ -9270,10 +9345,12 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const obligations=[...Object.values(x.promises).filter(p=>people651.includes(p.who)).map(p=>p.status==='open'&&s.day>p.due?'broken':p.status),...(t.calendar647?.history||[]).map(r=>r.status==='conflict'||r.status==='missed'?'broken':r.status)]
   if(i?.status==='accepted'&&day>=i.target){
    const available=i.people.every(id=>free651(x,id,i.target))
-   i.status=!available?'unavailable':i.walk&&!i.work&&day===i.target?'kept':'missed';i.closed=day
-   if(i.status==='kept'){q.groupTotals.kept++;const p=q.pairs[i.key];p.friendship=clip651(p.friendship+2);p.meetings++;i.receipt={day,region:i.region,walk:true,work:false}}
+   const proved=!i.kind||i.kind==='walk'?i.walk:i.proof
+   i.status=!available?'unavailable':proved&&!i.work&&day===i.target?'kept':'missed';i.closed=day
+   if(i.status==='kept'){q.groupTotals.kept++;const p=q.pairs[i.key];p.friendship=clip651(p.friendship+2);p.meetings++;i.receipt=i.proof||{day,region:i.region,walk:true,work:false}}
    else if(i.status==='missed')q.groupTotals.broken++
-   push({day,kind:'group',people:i.people,text:({kept:'Общая прогулка подтверждена.',missed:'Общая договорённость сорвана.',unavailable:'График друзей изменился.'}[i.status])})
+   if(i.tag)resolveClub65(x,i,day,emit)
+   push({day,kind:'group',people:i.people,text:({kept:'Общая встреча подтверждена.',missed:'Общая договорённость сорвана.',unavailable:'График друзей изменился.'}[i.status])})
   }else if(i?.status==='offered'&&s.day>=i.target){i.status='expired';i.closed=day}
   const kept=obligations.filter(v=>v==='kept').length+q.groupTotals.kept,broken=obligations.filter(v=>v==='broken').length+q.groupTotals.broken
   q.reputation={kept,broken,score:Math.max(-20,Math.min(20,kept-broken*2))}
@@ -9307,6 +9384,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(entry){const [key,p]=entry;q.conflict={key,people:p.people,status:'open',reason:p.jealousy?'Неравное внимание в компании.':'Разные взгляды на общий интерес.',day};emit([message('lexi','В компании возникло разногласие. Можно предложить разговор в дополнительных событиях.')],'social651.conflict',day)}
   }
   if(q.days>=3&&(!q.invite||!['offered','accepted'].includes(q.invite.status)&&day>=(q.invite.closed??q.invite.answered??q.invite.target)+4)){
+   if(x.live65)return suggest65(s,x,q,emit)
    const previous=q.invite
    // Reliable players get more spontaneous plans; low reputation favors established contacts and longer notice.
    const cautious=q.reputation.score<0
@@ -9801,6 +9879,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    })
    return rows
   }
+  for(const [tag,c] of Object.entries(l.circles||{}))
+   add('club.'+tag,tag,names651(c.members)+' · '+(c.warmth>0?'рады видеть тебя':c.warmth<0?'ждут, что ты сдержишь слово':'знакомятся'),null,'Компании')
   for(const id of people651){
    const profile=profiles[id],p=l.people[id]
    if(profile.newcomer&&!x.npc[id].memory.length||id==='marina'&&x.flags['marina.space'])continue
@@ -9846,6 +9926,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(closed?.day===day){
    const meeting=circle651(x)?.history.slice().reverse().find(r=>r.day===day&&['friendship','rivalry'].includes(r.kind))
    for(const r of closed.people){
+    const group=circle651(x)?.invite
+    if(group?.closed===day&&group.status==='kept'&&group.people.includes(r.who)){r.plan=outings65[group.kind||'walk'].split(' · ')[0]+' · '+names651(group.people);r.status='kept';continue}
     const p=l.people[r.who],profile=profiles[r.who]
     if(meeting?.people.includes(r.who)){
      r.plan='Встреча в кафе · '+names651(meeting.people)
@@ -9872,7 +9954,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
      l.lastLetter=s.day
     }
    }
-   agenda.forecast=Array.from({length:7},(_,i)=>npcDay648(x,s.day+i))
+   agenda.forecast=forecast65(x,s.day)
   }
   l.today={}
  }

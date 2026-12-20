@@ -920,3 +920,38 @@ test('65.1 · group acceptance requires the exact free day and action receipt',(
  g.walk();g.day();a.equal(q().status,'kept');a.equal(q().receipt.walk,true)
  a.ok(g.scene('extra13.groupresult'));g.pick('review','extra13.groupresult');g.reload()
 })
+
+test('65.1 · an accepted but missed group date affects reputation exactly once',()=>{
+ const g=game();to13(g);g.pick('review','price.overload');g.pick('enable','extra13.socialcircle')
+ for(let n=0;n<14&&!g.scene('extra13.groupinvite');n++)g.day()
+ g.pick('accept','extra13.groupinvite')
+ const circle=()=>g.s.foundation.stage13.social651
+ while(g.s.day<circle().invite.target)g.day()
+ const prior=circle().reputation.broken,cash=g.s.cash
+ g.day()
+ a.equal(circle().invite.status,'missed');a.equal(circle().reputation.broken,prior+1)
+ a.equal(circle().invite.receipt,undefined)
+ const broken=circle().reputation.broken;g.day();a.equal(circle().reputation.broken,broken)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('65.1 · a closed individual appointment occupies the group date',()=>{
+ const g=game();to13(g);g.pick('review','price.overload');g.pick('enable','extra13.socialcircle')
+ for(let n=0;n<14&&!g.scene('extra13.groupinvite');n++)g.day()
+ g.pick('accept','extra13.groupinvite')
+ const q=()=>g.s.foundation.stage13.social651.invite
+ while(g.s.day<q().target)g.day()
+ // A synthetic receipt models the calendar observer having closed a separate appointment before the circle observer.
+ const who=q().people[0],keys={artem:'artemwalk',sergey:'sergeywork',marina:'marinawalk',denis:'denisroute',max:'maxbreak',anna:'annawalk',david:'davidwalk',kristina:'kristinawalk'}
+ g.s.foundation.stage13.calendar647={history:[{key:keys[who],target:q().target,accepted:q().target-1,status:'kept',closed:q().target}]}
+ g.walk();g.day()
+ a.equal(q().status,'unavailable');a.equal(q().receipt,undefined)
+})
+test('65.1 · autonomous rivalry opens mediation; it does not change player money or romance',()=>{
+ const g=game();to13(g);g.pick('review','price.overload');g.pick('enable','extra13.socialcircle')
+ for(let n=0;n<90&&!g.scene('extra13.groupconflict');n++)g.day()
+ a.ok(g.scene('extra13.groupconflict'))
+ const q=()=>g.s.foundation.stage13.social651,c=q().conflict,p=q().pairs[c.key],before=p.rivalry+p.jealousy,cash=g.s.cash,romance=g.s.foundation.npc.marina.romance
+ g.pick('mediate','extra13.groupconflict')
+ a.equal(q().conflict.status,'discussed');a.ok(q().pairs[c.key].rivalry+q().pairs[c.key].jealousy<before)
+ a.equal(g.s.cash,cash);a.equal(g.s.foundation.npc.marina.romance,romance);g.reload()
+})

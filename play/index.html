@@ -9194,7 +9194,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const pairs651=people651.flatMap((a,i)=>people651.slice(i+1).map(b=>({a,b,key:[a,b].sort().join('.'),shared:tags651[a].filter(v=>tags651[b].includes(v))})))
  const circle651=x=>x.stage13?.social651
  const names651=ids=>ids.map(id=>profiles[id].name).join(' и ')
- const free651=(x,id,day)=>npcDay648(x,day).people.some(p=>p.who===id&&p.status==='free')&&(id!=='marina'||!x.flags['marina.space'])
+ const free651=(x,id,day)=>npcDay648(x,day,true).people.some(p=>p.who===id&&p.status==='free')&&(id!=='marina'||!x.flags['marina.space'])
  const clip651=(n,max=100)=>Math.max(0,Math.min(max,n))
  const report651=(s,x)=>{
   const q=circle651(x);if(!q)return 'Круг общения пока не открыт.'

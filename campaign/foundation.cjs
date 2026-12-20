@@ -2339,7 +2339,61 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   {key:'home',who:'anna',title:'Дом, в который хочется возвращаться',line:'Анна · Если есть своё жильё и свободные деньги, можно сделать его удобнее. Не обязательно покупать новое.',action:'Оплати доступный ремонт или обустройство собственного жилья. Используется обычная стоимость операции.',kind:'home',eligible:s=>s.cash>=6000&&life349State(s).homes.includes(place(s))},
   {key:'spa',who:'anna',title:'Отдохнуть в SPA',line:'Анна · Если бюджет позволяет, выбери настоящее посещение SPA, а не очередной разговор об отдыхе.',action:'Оплати и используй доступную SPA-услугу через штатную гостиничную карточку.',kind:'spa',eligible:s=>s.cash>=3000&&!!s.journey330?.lastStay}
  ]
- const encounterMap645=Object.fromEntries(encounters645.map(q=>[q.key,q]))
+ // 64.6 · Explicit opt-in preserves the original 64.5 encounter sequence during replay.
+ const load646=x=>x.stage13?.rhythm?.stress??0
+ const extended646=[
+  {key:"fullrest",who:"max",title:"Восстановление после перегрузки",line:"Не бери ещё одну смену. Проведи свободный день.",action:"Заверши сутки с отдыхом и без ручной работы.",kind:"evening",eligible:(s,x)=>load646(x)>=70,pressure:true},
+  {key:"marinabound",who:"marina",title:"Границы рабочего времени",line:"Мне важно, чтобы наши планы не исчезали из-за работы.",action:"Закрой день с отдыхом и без работы.",kind:"evening",eligible:(s,x)=>personal641(s,x)&&load646(x)>=60,pressure:true},
+  {key:"quietmorning",who:"artem",title:"Утро без совещаний",line:"Вместо рабочих звонков выйди на прогулку.",action:"Проведи бесплатную прогулку и закрой день без работы.",kind:"evening",eligible:(s,x)=>load646(x)>=40,pressure:true},
+  {key:"staffrelief",who:"sergey",title:"Снять часть нагрузки с владельца",line:"Пусть руководитель отвечает за график, а ты проверишь результат.",action:"Включи делегирование действующего отеля.",kind:"delegate",eligible:(s,x)=>load646(x)>=40&&active640(s).some(id=>!book640(s)[id].hr249?.delegate),pressure:true},
+  {key:"recovermeal",who:"anna",title:"Обед без спешки",line:"Нормальный обед — не роскошь. Выдели на него время.",action:"Используй полноценный обед в разделе личных действий.",kind:"native",eligible:s=>!!s.personal399&&s.cash>=300,match:(s,e)=>e.t==='personal399'&&e.kind==='activity'&&e.id==='meal'},
+  {key:"gym",who:"max",title:"Возвращение к тренировкам",line:"Если есть силы, вспомни свою обычную тренировку.",action:"Выполни штатную тренировку, 250 RC.",kind:"native",eligible:s=>!!s.personal399&&s.cash>=250,match:(s,e)=>e.t==='personal399'&&e.kind==='activity'&&e.id==='gym'},
+  {key:"stretch",who:"max",title:"Движение без расходов",line:"Не обязательно покупать абонемент: сделай лёгкую разминку.",action:"Выполни лёгкую разминку в личном разделе.",kind:"native",eligible:s=>!!s.personal399,match:(s,e)=>e.t==='personal399'&&e.kind==='activity'&&e.id==='walk'},
+  {key:"sleep",who:"anna",title:"Ночь без рабочих задач",line:"Выбери нормальное место для ночлега вместо очередной суеты.",action:"Выполни штатное действие ночлега.",kind:"native",eligible:s=>!!s.journey330?.path&&s.cash>=1500,match:(s,e)=>e.t==='life349'&&e.kind==='sleep'},
+  {key:"coast",who:"artem",title:"Прогулка по Адлеру",line:"Загляни к морю, если будешь в Адлере.",action:"Совершить прогулку в Адлере.",kind:"native",eligible:s=>place(s)==='adler',match:(s,e)=>e.t==='life349'&&e.kind==='explore'&&e.kindOf==='walk'&&place(s)==='adler'},
+  {key:"mountainwalk",who:"david",title:"Горный воздух",line:"Если уже в горах, не проводи весь день в делах.",action:"Совершить прогулку в горном регионе.",kind:"native",eligible:s=>place(s)==='mountain',match:(s,e)=>e.t==='life349'&&e.kind==='explore'&&e.kindOf==='walk'&&place(s)==='mountain'},
+  {key:"sochiwalk",who:"artem",title:"Прогулка по центру",line:"Пока ты в Сочи, осмотрись без деловой спешки.",action:"Совершить прогулку в центре Сочи.",kind:"native",eligible:s=>place(s)==='central',match:(s,e)=>e.t==='life349'&&e.kind==='explore'&&e.kindOf==='walk'&&place(s)==='central'},
+  {key:"bus",who:"denis",title:"Поездка без лишних затрат",line:"Выбирай автобус, если нет необходимости ехать на такси.",action:"Совершить штатную поездку на автобусе.",kind:"native",eligible:s=>!!s.journey330?.path&&s.cash>=2000,match:(s,e)=>e.t==='life349'&&e.kind==='travel'&&e.mode==='bus'},
+  {key:"carcare",who:"david",title:"Проверить автомобиль",line:"Сначала обслужи машину, если она требует ремонта.",action:"Оплатить штатное обслуживание собственного автомобиля.",kind:"native",eligible:s=>!!life349State(s).car&&life349State(s).car.condition<90&&s.cash>=10000,match:(s,e)=>e.t==='life349'&&e.kind==='serviceCar'},
+  {key:"restaurant",who:"marina",title:"Ужин вне работы",line:"Если есть доступный ресторан, удели время себе. Не обещай мне встречу, если её нет.",action:"Оплатить ресторанную услугу в отеле.",kind:"native",eligible:(s,x)=>personal641(s,x)&&!!s.journey330?.lastStay&&s.cash>=1200,match:(s,e)=>e.t==='journey339'&&e.kind==='service'&&e.service==='restaurant'},
+  {key:"pool",who:"anna",title:"Час у бассейна",line:"Если в отеле открыт бассейн, воспользуйся им.",action:"Оплатить посещение доступного бассейна.",kind:"native",eligible:s=>!!s.journey330?.lastStay&&s.cash>=350,match:(s,e)=>e.t==='journey339'&&e.kind==='service'&&e.service==='pool'},
+  {key:"servicecourse",who:"sergey",title:"Навыки сервиса",line:"Сильный сервис начинается с подготовки.",action:"Пройти курс гостеприимства.",kind:"native",eligible:s=>!!s.personal399&&s.personal399.skills.service<3&&s.cash>=1400,match:(s,e)=>e.t==='personal399'&&e.kind==='study'&&e.id==='service'},
+  {key:"techcourse",who:"sergey",title:"Техническая квалификация",line:"Знания помогут разговаривать с технической службой предметно.",action:"Пройти курс технической подготовки.",kind:"native",eligible:s=>!!s.personal399&&s.personal399.skills.technical<3&&s.cash>=1400,match:(s,e)=>e.t==='personal399'&&e.kind==='study'&&e.id==='technical'},
+  {key:"businesscourse",who:"denis",title:"Учиться управлению",line:"Управление — навык, а не только должность.",action:"Пройти курс продаж и управления.",kind:"native",eligible:s=>!!s.personal399&&s.personal399.skills.business<3&&s.cash>=1400,match:(s,e)=>e.t==='personal399'&&e.kind==='study'&&e.id==='business'},
+  {key:"paidshift",who:"sergey",title:"Ответственная смена",line:"Возьми смену только если готов выполнить её сам.",action:"Успешно завершить оплачиваемую штатную смену.",kind:"native",eligible:s=>!!s.career?.role,match:(s,e,b,shift)=>!!shift},
+  {key:"gig",who:"denis",title:"Подработка вместо кредита",line:"Если нужно заработать, начни с доступного поручения.",action:"Получить реальную оплату за поручение.",kind:"native",eligible:s=>!!s.journey330?.path,match:(s,e,b,shift,delta)=>delta>0&&(e.t==='journey339'&&e.kind==='mission'||e.t==='world359'&&e.kind==='daily')},
+  {key:"training",who:"sergey",title:"Обучение сотрудника",line:"Вложись в квалификацию человека, а не в очередную ручную смену.",action:"Обучить сотрудника штатной кадровой операцией.",kind:"native",eligible:s=>active640(s).some(id=>book640(s)[id].hr249?.people.some(p=>p.skill<3))&&s.cash>=10000,match:(s,e)=>e.t==='hr249'&&e.kind==='train'},
+  {key:"promotion",who:"sergey",title:"Новый руководитель",line:"Назначай руководителя только после подготовки.",action:"Повысить подходящего сотрудника через штат.",kind:"native",eligible:s=>active640(s).some(id=>book640(s)[id].hr249?.people.some(p=>p.role===0&&p.skill>=2&&!p.leader)),match:(s,e)=>e.t==='hr249'&&e.kind==='promote'},
+  {key:"ads",who:"denis",title:"Скорректировать рекламу",line:"Проверь, соответствует ли рекламная политика спросу.",action:"Изменить рекламную политику действующего отеля.",kind:"native",eligible:s=>active640(s).some(id=>!!book640(s)[id].ops239),match:(s,e,b)=>e.t==='ops239'&&e.kind==='policy'&&e.what==='ads'&&b.policy!==e.value},
+  {key:"repairroom",who:"sergey",title:"Восстановить номер",line:"Сначала проверь доступность ремонта и финансовый резерв.",action:"Запустить штатный ремонт номера.",kind:"native",eligible:s=>active640(s).some(id=>!!book640(s)[id].ops239)&&s.cash>=100000&&!econ229State(s).debt,match:(s,e,b,shift,delta)=>e.t==='ops239'&&e.kind==='repair'&&delta<0},
+  {key:"reserve",who:"denis",title:"Пополнить финансовый резерв",line:"Если есть свободные средства, отложи часть вместо спонтанных трат.",action:"Сделать реальный банковский вклад.",kind:"native",eligible:s=>!!bank279State(s)&&s.cash>=10000,match:(s,e,b,shift,delta)=>e.t==='bank279'&&e.kind==='deposit'&&delta<0},
+  {key:"loanreview",who:"denis",title:"Пересмотреть кредит",line:"Если условия подходят, измени действующий кредит штатной операцией.",action:"Реструктурировать или рефинансировать действующий кредит.",kind:"native",eligible:s=>bank279Summary(s).debt>0,match:(s,e)=>e.t==='bank279'&&['restructure','refinance'].includes(e.kind)},
+  {key:"fundreduce",who:"denis",title:"Снизить рыночную нагрузку",line:"Если вложения мешают резерву, сам реши, стоит ли уменьшить позицию.",action:"Продать часть действующего фонда штатной операцией.",kind:"native",eligible:s=>bank279Summary(s).fund>0,match:(s,e,b,shift,delta)=>e.t==='bank279'&&e.kind==='fundSell'&&delta>0},
+  {key:"delegatedday",who:"sergey",title:"Проверка самостоятельности команды",line:"Не подменяй руководителя своими действиями. Посмотри, как пройдут сутки.",action:"Закрой день без ручного управления и с сохранённым делегированием.",kind:"delegatedday",eligible:(s,x)=>available641(s)&&load646(x)>=40,pressure:true}
+ ]
+ const encounterMap645=Object.fromEntries([...encounters645,...extended646].map(q=>[q.key,q]))
+ const expansion646=x=>x.done['extra13.extended']?.choice==='enable'
+ side13('extended','Новые события и цена перегрузки','lexi',
+  ['Лекси · Включить расширенный режим главы? Появятся 28 новых контекстных событий, предупреждения о накопленной нагрузке и более значимые обязательства.','Это необязательно. Старые игровые журналы сохраняют прежнюю последовательность событий.'],
+  [O('enable','Включить расширенный режим','Новые события доступны. Существующее приглашение не меняется.'),O('keep','Оставить прежний режим','Сохраняется исходный набор событий.')],N(D('price.end')))
+ function pressure646(s,x,e,before,emit){
+  if(!expansion646(x)||x.done['price.end']||e.t!=='day')return
+  const t=x.stage13,r=t.rhythm,day=r?.days.at(-1)
+  if(!day||day.day!==before.day)return
+  const p=t.pressure646??={high:false,episodes:0,highDays:0,workUnderPressure:0,recoveryDays:0,history:[]}
+  if(day.stress>=70){
+   p.highDays++;if(day.work&&!day.recovery)p.workUnderPressure++
+   if(!p.high){
+    p.high=true;p.episodes++;p.history.push({day:day.day,kind:'high',stress:day.stress})
+    emit([message('sergey','Нагрузка высока. Не бери лишних обязательств; проверь график и делегирование.'),message('artem','Не забывай оставить свободный день. Отказ от нового приглашения не штрафуется.')],'price.pressure646',day.day)
+   }
+  }
+  if(p.high&&day.recovery&&!day.work)p.recoveryDays++
+  if(p.high&&day.stress<=40){
+   p.high=false;p.history.push({day:day.day,kind:'recovered',stress:day.stress})
+   emit([message('sergey','Индекс нагрузки снизился благодаря реальным действиям. Можно снова оценить рабочие планы.')],'price.pressure646',day.day)
+  }
+ }
  const encounterState645=x=>x.stage13?.encounters
  const encounterEntry645=x=>{const q=encounterState645(x);return q?.active?q.history.at(-1):null}
  const encounterPromise645=key=>'price.encounter.'+key
@@ -2349,7 +2403,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const q=encounterState645(x)
   if(!q)return 'Контекстные события пока не открыты.'
   const a=encounterEntry645(x)
-  return 'Приглашений '+q.history.length+' · выполнено '+q.history.filter(v=>v.status==='kept').length+' · нарушено '+q.history.filter(v=>v.status==='broken').length+' · отказов '+q.history.filter(v=>v.status==='declined').length+(a?' · текущее: '+encounterMap645[a.key].title+'.':'.')
+  return 'Приглашений '+q.history.length+' · выполнено '+q.history.filter(v=>v.status==='kept').length+' · нарушено '+q.history.filter(v=>v.status==='broken').length+' · отказов '+q.history.filter(v=>v.status==='declined').length+(a?' · текущее: '+encounterMap645[a.key].title+'.':'.')+(x.stage13?.pressure646?' · периодов высокой нагрузки '+x.stage13.pressure646.episodes+' · рабочих суток без восстановления при высокой нагрузке '+x.stage13.pressure646.workUnderPressure+'.':'')
  }
  function record645(s,x,e,before,shift,delta,emit){
   const t=x.stage13;if(!t)return
@@ -2359,17 +2413,18 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(e.kind==='choose636'){
    if(e.id==='price.end'){
     if(a?.status==='offered')finish(a,'chapterClosed',s.day)
-    if(x.outlook641)x.outlook641.encounters=structuredClone(q)
+    if(x.outlook641){x.outlook641.encounters=structuredClone(q);if(t.pressure646)x.outlook641.pressure646=structuredClone(t.pressure646)}
     return
    }
    if(!a||e.id!=='event13.'+a.key||a.status!=='offered')return
    if(e.choice==='decline'){finish(a,'declined',s.day);return}
    if(e.choice==='accept'){
     a.status='accepted';a.accepted=s.day
-    if(a.key==='marina'&&t.rhythm?.pending?.work)a.workDay=s.day
+    if(['evening','delegatedday'].includes(encounterMap645[a.key].kind)&&t.rhythm?.pending?.work)a.workDay=s.day
    }
    return
   }
+  pressure646(s,x,e,before,emit)
   const type=e.t,k=e.kind,id=e.id
   const rest=type==='life349'&&(k==='sleep'||k==='explore'&&e.kindOf==='walk')||type==='personal399'&&k==='activity'&&['rest','walk'].includes(id)
   const paid=shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')
@@ -2379,7 +2434,11 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(p?.status!=='open'){finish(a,p?.status||'cancelled',s.day)}
    else{
     let done=false
-    switch(def.kind){
+    if(def.match)done=def.match(s,e,before,shift,delta)
+    else switch(def.kind){
+     case 'delegatedday':
+      if(paid||manage)a.workDay=before.day
+      done=type==='day'&&a.workDay!==before.day&&available641(s);break
      case 'rest':done=rest;break
      case 'paid':done=paid;break
      case 'walk':done=type==='life349'&&k==='explore'&&e.kindOf==='walk';break
@@ -2406,19 +2465,21 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const last=q.history.at(-1)
   if(last&&s.day<(last.closed??last.offered)+2)return
   const used=new Set(q.history.map(v=>v.key))
-  const candidates=encounters645.filter(v=>!used.has(v.key)&&encounterEligible645(s,x,v.key))
+  const pool=expansion646(x)?[...encounters645,...extended646]:encounters645
+  const candidates=pool.filter(v=>!used.has(v.key)&&encounterEligible645(s,x,v.key))
   if(!candidates.length)return
-  const def=!q.history.length?candidates[0]:candidates[(s.day*17+q.history.length*7)%candidates.length]
+  const urgent=expansion646(x)&&load646(x)>=70?candidates.filter(v=>v.pressure):[]
+  const def=urgent[0]||(!q.history.length?candidates[0]:candidates[(s.day*17+q.history.length*7)%candidates.length])
   q.active=def.key;q.history.push({key:def.key,offered:s.day,expires:s.day+2,status:'offered'})
  }
- for(const def of encounters645){
+ for(const def of [...encounters645,...extended646]){
   const key=def.key,who=def.who
   task(13,'event13.'+key,def.title,[who],[D('price.overload'),f13('encounter645:'+key)],[
    V('base',[def.line,def.action,(s,x)=>'Ответить до игрового дня '+encounterEntry645(x).expires+'. После принятия — два следующих дня. Отказ и пропуск приглашения без штрафа.',encounterReport645],[
     gate(O('accept','Принять обязательство','Задача открыта. Условия и срок сохранены в журнале; деньги и награда не начислены.',
      ['promise',encounterPromise645(key),{who,title:def.title,days:2,
-      kept:[B(who,{trust:2},'Выполнил обещание: '+def.title+'.')],
-      broken:[B(who,{trust:-1,resentment:1},'Не выполнил принятое обещание: '+def.title+'.')]}]),f13('encounterReady645:'+key)),
+      kept:[B(who,def.pressure?{trust:2,respect:1}:{trust:2},'Выполнил обещание: '+def.title+'.')],
+      broken:[B(who,def.pressure?{trust:-2,resentment:1}:{trust:-1,resentment:1},'Не выполнил принятое обещание: '+def.title+'.')]}]),f13('encounterReady645:'+key)),
     O('decline','Вежливо отказаться','Обязательство не создано. Штрафа нет.')])
   ],'@')
  }

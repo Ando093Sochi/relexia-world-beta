@@ -577,7 +577,7 @@ test('15 · planned trip can be cancelled, and all assets remain available after
 test('campaign totals use actual data, not a count of choices',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events,main=rows.filter(e=>e.chapter>=1)
  console.log('campaign counts',JSON.stringify({events:main.length,main:main.filter(e=>e.type==='main').length,variants:main.reduce((n,e)=>n+e.variants.length,0),independent:rows.filter(e=>e.chapter===0).length}))
- a.equal(main.length,496)
+ a.equal(main.length,525)
 })
 
 
@@ -673,4 +673,35 @@ test('13 encounters · no additional offers after chapter completion',()=>{
  a.equal(encounters645(g).history.length,before)
  a.ok(!g.view().available.some(e=>e.id.startsWith('event13.')))
  a.equal(g.view().campaign.done,13);g.reload()
+})
+
+
+test('64.6 · forty unique contextual events and opt-in preserves legacy route',()=>{
+ const rows=require('./foundation.cjs').foundationData({}).events.filter(e=>e.id.startsWith('event13.'))
+ a.equal(rows.length,40);a.equal(new Set(rows.map(e=>e.id)).size,40)
+ const g=game();offer645(g);a.ok(g.scene('extra13.extended'))
+ g.pick('enable','extra13.extended')
+ a.equal(encounters645(g).active,'recovery')
+ g.pick('decline','event13.recovery')
+ for(let i=0;i<70;i++){
+  g.day();const key=encounters645(g).active
+  if(key)g.pick('decline','event13.'+key)
+ }
+ a.ok(encounters645(g).history.some(v=>!['recovery','paidwork','friendwalk','course','trip','marina','repay','delegate','tariff','visit','home','spa'].includes(v.key)))
+ a.equal(new Set(encounters645(g).history.map(v=>v.key)).size,encounters645(g).history.length)
+ g.reload()
+})
+test('64.6 · work pressure is triggered by actual closed workdays and recovery is not idle time',()=>{
+ const g=game();to13(g);g.pick('review','price.overload');g.pick('enable','extra13.extended')
+ for(let i=0;i<5;i++){
+  g.gig();g.day()
+  const key=encounters645(g).active;if(key)g.pick('decline','event13.'+key)
+ }
+ const p=()=>g.s.foundation.stage13.pressure646
+ a.equal(g.s.foundation.stage13.rhythm.stress,70);a.equal(p().episodes,1);a.equal(p().high,true)
+ a.ok(g.s.foundation.messages.some(m=>m.source==='price.pressure646'))
+ g.day();a.equal(p().high,true)
+ for(let i=0;i<3;i++){g.walk();g.day()}
+ a.equal(g.s.foundation.stage13.rhythm.stress,40);a.equal(p().high,false);a.equal(p().recoveryDays,3)
+ a.equal(p().history.length,2);g.reload()
 })

@@ -284,14 +284,14 @@ test('no capital route to 12 with ordinary paid tasks and independent life',()=>
  g.day();g.gig();a.equal(g.main().variant,'funded')
  finish12(g,'reset')
 })
-test('65.0 catalogue and all chapter shell data',()=>{
+test('65.1 catalogue and all chapter shell data',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events
  for(const [ch,m,d] of [[10,10,10],[11,12,20],[12,15,30]]){
   const events=rows.filter(e=>e.chapter===ch)
   a.equal(events.filter(e=>e.type==='main').length,m);a.equal(events.length,m+d)
  }
  a.equal(rows.filter(e=>e.chapter===13&&e.type==='main').length,15)
- a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,108)
+ a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,113)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='main').length,20)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='side').length,35)
  a.equal(rows.filter(e=>e.chapter===15&&e.type==='main').length,20)
@@ -577,7 +577,7 @@ test('15 · planned trip can be cancelled, and all assets remain available after
 test('campaign totals use actual data, not a count of choices',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events,main=rows.filter(e=>e.chapter>=1)
  console.log('campaign counts',JSON.stringify({events:main.length,main:main.filter(e=>e.type==='main').length,variants:main.reduce((n,e)=>n+e.variants.length,0),independent:rows.filter(e=>e.chapter===0).length}))
- a.equal(main.length,567)
+ a.equal(main.length,572)
 })
 
 
@@ -909,4 +909,14 @@ test('65.1 · opt out leaves social simulation absent',()=>{
  const g=game();to13(g);g.pick('review','price.overload');g.pick('keep','extra13.socialcircle')
  for(let i=0;i<14;i++)g.day()
  a.equal(g.s.foundation.stage13.social651,undefined);g.reload()
+})
+
+test('65.1 · group acceptance requires the exact free day and action receipt',()=>{
+ const g=game();to13(g);g.pick('review','price.overload');g.pick('enable','extra13.socialcircle')
+ for(let n=0;n<14&&!g.scene('extra13.groupinvite');n++)g.day()
+ a.ok(g.scene('extra13.groupinvite'));g.pick('accept','extra13.groupinvite')
+ const q=()=>g.s.foundation.stage13.social651.invite
+ while(g.s.day<q().target)g.day()
+ g.walk();g.day();a.equal(q().status,'kept');a.equal(q().receipt.walk,true)
+ a.ok(g.scene('extra13.groupresult'));g.pick('review','extra13.groupresult');g.reload()
 })

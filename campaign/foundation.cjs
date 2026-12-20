@@ -391,7 +391,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
-  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before);record649(s,x,e,before,effectsForDay);record650(s,x,e,before,shift,delta,effectsForDay)}
+  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before);record649(s,x,e,before,effectsForDay);record650(s,x,e,before,shift,delta,effectsForDay);record651(s,x,e,before,shift,delta,effectsForDay)}
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
@@ -2806,6 +2806,118 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    }else if(before.day>=c.due){
     c.status='missed';c.closed=before.day
     emit([B(who,{trust:-1,resentment:1},'Не выполнил принятое обещание о примирении.'),message(who,'Новая договорённость тоже не состоялась. Мне нужно время.')],'relationship650.missed.'+who,before.day)
+   }
+  }
+ }
+
+
+ // 65.1 · Autonomous social circle, simulated shared plans, no invented physical travel.
+ const people651=calendarDefs647.map(d=>d.who)
+ const tags651={artem:['горы','фотография'],marina:['искусство','путешествия','рестораны'],denis:['путешествия','автомобили','бизнес'],sergey:['бизнес','карьера'],max:['автомобили','рыбалка'],anna:['искусство','кино'],david:['горы','путешествия'],kristina:['искусство','фотография']}
+ const pairs651=people651.flatMap((a,i)=>people651.slice(i+1).map(b=>({a,b,key:[a,b].sort().join('.'),shared:tags651[a].filter(v=>tags651[b].includes(v))})))
+ const circle651=x=>x.stage13?.social651
+ const names651=ids=>ids.map(id=>profiles[id].name).join(' и ')
+ const free651=(x,id,day)=>npcDay648(x,day).people.some(p=>p.who===id&&p.status==='free')&&(id!=='marina'||!x.flags['marina.space'])
+ const clip651=(n,max=100)=>Math.max(0,Math.min(max,n))
+ const report651=(s,x)=>{
+  const q=circle651(x);if(!q)return 'Круг общения пока не открыт.'
+  return 'Репутация в кругу: '+q.reputation.score+' · выполнено '+q.reputation.kept+' · нарушено '+q.reputation.broken+'. '+(q.invite?'Приглашение: '+names651(q.invite.people)+' · день '+q.invite.target+' · район '+lifeName(q.invite.region)+'.':'')
+ }
+ facts.social651=(s,x,k)=>{
+  const q=circle651(x);if(!q||x.done['price.end'])return false
+  if(k==='offered')return q.invite?.status==='offered'&&s.day<q.invite.target&&q.invite.people.every(id=>free651(x,id,q.invite.target))
+  if(k==='accepted')return q.invite?.status==='accepted'&&s.day<=q.invite.target
+  if(k==='result')return ['kept','missed','cancelled','unavailable'].includes(q.invite?.status)
+  if(k==='conflict')return q.conflict?.status==='open'&&q.conflict.people.every(id=>id!=='marina'||!x.flags['marina.space'])
+  return false
+ }
+ side13('socialcircle','Круг общения','lexi',[
+  'У знакомых появляются собственные связи: общие интересы, встречи по свободным дням и разногласия. Это социальная симуляция, не перемещения 3D-персонажей.',
+  'В смартфоне можно смотреть историю. Твоя репутация зависит от реальных договорённостей. Отказ от приглашений не штрафуется.'
+ ],[O('enable','Открыть круг общения','Связи будут меняться при закрытии игровых суток.'),O('keep','Оставить всё как раньше','Сюжет не блокируется.')],N(D('price.end')))
+ side13('groupinvite','Общее приглашение','lexi',[report651,(s,x)=>circle651(x).invite.text,
+  'В назначенный день нужна прогулка в указанном районе без оплаченной работы или ручного управления. Встречу можно отменить заранее.'],
+  [O('accept','Согласиться','Результат определяется поступком в назначенный день.'),O('decline','Вежливо отказаться','Без штрафа.')],F('social651','offered'))
+ side13('groupcancel','Изменились планы компании','lexi',report651,
+  [O('cancel','Отменить встречу','Без штрафа, если планы изменились до закрытия суток.')],F('social651','accepted'))
+ side13('groupresult','Чем закончилась общая встреча','lexi',[report651,(s,x)=>({kept:'Прогулка подтверждена журналом.',missed:'Договорённость не состоялась.',cancelled:'Встреча отменена заранее.',unavailable:'У друзей изменился график; штрафа нет.'}[circle651(x).invite.status])],
+  [O('review','Принять итог','Никакой повторной награды.')],F('social651','result'))
+ side13('groupconflict','Разногласия в компании','lexi',[(s,x)=>names651(circle651(x).conflict.people)+' · '+circle651(x).conflict.reason,
+  'Не обязательно вставать на чью-то сторону. Можно предложить спокойно обсудить разногласия либо не вмешиваться.'],
+  [O('mediate','Предложить разговор','Снижает напряжение между знакомыми, не меняет романтические отношения.'),O('space','Не вмешиваться','Штрафа для тебя нет.')],F('social651','conflict'))
+ function record651(s,x,e,before,shift,delta,emit){
+  if(x.done['extra13.socialcircle']?.choice!=='enable'||!x.stage13)return
+  const t=x.stage13,q=t.social651??={started:s.day,days:0,lastDay:null,pairs:Object.fromEntries(pairs651.map(p=>[p.key,{people:[p.a,p.b],shared:p.shared,friendship:0,rivalry:0,jealousy:0,meetings:0}])),history:[],reputation:{score:0,kept:0,broken:0},invite:null,conflict:null}
+  const push=r=>{q.history.push(r);if(q.history.length>24)q.history.shift()}
+  if(x.done['price.end']){
+   if(e.kind==='choose636'&&e.id==='price.end'){
+    if(['offered','accepted'].includes(q.invite?.status))q.invite.status='closed'
+    if(q.conflict?.status==='open')q.conflict.status='closed'
+    if(x.outlook641)x.outlook641.social651=structuredClone(q)
+   }
+   return
+  }
+  const i=q.invite,k=e.kind,type=e.t
+  if(k==='choose636'){
+   if(e.id==='extra13.groupinvite'&&i?.status==='offered'){i.status=e.choice==='accept'?'accepted':'declined';i.answered=s.day}
+   if(e.id==='extra13.groupcancel'&&i?.status==='accepted'){i.status='cancelled';i.closed=s.day}
+   if(e.id==='extra13.groupconflict'&&q.conflict?.status==='open'){
+    const c=q.conflict,p=q.pairs[c.key]
+    c.status=e.choice==='mediate'?'discussed':'left';c.closed=s.day
+    if(e.choice==='mediate'){p.rivalry=clip651(p.rivalry-2);p.jealousy=clip651(p.jealousy-1)}
+    push({day:s.day,kind:'discussion',people:c.people,text:e.choice==='mediate'?'Предложен спокойный разговор.':'Игрок не вмешался.'})
+   }
+  }
+  if(i?.status==='accepted'&&type!=='day'&&s.day===i.target){
+   if(type==='life349'&&k==='explore'&&e.kindOf==='walk'&&place(s)===i.region)i.walk=true
+   if(shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')||['hr249','ops239','hotel519','live319','econ229','network269'].includes(type))i.work=true
+  }
+  if(type!=='day'||q.lastDay===before.day)return
+  const day=before.day;q.lastDay=day;q.days++
+  const obligations=[...Object.values(x.promises).filter(p=>people651.includes(p.who)).map(p=>p.status==='open'&&s.day>p.due?'broken':p.status),...(t.calendar647?.history||[]).map(r=>r.status==='conflict'||r.status==='missed'?'broken':r.status)]
+  if(i?.status==='accepted'&&day>=i.target){
+   const available=i.people.every(id=>free651(x,id,i.target))
+   i.status=!available?'unavailable':i.walk&&!i.work&&day===i.target?'kept':'missed';i.closed=day
+   if(i.status==='kept'){const p=q.pairs[i.key];p.friendship=clip651(p.friendship+2);p.meetings++;i.receipt={day,region:i.region,walk:true,work:false}}
+   push({day,kind:'group',people:i.people,text:({kept:'Общая прогулка подтверждена.',missed:'Общая договорённость сорвана.',unavailable:'График друзей изменился.'}[i.status])})
+  }else if(i?.status==='offered'&&s.day>=i.target){i.status='expired';i.closed=day}
+  if(['kept','missed'].includes(i?.status))obligations.push(i.status==='kept'?'kept':'broken')
+  const kept=obligations.filter(v=>v==='kept').length,broken=obligations.filter(v=>v==='broken').length
+  q.reputation={kept,broken,score:Math.max(-20,Math.min(20,kept-broken*2))}
+  // One compatible free pair per day; no real-world clock, random calls or player-controlled farming.
+  const available=pairs651.filter(p=>p.shared.length&&free651(x,p.a,day)&&free651(x,p.b,day))
+  if(available.length){
+   const def=available[day%available.length],p=q.pairs[def.key],ids=p.people
+   const competitive=p.shared.includes('бизнес')||p.shared.includes('фотография')
+   const rivalry=competitive&&(p.meetings%3===2)
+   p.meetings++
+   if(rivalry)p.rivalry=clip651(p.rivalry+2)
+   else {p.friendship=clip651(p.friendship+2);p.rivalry=clip651(p.rivalry-1)}
+   push({day,kind:rivalry?'rivalry':'friendship',people:ids,text:rivalry?'Разошлись во взглядах на общий проект.':'Общие интересы: '+p.shared.join(', ')+'.'})
+  }
+  // Jealousy is contextual social comparison after a real kept appointment, never automatic romance.
+  for(const a of t.calendar647?.history||[]){
+   if(a.status!=='kept'||a.closed!==day)continue
+   const who=calendarMap647[a.key]?.who
+   const candidates=pairs651.filter(p=>p.shared.length&&(p.a===who||p.b===who)).filter(p=>{
+    const other=p.a===who?p.b:p.a
+    return free651(x,other,day)&&x.npc[other].trust>=1&&x.npc[who].trust-x.npc[other].trust>=2
+   })
+   const def=candidates[0];if(!def)continue
+   const p=q.pairs[def.key];p.jealousy=clip651(p.jealousy+2)
+   push({day,kind:'jealousy',people:p.people,text:'Возникло чувство, что одному другу уделяют больше внимания.'})
+  }
+  if(!q.conflict){
+   const entry=Object.entries(q.pairs).find(([,p])=>p.rivalry+p.jealousy>=2&&p.people.every(id=>id!=='marina'||!x.flags['marina.space']))
+   if(entry){const [key,p]=entry;q.conflict={key,people:p.people,status:'open',reason:p.jealousy?'Неравное внимание в компании.':'Разные взгляды на общий интерес.',day};emit([message('lexi','В компании возникло разногласие. Можно предложить разговор в дополнительных событиях.')],'social651.conflict',day)}
+  }
+  if(!q.invite&&q.days>=3){
+   // Reliable players get more spontaneous plans; low reputation favors established contacts and longer notice.
+   const cautious=q.reputation.score<0
+   const defs=pairs651.filter(p=>p.shared.length&&p.a!=='marina'&&p.b!=='marina').sort((a,b)=>cautious?(x.npc[b.a].trust+x.npc[b.b].trust)-(x.npc[a.a].trust+x.npc[a.b].trust):q.pairs[b.key].friendship-q.pairs[a.key].friendship)
+   for(let target=s.day+(cautious?3:1);target<=s.day+7&&!q.invite;target++){
+    const p=defs.find(p=>free651(x,p.a,target)&&free651(x,p.b,target))
+    if(p){q.invite={key:p.key,people:[p.a,p.b],target,region:place(s),status:'offered',offered:s.day,text:cautious?'Друзья предлагают заранее согласовать свободный день.':'Друзья предлагают провести свободный день вместе: '+p.shared.join(', ')+'.'};emit([message(p.a,'Мы с '+profiles[p.b].name+' предлагаем общую прогулку. Посмотри приглашение.')],'social651.invite',s.day)}
    }
   }
  }

@@ -205,3 +205,17 @@ test('regional adventures use native travel, preserve choices and unlock consequ
  a.equal(M.adventure633View(JSON.parse(JSON.stringify(s))).ending,'team');
  let alt=fresh();alt=choose(alt,'invitation','solo');a.notEqual(M.adventure633View(alt).current.scene,M.adventure633View(choose(fresh(),'invitation','join')).current.scene);
 });
+
+test('daily life encounters follow the game calendar and location and cannot be answered twice across regions',()=>{
+ let s=fresh();const choose=(state,id,choice,day=state.day)=>M.step(state,{t:'story449',kind:'daily634',day,id,choice});
+ let q=M.daily634View(s);a.equal(q.current.id,'festival');a.equal(q.current.region,'adler');a.ok(q.current.scene.includes('Новогодние каникулы'));
+ const before=JSON.stringify(s);a.equal(JSON.stringify(M.daily634View(s)),JSON.stringify(q));a.equal(JSON.stringify(s),before);
+ a.throws(()=>choose(s,q.current.id,'invalid'));a.throws(()=>choose(s,q.current.id,'join',s.day-1));
+ const cash=s.cash;s=choose(s,q.current.id,'join');q=M.daily634View(s);a.equal(q.current,null);a.equal(q.history.length,1);a.equal(q.connections,2);a.equal(s.cash,cash);
+ a.throws(()=>choose(s,'festival','join'));s=M.step(s,{t:'life349',kind:'travel',day:s.day,to:'mountain',mode:'bus'});a.equal(M.daily634View(s).current,null);
+ s.day=20;q=M.daily634View(s);a.equal(q.current.region,'mountain');a.equal(q.current.id,'mountain');
+ const local=structuredClone(s);local.life349.region='central';a.notEqual(M.daily634View(local).current.id,q.current.id);
+ s=choose(s,'mountain','help');a.equal(M.daily634View(s).history.length,2);
+ s.day=21;q=M.daily634View(s);a.ok(q.current);a.notEqual(q.current.id,'mountain','avoid immediately repeating encounter');
+ a.equal(M.daily634View(JSON.parse(JSON.stringify(s))).connections,4);
+});

@@ -8649,7 +8649,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   O('career','Профессиональное развитие','Доход определяется реальной работой.'),
   O('travel','Путешествия','Маршруты остаются добровольными.'),
   O('reset','Спокойный новый этап','Все имеющиеся активы и долги сохранены.')],[OR(D('price.community','pass'),f13('community'))])
- const lifeReport641=(s,x)=>{const p=x.stage13;return 'С начала главы: кошелёк '+p.open.cash+' → '+s.cash+' RC · энергия '+p.energy+' → '+(s.personal399?.energy??100)+' · дней с отдыхом '+p.restDays.length+' · дней с оплаченной работой '+p.workDays.length+'. Изменение кошелька не равно прибыли. '+encounterReport645(s,x)}
+ const lifeReport641=(s,x)=>{const p=x.stage13;return 'С начала главы: кошелёк '+p.open.cash+' → '+s.cash+' RC · энергия '+p.energy+' → '+(s.personal399?.energy??100)+' · дней с отдыхом '+p.restDays.length+' · дней с оплаченной работой '+p.workDays.length+'. Изменение кошелька не равно прибыли. '+encounterReport645(s,x)+(calendarOn647(x)?' '+calendarSummary647(s,x):'')}
  const finish641=(id,title,line,...terms)=>V(id,[title,line,lifeReport641,cash640,audit641],[O('next','Продолжить жизнь','Итог сохранён. Глава 14 откроется после следующего обновления.')],...terms)
  price13('end','Итоговый жизненный отчёт','relex',[
   finish641('delegated','Команда вместо ручного контроля','Тридцать суток завершились без зарегистрированных ручных операций и потери делегирования.',D('price.priority','delegate'),f13('auditPass')),
@@ -8928,10 +8928,11 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(!a)return
    const def=calendarMap647[a.key]
    if(e.id==='appointment13.'+a.key&&a.status==='offered'){
-    if(e.choice==='accept'){a.status='booked';a.accepted=s.day}
+    if(e.choice==='accept'){a.status='booked';a.accepted=s.day;emit([message(def.who,'Дата согласована. '+calendarDetails647(s,x))],'price.calendar647',s.day)}
     else if(e.choice==='decline'){finish(a,'declined',s.day);a.npcPlan=def.occupation}
    }else if(e.id==='appointment13.move.'+a.key&&a.status==='booked'){
     a.previousTarget=a.target;a.target=nextDate647(def,a.target);a.moved=s.day
+    emit([message(def.who,'Встреча перенесена. '+calendarDetails647(s,x))],'price.calendar647',s.day)
    }else if(e.id==='appointment13.cancel.'+a.key&&a.status==='booked'){
     finish(a,'cancelled',s.day);a.npcPlan=def.occupation
    }
@@ -8959,6 +8960,10 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    }
   }else if(a?.status==='offered'&&type==='day'&&s.day>=a.target){
    a.npcPlan=calendarMap647[a.key].occupation;finish(a,'expired',s.day)
+  }
+  if(type==='day'&&a?.status==='booked'&&s.day===a.target&&!a.reminded){
+   a.reminded=s.day
+   emit([message(calendarMap647[a.key].who,'Сегодня согласованный день. '+calendarDetails647(s,x))],'price.calendar647',s.day)
   }
   if(type!=='day'||c.active)return
   const last=c.history.at(-1)

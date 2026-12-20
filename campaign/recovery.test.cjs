@@ -728,6 +728,8 @@ test('64.7 · booked free day requires actual action on exact scheduled date, no
  g.walk()
  while(g.s.day<date)g.day()
  a.equal(c().history[0].status,'booked')
+ a.equal(c().history[0].reminded,date)
+ a.equal(g.s.foundation.messages.filter(m=>m.source==='price.calendar647'&&m.text.startsWith('Сегодня согласованный день.')).length,1)
  g.walk();g.day()
  a.equal(c().history[0].status,'kept');a.equal(g.s.foundation.npc.artem.trust,trust+2)
  a.equal(g.s.cash,cash);g.reload()
@@ -746,6 +748,7 @@ test('64.7 · one reschedule, cancellation without penalty and no appointment af
  const old=c().history[0].target
  g.pick('move','appointment13.move.artemwalk')
  a.ok(c().history[0].target>old);a.ok(!g.scene('appointment13.move.artemwalk'))
+ a.ok(g.s.foundation.messages.some(m=>m.source==='price.calendar647'&&m.text.startsWith('Встреча перенесена.')&&m.text.includes(String(c().history[0].target))))
  g.pick('cancel','appointment13.cancel.artemwalk')
  a.equal(c().history[0].status,'cancelled');a.equal(g.s.foundation.npc.artem.trust,trust)
  g.reload()

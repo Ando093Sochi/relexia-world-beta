@@ -552,12 +552,14 @@ test('15 · real paid project receipt, no double reward',()=>{
 test('15 · native career qualifies for the professional ending',()=>{
  const g=game();start15(g)
  const role=M.careerRole('admin')
- while(g.s.career.shifts<8){
+ let attempts=0
+ while(Object.values(g.s.career.counts).reduce((a,b)=>a+b,0)<8){
+  a.ok(++attempts<=8)
   g.day();const answers=M.workGame44(g.s,role)[2].map((r,i)=>M.order52(g.s,role,i)||r[3])
   a.ok(g.act('shift44',null,{role:'admin',answers,rules:52})>0)
  }
  to15choice(g);a.ok(g.main().options.some(o=>o.id==='professional'))
- final15(g,'professional');g.reload()
+ final15(g,'professional');a.ok(g.s.foundation.outlook643.finances.totalShifts>=8);g.reload()
 })
 test('15 · financial ending checks actual liquidity and does not create money',()=>{
  const g=game();start15(g);g.s.cash=1000000;to15choice(g)

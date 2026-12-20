@@ -2119,7 +2119,8 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const delegated641=s=>active640(s).filter(id=>book640(s)[id].hr249?.delegate)
  const available641=s=>active640(s).length>0&&delegated641(s).length===active640(s).length
  const personal641=(s,x)=>['home','couple'].includes(x.done['love.future']?.choice)&&!['split','solo'].includes(x.done['again.home']?.choice)
- const load641=(s,x)=>'Энергия '+(s.personal399?.energy??100)+'/100 · смен с начала истории '+s.career.shifts+' · действующих договоров '+active640(s).length+' · передано графиков '+delegated641(s).length+' · открытых обещаний '+Object.values(x.promises).filter(p=>p.status==='open').length+'.'
+ const totalShifts641=s=>Object.values(s.career.counts||{}).reduce((a,b)=>a+b,0)
+ const load641=(s,x)=>'Энергия '+(s.personal399?.energy??100)+'/100 · смен с начала истории '+totalShifts641(s)+' · действующих договоров '+active640(s).length+' · передано графиков '+delegated641(s).length+' · открытых обещаний '+Object.values(x.promises).filter(p=>p.status==='open').length+'.'
  const proof641=(x,k)=>!!x.stage13?.proof[k]
  const audit641=(s,x)=>{
   const a=x.stage13?.audit
@@ -2549,7 +2550,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    case 'dynasty':return f?.status==='married'&&!!p&&p.kind!=='mentor'&&adult642(s,x)&&p.education>=10
    case 'mentor':return p?.kind==='mentor'&&p.projects>0&&p.education>=5
    case 'world':return visited643(s,x).length>=3
-   case 'professional':return s.career.shifts>=8&&!!s.career.role
+   case 'professional':return totalShifts641(s)>=8&&!!s.career.role
    case 'manager':return delegated641(s).length>0
    case 'creator':return Object.values(s.build289?.projects||{}).some(p=>p.opened!=null)
    case 'happy':return f?.status==='married'||f?.status==='partner'&&x.npc.marina.trust>=2||!!p&&p.kind!=='mentor'&&p.wellbeing>=68
@@ -2571,12 +2572,12 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const f15=k=>F('heritage643',k),qual15=k=>f15('ending:'+k)
  const eligible643=(s,x)=>'Подтверждённые варианты финала: '+Object.keys(endings643).filter(k=>qualifying643(s,x,k)).map(k=>endings643[k][0]).join(' · ')+'.'
  const route643=(s,x)=>'Посещено регионов: '+visited643(s,x).map(lifeName).join(' → ')+'.'
- const last643=(s,x)=>{const t=x.stage15;return 'С начала главы: кошелёк '+t.open.cash+' → '+s.cash+' RC · смены '+t.open.shifts+' → '+s.career.shifts+' · имущества '+property643(s)+' ед. · гостиничных договоров '+active640(s).length+'. Кошелёк включает переводы и не равен прибыли.'}
+ const last643=(s,x)=>{const t=x.stage15;return 'С начала главы: кошелёк '+t.open.cash+' → '+s.cash+' RC · смены '+(t.open.totalShifts??t.open.shifts)+' → '+totalShifts641(s)+' · имущества '+property643(s)+' ед. · гостиничных договоров '+active640(s).length+'. Кошелёк включает переводы и не равен прибыли.'}
  const final643=(s,x)=>'История: '+x.history.filter(h=>h.chapter>=1&&h.chapter<=15).length+' принятых сюжетных решений. Глава 10: '+(x.stage10?.ending||'—')+' · глава 13: '+(x.outlook641?.ending||'—')+' · глава 14: '+(x.outlook642?.ending||'—')+'. Обещаний открыто '+Object.values(x.promises).filter(p=>p.status==='open').length+'.'
  const project643=(s,x)=>{const t=x.stage15;return t?.proof.project?'Подтверждённое действие: день '+t.proof.project.day+' · '+t.proof.project.text+' · '+t.proof.project.delta+' RC.':'Новый проект пока не подтверждён фактическим действием.'}
  function record643(s,x,e,before,shift,delta){
   if(e.kind==='choose636'){
-   if(e.id==='heritage.path')x.stage15={open:snap640(s,x),proof:{},regions:[place(s)],legacyPlan:null}
+   if(e.id==='heritage.path')x.stage15={open:{...snap640(s,x),totalShifts:totalShifts641(s)},proof:{},regions:[place(s)],legacyPlan:null}
    const t=x.stage15;if(!t)return
    if(e.id==='heritage.roots'&&['visit','local'].includes(e.choice))t.rootPlan={kind:e.choice,day:s.day,cancelled:false}
    if(e.id==='extra15.cancelroot'&&t.rootPlan)t.rootPlan.cancelled=true
@@ -2587,7 +2588,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(e.id==='extra15.cancelevening'&&t.eveningPlan)t.eveningPlan.cancelled=true
    if(e.id==='heritage.inheritance')t.legacyPlan={choice:e.choice,day:s.day}
    if(e.id==='heritage.end')x.outlook643={ending:x.done[e.id].variant,title:endings643[x.done[e.id].variant][0],day:s.day,chosen:x.done['heritage.choice'].choice,
-    finances:snap640(s,x),owned:property643(s),regions:visited643(s,x),family:x.family642?{status:x.family642.status,person:person642(x)?{kind:person642(x).kind,name:person642(x).name,age:age642(s,x),education:person642(x).education}:null}:null,
+    finances:{...snap640(s,x),totalShifts:totalShifts641(s)},owned:property643(s),regions:visited643(s,x),family:x.family642?{status:x.family642.status,person:person642(x)?{kind:person642(x).kind,name:person642(x).name,age:age642(s,x),education:person642(x).education}:null}:null,
     legacyPlan:t.legacyPlan,project:t.proof.project??null,openPromises:Object.values(x.promises).filter(p=>p.status==='open').map(p=>({who:p.who,title:p.title,due:p.due})),
     personalLoan:x.loan&&!x.loan.repaid?x.loan.amount:0}
    return

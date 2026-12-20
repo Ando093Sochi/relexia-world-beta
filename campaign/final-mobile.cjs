@@ -24,7 +24,7 @@ async function run(browser,width){
   await panel.getByText('15/15 · Кампания завершена. Свободная игра открыта.',{exact:false}).first().waitFor()
   const before=await state();a.equal(before.cash,fixture.cash);a.equal(before.foundation.outlook643.ending,'newlife')
   a.ok(await panel.evaluate(d=>d.firstElementChild.scrollWidth<=d.firstElementChild.clientWidth+1))
-  await page.waitForFunction(()=>navigator.serviceWorker.controller,{timeout:30000})
+  await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:30000})
   await context.setOffline(true)
   const response=await page.reload({waitUntil:'load'});a.ok(response.fromServiceWorker())
   const after=await state();a.equal(after.cash,before.cash);a.deepEqual(after.foundation,before.foundation)

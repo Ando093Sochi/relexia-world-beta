@@ -103,3 +103,17 @@ test('owner alerts prioritize outages, debt and operating losses; ignore seasona
  a.equal(JSON.stringify(rows),before);
  a.equal(alerts([{...common,id:'closedDebt',open:false,debt:100}]).length,1);
 });
+
+test('owner finance preview separates receipts, payments and independent debt settlement without double counting',()=>{
+ const at=html.indexOf('function network629Finance('),end=html.indexOf('function network548Board(',at);
+ a.ok(at>=0&&end>at,'owner finance preview must be present');
+ const {finance}=vm.runInNewContext(html.slice(at,end)+';({finance:network629Finance})');
+ const q={rows:[{projectedCash:3000},{projectedCash:-700},{projectedCash:0}],debt:1200,remainingBudget:500,services:900,spent:100};
+ const before=JSON.stringify(q),r=finance(1000,q);
+ a.equal(r.receipts,3000);a.equal(r.payments,700);a.equal(r.net,2300);a.equal(r.projectedBalance,3300);
+ a.equal(r.debtShortfall,200);a.equal(r.budgetAvailable,500);
+ a.equal(JSON.stringify(q),before);
+ const low=finance(100,{rows:[{projectedCash:-500}],debt:0,remainingBudget:200});
+ a.equal(low.projectedBalance,-400);a.equal(low.projectedShortfall,400);a.equal(low.budgetAvailable,100);
+ const empty=finance(1000,{rows:[],debt:0,remainingBudget:0});a.equal(empty.projectedBalance,1000);a.equal(empty.receipts,0);
+});

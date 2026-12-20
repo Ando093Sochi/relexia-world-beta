@@ -6374,11 +6374,11 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
  }
  function validateEffects(list){
   for(const [op,id,value] of list){
-   check(['bond','message','after','promise','keep','flag'].includes(op),'Unknown effect '+op);
+   check(['bond','message','after','promise','keep','postpone','release','flag'].includes(op),'Unknown effect '+op);
    if(op==='bond'||op==='message')check(Object.hasOwn(profiles,id),'Unknown NPC '+id);
    if(op==='bond')check(Object.entries(value).every(([k,n])=>metrics.includes(k)&&Number.isSafeInteger(n)),'Invalid relationship');
    if(op==='after'){check(Number.isSafeInteger(id)&&id>0,'Invalid delay');validateEffects(value)}
-   if(['promise','keep','flag'].includes(op))check(valid(id),'Invalid story key');
+   if(['promise','keep','postpone','release','flag'].includes(op))check(valid(id),'Invalid story key');
    if(op==='promise'){
     check(value.title&&Object.hasOwn(profiles,value.who)&&Number.isSafeInteger(value.days)&&value.days>=0,'Invalid promise');
     validateEffects(value.kept);validateEffects(value.broken);
@@ -6403,6 +6403,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
    for(const o of v.options){
     check(valid(o.id)&&!options.has(o.id)&&o.label&&Array.isArray(o.effects),'Invalid option '+id);
     check(Number.isSafeInteger(o.reward??0)&&(o.reward??0)>=0,'Invalid reward');
+    check(Number.isSafeInteger(o.cost??0)&&(o.cost??0)>=0&&!((o.reward||0)&&o.cost),'Invalid cost');
     options.add(o.id);
    }
   }
@@ -6470,6 +6471,13 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
      check(valid(id)&&!x.promises[id]&&Number.isInteger(value.days)&&value.days>=0,'Обещание уже дано');
      x.promises[id]={who:value.who,title:value.title,day,due:day+value.days,status:'open',kept:value.kept,broken:value.broken};
      break;
+    case 'postpone':case 'release':{
+     const p=x.promises[id];
+     check(p?.status==='open'&&s.day<=p.due,'Встреча уже закрыта');
+     if(op==='postpone'){p.due++;p.moved=s.day}
+     else{p.status='cancelled';p.closed=s.day}
+     break;
+    }
     case 'keep':settle(s,x,id,'kept');break;
     default:throw Error('Unknown story effect '+op);
    }
@@ -6525,6 +6533,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
   const def=index.get(e.id),v=def&&current(s,x,def,progress(x).done);
   const o=v&&v.variant===e.variant&&v.options.find(o=>o.id===e.choice);
   check(o,'Решение уже принято или условия изменились');
+  check(!o.cost||s.cash>=o.cost,'Недостаточно RC');
   const row={id:e.id,day:s.day,variant:v.variant,choice:o.id,label:o.label,title:v.title,chapter:v.chapter,
    lines:v.lines,phone:v.phone,people:v.people,result:o.result};
   x.done[e.id]={day:s.day,variant:e.variant,choice:o.id};
@@ -6532,7 +6541,7 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
   effects(s,x,o.effects,e.id);
   s.foundation=x;
   // Only the native RW39 transaction applies cash, never the observer or the view.
-  return {delta:o.reward??0,desc:v.title+' · '+o.label};
+  return {delta:o.cost?-o.cost:o.reward??0,desc:v.title+' · '+o.label};
  }
  function observe(s,e,before){
   const importing=e.t==='story449'&&['personal632','adventure633','message635'].includes(e.kind);
@@ -6558,6 +6567,11 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
 
 function foundationData({personal,adventure,inbox}){
  const profiles={
+  anna:{newcomer:true,name:'Анна',character:'Смеётся первой, бережёт выходные',interests:'Кино, SPA',job:'Киномеханик',schedule:[0,2]},
+  max:{newcomer:true,name:'Максим',character:'Спокойный, встаёт на рассвете',interests:'Рыбалка, внедорожники',job:'Механик',schedule:[0,1]},
+  kristina:{newcomer:true,name:'Кристина',character:'Всё успевает в последнюю минуту',interests:'Мода, концерты',job:'Продюсер',schedule:[0,2]},
+  sergey:{newcomer:true,name:'Сергей',character:'Практичный, любит точные вопросы',interests:'Карьера, бизнес',job:'Управляющий',schedule:[0,1]},
+  david:{newcomer:true,name:'Давид',character:'Немногословный, любит тишину',interests:'Походы, горы',job:'Проводник',schedule:[0,1]},
   lexi:{name:'Лекси',guide:true,schedule:[0,1,2]},
   relex:{name:'Релекс',guide:true,schedule:[0,1,2]},
   marina:{name:'Марина',character:'Внимательная, ценит точность',interests:'Искусство, путешествия, рестораны',job:'Редактор',schedule:[0,2]},
@@ -6690,6 +6704,10 @@ function foundationData({personal,adventure,inbox}){
   prior:s=>!!(s.personal632?.arrival||s.adventure633?.invitation||s.journey330?.stays||s.life349?.history?.length),
   known:(s,x,key)=>!!x.npc[key].memory.length,
   tired:s=>s.personal399?.energy<40||s.personal399?.food<30,
+  walkNow:s=>s.life349?.exploreDay===s.day,
+  motor:s=>!!(s.life349?.tripDay||s.life349?.car),
+  due:(s,x,id)=>x.promises[id]?.due===s.day,
+  cash:(s,x,n)=>s.cash>=n,
   // more facts
  };
  function observeLife(s,x,e,before){
@@ -6777,6 +6795,155 @@ function foundationData({personal,adventure,inbox}){
    O('wait','Дай мне ещё немного осмотреться','Лекси · Не торопись. Тут и одному есть чем заняться.')
   ])
  ],main);
+ const coast=['region','adler'],city=['region','central'],hill=['region','mountain']
+ const tripKnown=['memory','artem','adventure633.invitation'],trail=['memory','denis','adventure633.trail']
+ const evening=[
+  O('yes','Приду. Где встречаемся?','Артём · На набережной Адлера. Ищи жёлтый штатив.',B('artem',{sympathy:1},'Ты откликнулся на приглашение.')),
+  O('later','Сегодня не успеваю. Завтра?','Артём · После съёмки смогу. Давай у маяка.',delay(1,message('artem','Я освободился. Маяк всё ещё на месте, а ты где?'))),
+  O('cafe','Давайте в Сочи, там есть тихое кафе','Артём · Договорились. Возьму отпечатки, покажу за чаем.',B('artem',{respect:1},'Ты предложил встретиться в Сочи.')),
+  O('no','Спасибо, мне хочется побыть одному','Артём · Понимаю. У меня для таких вечеров наушники и длинная дорога.',B('artem',{respect:1},'Ты сразу предупредил, что не придёшь.'))
+ ]
+ scene(2,'friends.sea','Вечер у моря',['artem'],[],[
+  V('return',['Артём · Листаю наши снимки с причала. Давай на этот раз без камеры? Посидим у воды.'],evening,D('pier.meet')),
+  V('light',['Артём · Помнишь свет на капоте? Такой же сейчас на волнах. Мы идём на набережную. С нами?'],evening,D('life.lens','light')),
+  V('quiet',['В местном чате фотограф выложил кадр пустой набережной.','Артём · Сегодня гуляем без экскурсовода. Можно просто прийти и помолчать.'],evening,D('life.plan','wait')),
+  V('open',['Артём · У нас традиция. После съёмки каждый приносит одну фотографию и рассказывает, что осталось за кадром. Приходи к морю, можно с пустыми руками.'],evening)
+ ],{...main,...sms})
+ const tea=[O('story','Расскажу, зачем приехал','Артём выключает диктофон. «Это между нами».',B('artem',{closeness:2},'Мы говорили о переезде.')),
+  O('listen','А что осталось за твоим кадром?','Артём · Машина Дениса. Он два часа просидел за рулём ради этих пяти минут.',B('artem',{trust:1},'Ты выслушал мою историю.'))]
+ scene(2,'friends.table','За кадром',['artem'],[['available','artem']],[
+  V('cafe',['За запотевшим окном кафе в Сочи плывут огни. Артём кладёт на стол снимок горной дороги.','Артём · У каждого есть место, из которого не хочется уезжать. У тебя какое?'],tea,D('friends.sea','cafe'),city),
+  V('sea',['Волна накрывает нижнюю ступень. Артём прячет отпечатки под ветровку.','Артём · Я снимал здесь в день, когда уволился. Мама до сих пор думает, что я был в отпуске. А ты?'],tea,coast,OR(D('friends.sea','yes'),['any',[[D('friends.sea','later'),later('friends.sea')]]]))
+ ])
+ const road=[
+  O('route','Пришли место старта. Обсудим, как ехать','В телефоне открыт маршрут Артёма. Выбери компанию и транспорт.'),
+  O('no','В этот раз я пас. Хорошей дороги!','Артём · Спасибо, что ответил. Тогда не ждём.',B('artem',{respect:1},'Ты отказался от поездки заранее.'))
+ ]
+ scene(2,'friends.road','Спонтанная поездка',duo,[D('friends.sea')],[
+  V('past',['Денис · До сих пор помню тот поворот на тропе. Теперь у меня запасной аккумулятор.','Артём · Давайте уже в Сочи, проявим плёнку?'],[O('album','Встретимся на выставке','Следующая остановка — Центральный Сочи.'),road[1]],trail),
+  V('planned',['Артём · Наш маршрут в Красной Поляне всё ещё в силе. Снимать будем у развилки.'],road,tripKnown),
+  V('travel',['Артём · Ты спрашивал про выходные. В Поляне просвет между тучами, а Денис едет туда утром. Хочешь с нами?'],road,D('life.plan','travel')),
+  V('first',['Денис · Я беру машину. До темноты надо успеть на обратный заказ.','Артём · А я хочу поймать рассвет в Поляне. Поехали? Встретимся у начала тропы.'],road)
+ ],{...main,...sms})
+ scene(2,'friends.david','Линия облаков',['david','artem'],[hill,trail,['available','david']],[
+  V('map',['У указателя мужчина с термосом отмечает на карте места привалов.','Давид · Я утром прошёл нижней тропой. Сверху облако закрыло весь хребет. Ты ради снимка или просто пройтись?'],[
+   O('hike','Покажешь свой любимый маршрут?','Давид рисует петлю вдоль леса. На следующую прогулку договорились взять чай.',B('david',{trust:2},'У нас общий маршрут.'),delay(2,message('david','Облака ушли. Завтра веду группу, но после обеда могу встретиться у тропы.'))),
+   O('photo','Мне бы поймать туман между соснами','Давид · Тогда останься здесь. Смотри, уже плывёт.',B('david',{sympathy:1},'Мы вместе ждали туман.'))
+  ])
+ ])
+ const annaIntro=[
+  O('cinema','Я за последний ряд. Что показывают?','Анна · Комедию. Я уже видела, но мне нравится смотреть, как смеются другие.',B('anna',{closeness:2},'Мы сидели на последнем ряду.'),delay(1,message('anna','Помнишь девушку с афишами? Кристина ищет кого-то на показ в Сочи. Могу познакомить.'),flag('poster'))),
+  O('spa','Может, лучше тихий вечер и SPA?','Анна · Я сегодня с сестрой. Давай в другой день, без спешки.',B('anna',{sympathy:1},'Мы отложили SPA из-за семейных планов.'),delay(2,message('anna','Сестра уехала. Если остановишься в отеле со SPA, напиши мне.'))),
+  O('bye','Оставлю вам место. Хорошего вечера!','Анна · Спасибо! До встречи.',B('anna',{respect:1},'Ты уступил нам место.'))
+ ]
+ scene(2,'friends.anna','Два свободных места',['anna'],[['available','anna']],[
+  V('film',['На встрече Артём уступает стул девушке с двумя билетами.','Анна · Слушай, сеанс через пять минут, а подруга застряла на работе. Не пропадать же билету?'],annaIntro,D('friends.table')),
+  V('event',['Возле афиши после прогулки девушка пытается удержать два стакана лимонада.','Анна · Подержишь? Спасибо! Я Анна. Слушай, у меня лишний билет на кино под открытым небом.'],annaIntro,D('friends.road'),F('walkNow'),OR(city,coast))
+ ])
+ scene(2,'friends.show','Примерка у сцены',['kristina','anna'],[['flag','poster'],city,['available','kristina']],[
+  V('poster',['Кристина · Анна сказала, ты умеешь смеяться даже на грустном кино. Подержишь афишу? Тут ветер сильнее нашего скотча.','За кулисами модели закалывают подолы и меняются кедами.'],[
+   O('back','Помогу у входа и останусь на показ','Кристина вписывает тебя в список помощников.',B('kristina',{trust:2},'Ты выручил меня перед показом.'),flag('backstage')),
+   O('guest','Мне интереснее посмотреть из зала','Кристина · Тогда смотри на обувь. Мы весь показ построили вокруг одной пары.',B('kristina',{sympathy:1},'Ты пришёл на мой показ.'))
+  ])
+ ])
+ scene(2,'friends.max','Следы на колёсах',['max'],[D('friends.road'),F('motor'),['available','max']],[
+  V('tyres',['На парковке мужчина вынимает из внедорожника пустое ведро и удочки.','Максим · Улов видишь? Вот именно. Зато место нашёл такое, что рыбу и не вспомнишь. Сам за рулём?'],[
+   O('fish','Зацепило. В следующий раз возьмёшь?','Максим · Удочку найду. Только выезд рано.',B('max',{closeness:1},'Договорились о рыбалке.'),delay(1,flag('fishing'),message('max','Завтра у меня смена. Едем в другой день? Встретимся в Поляне.'))),
+   O('car','Расскажи, как выбирал машину','Максим · Сначала считал бензин. Потом понял, сколько уходит на обслуживание. Покажу свой маршрут.',B('max',{respect:1},'Сравнивали стоимость поездок.'),flag('fishing')),
+   O('walk','Я лучше пешком. Удачи с уловом!','Максим · Договорились. Половину следующего улова обещать не буду.')
+  ])
+ ])
+ scene(2,'friends.fish','Удочки в багажнике',['max'],[['flag','fishing'],hill,['available','max'],F('walkNow')],[
+  V('lake',['Максим · Тихо… Опять поплавок ушёл. Если ещё раз сорвётся, пойдём завтракать.'],[
+   O('stay','Давай ещё час. Я заварю чай','За разговорами вы пропускаете поклёвку и оба смеётесь.',B('max',{trust:2},'Утро у воды.')),
+   O('back','Мне пора. Подвезёшь до остановки?','Максим · Конечно. Заодно заберу снасти.',B('max',{sympathy:1},'Мы вовремя свернулись.'))
+  ])
+ ])
+ scene(2,'friends.debate','Чей это кадр?',duo,[D('friends.road'),OR(D('pier.meet'),trail,D('friends.table'))],[
+  V('credit',['Артём · Денис предлагает продать снимок кафе. А у людей в кадре он спросил?','Денис · За дорогу платил я. Кафе нужно фото к открытию, завтра уйдут к другому.','Артём · Пять минут можно дать на звонок?'],[
+   O('artem','Артём прав. Без согласия не отдаём','Денис убирает телефон. Артём даёт тебе номер редактора.',B('artem',{trust:2},'Ты защитил моё решение.'),B('denis',{respect:-1},'Ты не учёл срок заказа.')),
+   O('denis','Денис, предложи им кадр без людей','Денис отправляет пейзаж. Артём хотел выбрать снимок сам.',B('denis',{trust:2},'Мы спасли заказ.'),B('artem',{closeness:-1},'Решили без меня.')),
+   O('both','Сейчас звоним всем. Нет ответа — берём море','Денис заводит таймер, Артём набирает первый номер.',B('denis',{respect:1},'Мы уложились в срок.'),B('artem',{respect:1},'Ты дал время спросить.')),
+   O('out','Ребята, я здесь не судья','Они отходят в сторону. Разговор продолжается уже без тебя.',B('denis',{closeness:-1},'Ты отошёл от спора.'),B('artem',{closeness:-1},'Мне не хватило поддержки.'))
+  ])
+ ])
+ const date='friends.gallery',openDate=['promise',date,'open'],brokenDate=['promise',date,'broken']
+ const gallery=[
+  O('yes','Да, завтра точно буду','Марина · Записала. Жду у маяка в Адлере до конца завтрашнего дня.', ['promise',date,{
+   title:'Встретить Марину у маяка в Адлере',who:'marina',days:1,
+   kept:[B('marina',{trust:3,closeness:1},'Мы повесили рисунки до дождя.'),message('marina','Ты всё-таки пришёл. На последнем рисунке теперь есть и твоя тень.')],
+   broken:[B('marina',{trust:-3,resentment:3},'Я ждала у маяка, ты не ответил.'),message('marina','Я всё развесила одна. Что случилось? Я правда переживала.')]
+  }]),
+  O('no','Боюсь подвести. Не рассчитывай на меня','Марина · Спасибо, что сразу сказал. Попрошу ребят из кафе.',B('marina',{respect:1},'Ты честно отказался.')),
+  O('later','Могу через пару дней, если ещё нужно','Марина · Тогда приходи на разбор выставки. Я напишу.',delay(2,flag('frames'),message('marina','Снимаю рамы у маяка. Заглянешь?')))
+ ]
+ scene(2,'friends.invite','Выставка у маяка',mar,[D('friends.road'),F('known','marina'),N(['flag','marina.space']),later('friends.sea')],[
+  V('art',['Марина · Помнишь акварели на парапете? Завтра у нас выставка в Адлере. Подержишь рамы, пока я их закреплю?'],gallery,['flag','watercolor']),
+  V('default',['Марина · У меня дебют. Завтра развешиваю рисунки у маяка в Адлере. Одной с этими рамами тяжело. Поможешь?'],gallery)
+ ],sms)
+ const warn=O('warn','Сегодня не успеваю. Предупреждаю сразу','Марина · Поняла. Я ещё успею позвать соседа.', ['release',date],B('marina',{respect:1},'Ты предупредил о перемене планов.'))
+ scene(2,'friends.deadline','Марина ждёт у маяка',mar,[openDate],[
+  V('plans',['Марина · Крепления нашла, а вот ветер усиливается. Ты помнишь про завтра?'],[
+   O('move','Давай на день позже. Помогу всё снять','Марина · Договорились. Завтра позову соседа.', ['postpone',date],B('marina',{respect:1},'Мы заранее перенесли встречу.')),
+   {...warn,label:'Завтра не смогу. Давай отменим'}
+  ],later('friends.invite',0,0))
+ ],sms)
+ scene(2,'friends.meet','Рамы на ветру',mar,[openDate,F('due',date)],[
+  V('here',['На парапете звенят крючки. Марина держит раму коленом и пытается достать рулетку.','Марина · Лови левый угол!'],[
+   O('keep','Подхватить раму и помочь','Вы работаете вдвоём. Ветер наконец стихает.', ['keep',date]),warn
+  ],coast,['available','marina']),
+  V('away',['Марина · Я у маяка в Адлере. До вечера занята развеской, утром и вечером буду на связи.','Можно добраться до Адлера или предупредить сейчас. Если промолчать до завтра, она будет ждать зря.'],[warn])
+ ])
+ scene(2,'friends.frames','После выставки',mar,[['flag','frames'],coast,['available','marina']],[
+  V('close',['Марина · Смотри, половину работ разобрали. Остались тяжёлые рамы.'],[
+   O('help','Давай тяжёлые сюда','Вы укладываете картины в багажник.',B('marina',{trust:2},'Ты пришёл на разбор выставки.')),
+   O('short','Я на минуту. Поздравляю с выставкой!','Марина · Спасибо, что заглянул.',B('marina',{sympathy:1},'Ты видел мою выставку.'))
+  ])
+ ])
+ scene(2,'friends.sorry','Непрочитанное сообщение',mar,[brokenDate],[
+  V('missed',['Марина · Я бы поняла, если бы ты просто отказался. А так я до темноты смотрела на каждый автобус.'],[
+   O('sorry','Я подвёл тебя. Надо было позвонить. Могу вернуть рамы?','Марина · Завтра поговорим. Сейчас мне надо остыть.',B('marina',{respect:1,resentment:-1},'Ты признал ошибку.'),delay(1,flag('frames'),message('marina','Загляни к маяку. Мне всё ещё нужна помощь.'))),
+   O('space','Понимаю. Оставлю тебя в покое','Марина · Спасибо. Мне и правда нужно время.',flag('marina.space'))
+  ])
+ ],sms)
+ scene(2,'friends.repair','Второй заход',mar,[brokenDate,D('friends.frames','help')],[
+  V('proof',['Марина · Я думала, ты опять пропадёшь. Спасибо за рамы. Что будем делать, если планы снова поменяются?'],[
+   O('call','Договоримся созваниваться перед выходом','Марина · Так мне спокойнее. Пойдём за кофе?',B('marina',{trust:1,resentment:-2},'После разговора мы нашли способ договариваться.')),
+   O('free','Лучше встречаться без обещаний','Марина · Тогда буду писать, только если уже рядом.',B('marina',{resentment:-1},'Мы не строим долгих планов.'))
+  ])
+ ])
+ const cake=[
+  gate(O('party','Загляну на праздник','Артём разрезает пирог. Первый кусок достаётся тебе.',B('artem',{closeness:2},'Ты был на моём дне рождения.')),coast),
+  O('text','Записать поздравление с шумом моря','Артём · Вот это звук! Поставлю на заставку к альбому.',B('artem',{sympathy:2},'Ты прислал шум прибоя.')),
+  gate({...O('gift','Подарить отпечаток в рамке · 350 RC','Артём · Это тот самый кадр? Завтра повешу над столом.',B('artem',{sympathy:2},'Ты выбрал снимок в подарок.')),cost:350},F('cash',350)),
+  O('no','Спасибо, не смогу. Хорошего праздника!','Артём · Увидимся в другой день!',B('artem',{respect:1},'Ты предупредил, что не придёшь.'))
+ ]
+ scene(2,'friends.birthday','День рождения Артёма',['artem'],[later('friends.sea',2,2),D('friends.road')],[
+  V('cold',['Артём · После того спора мы почти не общались. Сегодня у меня день рождения. Заходи к маяку в Адлере, попробуем ещё раз?'],cake,OR(D('friends.debate','denis'),D('friends.debate','out'))),
+  V('normal',['Артём · Сегодня у меня день рождения. Собираемся в Адлере у маяка, пирог уже едет. Честно, никаких подарков не нужно!'],cake)
+ ],sms)
+ scene(2,'friends.sergey','Последний кусок пирога',['sergey'],[D('friends.birthday','party')],[
+  V('work',['Сергей снимает пиджак и собирает со стола чашки.','Сергей · Управляю отелем. Видишь, даже здесь не могу спокойно пройти мимо посуды. Чем занимаешься?'],[
+   O('ask','Думаю о своём деле. С чего вы начинали?','Сергей · С ночной смены. Именно тогда видно, куда уходят деньги.',B('sergey',{respect:2},'Наш первый деловой разговор.'),flag('partner')),
+   O('party','Сегодня отдыхаю. Вам тоже советую','Сергей смеётся и оставляет чашки в покое.',B('sergey',{sympathy:2},'Ты напомнил мне про выходной.'))
+  ])
+ ])
+ scene(2,'friends.us','Ещё одна остановка',mar,[F('known','marina'),N(['flag','marina.space']),N(openDate),OR(D('friends.repair'),['promise',date,'kept'],D('friends.table'),D('friends.frames'))],[
+  V('talk',['Марина · Вот уже третий автобус пропускаем. То говорим о поездках, то замолкаем. Я иногда не понимаю, как тебя приглашать в следующий раз.'],[
+   O('friend','Давай дружить. С тобой можно быть собой','Марина · Тогда в субботу покажу тебе любимый двор.',B('marina',{closeness:2},'Мы решили дружить.')),
+   O('partner','Давай соберём путеводитель из твоих рисунков','Марина · Сначала обсудим авторство. Потом выберем кафе для первой встречи.',B('marina',{respect:2},'Мы задумали путеводитель.'),flag('partner')),
+   gate(O('date','Можно я приглашу тебя на свидание?','Марина · Можно. Только без компании и рабочих звонков.',B('marina',{romance:3},'Ты пригласил меня на свидание.')),['relation','marina','trust',2],['relation','marina','sympathy',1],['not',[['relation','marina','resentment',2]]]),
+   O('casual','Пиши, когда окажешься рядом','Марина · Будем ловить момент.',B('marina',{sympathy:1},'Мы оставили встречи спонтанными.')),
+   O('space','Мне пока нужно больше времени одному','Марина · Я услышала. Напишешь сам, когда захочешь.',flag('marina.space'),B('marina',{respect:1},'Ты обозначил границу.'))
+  ])
+ ])
+ scene(2,'friends.circle','Кому оставить вечер?',lex,[D('friends.road'),later('friends.sea',2),N(openDate)],[
+  V('circle',['Лекси · В телефоне уже столько планов. А что тебе самому хочется оставить в расписании?','Старые встречи и переписка останутся доступны.'],[
+   O('open','Оставлю вечер для встреч','Знакомые смогут предложить общие планы.',flag('social')),
+   O('work','Хочу встречаться по делу','В приоритете деловые предложения.',flag('partner')),
+   O('solo','Пойду один. Мне так хорошо','Для тебя останутся доступны самостоятельные занятия.',flag('solo'))
+  ])
+ ],main)
  return {profiles,events,legacy,facts,observeLife};
 }
 // END foundation636
@@ -11637,6 +11804,11 @@ function storyHint(s,v){
   if(!d['life.day'])return 'Свободный день'
   if(!v.available.some(e=>e.id==='life.plan'))return s.foundation.triggered.independent>=d['life.day'].day?'Планы на завтра':'Выбери занятие'
  }
+ if(c===1){
+  if(v.available.some(e=>e.id==='friends.birthday'))return 'Артём · день рождения'
+  if(d['friends.road']?.choice==='route'&&!s.adventure633?.trail)return 'Артём · Красная Поляна'
+  if(d['friends.sea']?.choice==='cafe'&&!d['friends.table'])return 'Встреча в Сочи'
+ }
  if(c===3)return 'Дальше · курортная жизнь'
  return v.available.find(e=>e.type==='main')?.title||chapterNames[c+1]
 }
@@ -11700,6 +11872,19 @@ function legacy637(kind){
  for(const o of ep.options)add(o.label,()=>{if(event('story449',kind,{id:ep.id,choice:o.id}))lifeStory()},primary)
  add('В другой раз',lifeStory)
 }
+function ride637(to){
+ const s=S(),name=M.life349Regions[to].name
+ if(today().region===to)return lifeStory()
+ sheet(name,'Одна поездка в сутки, до оплаты ночлега. Баланс '+fmt(s.cash))
+ for(const [mode,label] of [['bus','Автобус'],['taxi','Такси'],['car','Своя машина']]){
+  if(mode==='car'&&!s.life349?.car)continue
+  const q=M.life349Travel(s,to,mode)
+  if(q)add(label+' · '+q.km+' км · '+fmt(q.cost),()=>personalConfirm(name,q.cost,()=>{if(event('life349','travel',{to,mode}))lifeStory()},()=>ride637(to)),primary,!q.ready)
+ }
+ if(M.life349Night(s)||s.life349?.tripDay===s.day)add('Завершить день',endDay)
+ add('Подработка и смены',work)
+ add('Назад',lifeStory)
+}
 function lifeStory(){foundationBoard(false)}
 function dailyLinks637(s,v){
  const d=s.foundation?.done||{},r=today().region
@@ -11717,6 +11902,23 @@ function dailyLinks637(s,v){
  }
  if(!s.personal632?.arrival&&r==='adler'&&s.life349?.exploreDay)add('На набережной ищут телефон',()=>legacy637('personal632'))
  if(v.campaign.done<2)add(M.life349Regions[r].spot,walk637)
+ if(v.campaign.done>=1){
+  const next=M.adventure633View(s).current
+  if(d['friends.road']&&d['friends.road'].choice!=='no'&&next&&['invitation','trail','rival'].includes(next.id)){
+   if(next.ready)add(next.title,()=>legacy637('adventure633'),primary)
+   else add('Маршрут · '+M.life349Regions[next.region].name,()=>ride637(next.region),primary)
+  }
+  if(d['friends.sea']&&!d['friends.table']&&d['friends.sea'].choice!=='no'){
+   const to=d['friends.sea'].choice==='cafe'?'central':'adler'
+   if(r!==to)add('Встреча · '+M.life349Regions[to].name,()=>ride637(to))
+   else if(d['friends.sea'].choice==='later'&&s.day===d['friends.sea'].day)para('Завтра · Артём у маяка в Адлере.')
+  }
+  if(!d['pier.meet']||v.available.some(e=>e.id.startsWith('pier.')))add(d['pier.invite']?'Четверо у воды':'Артём · у причала',()=>foundationBoard())
+  if(r!=='adler'&&(s.foundation.promises['friends.gallery']?.status==='open'||s.foundation.flags.frames||v.available.some(e=>e.id==='friends.birthday')))add('К маяку · Адлер',()=>ride637('adler'))
+  if(s.foundation.flags.poster&&!d['friends.show']&&r!=='central')add('Кристина · показ в Сочи',()=>ride637('central'))
+  if(s.foundation.flags.fishing&&!d['friends.fish']&&r!=='mountain')add('Максим · Красная Поляна',()=>ride637('mountain'))
+  if(v.campaign.done===1&&!v.available.some(e=>e.id==='friends.circle')&&d['friends.road'])para('В ближайшие два дня можно провести время в городе, съездить в горы или побыть одному. Проверь сообщения перед закрытием суток.')
+ }
  // other links
  add('Карта и транспорт',travel)
  add('Завершить день',endDay)
@@ -11727,15 +11929,16 @@ function foundationBoard(pier=true,focus=''){
  const s=S(),v=M.foundationView(s);
  const belongs=e=>e.id.startsWith('pier.')===pier;
  const options=v.available.filter(belongs),ch=Math.min(v.campaign.done+1,3)
- const current=options.find(e=>e.id===focus)||options.find(e=>e.type==='main')||options.find(e=>e.chapter===ch)||options[0]
+ const urgent=options.find(e=>['friends.meet','friends.sorry','friends.birthday'].includes(e.id))
+ const current=options.find(e=>e.id===focus)||urgent||options.find(e=>e.type==='main')||options.find(e=>e.chapter===ch)||options[0]
  const available=pier?options:current?[current]:[];
  sheet(pier?'Встреча у причала':ch+' · '+chapterNames[ch],'День '+s.day+' · '+M.life349Regions[today().region].name+' · '+fmt(s.cash));
  if(!pier&&v.campaign.done===3)para('Первые три главы пройдены. Далее — «Курортная жизнь». Глава 4 пока недоступна. Можно жить в городе и продолжать встречи.');
  const story=v.history.filter(h=>h.title&&belongs(h)),last=story.at(-1);
  if(last?.result)para(last.result);
- for(const p of Object.values(v.promises))para(p.title+' · '+({open:'до конца дня '+p.due,kept:'выполнено',broken:'срок пропущен'})[p.status]);
+ for(const p of Object.values(v.promises))para(p.title+' · '+({open:'до конца дня '+p.due,kept:'выполнено',broken:'срок пропущен',cancelled:'отменено заранее'})[p.status]);
  for(const e of available){
-  const title=para((e.chapter?'Глава '+e.chapter+' · ':'')+e.title);
+  const title=para(e.id==='life.arrival'?'Прибытие':e.title);
   if(!pier){
    title.style.cssText='color:#ffdc8f;font-weight:bold'
    if(e.id==='life.arrival')storyPhoto('art/coast.webp','Побережье')
@@ -11747,8 +11950,9 @@ function foundationBoard(pier=true,focus=''){
   }).dataset.answer=o.id;
  }
  if(!pier){
+  for(const other of options)if(other!==current&&other.chapter===ch)add(other.title,()=>foundationBoard(false,other.id))
   dailyLinks637(s,v)
-  for(const other of options)if(other!==current)add(other.title,()=>foundationBoard(false,other.id))
+  for(const other of options)if(other!==current&&other.chapter!==ch)add(other.title,()=>foundationBoard(false,other.id))
  }
  if(pier&&!available.length&&last)para(last.day===s.day&&['pier.meet','pier.shot'].includes(last.id)?'Завтра проверь сообщения в телефоне.':'Встреча завершена. Можно продолжить свободную игру.');
  if(story.length){
@@ -11757,6 +11961,7 @@ function foundationBoard(pier=true,focus=''){
   rows.append(d);
  }
  add('Сообщения',()=>{close();RW330.openApp('messages')});
+ if(pier&&s.foundation?.done['life.plan'])add('Вернуться к встречам',lifeStory);
  add('К сюжету',campaignHub,primary);
 }
 window.addEventListener('rw-pier',()=>foundationBoard());

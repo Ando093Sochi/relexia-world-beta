@@ -577,5 +577,38 @@ test('15 · planned trip can be cancelled, and all assets remain available after
 test('campaign totals use actual data, not a count of choices',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events,main=rows.filter(e=>e.chapter>=1)
  console.log('campaign counts',JSON.stringify({events:main.length,main:main.filter(e=>e.type==='main').length,variants:main.reduce((n,e)=>n+e.variants.length,0),independent:rows.filter(e=>e.chapter===0).length}))
- a.equal(main.length,479)
+ a.equal(main.length,484)
+})
+
+
+// Chapter 13 refinement: daily load is based on actual actions, not dialog choices.
+test('13 refinement · closing work and rest days changes load once and survives replay',()=>{
+ const g=game();to13(g);g.pick('review','price.overload')
+ const rhythm=()=>g.s.foundation.stage13.rhythm
+ a.equal(rhythm().stress,20)
+ g.day();a.equal(rhythm().stress,20)
+ g.gig();a.equal(rhythm().stress,20);g.day()
+ a.equal(rhythm().stress,30);a.equal(rhythm().workDays,1)
+ g.walk();g.day();a.equal(rhythm().stress,20);a.equal(rhythm().recoveryDays,1)
+ a.equal(rhythm().days.length,3);a.equal(new Set(rhythm().days.map(d=>d.day)).size,3)
+ a.ok(g.scene('extra13.hobby'))
+ const cash=g.s.cash;g.pick('own','extra13.hobby');a.equal(g.s.cash,cash)
+ a.ok(!g.scene('extra13.hobby'));g.reload()
+})
+test('13 refinement · idle dates do not masquerade as recovery, reports and stress events are gated',()=>{
+ const g=game();to13(g);g.pick('review','price.overload')
+ a.ok(!g.scene('extra13.weekcheck'));a.ok(!g.scene('extra13.latecall'))
+ g.day();g.gig();g.day();g.gig();g.day()
+ a.equal(g.s.foundation.stage13.rhythm.stress,40)
+ a.ok(g.scene('extra13.latecall'))
+ const cash=g.s.cash;g.pick('protect','extra13.latecall');a.equal(g.s.cash,cash)
+ for(let i=0;i<4;i++)g.day()
+ a.equal(g.s.foundation.stage13.rhythm.stress,40)
+ a.ok(g.scene('extra13.weekcheck'));g.reload()
+})
+test('13 refinement · chapter end retains workload report without affecting chapter 14',()=>{
+ const g=game();finish13(g)
+ a.ok(g.s.foundation.outlook641.rhythm)
+ a.equal(g.s.foundation.outlook641.rhythm.recoveryDays,1)
+ a.equal(g.main()?.id,'gen.talk');g.reload()
 })

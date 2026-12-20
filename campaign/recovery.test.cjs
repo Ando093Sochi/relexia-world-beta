@@ -1057,3 +1057,90 @@ test('65.6 · friendship does not give access to dates, wrong district is not a 
  a.throws(()=>g.act('journey339','roomStay',{hotel,room}))
  a.ok(!g.main().options.some(o=>o.id==='address'));g.reload()
 })
+function family15(g,kind){
+ if(kind==='mentor'){
+  finish13(g);phone65(g,'start')
+  for(const c of ['talk','later','later','keep','mentor'])g.pick(c)
+ }else{marriage65(g);g.pick('adopt')}
+ for(const c of ['later','shared','plan','stay','practical','listen','own'])g.pick(c)
+ if(kind!=='mentor'){
+  for(let n=0;n<7;n++)g.day()
+  g.pick('enroll','extra14.school')
+  for(let n=0;n<60;n++)g.day()
+ }
+ g.pick('teach');g.pick('observe');g.day();g.gig()
+ for(const c of ['respect','hold','none','successor',kind==='mentor'?'mentor':'family'])g.pick(c)
+ g.pick();a.equal(g.view().campaign.done,14)
+ for(const c of ['review','skip','listen','review','none'])g.pick(c)
+}
+function staff65(g,id='ritsa'){
+ contract(g,id);g.act('ops239','activate',{id});g.act('hr249','activate',{id})
+ const h=g.s.econ229.contracts[id].hr249,p=h.people.find(v=>v.role===0)
+ if(p.skill<2)g.act('hr249','train',{id,n:p.n})
+ g.act('hr249','promote',{id,n:p.n});g.act('hr249','delegate',{id,value:true})
+}
+for(const key of ['hotel','international','realty','world','manager','creator','mentor','dynasty','happy']){
+ test('65.9 · ending / '+key+' and continued play',()=>{
+  const family=['mentor','dynasty','happy'].includes(key)
+  const g=game(family&&key!=='mentor')
+  if(family)family15(g,key);else start15(g)
+  const rich=['hotel','international','realty','manager','creator'].includes(key)
+  if(rich)g.s.cash=2000000000
+  if(['hotel','international','realty'].includes(key)){
+   for(const id of ['ritsa','global','don'])contract(g,id)
+  }
+  if(key==='manager')staff65(g)
+  if(key==='creator'){
+   const op=land(g)
+   for(let n=0;n<6;n++)stage(g,op)
+   op('open')
+  }
+  if(key==='world'){
+   for(const to of ['central','mountain']){g.day();g.act('life349','travel',{to,mode:'bus'})}
+  }
+  to15choice(g)
+  const before=JSON.stringify([g.s.econ229,g.s.bank279,g.s.build289,g.s.life349,g.s.cash])
+  final15(g,key)
+  a.equal(JSON.stringify([g.s.econ229,g.s.bank279,g.s.build289,g.s.life349,g.s.cash]),before)
+  g.day();a.ok(g.view().campaign.free)
+  if(!rich)g.reload()
+ })
+}
+test('65.9 · inheritance debits the player once, a deed moves an existing asset, tariff authority can be revoked',()=>{
+ const g=game(true);family15(g,'dynasty');to15choice(g);final15(g,'dynasty')
+ const p=g.s.foundation.family642.person,old=p.employment.balance
+ a.equal(phone65(g,'estate'),-1000);a.equal(p.employment.balance,old+1000)
+ a.throws(()=>phone65(g,'estate'));g.reload()
+ g.s.cash=200000000;g.act('life349','buyHome')
+ phone65(g,'deed');phone65(g,'signDeed')
+ a.ok(g.s.foundation.family642.person.home);a.equal(g.s.life349.homes.length,0)
+ a.throws(()=>phone65(g,'signDeed'))
+ staff65(g)
+ g.act('ops239','policy',{id:'ritsa',what:'price',value:140})
+ phone65(g,'delegate.ritsa');g.day()
+ a.ok(g.s.foundation.live65.mandate.decisions>0,JSON.stringify(Object.keys(g.s.econ229.last[0])))
+ a.ok(g.s.econ229.contracts.ritsa.ops239.price<=110)
+ phone65(g,'revoke');a.ok(!g.s.foundation.live65.mandate)
+})
+test('65.9 · paid HR training, common project, personal date, free play and multi-hotel accounting',()=>{
+ const g=game(true);family15(g,'dynasty');to15choice(g);final15(g,'dynasty')
+ if(process.env.SELF_QA_FIXTURE)fs.writeFileSync(process.env.SELF_QA_FIXTURE+'-family.json',JSON.stringify({version:1,events:g.log}))
+ g.s.cash=2000000000
+ contract(g,'global');contract(g,'don');staff65(g)
+ const id='ritsa',c=g.s.econ229.contracts[id]
+ phone65(g,'referral');phone65(g,'project.ritsa')
+ phone65(g,'date.walk')
+ const l=g.s.foundation.live65,b=l.business
+ const n=c.hr249.people.find(p=>p.skill===1).n
+ a.equal(g.act('hr249','train',{id,n}),-5000)
+ g.act('ops239','policy',{id,what:'price',value:110})
+ a.equal(b.projects,1);a.equal(b.last.success,true)
+ for(let i=0;i<90;i++){
+  if(l.date?.target===g.s.day)g.walk()
+  const before=g.s.cash
+  g.day()
+  const entries=g.s.econ229.books549.at(-1).rows
+  a.equal(entries.length,3);a.equal(g.s.cash-before,entries.reduce((n,r)=>n+r.amount,0))
+ }
+ a.equal(l.dates,3);a.equal(b.projects,1);a.equal(g.s.foundation.outlook643.ending,'dynasty')
+})

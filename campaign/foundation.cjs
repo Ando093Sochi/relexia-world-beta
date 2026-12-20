@@ -2881,7 +2881,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  // Only these four side scenes are repeatable; the main campaign and other one-shot events remain locked.
  for(const id of ['groupinvite','groupcancel','groupresult','groupconflict'])events.find(e=>e.id==='extra13.'+id).repeat=true
  const outings65={
-  walk:'Прогулка · выйди пешком на прогулку',
+  walk:'Встречаемся на прогулке',
   restaurant:'Ужин · заселись в отель района и оплати ресторан (1 200 RC)',
   travel:'Выезд · приезжай в район в этот день',
   tour:'Экскурсия · оплати экскурсию в разделе прогулок (3 500 RC)'
@@ -3424,7 +3424,22 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   O('meet','Выделить время на прогулку или осмотр','Выполни реальное действие; при изменении планов можно отказаться.')])
  her15('legacy','Наследие','relex',[eligible643,last643,final643,'Релекс · Мы сохраняем не только победы. Долги, договоры, отношения, обещания и имущество продолжают существовать.'],[
   O('keep','Сохранить свою историю','В финале не будет автоматической награды, очистки долгов или смены владельца.')],[f15('eveningReady')])
- const end643=(key,extra=[])=>V(key,[endings643[key][0],endings643[key][1],last643,cash640,fam642,route643,final643,'Лекси · Это только начало. Мир остаётся открытым.'],
+ // Twelve written closing scenes. Reports below are facts, not additional scenes.
+ const scenes65={
+  hotel:'В холле звонят сразу три телефона. Ты тянешься к ближайшему, но портье уже поднял трубку. Впервые за сезон можно просто сесть в кресло у окна и посмотреть, как работает сеть.',
+  realty:'На столе три связки ключей. Артём снимает их крупным планом, а потом просит отвести его туда, где из окна видно море. О ценах за метр он сегодня не спрашивает.',
+  international:'Денис разворачивает на капоте карту. На полях два списка дежурных, по одному с каждой стороны границы. «В следующий раз, — говорит он, — проедем этот путь без папки с договорами».',
+  finance:'За завтраком ты снова открываешь выписку. На этот раз можно не считать, хватит ли до пятницы. Ты закрываешь телефон и впервые дочитываешь газету до последней полосы.',
+  dynasty:'Алекс возвращает семейный альбом. В конце вклеен первый собственный план на год. «Можно я начну с другого города?» На полях ты оставляешь место для обратного адреса.',
+  mentor:'Никита приносит свой расчёт. В середине страницы он зачеркнул твоё решение и подписал другое. Ты уже берёшь карандаш, но просишь его сначала объяснить ход мысли.',
+  world:'В автобусе тебя принимают за местного и спрашивают дорогу. Ты показываешь короткий путь, а сам идёшь длинным, через знакомый двор, в котором когда-то заблудился.',
+  professional:'Новичок на смене спрашивает, как ты успеваешь замечать мелочи. Ты передаёшь ему блокнот. На первой странице до сих пор записана твоя собственная первая ошибка.',
+  manager:'Руководитель кладёт на стойку готовый график. В нём нет твоего почерка. Ты впервые спрашиваешь не о замене на завтра, а о том, кому давно пора в отпуск.',
+  creator:'Ты останавливаешься там, где когда-то торчал колышек геодезиста. Теперь на этом месте входная дверь. Внутри кто-то долго и старательно вытирает ноги о новый коврик.',
+  happy:'Телефон светится на краю стола. Ты переворачиваешь его экраном вниз и просишь рассказать всё с начала. Самая важная часть вечера только начинается.',
+  newlife:'Утром на причале ты находишь знакомую скамью. В первый день здесь пришлось решать, куда идти. Сегодня можно остаться, пока не уйдёт последний катер.'
+ }
+ const end643=(key,extra=[])=>V(key,[endings643[key][0],scenes65[key],endings643[key][1],last643,cash640,fam642,route643,final643,'Лекси · Это только начало. Мир остаётся открытым.'],
   [O('free','Продолжить в свободном мире','Кампания завершена. Деньги, активы, сюжетные решения и текущие обязательства сохранены.')],...extra)
  her15('end','Это только начало','lexi',[
   ...Object.keys(endings643).filter(k=>k!=='newlife').map(k=>end643(k,[D('heritage.choice',k),qual15(k)])),end643('newlife')])
@@ -3760,6 +3775,63 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   l.today.deal={text,weight:success?2:-2}
   emit([B('sergey',{trust:success?1:-1},text),message('sergey',text+'. '+(success?'Спасибо за работу.':'Обсудим новую задачу через пару дней.'))],'offer65.result')
  }
+ function succession65(s,x,add){
+  const f=x.family642,p=f?.person,l=x.live65
+  if(!x.outlook643||!p||!adult642(s,x))return
+  const offer=(id,label,note,fn)=>add(id,label,note,fn,'Преемник · '+p.name)
+  const job=p.employment
+  if(p.kind!=='mentor'&&p.independent&&job){
+   if(!p.inheritance&&s.cash>=1000)
+    offer('estate','Передать 1 000 RC из кошелька','Безвозвратная передача взрослому ребёнку. Обязательства остаются у тебя.',()=>{
+     job.balance+=1000;p.inheritance={day:s.day,cash:1000}
+     return -1000
+    })
+   if(p.inheritance)offer('transferred','Передано · 1 000 RC','День '+p.inheritance.day+'. Учтено на личном счёте.')
+   const region=place(s),life=life349State(s),repair=life.repairs?.[region]
+   if(!p.home&&life.homes.includes(region)&&(!repair||repair.end<=s.day)){
+    if(l.deed!==region)offer('deed','Подготовить передачу жилья',lifeName(region)+' · квартира перейдёт взрослому ребёнку.',()=>{l.deed=region})
+    else{
+     offer('signDeed','Подтвердить передачу жилья','Твой список собственности уменьшится. Вместе с квартирой перейдёт ремонт. Действие необратимо.',()=>{
+      p.home={region,day:s.day,repair:repair??null}
+      life.homes.splice(life.homes.indexOf(region),1)
+      if(repair)delete life.repairs[region]
+      if(l.home===region)delete l.home
+      if(f.address===region)f.address=null
+      delete l.deed
+     })
+     offer('cancelDeed','Отменить передачу',null,()=>{delete l.deed})
+    }
+   }
+   if(p.home)offer('homeReceipt','Жильё наследника',lifeName(p.home.region)+' · передано в день '+p.home.day)
+  }
+  if(l.mandate){
+   const a=l.mandate
+   offer('revoke','Вернуть контроль над тарифом',econ229Data[a.id].name+' · решений преемника '+a.decisions+'. Кадровый график не изменится.',()=>{delete l.mandate})
+  }else if(p.projects||p.independent){
+   for(const id of delegated641(s).filter(id=>econ229Open(s,id)))
+    offer('delegate.'+id,'Поручить тариф · '+econ229Data[id].name,
+     'Когда ты на объекте, преемник раз в неделю меняет тариф в пределах 90–110% по загрузке. Отозвать можно здесь.',()=>{
+      l.mandate={id,start:book640(s)[id].start,next:s.day,decisions:0}
+     })
+  }
+ }
+ function successionDay65(s,x,day,emit){
+  const l=x.live65,a=l.mandate
+  if(!a)return
+  const c=book640(s)[a.id]
+  if(!c||a.start!==c.start||!delegated641(s).includes(a.id)){
+   delete l.mandate;return
+  }
+  if(day<a.next||!econ229Open(s,a.id))return
+  const row=s.econ229?.last?.find(v=>v.id===a.id)
+  if(!row||!row.rooms||!Number.isFinite(row.sold))return
+  a.next=day+7
+  const rate=row.sold/row.rooms,value=rate<.55?90:rate>.85?110:100
+  if(c.ops239.price===value)return
+  ops239Event(s,{t:'ops239',kind:'policy',day:s.day,id:a.id,what:'price',value})
+  a.decisions++;a.last={day:s.day,value,sold:row.sold,rooms:row.rooms}
+  emit([message('sergey',x.family642.person.name+' меняет тариф · '+econ229Data[a.id].name+' · '+value+'%.')],'family65.rate')
+ }
  function socialMenu(s,x){
   const rows=[],l=x.live65
   const add=(id,label,note,run,section='Сегодня')=>rows.push({id,label,note,run,section})
@@ -3777,6 +3849,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   romance65(s,x,add)
   household65(s,x,add)
   business65(s,x,add)
+  succession65(s,x,add)
   for(const [tag,c] of Object.entries(l.circles||{}))
    add('club.'+tag,tag,names651(c.members)+' · '+(c.warmth>0?'рады видеть тебя':c.warmth<0?'ждут, что ты сдержишь слово':'знакомятся'),null,'Компании')
   for(const id of people651){
@@ -3826,6 +3899,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   l.last=day
   dateDay65(s,x,day,emit)
   householdDay65(s,x,day,emit)
+  successionDay65(s,x,day,emit)
   reputation65(s,x,day)
   const group=circle651(x)?.invite
   if(committed65(x)&&group?.status==='kept'&&group.closed===day&&!group.people.includes('marina')){

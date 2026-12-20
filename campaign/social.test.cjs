@@ -153,3 +153,51 @@ test('65.8 · overdue project reduces trust once, no fine, independent work stay
  a.equal(b.trust,-1);a.equal(b.last.success,false);a.equal(g.s.cash,cash)
  a.ok(g.has('project'));paidShift(g);a.ok(g.s.cash>cash);g.reload()
 })
+test('65.9 · 30 / 90 / 365 / 1000 days, rolling histories, save growth and replay',()=>{
+ const g=play(),q=joinCircle(g),l=g.x.live65,cash=g.s.cash,day=g.s.day
+ const start=performance.now(),metrics=[]
+ let invitations=0
+ for(let n=1;n<=1000;n++){
+  if(q.invite?.status==='offered'){
+   g.pick('extra13.groupinvite','decline')
+   invitations++
+  }
+  if(q.conflict?.status==='open')g.pick('extra13.groupconflict','space')
+  g.day()
+  if(![30,90,365,1000].includes(n))continue
+  const save=JSON.stringify({version:1,events:g.events})
+  const bytes=Buffer.byteLength(save),sample=performance.now()
+  g.reload()
+  const replay=Math.round(performance.now()-sample)
+  metrics.push({days:n,operations:g.events.length,bytes,replayMs:replay,messages:g.x.messages.length,invitations})
+  a.equal(g.s.day,day+n);a.equal(q.days,n);a.equal(g.s.cash,cash)
+  a.equal(g.x.stage13.npc648.history.length,14)
+  a.ok(q.history.length<=24);a.ok(g.x.messages.length<130)
+  a.ok(Object.values(l.people).every(p=>p.memories.length<=6))
+  a.ok(g.events.length<n*2+350);a.ok(bytes<150000)
+  a.ok(M.foundationView(g.s).campaign.free)
+ }
+ a.ok(invitations>40&&invitations<250)
+ console.log('LONG_RUN',JSON.stringify(metrics),'elapsedMs',Math.round(performance.now()-start))
+ if(process.env.SELF_QA_FIXTURE){
+  fs.writeFileSync(process.env.SELF_QA_FIXTURE+'-long.json',JSON.stringify({version:1,events:g.events}))
+  fs.writeFileSync(process.env.SELF_QA_FIXTURE+'-metrics.json',JSON.stringify(metrics,null,2))
+ }
+})
+test('65.9 · zero cash, no business, no partner, quiet free play and booked plans',()=>{
+ const g=play();g.s.cash=0
+ const q=joinCircle(g)
+ for(let i=0;i<90;i++)g.day()
+ a.equal(g.s.cash,0);a.equal(q.days,90)
+ a.equal(g.x.family642.status,'independent');a.ok(!g.x.family642.person)
+ a.ok(!g.has('groceries')&&!g.has('estate')&&!g.has('date.walk'))
+ a.equal(Object.keys(M.econ229State(g.s).contracts).length,0)
+ g.gig();a.ok(g.s.cash>0)
+})
+test('65.9 · UI version, actual RW39 bytes, service worker and install metadata agree',()=>{
+ const release=require('../play/mobile-release.json')
+ a.equal(release.economy,require('node:crypto').createHash('sha256').update(html.slice(start,html.indexOf('</script>',start))).digest('hex'))
+ a.ok(html.includes('ОДИНОЧНАЯ ИГРА · '+release.version))
+ a.equal(html.split('RELEXIA WORLD · '+release.version).length,3)
+ a.ok(fs.readFileSync('play/sw.js','utf8').includes("cache=prefix+'"+release.variant+"'"))
+})

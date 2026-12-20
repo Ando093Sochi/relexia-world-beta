@@ -34,5 +34,5 @@ async function run(browser,width){
 }
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']})
- try{for(const width of [320,360,390])await run(browser,width)}finally{await browser.close()}
+ try{for(const width of [320,360,390,430])await run(browser,width)}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -178,3 +178,8 @@ test('personal storyline saves choices, unlocks episodes chronologically and rem
  a.throws(()=>choose(s,'home','friends'));
  a.equal(M.personal632View(JSON.parse(JSON.stringify(s))).ending,'friends');
 });
+
+test('personal story distinguishes reconciliation from a solitary ending',()=>{
+ const state=()=>({campaign84:{done:true},personal632:{arrival:{choice:'leave',day:1},promise:{choice:'cancel',day:2},rumor:{choice:'accuse',day:3},mountains:{choice:'stay',day:4},letter:{choice:'ignore',day:5},home:{choice:'friends',day:6}}});
+ const s=state();a.equal(M.personal632View(s).ending,'rebuild');s.personal632.home.choice='alone';a.equal(M.personal632View(s).ending,'alone');a.equal(M.personal632View(s).done,6);
+});

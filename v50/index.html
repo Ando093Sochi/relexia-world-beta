@@ -7363,7 +7363,7 @@ function drawBase(){
  if(scene==='street'&&night){let g=c.createRadialGradient(240,273,1,240,273,114);g.addColorStop(0,'#ffb54d99');g.addColorStop(1,'#ffbb6400');rect(118,149,244,246,g)}
  backDirty=false;
 }
-let contacts=[],sample=0,sampleFrames=0,renderFps=0;
+let tourPending=false,contacts=[],sample=0,sampleFrames=0,renderFps=0;
 function draw(time){
  contacts=[];if(!sample)sample=time;sampleFrames++;if(time-sample>1400){renderFps=Math.round(sampleFrames*1000/(time-sample));sample=time;sampleFrames=0}
  if(!draw50(time)){if(backDirty)drawBase();c=canvas.getContext('2d');c.setTransform(1,0,0,1,0,0);c.drawImage(base,0,0);c.setTransform(D*scale,0,0,D*scale,D*dx,D*dy)
@@ -7383,7 +7383,7 @@ if(serviceZone2D){const v=serviceZone2D,people=[...v.staff.map((role,i)=>({staff
  if(drag?.moved){c.setTransform(D,0,0,D,0,0);ellipse(drag.x,drag.y,36,36,'#10374666');ellipse(drag.x+drag.vx*26,drag.y+drag.vy*26,16,16,'#ffdf95')}
 }
 function tick(time){
- requestAnimationFrame(tick);if(window.RitsaActive||document.hidden||!RW42.isHome()||intro.open){lastActive=false;return}
+ requestAnimationFrame(tick);if(window.RitsaActive||tourPending||document.hidden||!RW42.isHome()||intro.open){lastActive=false;return}
  if(!lastActive){lastActive=true;sample=0;sampleFrames=0;resize();sync()}
  let dt=Math.min(.24,(time-st)/1000);if(time-st<(prefs.quality==='low'?46:31)&&frame)return;st=time;
  if((scene==='room'||extra==='preview')&&(layer.hidden||view50?.settled)&&frame&&!backDirty&&!goal&&!drag&&!keys.size&&!player.step&&panel.hidden&&time-entrance>400){sampleFrames=sample=renderFps=0;return}
@@ -8093,14 +8093,14 @@ if(window.RitsaNext){
  }
  const photoLaunch=add('Фото Рицы',startPhoto,'',false,trail)
  photoLaunch.id='ritsaPhotoLaunch'
- const defaultTour=()=>{if(localRitsa())new URLSearchParams(location.search).get('photo')==='1'?startPhoto():startTour(true)}
+ const defaultTour=()=>{tourPending=false;if(localRitsa())new URLSearchParams(location.search).get('photo')==='1'?startPhoto():startTour(true)}
  const launch=add('Рица 3D',startTour,'',false,trail)
  launch.id='ritsaLaunch'
  const rwCoastButton=add('Карта курортов',()=>startTour(true),'',false,trail)
  rwCoastButton.id='coastLaunch'
  RELEXIA50.register({id:'ritsa-next',label:'Грейс Рица · прогулка 3D',open:startTour})
- intro.addEventListener('close',()=>setTimeout(defaultTour,120))
- if(S().journey330?.path&&localRitsa()&&ritsa()&&!intro.open)setTimeout(defaultTour,60)
+ intro.addEventListener('close',()=>{tourPending=true;setTimeout(defaultTour,120)})
+ if(S().journey330?.path&&localRitsa()&&ritsa()&&!intro.open){tourPending=true;setTimeout(defaultTour,60)}
 }
 
 })();

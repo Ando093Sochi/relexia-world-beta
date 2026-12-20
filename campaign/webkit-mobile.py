@@ -281,7 +281,7 @@ if '--nine' in sys.argv:
     assert js(panel+".innerText.includes('9/15')")
     expected=js(state+'.cash')
 ready('!!navigator.serviceWorker.controller')
-cache = js("(await caches.keys()).find(k=>k.endsWith('63.9-opportunities-r2'))")
+cache = js("(await caches.keys()).find(k=>k.endsWith('64.0-recovery-10'))")
 assert cache
 requests = js(f"(await (await caches.open({json.dumps(cache)})).keys()).map(q=>new URL(q.url).pathname)")
 assert all('/'+file in requests for file in ('','index.html','mobile-release.json','manifest.webmanifest','icon-192.png','art/coast.webp'))

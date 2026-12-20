@@ -389,6 +389,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   if(e.t==='personal399'&&e.kind==='study')t.study=s.day;
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
+  if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
   if(x.done['love.album']){
    const a=x.activities639??={}
@@ -1579,6 +1580,202 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   ['reserve','Резерв предприятия','relex',P('operating'),'Зафиксируй цель без перевода средств.',{month:'Месяц расходов',quarter:'Квартал'},[deal639]],
   ['strategy','Стратегия развития','lexi',P('risk'),'Что сохранить на следующий сезон?',{quality:'Качество',capital:'Капитал',scale:'Масштаб'},[D('big.risk')]]
  ])
+ // 64.0 · read native contracts and accounts. Only the operation journal changes money.
+ const book640=s=>econ229State(s).contracts
+ const keys640=s=>Object.keys(book640(s))
+ const mode640={owner:'собственность',lease:'аренда',manager:'управление',units:'номера'}
+ const active640=s=>keys640(s).filter(k=>book640(s)[k].mode!=='units')
+ const risk640=(s,x)=>{
+  const b=bank279Summary(s)
+  if(b.arrears||b.operatingDebt||b.workout)return 'due'
+  if(active640(s).length)return 'hotel'
+  if(b.deposits||b.fund||keys640(s).length||Object.keys(s.build289?.projects||{}).length)return 'invest'
+  if(s.cash<finance(s).required)return 'short'
+  if(s.career.role&&s.career.shifts)return 'staff'
+  return 'quiet'
+ }
+ function snap640(s,x){
+  const b=bank279Summary(s),life=life349State(s),days=s.balance419?.days||[]
+  const last=days.at(-1),rows=(s.econ229?.books549||[]).findLast(d=>d.day===last?.day)?.rows||[]
+  const sum=k=>rows.reduce((n,r)=>n+r[k],0)
+  return {day:s.day,cash:s.cash,bank:b.debt,arrears:b.arrears,owing:b.operatingDebt,deposit:b.deposits,fund:b.fund,
+   personal:x.loan&&!x.loan.repaid?x.loan.amount:0,property:b.property,contracts:keys640(s).map(id=>[id,book640(s)[id].mode]),
+   homes:[...life.homes],car:life.car?.id||null,sites:Object.keys(s.build289?.projects||{}),shifts:s.career.shifts,
+   trust:x.npc.marina.trust,standing:rep639(x),income:last?.wages||0,turnover:sum('gross'),cost:sum('opex'),result:sum('amount'),
+   services:sum('revenue')-sum('cogs')-sum('waste'),closed:last?.day||0,interest:b.interestPaid}
+ }
+ // Contractual cash schedule under timely payment. Native rounding and payment order,
+ // without pretending there will be shifts, new bookings or a sale of the fund.
+ function forecast640(s){
+  const b=bank279State(s),loans=(b?.loans||[]).map(l=>({...l})),night=finance(s).night
+  let paid=0,mature=0,low=0
+  const lines=[]
+  for(let i=1;i<=90;i++){
+   const day=s.day+i-1
+   for(const l of loans){
+    if(!bank279Debt(l))continue
+    l.interest+=Math.ceil(l.principal*l.rate/36500)
+    if(day>=l.nextDue){
+     l.duePrincipal=Math.min(l.principal,l.duePrincipal+(day+1>=l.end?l.principal:l.principalPay))
+     l.dueInterest=l.interest;l.nextDue+=30
+    }
+    paid+=bank279Arrears(l)
+    l.principal-=l.duePrincipal;l.interest-=l.dueInterest;l.duePrincipal=l.dueInterest=0
+   }
+   for(const d of b?.deposits||[])if(day+1===d.end)mature+=d.amount+Math.floor(d.amount*d.rate*(d.end-d.start)/36500)
+   const left=s.cash+mature-paid-econ229State(s).debt-i*night
+   low=Math.min(low,left)
+   if([7,30,90].includes(i))lines.push({days:i,paid,mature,stay:i*night,left,gap:-low})
+  }
+  return lines
+ }
+ const cash640=(s,x)=>{
+  const p=snap640(s,x)
+  return 'Кошелёк '+p.cash+' RC. Вклады '+p.deposit+', фонд по текущей цене '+p.fund+'. Банку '+p.bank+' (включая просрочку '+p.arrears+'), операционный долг '+p.owing+'. Друзья должны тебе '+p.personal+' RC.'
+ }
+ const result640=(s,x)=>{
+  const p=snap640(s,x)
+  if(!p.closed)return 'Первый отчёт появится после закрытия суток.'
+  const staff=s.econ229?.last?.filter(r=>['owner','lease'].includes(r.mode))||[]
+  const payroll=staff.reduce((n,r)=>n+(r.staff??Math.round(econ229Forecast(r.id,book640(s)[r.id]?.scenario||'base',r.month||econ229Calendar(p.closed).month).staff/econ229Forecast(r.id,book640(s)[r.id]?.scenario||'base',r.month||econ229Calendar(p.closed).month).days)),0)
+  return 'Закрытый день '+p.closed+' · личный заработок '+p.income+' RC. Свои и арендованные отели · оборот '+p.turnover+', эксплуатация '+p.cost+'. ФОТ внутри расходов '+(staff.length&&Number.isFinite(payroll)?'≈ '+payroll:'см. смету')+'. По всем договорам результат '+p.result+', отдельно маржа услуг '+p.services+' RC.'
+ }
+ const flow640=s=>forecast640(s).map(q=>q.days+' дн. · банку '+q.paid+', возврат вкладов '+q.mature+', жильё '+q.stay+', остаток '+q.left+', пик нехватки '+q.gap+' RC.').join(' ')
+ const scope640='Стресс-сценарий без новых доходов. По одной ночи в текущем районе за сутки, платежи по графику, операционный долг сразу. Будущий оборот и расходы бизнеса, еда и поездки не включены.'
+ const receipts=(x,ch)=>x['stage'+ch]?.proof||{}
+ const mark=(ch,key)=>['fact','receipt640',ch,key]
+ facts.receipt640=(s,x,ch,key)=>key.split('|').some(k=>receipts(x,ch)[k])
+ facts.risk640=(s,x,k)=>risk640(s,x)===k
+ facts.eligible640=(s,x,k)=>({
+  hotel:active640(s).length>0,team:rep639(x)>=3&&x.npc.denis.trust>=0&&x.promises['venture.report']?.status!=='broken',
+  friend:x.npc.artem.trust>=0&&!x.npc.artem.resentment&&!Object.values(x.promises).some(p=>p.who==='artem'&&p.status==='broken'),
+  ready:finance(s).funded,leader:s.career.shifts>=3||!!active640(s).length,low:(s.personal399?.energy??100)<45
+ })[k]
+ const eligible=k=>F('eligible640',k)
+ const rec640=(ch,k)=>(s,x)=>{
+  const r=receipts(x,ch)[k]
+  return r?'День '+r.day+' · '+r.text+' · '+(r.delta>0?'+':'')+r.delta+' RC.':''
+ }
+ function record640(s,x,e,before,shift,delta,emit){
+  if(e.kind==='choose636'){
+   const ch={'dark.news':10,'again.morning':11,'scale.route':12}[e.id]
+   if(ch)x['stage'+ch]={open:snap640(s,x),proof:{},earned:0,meals:0}
+   const end={'dark.end':10,'again.end':11,'scale.end':12}[e.id]
+   if(end)x['stage'+end].close=snap640(s,x)
+   if(e.id==='dark.decision'){x.stage10.plan={cash:s.cash,day:s.day};delete x.stage10.proof.managed}
+   if(e.id==='dark.end')x.stage10.ending=x.done[e.id].variant
+   if(e.id==='again.end')x.stage11.method=x.done['again.improve'].choice
+   if(e.id==='scale.end')x.outlook640={crisis:x.stage10.ending,recovery:x.stage11.method,goal:e.choice,
+    strategy:x.done['scale.route'].choice,family:x.done['again.home'].choice,priority:x.done['scale.price'].choice,
+    finances:x.stage12.close,open:Object.keys(x.promises).filter(k=>x.promises[k].status==='open'),loan:x.stage12.close.personal}
+   return
+  }
+  const ch=x.stage12?12:x.stage11?11:10,t=x['stage'+ch]
+  if(!t||t.close)return
+  const type=e.t,k=e.kind,id=e.id,row=s.log.at(-1)
+  const put=(...keys)=>{for(const key of keys)t.proof[key]={day:before.day,text:row?.desc||k||type,delta,...(id?{id}:{})}}
+  const paid=shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')
+  if(paid){
+   put(shift?'shift':'gig','paid')
+   t.earned+=delta
+   if(place(s)==='mountain')put('mountain')
+   if(ch===11&&x.done['again.terms']){
+    if(t.proof.delivery)put('repeat')
+    else put('delivery')
+   }
+  }
+  if(type==='life349'&&['explore','travel','sleep'].includes(k)){
+   put(k)
+   if(k==='explore'&&e.kindOf==='walk')put('walk')
+  }
+  if(type==='personal399'&&k==='study')put('study')
+  if(type==='bank279'&&['pay','restructure','deposit','workout','recover','withdraw'].includes(k))put(k)
+  if(type==='econ229'){
+   if(k==='payDebt')put('pay')
+   if(k==='sign')put('sign')
+   if(['sellUnit252','sellRitsa251','accept255'].includes(k)&&delta>0)put('sale')
+   if(k==='exit')put('exit')
+  }
+  if(type==='hr249'&&k!=='activate')put('staff',k)
+  if(type==='ops239'&&k==='policy'&&before.policy!==e.value)put('policy',e.what)
+  if(type==='ops239'&&k==='repair')put('repair')
+  if(type==='day'){
+   const rows=s.econ229?.books549?.at(-1)
+   if(rows?.day===before.day&&rows.rows.length){
+    const net=rows.rows.reduce((n,v)=>n+v.amount,0)
+    t.proof.closed={day:before.day,text:'Расчёт договоров',delta:net}
+    const impact=t.proof.policy||t.proof.staff||t.proof.repair||t.proof.sign
+    if(impact&&rows.rows.some(r=>r.id===impact.id))t.proof.managed={day:before.day,text:'После изменений · '+econ229Data[impact.id].name,delta:rows.rows.find(r=>r.id===impact.id).amount,id:impact.id}
+   }
+  }
+  if(ch===10&&t.plan){
+   if(paid)put('work')
+   if(k==='explore'&&type==='life349'&&delta===0&&finance(s).funded)put('thrift')
+   if(type==='econ229'&&['payDebt','exit','sellUnit252','sellRitsa251','accept255'].includes(k)||type==='bank279'&&k==='pay'&&delta<0)put('cut')
+   if(t.proof.managed?.day>=t.plan.day&&type==='day')t.proof.turn=t.proof.managed
+  }
+  // 640 operations
+ }
+ const dark=arc(10,'dark','big.end')
+ const opt640=(ch,id,title,who,lines,options,...terms)=>task(ch,'extra'+ch+'.'+id,title,[who],
+  [D(({10:'dark.news',11:'again.morning',12:'scale.route'})[ch]),...terms],[V('base',[lines].flat(),options)])
+ const routes640=(o)=>Object.entries(o).map(([k,[label,reply]])=>O(k,label,reply))
+ const direction640=(s,x)=>'В прошлом сезоне · '+(x.done['big.end']?.label||x.history.findLast(h=>h.id==='big.end')?.label||'свободный план')+'. '+x.outlook639.exposure
+ dark('news','Плохие новости','relex',[
+  ...Object.entries({
+   due:'Банк прислал выписку. Сначала отдели просрочку от будущих платежей. Они уже входят в остаток долга.',
+   hotel:'Виктор · Прежде чем бронировать следующий корпус, покажи, сколько у нас остаётся с проданной ночи. Загрузка сама по себе зарплату не платит.',
+   invest:'Денис · Покупатель просит ответ сегодня. У тебя деньги в активах. Чем будешь платить за жизнь, пока сделка не закрыта?',
+   short:'Лекси · На привычную неделю уже не хватает. Взнос за трудоустройство с тебя никто брать не должен.',
+   staff:'Сергей · На следующую неделю смены пока не подтверждаю. У тебя есть запасной вариант, если график изменится?',
+   quiet:'Лекси · Поездка и новый проект попали на одни даты. Сколько можно потратить, если до конца месяца ничего не придёт?'
+  }).map(([id,line])=>V(id,[direction640,line,cash640],[O('review','Сначала проверю выписку','Ты достаёшь последние чеки.'),O('delay','Приторможу с новыми планами','До расчёта ты не обещаешь денег.',flag('pause640'))],F('risk640',id)))
+ ])
+ dark('audit','Куда уходят деньги','relex',[result640,cash640,scope640,flow640],
+  [O('week','Проверять раз в неделю','Лекси напомнит о запасе завтра.',delay(1,message('lexi','Посмотри, что за сутки поменялось в кошельке.'))),O('season','Считать до конца сезона','Зафиксирован исходный баланс. В следующей главе сравним его с фактом.')])
+ dark('talk','Серьёзный разговор','denis',[
+  V('broken',['Денис · Ты обещал сводку. Я ждал до ночи. Как мне теперь звать тебя к владельцу?'],[reply('sorry','Подвёл. Следующий расчёт покажу с чеками','denis','Сначала закрой реальную смену.',{resentment:-1}),O('solo','Пойду своим путём','Новое обязательство не возникло.')],['promise','venture.report','broken']),
+  V('open',[(s,x)=>'Денис · '+(x.loan&&!x.loan.repaid?'Долг друга не считай живыми деньгами. ':'')+'Можно сверить цифры. За тебя подписываться не буду.'],[
+   gate(reply('help','Сверим вдвоём после смены','denis','Денис · Жду твой фактический заработок.',{respect:1}),eligible('team')),
+   reply('tell','Сергей, покажу тебе, где не сходится график','sergey','Сергей предложит практику.',{trust:1}),O('solo','Сначала разберусь сам','Ты сохранил подробности при себе.')])
+ ])
+ dark('plan','План спасения','lexi','На салфетке две колонки. Слева расходы, от которых можно отказаться. Справа то, что принесёт деньги уже сегодня.',[
+  gate(O('hotel','Проверить цену и загрузку','Установи другой тариф или рекламу и закрой сутки.'),eligible('hotel')),
+  O('job','Искать смену или поручение','Подойдут только оплаченные задания.'),O('debt','Проверить долг и продажу имущества','В банке проверь платёж. Перед продажей изучи комиссию.'),O('save','Оставить только необходимое','Если недельный резерв цел, выбери бесплатную прогулку.')])
+ dark('offer','Старый знакомый','sergey',[
+  V('lead',['Сергей · Помнишь утренний заезд? Теперь нужна пара глаз на расходах. Готов посмотреть смену целиком?'],[reply('lead','Возьмусь за сверку','sergey','Сергей ждёт ведомость после закрытия.',{respect:1}),O('no','Только подменю на стойке','Полномочия остаются прежними.')],eligible('leader')),
+  V('first',['Сергей · Вакансию директора без опыта не обещаю. Есть подмена и задача от наставника.'],[O('try','Покажи задачи','В разделе поручений проверь требования.'),O('no','Не хочу брать смену заранее','Можно выбрать день позже.')])])
+ dark('home','Не только деньги','lexi',[
+  V('pair',[(s,x)=>'Марина · Я видела, как ты засыпаешь над чеками. '+(x.address639?'Давай дома, без ресторана?':'Пройдёмся до моста?')],[reply('yes','Оставлю нам вечер','marina','Марина · Тогда жду без телефона.',{closeness:1}),reply('later','Сегодня не успеваю. Предупреждаю сейчас','marina','Марина переносит встречу.',{trust:1})],pair),
+  V('alone',[(s,x)=>'Лекси · Энергия '+(s.personal399?.energy??100)+'/100. На усталости легко перепутать выручку с тем, что можно потратить.'],[O('off','Освободить вечер','Для отдыха открой распорядок.'),O('work','Оставить время под работу','Силы изменит сама смена.')])])
+ dark('friend','Друг рядом','artem',[
+  V('near',['Артём · Есть термос и две кружки. Могу дойти с тобой до воды.'],[reply('walk','С меня маршрут','artem','Артём · Жду на прогулке.',{sympathy:1}),O('no','Спасибо, хочу тишины','Артём убирает вторую кружку.')],eligible('friend')),
+  V('apart',['Артём · В прошлый раз я прождал зря. Пока давай без обещаний.'],[reply('sorry','Я понимаю. Можно потом написать?','artem','Артём · Давай, как будешь на месте.',{resentment:-1}),O('no','Хорошо, не давлю','Вы оставляете друг другу время.')])])
+ dark('decision','Трудное решение','relex',[(s,x)=>'В плане · '+x.history.findLast(h=>h.id==='dark.plan').label+'. Дальше нужен поступок и закрытие дня. Если планы поменяются, учтём фактический результат.'],[
+  gate(O('manage','Удержать объект','Измени тариф, рекламу или штат. Закрой день.'),eligible('hotel')),
+  gate(O('joint','Взяться за сверку с Денисом','Заработай на смене или поручении и передай итог.', ['promise','control640',{who:'denis',days:2,title:'Передать расчёт Денису',kept:[B('denis',{trust:2},'Сверили результат.')],broken:[B('denis',{trust:-1},'Не дождался отчёта.')]}]),eligible('team')),
+  O('cut','Сократить обязательства','Погаси долг, выйди из договора или продай доступный номер.'),
+  O('job','Взять оплачиваемую работу','После смены или поручения закрой день.'),
+  O('quiet','Проверить жизнь на резерве','Бесплатная прогулка при достаточном запасе или заработок.')])
+
+ dark('check','Проверка временем','denis',[(s,x)=>'С начала плана кошелёк изменился на '+(s.cash-x.stage10.plan.cash)+' RC. Из них оплата труда за главу '+x.stage10.earned+' RC.',result640],[
+  gate(O('share','Передать ведомость Денису','Денис сверил суммы. Доли и переводы не предусмотрены.',['keep','control640']),mark(10,'work'),['promise','control640','open']),
+  O('check','Зафиксировать результат лично','Проверка закончена. Открытые обещания остаются в календаре.')],[OR(mark(10,'work|turn|cut'),['any',[[mark(10,'thrift'),eligible('ready')]]]),later('dark.decision')])
+ const endings640={manager:'Антикризисный управляющий',partner:'Новое партнёрство',retreat:'Разумное отступление',restart:'Начать заново',stable:'Стабильная жизнь'}
+ dark('end','Новый горизонт','relex',Object.entries(endings640).map(([id,title],i)=>V(id,[title,
+  ['У тебя на руках отчёт объекта после изменений. Даже минус в нём важнее обещаний.','Денис получил сверку. Теперь есть с кем проверить следующую сделку.','Часть обязательств или активов осталась позади. Дальше решаешь ты.','Первая оплата после решения уже в журнале. Из неё можно собрать новый запас.','Прогулка обошлась без новых расходов. На ближайшую неделю есть запас.'][i],cash640],
+  [O('next','Встретить новое утро',title)],...([[mark(10,'turn')],[['promise','control640','kept']],[mark(10,'cut')],[mark(10,'work')],[]][i]))))
+ const side10=(...v)=>opt640(10,...v)
+ side10('bank','График обязательств','relex',[scope640,flow640],[O('watch','Сохранить срез платежей','Сценарий записан в истории.')])
+ side10('study','Дополнительная квалификация','sergey',data639('career'),[reply('show','Показать пройденный курс','sergey','Сергей отметил обучение.',{respect:1})],mark(10,'study'))
+ side10('fund','Проверка инвестора','denis',[P('forecast'),'Денис · Мне важно понимать, из чего ты вернёшь вложения.'],[O('no','Снять заявку при убытке','Заявка осталась черновиком.'),O('own','Проверить собственный запас','Финансирования нет.')])
+ side10('sale','Продажа имущества','relex',rec640(10,'sale'),[O('net','Сверить поступление','Цена продажи уже отражена в кошельке.')],mark(10,'sale'))
+ side10('debt','Переговоры с банком','relex',cash640,[O('paid','Проверить новый остаток','Условия берутся из банка.')],mark(10,'restructure|pay|workout'))
+ side10('snow','Подмена в Поляне','sergey',[rec640(10,'mountain'),'Сергей · Утренний автобус успел к заезду?'],[reply('yes','Да, вот отчёт','sergey','Сергей запомнил выезд.',{trust:1})],mark(10,'mountain'))
+ side10('trip','Поездка по средствам','lexi',[rec640(10,'travel'),data639('reserve')],[O('back','Оценить дорогу назад','Цена обратного билета доступна в транспорте.')],mark(10,'travel'))
+ side10('peace','Снова на связи','artem','Артём · На фото узнаю причал. Всё-таки дошёл?',[reply('ok','Да. В следующий раз напишу раньше','artem','Артём · Ладно. Договорились.',{trust:1,resentment:-1})],mark(10,'walk'))
+ side10('income','Второй источник','sergey',[rec640(10,'shift'),rec640(10,'gig')],[O('mix','Сопоставить заработок','Два источника уже дали деньги.')],mark(10,'shift'),mark(10,'gig'))
+ side10('task','Задача наставника','lexi',rec640(10,'gig'),[O('receipt','Сохранить чек','Выплата учтена один раз.')],mark(10,'gig'))
  return {profiles,events,legacy,facts,observeLife};
 }
 

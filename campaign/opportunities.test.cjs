@@ -87,7 +87,7 @@ function end9(g){
  next(g,'check','big.results')
  for(let i=0;i<5;i++)next(g)
  a.equal(g.view().campaign.done,9);a.equal(g.view().campaign.free,false)
- a.ok(!g.view().available.some(e=>e.chapter>9))
+ a.ok(g.scene('dark.news'));a.ok(!g.view().available.some(e=>e.chapter>10))
 }
 function serve(g){
  g.act('journey330','choose',{path:'team'})

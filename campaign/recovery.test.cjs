@@ -1,8 +1,21 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
 const html=fs.readFileSync('play/index.html','utf8'),start=html.indexOf('const RW39=(()=>')
 const M=vm.runInNewContext(html.slice(start,html.indexOf('</script>',start))+';RW39',{structuredClone,console,window:{}})
-function game(){
+function game(couple=false){
  const old=require('./legacy-639.json'),log=structuredClone(old.events)
+ if(couple){
+  const first=log.findIndex(e=>e.id==='love.signal')
+  let state=M.replay(log.slice(0,first))
+  for(const e of log.slice(first)){
+   if(e.kind==='choose636'){
+    const v=M.foundationView(state).available.find(v=>v.id===e.id)
+    e.variant=v.variant
+    e.choice=({'love.signal':'yes','love.status':'couple','love.future':'couple','love.budget':'goal'})[e.id]||e.choice
+    if(!v.options.some(o=>o.id===e.choice))e.choice=v.options[0].id
+   }
+   state=M.step(state,e)
+  }
+ }
  let s=M.replay(log)
  const view=()=>M.foundationView(s),scene=id=>view().available.find(e=>e.id===id)
  a.equal(s.cash,old.cash);a.equal(view().campaign.done,9)
@@ -157,4 +170,192 @@ test('broken report followed by a delivered assignment recovers trust',()=>{
  const before=g.s.foundation.npc.denis.trust
  g.pick('share','extra11.trust')
  a.equal(g.s.foundation.npc.denis.trust,before+2);g.reload()
+})
+function scale(g,route='dev',site='adler_1',method='build'){
+ for(const c of [route,'small','market',site,'apart','visit',method])g.pick(c)
+ a.ok(!g.main())
+}
+function land(g,id='adler_1',stars=0){
+ const op=(kind,fields)=>g.act('build289',kind,{id,...fields})
+ if(!g.s.build289)g.act('build289','start')
+ const q=M.dev61Plot(g.s,id)
+ a.equal(op('land'),-q.land);a.throws(()=>op('land'))
+ if(!q.demolition)op('design61',{type:'apart',name:'Сад',floors:1,perFloor:4,stars})
+ return op
+}
+function stage(g,op,id='adler_1'){
+ const q=M.build289Quote(g.s,id,'normal','normal')
+ a.equal(op('stage',{material:'normal',contractor:'normal'}),-q.ownPay)
+ a.throws(()=>op('stage',{material:'normal',contractor:'normal'}))
+ for(let i=0;i<q.days;i++)g.day()
+ a.equal(g.s.build289.projects[id].completed.length,q.stage+1)
+}
+function finish12(g,goal='dev'){
+ for(let i=0;i<7;i++)g.pick()
+ a.ok(!g.main())
+ g.day();a.ok(!g.main());g.walk();a.ok(!g.main());g.day()
+ g.pick(goal,'scale.end')
+ const v=g.view()
+ a.equal(v.campaign.done,12);a.equal(v.campaign.free,false);a.equal(v.campaign.total,15)
+ a.equal(g.s.foundation.outlook640.goal,goal)
+ a.ok(!v.available.some(e=>e.chapter>12||e.type==='main'))
+ a.ok(g.s.foundation.history.filter(e=>e.chapter>=10).every(h=>!/(undefined|NaN|\[object Object\])/.test(h.lines.join(' ')+h.result)))
+}
+for(const path of ['dev','chain','invest','chief','family','travel','reset'])test('1–12 · free choice and restart · '+path,()=>{
+ const g=game();eleven(g);scale(g,path,'adler_2','field')
+ g.day();g.walk()
+ a.equal(g.main().variant,'outside')
+ finish12(g,path);g.reload()
+ a.equal(g.s.cash,21750)
+ a.equal(g.s.build289,undefined)
+ a.equal(g.s.foundation.outlook640.crisis,'restart')
+})
+test('real developer · land, six stages, escrow and receipt on handover exactly once',()=>{
+ const g=game();eleven(g);g.s.cash=50000000;scale(g)
+ a.ok(!g.scene('extra12.cost'))
+ const op=land(g)
+ a.ok(!g.scene('extra12.accept'))
+ stage(g,op);a.ok(g.scene('extra12.accept'));stage(g,op)
+ const block=g.s.build289.projects.adler_1
+ a.equal(op('presell',{room:1}),0);a.throws(()=>op('presell',{room:1}))
+ const escrow=block.sold[1].price
+ a.equal(M.build289Escrow(block),escrow)
+ for(let i=0;i<4;i++)stage(g,op)
+ const before=g.s.cash
+ a.equal(before,50000000-block.spent)
+ a.equal(op('open'),escrow);a.throws(()=>op('open'));a.equal(g.s.cash,before+escrow)
+ a.equal(g.main().variant,'works')
+ console.log('developer',block.spent,escrow,g.s.cash)
+ finish12(g)
+})
+test('old house, signed conversion and insufficient funds',()=>{
+ const g=game();eleven(g);scale(g,'dev','adler_2')
+ g.act('build289','start');a.throws(()=>g.act('build289','land',{id:'adler_2'}))
+ a.ok(!g.main());g.s.cash=100000000
+ const op=land(g,'adler_2')
+ const q=M.dev65Quote(g.s,'adler_2',4)
+ a.equal(op('convert65',{name:'Море',rooms:4}),-q.cost)
+ a.equal(g.main().variant,'works')
+ a.throws(()=>op('demolish61'))
+})
+test('sales office, listing, bid, realized margin, no double ownership or duplicate income',()=>{
+ const g=game();eleven(g);scale(g,'invest');g.s.cash=10000000;access(g)
+ const id='ritsa',room='В101',run=(kind,more={})=>g.act('econ229',kind,{id,...more})
+ for(const {right:answer} of M.sales257Questions)run('sales257',{answer})
+ a.ok(g.scene('extra12.office'))
+ const cost=-run('buyRitsa251',{room})
+ a.ok(!g.scene('extra12.sale'));a.throws(()=>run('list255',{room,ask:cost}))
+ for(let i=0;i<7;i++)g.day()
+ run('list255',{room,ask:cost+300000});g.day()
+ const amount=M.market255Price(g.s,id,room).bid
+ a.ok(amount>0)
+ const prev=g.s.cash
+ a.equal(run('accept255',{room,amount}),amount)
+ a.equal(g.s.cash,prev+amount);a.throws(()=>run('accept255',{room,amount}))
+ a.ok(!M.econ229State(g.s).contracts[id])
+ const m=M.market255Read(g.s,id);a.equal(m.npc[room].paid,amount)
+ a.equal(m.realized,amount-m.history.at(-1).cost)
+ console.log('sale',cost,amount,m.realized)
+ a.ok(g.scene('extra12.customer')||g.scene('extra12.bid'));a.ok(g.scene('extra12.sale'))
+})
+test('own and managed hotel, dynamic payroll, real delegation restricts manual scheduling',()=>{
+ const g=game();eleven(g);scale(g,'chief')
+ g.s.cash=200000000
+ contract(g,'global','manager');contract(g)
+ const id='ritsa',hr=(kind,data={})=>g.act('hr249',kind,{id,...data})
+ g.act('ops239','activate',{id});hr('activate')
+ a.throws(()=>hr('delegate',{value:true}))
+ const h=g.s.econ229.contracts.ritsa.hr249,p=h.people.find(p=>p.role===0),n=p.n
+ if(p.skill<2)hr('train',{n})
+ hr('promote',{n});hr('delegate',{value:true})
+ a.ok(h.delegate);a.throws(()=>hr('schedule',{n,phase:0,shift:0}))
+ a.ok(g.scene('extra12.delegate'));a.ok(g.scene('extra12.promote'))
+ const cash=g.s.cash;g.day()
+ const rows=g.s.econ229.books549.at(-1).rows
+ a.equal(rows.find(r=>r.id==='global').gross,0)
+ a.equal(g.s.cash-cash,rows.reduce((n,r)=>n+r.amount,0))
+ a.ok(g.scene('extra12.compare'))
+ for(let i=0;i<5;i++)g.pick()
+ a.equal(g.main().variant,'group')
+ a.match(g.main().lines[0],/управление.*собственность/)
+})
+test('no capital route to 12 with ordinary paid tasks and independent life',()=>{
+ const g=game();g.s.cash=0;eleven(g);scale(g,'reset')
+ g.day();g.gig();a.equal(g.main().variant,'funded')
+ finish12(g,'reset')
+})
+test('64.0 catalogue, 12/15 and identical shell data',()=>{
+ const rows=require('./foundation.cjs').foundationData({}).events
+ for(const [ch,m,d] of [[10,10,10],[11,12,20],[12,15,30]]){
+  const events=rows.filter(e=>e.chapter===ch)
+  a.equal(events.filter(e=>e.type==='main').length,m);a.equal(events.length,m+d)
+ }
+ a.ok(!rows.some(e=>e.chapter>12))
+ a.match(html,/12\/15. Глава 13 «Цена успеха» пока недоступна/)
+})
+for(const kept of [true,false])test('actual couple from chapter 7 · promised evening · '+kept,()=>{
+ const g=game(true);eleven(g);scale(g,'family')
+ g.day();g.walk()
+ for(let i=0;i<6;i++)g.pick()
+ a.equal(g.main().variant,'family')
+ g.pick('evening')
+ const day=g.s.day,trust=g.s.foundation.npc.marina.trust
+ g.act('personal399','activity',{id:'rest'})
+ if(!kept)g.gig()
+ g.day()
+ const p=g.s.foundation.promises.evening640
+ a.equal(p.status,kept?'kept':'broken')
+ a.equal(p.closed,kept?day:day+1)
+ a.equal(g.s.foundation.npc.marina.trust,trust+(kept?2:-1))
+ g.pick('family');g.reload()
+})
+test('real Ostrovsky lot and 180 days of independent development',()=>{
+ const g=game();eleven(g);scale(g)
+ g.s.cash=10000000
+ const room=M.registry252Catalog('ostrovsky')[0].id
+ a.equal(g.act('project258','buy',{room}),-8125000)
+ a.throws(()=>g.act('project258','buy',{room}))
+ g.act('build289','start')
+ const before=g.s.cash
+ for(let day=0;day<180;day++)g.day()
+ a.equal(g.s.cash,before)
+ const o=M.build289Ost(g.s);a.ok(o.opened);a.equal(o.held,1)
+ a.equal(g.day(),o.income);a.ok(o.income>0)
+})
+test('existing balance, rates and cumulative interest remain intact on ordinary bank deposit',()=>{
+ const g=game();eleven(g);scale(g,'invest','central_1','capital')
+ g.act('bank279','start')
+ a.equal(g.act('bank279','deposit',{amount:10000,term:90,bank:'capital'}),-10000)
+ a.ok(g.scene('extra12.buffer'));a.ok(!g.scene('extra12.reserve'))
+ a.equal(g.main().variant,'funded')
+ finish12(g,'invest')
+ g.reload();a.equal(g.s.cash,11750);a.equal(M.bank279Summary(g.s).deposits,10000)
+})
+test('ordinary save, earn entry price and qualify for Ritsa management without seed money',()=>{
+ const g=game()
+ ten(g)
+ g.pick();g.pick('manage');g.pick();g.pick('ritsa')
+ const id='ritsa',price=M.econ229Quote(id,'manager',g.s).price
+ g.act('city179','start')
+ g.act('city179','travel',{to:id,mode:'bus'})
+ const zones=M.grace199Zones(id),zone=Object.keys(zones)[0]
+ g.act('grace199','visit',{hotel:id,zone})
+ g.act('grace199','answer',{hotel:id,zone,answer:zones[zone].answer})
+ a.ok(g.scene('extra11.visit'))
+ a.ok(!g.main().options.some(o=>o.id==='manager'))
+ const role=M.careerRole('admin')
+ let count=0
+ while(g.s.cash<price){
+  a.ok(++count<100)
+  const answers=M.workGame44(g.s,role)[2].map((r,i)=>M.order52(g.s,role,i)||r[3])
+  a.ok(g.act('shift44',null,{role:'admin',answers,rules:52})>0)
+  g.day()
+ }
+ g.pick('manager')
+ const before=g.s.cash
+ a.equal(g.act('econ229','sign',{id,mode:'manager'}),-price)
+ g.act('ops239','activate',{id});g.act('ops239','policy',{id,what:'price',value:110})
+ g.day()
+ console.log('ordinary contract',count,before,price,g.s.cash,g.s.econ229.last[0].amount)
+ finish11(g,'hotel');g.reload()
 })

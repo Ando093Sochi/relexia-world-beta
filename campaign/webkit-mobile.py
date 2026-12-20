@@ -45,7 +45,7 @@ def js(expression):
     script = f"""(async()=>{{try{{document.title='{token}'+JSON.stringify(await ({expression}))}}
         catch(e){{document.title='{token}ERROR '+e}}}})()"""
     web.webkit_web_view_evaluate_javascript(view, script.encode(), -1, None, None, None, None, None)
-    for _ in range(480):
+    for _ in range(640):
         wait(.03)
         title = (web.webkit_web_view_get_title(view) or b'').decode()
         if title.startswith(token):
@@ -62,6 +62,8 @@ def ready(expression):
     raise AssertionError(expression)
 
 def press(expr):
+    if os.getenv("STORY_TRACE"):
+        print(expr[-76:],flush=True)
     try:
         ready('!!(' + expr + ')')
     except AssertionError:
@@ -75,7 +77,7 @@ def press(expr):
       if(!hit||!b.contains(hit))return 'covered '+b.textContent+' / '+hit?.outerHTML.slice(0,90);
       b.click();return 'ok'})()""" % expr)
     assert result == 'ok', result
-    wait(.18)
+    wait(.12)
 
 panel = "document.querySelector('#isle .scrim')"
 state = 'RELEXIA50.snapshot()'
@@ -101,7 +103,7 @@ def check(name):
     print(width, name, flush=True)
     assert js("innerWidth")==width
     assert js(f"{panel}.firstElementChild.scrollWidth<={panel}.firstElementChild.clientWidth+1"), name
-    if stage and ('--nine' not in sys.argv or name in ('Crisis','Cashflow','Turn','Offer11','Report11','Scale','Site','Ost','Group','Twelve')):
+    if stage and (not resume and '--nine' not in sys.argv or name in ('Crisis','Cashflow','Turn','Offer11','Report11','Scale','Site','Ost','Group','Twelve')):
         import subprocess
         wait(.85)
         subprocess.run(['import','-display',os.environ['DISPLAY'],'-window','root','-crop',
@@ -113,7 +115,8 @@ if resume:
     journal=json.loads(pathlib.Path('campaign/legacy-639.json').read_text())
     js("localStorage.setItem('rw50-portfolio-v1',"+json.dumps(json.dumps({'version':1,'events':journal['events']}))+")")
     web.webkit_web_view_reload(view)
-    wait(4)
+    wait(7)
+    ready("!!window.RELEXIA50 && !!RELEXIA50.snapshot().foundation")
     assert js(state+'.cash')==journal['cash']
     map_button('lifeStory')
 else:
@@ -325,11 +328,34 @@ if '--nine' in sys.argv or resume:
             check('Report11')
             for i in range(3):
                 main_choice()
-            # scale640
+            if '--twelve' in sys.argv:
+                check('Scale')
+                for key in ['travel','small','market','adler_2']:
+                    main_choice(key)
+                check('Site')
+                main_choice('guest')
+                check('Ost')
+                main_choice('visit')
+                main_choice('field')
+                day()
+                walk()
+                main_choice('road')
+                for key in ['hold','self','wait','risk']:
+                    main_choice(key)
+                check('Group')
+                main_choice('ledger')
+                main_choice('work')
+                gig('Уточнить условия')
+                day()
+                main_choice('travel')
+                check('Twelve')
+                assert js(panel+".innerText.includes('12/15')")
+                assert js(state+".foundation.outlook640.goal")=='travel'
+
 
     expected=js(state+'.cash')
 ready('!!navigator.serviceWorker.controller')
-cache = js("(await caches.keys()).find(k=>k.endsWith('64.0-recovery-11'))")
+cache = js("(await caches.keys()).find(k=>k.endsWith('64.0-recovery-12'))")
 assert cache
 requests = js(f"(await (await caches.open({json.dumps(cache)})).keys()).map(q=>new URL(q.url).pathname)")
 assert all('/'+file in requests for file in ('','index.html','mobile-release.json','manifest.webmanifest','icon-192.png','art/coast.webp'))
@@ -341,4 +367,4 @@ wait(4)
 ready("!!window.RELEXIA50 && !!RELEXIA50.snapshot().foundation")
 assert js(f"JSON.stringify({state}.foundation)===sessionStorage.getItem('test637')")
 assert js(state+'.cash') == expected
-print(width, 'trip' if '--trip' in sys.argv else 'career', 'WebKitGTK · chapters 1–'+('12' if '--twelve' in sys.argv else '11' if '--eleven' in sys.argv else '10' if '--ten' in sys.argv else '9' if '--nine' in sys.argv else '6' if '--six' in sys.argv else '3')+', phone, saved choices, offline reload OK · cached',len(requests))
+print(width, '63.9 replay' if resume else 'trip' if '--trip' in sys.argv else 'career', 'WebKitGTK · chapters '+('10–' if resume else '1–')+('12' if '--twelve' in sys.argv else '11' if '--eleven' in sys.argv else '10' if '--ten' in sys.argv else '9' if '--nine' in sys.argv else '6' if '--six' in sys.argv else '3')+', phone, saved choices, offline reload OK · cached',len(requests))

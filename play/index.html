@@ -6499,16 +6499,17 @@ function createFoundation({calendar, region, profiles, events, legacy, facts={},
      else{p.status='cancelled';p.closed=s.day}
      break;
     }
-    case 'keep':settle(s,x,id,'kept');break;
+    case 'keep':settle(s,x,id,'kept',day);break;
     default:throw Error('Unknown story effect '+op);
    }
   }
  }
- function settle(s,x,id,status){
+ // Daily observers can close a promise for the day that just ended.
+ function settle(s,x,id,status,day=s.day){
   const p=x.promises[id];
-  check(p?.status==='open'&&(status==='kept'?s.day<=p.due:s.day>p.due),'Срок обещания истёк или оно уже закрыто');
-  p.status=status;p.closed=s.day;
-  effects(s,x,p[status],id+'.'+status);
+  check(p?.status==='open'&&(status==='kept'?day<=p.due:day>p.due),'Срок обещания истёк или оно уже закрыто');
+  p.status=status;p.closed=day;
+  effects(s,x,p[status],id+'.'+status,day);
  }
  function recordLegacy(s,x){
   for(const rec of legacy(s)){
@@ -7961,14 +7962,17 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const book640=s=>econ229State(s).contracts
  const keys640=s=>Object.keys(book640(s))
  const mode640={owner:'собственность',lease:'аренда',manager:'управление',units:'номера'}
- const active640=s=>keys640(s).filter(k=>book640(s)[k].mode!=='units')
+ const active640=s=>keys640(s).filter(k=>{
+  const c=book640(s)[k]
+  return c.mode!=='units'&&(!c.term||s.day<c.start+c.term)
+ })
  const risk640=(s,x)=>{
   const b=bank279Summary(s)
   if(b.arrears||b.operatingDebt||b.workout)return 'due'
   if(active640(s).length)return 'hotel'
   if(b.deposits||b.fund||keys640(s).length||Object.keys(s.build289?.projects||{}).length)return 'invest'
   if(s.cash<finance(s).required)return 'short'
-  if(s.career.role&&s.career.shifts)return 'staff'
+  if(s.career.role&&s.career.shifts&&s.career.day>=s.day-7)return 'staff'
   return 'quiet'
  }
  function snap640(s,x){
@@ -8014,8 +8018,12 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const p=snap640(s,x)
   if(!p.closed)return 'Первый отчёт появится после закрытия суток.'
   const staff=s.econ229?.last?.filter(r=>['owner','lease'].includes(r.mode))||[]
-  const payroll=staff.reduce((n,r)=>n+(r.staff??Math.round(econ229Forecast(r.id,book640(s)[r.id]?.scenario||'base',r.month||econ229Calendar(p.closed).month).staff/econ229Forecast(r.id,book640(s)[r.id]?.scenario||'base',r.month||econ229Calendar(p.closed).month).days)),0)
-  return 'Закрытый день '+p.closed+' · личный заработок '+p.income+' RC. Свои и арендованные отели · оборот '+p.turnover+', эксплуатация '+p.cost+'. ФОТ внутри расходов '+(staff.length&&Number.isFinite(payroll)?'≈ '+payroll:'см. смету')+'. По всем договорам результат '+p.result+', отдельно маржа услуг '+p.services+' RC.'
+  const payroll=staff.reduce((n,r)=>{
+   if(Number.isFinite(r.staff))return n+r.staff
+   const plan=econ229Forecast(r.id,book640(s)[r.id]?.scenario||'base',r.month||econ229Calendar(p.closed).month)
+   return n+Math.round(plan.staff/plan.days)
+  },0)
+  return 'Закрытый день '+p.closed+' · личный заработок '+p.income+' RC. Свои и арендованные отели · оборот '+p.turnover+', эксплуатация '+p.cost+'. ФОТ внутри расходов '+(staff.length?'≈ '+payroll:'0')+'. По всем договорам результат '+p.result+', отдельно маржа услуг '+p.services+' RC.'
  }
  const flow640=s=>forecast640(s).map(q=>q.days+' дн. · банку '+q.paid+', возврат вкладов '+q.mature+', жильё '+q.stay+', остаток '+q.left+', пик нехватки '+q.gap+' RC.').join(' ')
  const scope640='Стресс-сценарий без новых доходов. По одной ночи в текущем районе за сутки, платежи по графику, операционный долг сразу. Будущий оборот и расходы бизнеса, еда и поездки не включены.'
@@ -8036,10 +8044,11 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  function record640(s,x,e,before,shift,delta,emit){
   if(e.kind==='choose636'){
    const ch={'dark.news':10,'again.morning':11,'scale.route':12}[e.id]
-   if(ch)x['stage'+ch]={open:snap640(s,x),proof:{},earned:0,meals:0}
+   if(ch)x['stage'+ch]={open:snap640(s,x),proof:{},earned:0}
    const end={'dark.end':10,'again.end':11,'scale.end':12}[e.id]
    if(end)x['stage'+end].close=snap640(s,x)
-   if(e.id==='dark.decision'){x.stage10.plan={cash:s.cash,day:s.day};delete x.stage10.proof.managed}
+   if(e.id==='dark.decision'){x.stage10.plan={cash:s.cash,day:s.day};for(const key of ['managed','policy','staff','repair','sign'])delete x.stage10.proof[key]}
+   if(e.id==='dark.home'&&e.choice==='yes')x.stage10.evening=s.day
    if(e.id==='dark.end')x.stage10.ending=x.done[e.id].variant
    if(e.id==='again.terms')for(const key of ['managed','policy','staff','repair','sign'])delete x.stage11.proof[key]
    if(e.id==='again.end')x.stage11.method=x.done['again.improve'].choice
@@ -8082,8 +8091,16 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    if(rows?.day===before.day&&rows.rows.length){
     const net=rows.rows.reduce((n,v)=>n+v.amount,0)
     t.proof.closed={day:before.day,text:'Расчёт договоров',delta:net}
-    const impact=t.proof.policy||t.proof.staff||t.proof.repair||t.proof.sign
-    if(impact&&(ch!==11||impact.id===target640(s,x)&&impact!==t.proof.sign)&&rows.rows.some(r=>r.id===impact.id))t.proof.managed={day:before.day,text:'После изменений · '+econ229Data[impact.id].name,delta:rows.rows.find(r=>r.id===impact.id).amount,id:impact.id}
+    const impact=[t.proof.policy,t.proof.staff,t.proof.repair,t.proof.sign].find(v=>v&&(ch!==11||v.id===target640(s,x)))
+    if(impact&&impact!==t.proof.sign&&rows.rows.some(r=>r.id===impact.id))t.proof.managed={day:before.day,text:'После изменений · '+econ229Data[impact.id].name,delta:rows.rows.find(r=>r.id===impact.id).amount,id:impact.id}
+   }
+  }
+  if(ch===10&&t.evening===before.day){
+   if(paid)t.worked=true
+   if(type==='life349'&&['explore','sleep'].includes(k)||type==='personal399'&&k==='activity'&&id==='rest')t.met=true
+   if(type==='day'&&(t.worked||t.met)){
+    const kept=t.met&&!t.worked
+    emit([B('marina',kept?{closeness:1}:{resentment:1},kept?'Нашли время на вечер.':'Планы изменились из-за работы.')],'dark.evening',before.day)
    }
   }
   if(ch===10&&t.plan){
@@ -8099,7 +8116,74 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
     if(type==='personal399'&&k==='study')put('course')
    }
   }
-  // 640 operations
+  if(ch===12){
+   const f=t.proof,land=site640(x)
+   let asset=false,work=paid
+   const visit=type==='grace199'&&k==='visit'||type==='city179'&&k==='travel'&&econ229Data[e.to]||type==='journey339'&&k==='roomStay'
+   if(visit)put('inspect')
+   if(type==='build289'&&id===land){
+    if(['land','demolish61','design61','stage','convert65','open','presell','service'].includes(k))put(k)
+    if(k==='stage'||k==='convert65'){t.stageEnd=at640(s,x).active?.end||at640(s,x).conversion65?.end;work=true}
+    if(k==='service')put(e.service)
+    if(['open','presell','service','demolish61','land'].includes(k))asset=true
+   }
+   if(type==='econ229'){
+    if(k==='list255')put(k)
+    if(k==='sales257'&&sales257Read(s,id).stage>before.office)put('office')
+    if(k==='accept255')put('customer')
+    if(['buyUnit252','buyRitsa251','sign','payDebt','exit','sellUnit252','sellRitsa251','accept255'].includes(k))asset=true
+   }
+   if(type==='project258'&&k==='buy')asset=true
+   if(type==='bank279'&&delta!==0&&['deposit','pay','fundBuy','fundSell'].includes(k)){
+    asset=true
+    if(k!=='pay')put('investment')
+    if(k==='deposit'){
+     if(active640(s).length&&(!at640(s,x)||f.projectDeposit))put('firmDeposit')
+     else if(x.done['scale.project'])put('projectDeposit')
+    }
+   }
+   if(type==='ops239'&&(k==='policy'&&before.policy!==e.value||k==='repair'))work=true
+   if(type==='hr249'){
+    const c=book640(s)[id],person=c.hr249?.people.find(p=>p.n===e.n)
+    if(k==='train'&&person?.role===0)put('candidate')
+    if(k==='promote'&&person?.role===0)put('boss')
+    if(k==='delegate'&&e.value)put('delegated')
+    if(['train','hire','promote','delegate'].includes(k))work=true
+   }
+   if(type==='live319'){
+    if(['restMenu','restMeals','restSupplier','restManage','restServe'].includes(k))put('restaurant')
+    if(e.zone==='spa'&&['wellServe','wellBuy','wellPrice'].includes(k))put('spa')
+    if(k==='mgrRun'){put('run');work=true}
+   }
+   if(type==='hotel519'&&e.action?.endsWith('laundry:return'))put('linen')
+   const breakTime=type==='life349'&&['travel','explore'].includes(k)||type==='personal399'&&k==='activity'&&['rest','walk'].includes(id)
+   if(breakTime&&facts.scale640(s,x,'family'))put('holiday')
+   if(x.done['scale.finance']&&!x.done['scale.site']){
+    if(type==='build289'&&id===land&&['stage','convert65'].includes(k))put('works')
+    else if(asset||work)put('finance')
+    else if(breakTime||visit)put('outside')
+   }
+   if(x.done['scale.price']&&(asset||work||breakTime)){
+    if(!f.after||f.after.day===before.day)put('after')
+    if(work)t.called=true
+    if(breakTime)t.rested=true
+   }
+   if(type==='day'){
+    if(x.promises.evening640?.status==='open'&&t.rested&&!t.called)emit([['keep','evening640']],'scale.price',before.day)
+    if(t.stageEnd&&s.day>=t.stageEnd&&!at640(s,x)?.active&&!f.accepted){
+     f.accepted={day:s.day,text:'Завершён оплаченный этап',delta:0}
+    }
+    for(const r of s.econ229?.last||[]){
+     if(!r.ops||!(r.rooms>0))continue
+     const prev=t.occupancy?.[r.id],occ=r.sold/r.rooms
+     if(prev!=null&&occ>prev&&prev<.55&&f.policy?.id===r.id&&f.policy.day===before.day&&season53Profile(s,r.id,before.day).occupancy<.55){
+      f.growth={day:before.day,text:econ229Data[r.id].name+' · '+Math.round(prev*100)+'% → '+Math.round(occ*100)+'%',delta:r.amount}
+     }
+     ;(t.occupancy??={})[r.id]=occ
+    }
+   }
+  }
+
  }
  const dark=arc(10,'dark','big.end')
  const opt640=(ch,id,title,who,lines,options,...terms)=>task(ch,'extra'+ch+'.'+id,title,[who],
@@ -8174,7 +8258,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  const target640=(s,x)=>x.done['again.offer']?.choice||active640(s)[0]||x.outlook639.project
  const hotel640=(s,x)=>{
   const id=target640(s,x),p=econ229Forecast(id,'base',econ229Calendar(s.day).month)
-  return market640(s,id)+'. Модель месяца · выручка '+p.gross+', эксплуатация '+p.opex+', в ней штат '+p.staff+', после остальных удержаний '+p.net+' RC.'
+  return market640(s,id)+'. Модель месяца · выручка '+Math.round(p.gross)+', эксплуатация '+Math.round(p.opex)+', в ней штат '+Math.round(p.staff)+', после остальных удержаний '+Math.round(p.net)+' RC.'
  }
  const quote640=(s,x)=>{
   const id=target640(s,x),c=book640(s)[id]
@@ -8188,7 +8272,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   ['До кризиса','После','Сейчас'][i]+' · д. '+p.day+' · кошелёк '+p.cash+', банк и операционный долг '+(p.bank+p.owing)+', активы по оценке банка '+(p.property+p.deposit+p.fund)+', смен '+p.shifts+', доверие Марины '+p.trust+', репутация '+p.standing+'. За закрытый день · заработок '+p.income+', оборот '+p.turnover+', эксплуатация '+p.cost+', итог договоров '+p.result+' RC.').join(' ')
  facts.neg640=(s,x,k)=>{
   const id=target640(s,x),q=econ229Quote(id,k,s)
-  return !!q&&!book640(s)[id]&&econ229Open(s,id)&&!econ229State(s).debt&&s.cash>=q.price+q.reserve
+  return !!q&&!book640(s)[id]&&!econ229Legacy(s,id)&&!(s.network269&&network269Ids().includes(id)&&k!=='owner')&&econ229Open(s,id)&&!econ229State(s).debt&&s.cash>=q.price+q.reserve
  }
  facts.site640=(s,x)=>!!book640(s)[target640(s,x)]
  facts.link640=(s,x)=>x.promises.control640?.status==='broken'||x.promises['venture.report']?.status==='broken'||x.npc.denis.resentment>0
@@ -8250,6 +8334,159 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
  optional11('market','Сравнение объектов','denis',survey640,[O('entry','Посчитать вход на выбранный объект',quote640)],D('again.offer'))
  optional11('repair','План реконструкции','sergey',hotel640,[O('rooms','Узнать цену восстановления',(s,x)=>'Мест для восстановления · '+ops239Gap(target640(s,x))+'. Цена шага '+ops239RepairPrice(target640(s,x))+' RC.'),O('wait','Отложить работы','Нет нового заказа.')],D('again.offer'))
  optional11('reserve','Финансовый резерв','relex',rec640(11,'deposit'),[O('check','Проверить вклад',cash640)],act11('deposit'))
+ // 12 · Current instruments only. A draft can be abandoned without a sale.
+ const scale=arc(12,'scale','again.end'),act12=k=>mark(12,k)
+ const paths640={dev:'Девелопер',chain:'Гостиничный магнат',invest:'Инвестор',chief:'Генеральный директор',family:'Семейный человек',travel:'Свободный путешественник',reset:'Новый старт'}
+ const roadmap640={dev:'Сравни участки и запроси смету до покупки.',chain:'Проверь, сколько договоров выдержит касса.',invest:'Оставь запас до погашения вклада.',chief:'Сначала найди старшего на смену.',family:'Оставь вечер без звонков.',travel:'Сравни стоимость поездок.',reset:'Малый заказ позволит проверить новую работу.'}
+ const path640=(s,x)=>roadmap640[x.done['scale.route'].choice]
+ const statement640=s=>{
+  const q=accounting549Period(s)
+  if(!q.days)return 'Месячный отчёт сети появится после первого закрытия с договором.'
+  return 'За '+q.chosen+' · оборот '+q.total.gross+', расходы '+q.total.opex+', итог договоров '+q.total.amount+', перечислено при закрытии '+q.settled+' RC. Внутри перечисления работа управляющих '+q.managerCash+', изменение задолженности '+q.debtChange+' RC. Начисления и перечисление не складываются.'
+ }
+ const network640=(s,x)=>{
+  const items=keys640(s),rows=s.econ229?.books549?.at(-1)?.rows||[]
+  return items.map(id=>{
+   const c=book640(s)[id],r=rows.find(v=>v.id===id&&v.mode===c.mode)
+   const head=c.hr249?.people.find(p=>p.role===0&&p.leader)
+   return econ229Data[id].name+' · '+mode640[c.mode]+(c.mode==='units'?' × '+c.units:'')+
+    (c.term?' до дня '+(c.start+c.term):'')+' · '+(head?'руководитель №'+head.n+(c.hr249.delegate?' ведёт графики':''):'без назначенного руководителя')+
+    (r&&s.econ229.books549.at(-1).day>=c.start?(['owner','lease'].includes(c.mode)?' · оборот '+r.gross+', эксплуатация '+r.opex:'')+' · итог договора '+r.amount:' · нет закрытого дня')+' · накоплено '+c.earned+' RC.'
+  }).join(' ')||'Активных гостиничных договоров нет. Доступны сравнение объектов, работа по найму и осмотр площадок.'
+ }
+ const sites640=['adler_1','adler_2','central_1','mountain_1','gagra_1']
+ const site640=x=>x.done['scale.land']?.choice||'adler_1'
+ const concepts640={guest:['Гостевой дом',1,4,0],small:['Малая гостиница',2,4,2],resort:['Курортный отель',2,6,4],apart:['Апарт-комплекс',2,6,3],large:['Отель 5★',2,8,5]}
+ const land640=s=>sites640.map(id=>{
+  const d=dev61Plot(s,id)
+  return d.name+' · '+d.land+' RC'+(d.demolition?' + снос '+d.demolition+' или реконструкция':'')+' · до '+d.maxRooms+' ном.'
+ }).join(' ')
+ function estimate640(s,x,choice=x.done['scale.project']?.choice||'guest'){
+  const id=site640(x),d=dev61Sites[id],p=s.build289?.projects[id],v=dev61View(s,id)
+  const [name,floors,perFloor,stars]=concepts640[choice]
+  if(p?.conversion65)return (p.conversion65.done?'Реконструкция завершена.':'Реконструкция до дня '+p.conversion65.end+'.')+' Вложено '+p.spent+' RC. Приёмка в карточке участка.'
+  const custom=p?.custom61||{name,floors,perFloor,stars}
+  const a={id,custom61:custom,completed:[...(p?.completed||[])],type:p?.type||(choice==='apart'?'apart':'hotel'),active:null,opened:null,partner67:p?.partner67&&{...p.partner67},services:{},rate:100,sold:p?.sold||{}}
+  const sim={...s,build289:{...s.build289,projects:{[id]:a}}}
+  const land=p?0:d.land,demo=v.cleared||p?.demolitionEnd?0:d.demolition||0
+  let build=0,own=0,days=p?.demolitionEnd?Math.max(0,p.demolitionEnd-s.day):demo?d.demolitionDays:0
+  if(p?.active){days+=Math.max(0,p.active.end-s.day);if(p.active.stage<6)a.completed.push(p.active)}
+  while(a.completed.length<6){
+   const q=build289Quote(sim,id,'normal','normal')
+   if(!q)break
+   build+=q.price;own+=q.ownPay;days+=q.days;dev67Spend(a,q);a.completed.push(q)
+  }
+  const b=bank279Summary(s),reserve=forecast640(s)[1],buffer=reserve.paid+reserve.stay+b.operatingDebt
+  const gap=Math.max(0,land+demo+own+buffer-s.cash)
+  return d.name+' · '+custom.name+', '+custom.floors*custom.perFloor+' ном. Земля '+d.land+' RC. Вложено всего '+(p?.spent||0)+'. До завершения по стандартным ставкам · снос '+demo+', этапы '+build+' (своих '+own+'), '+days+' дн. Буфер на жильё и обязательства за 30 дн. '+buffer+', дефицит '+gap+' RC без будущих продаж. Допуслуги и исправление дефектов отдельно.'
+ }
+ const progress640=(s,x)=>{
+  const k=site640(x),p=s.build289?.projects[k]
+  if(!p)return 'На выбранной площадке своей стройки нет. Посмотреть площадку можно без покупки.'
+  const q=build289Quote(s,k,'normal','normal')
+  return dev61Plot(s,k).name+' · вложено '+p.spent+' RC, принято '+p.completed.length+'/6. '+(p.opened!==null?'Открыто в день '+p.opened+'. Результат эксплуатации '+p.earned+' RC.':p.active?'Оплачен этап '+(p.active.stage+1)+' · '+p.active.price+' RC. До дня '+p.active.end+', задержка '+p.active.delay+' дн.':q?'Следующий этап · '+q.name+', из кошелька '+q.ownPay+' RC, '+q.days+' дн.':'Открой карточку для проверки проекта и приёмки.')
+ }
+ const ost640=s=>{
+  const o=build289Ost(s)
+  return 'Проектный лот '+project258Price+' RC. В собственности '+project258Owned(s).length+'. '+(o?'Этап '+o.stage+'/6 · открытие в день '+o.opening+'. Комиссия УК за модельные сутки '+o.commission+' RC, твоя расчётная выплата '+o.income+' RC.':'График запускает раздел строительства. Расходы независимого застройщика не списываются с игрока.')
+ }
+ const sale640=s=>{
+  const p=Object.values(s.build289?.projects||{}),market=Object.keys(s.market255||{}).filter(id=>econ229Data[id]).map(id=>market255Read(s,id))
+  const sum=k=>market.reduce((n,r)=>n+(r[k]||0),0)
+  const recent=market.flatMap(r=>r.history).filter(r=>r.kind==='sell').sort((a,b)=>b.day-a.day)[0]
+  const last=recent?' Последняя сделка · '+recent.room+', поступило '+recent.price+', затраты '+recent.cost+', итог '+recent.profit+' RC.':''
+
+  return 'Продано по своим проектам '+p.reduce((n,r)=>n+Object.keys(r.sold).length,0)+' лотов. На эскроу до ввода '+p.reduce((n,r)=>n+(r.opened===null?build289Escrow(r):0),0)+' RC. Вторичный рынок · продаж '+sum('sold')+', результат сделок '+sum('realized')+' RC. Новую комиссию за вторичную сделку игра не списывает.'+last
+ }
+ const assets640=(s,x)=>{
+  const b=bank279Summary(s),open=x.stage12.open
+  return 'В оценке банка имущество бизнеса '+b.property+' RC, фонд '+b.fund+', вклады '+b.deposits+'. Отдельно жилья '+life349State(s).homes.length+', своих площадок '+Object.keys(s.build289?.projects||{}).length+'. Изменение кошелька с начала главы '+(s.cash-open.cash)+' RC, включая переводы. Выплачено процентов за главу '+(b.interestPaid-open.interest)+' RC.'
+ }
+ const deadline640=(s,x)=>{
+  const p=Object.values(x.promises).filter(v=>v.status==='open')
+  return 'Энергия '+(s.personal399?.energy??100)+'/100. Открыто обещаний '+p.length+(p.length?' · '+p.map(v=>v.title+' до дня '+v.due).join(', '):'')+'. Смен с начала главы '+(s.career.shifts-x.stage12.open.shifts)+'.'
+ }
+ const at640=(s,x)=>s.build289?.projects[site640(x)]
+ facts.scale640=(s,x,k)=>{
+  const p=at640(s,x)
+  switch(k){
+   case 'network':return active640(s).length>=2
+   case 'land':return !!p
+   case 'build':return !!(p?.active||p?.completed.length||p?.conversion65)
+   case 'sold':return Object.keys(p?.sold||{}).length>0
+   case 'staff':return active640(s).some(id=>book640(s)[id].hr249?.people.some(h=>h.leader&&h.role===0))
+   case 'family':return together(x)&&!['space','solo'].includes(x.done['again.home'].choice)
+   case 'done':return !!x.stage12?.proof.after&&s.day>x.stage12.proof.after.day
+  }
+ }
+ const has12=k=>F('scale640',k)
+ const options640=()=>Object.entries(paths640).map(([id,label])=>O(id,label,roadmap640[id]))
+ scale('route','Новый масштаб','lexi',[(s,x)=>'После кризиса · '+endings640[x.stage10.ending]+'. Твой способ вернуться · '+x.history.find(h=>h.id==='again.improve').label+'.',cash640,'Лекси · Если появится свободное утро, на что ты его потратишь?'],options640())
+ scale('company','Собственная компания','denis',[path640,assets640,'Денис · Кто отвечает за расход, если ночью прорвёт трубу? Схему выберем здесь, полномочия выдаются в штабе.'],routes640({self:['Оставить решения за собой','Проверь штат и поставщиков.'],delegate:['Подготовить руководителя','Нужны квалификация, назначение и передача графика.'],small:['Обойтись без компании','Никаких расходов на открытие.']}))
+ scale('network','Гостиничная сеть','sergey',[network640,result640,'Сергей · Управляемый отель может давать комиссию. Его стоимость в твой капитал не записываем.'],[
+  gate(O('compare','Сверить два договора',network640),has12('network')),O('market','Сравнить регионы',survey640),O('hold','Не добавлять объектов','Действующие условия сохраняются.')])
+ scale('land','Земельный участок','denis',[land640,'Денис · Где запросить смету? Существующий дом можно обследовать до решения о сносе.'],sites640.map((k,i)=>O(k,['Адлер · пустой участок','Адлер · дом под реконструкцию','Сочи · центральный район','Красная Поляна · горы','Гагра · побережье'][i],s=>'Цена земли '+dev61Sites[k].land+' RC. '+(s.build289?.projects[k]?'Участок уже твой.':'Бронь и покупка не совершались.'))))
+ scale('project','Девелоперский проект','relex',[progress640,'Участок и масштаб пока в расчёте. Фактический проект на своей земле утверждается отдельно. Для сравнения доходности открой расчёт участка.'],Object.entries(concepts640).map(([k,[name,f,n]])=>O(k,name+' · '+f*n+' ном.',(s,x)=>estimate640(s,x,k))))
+ scale('ost','Комплекс «Островский»','sergey',['Четыре основных двухэтажных корпуса. Над первым три пентхауса с личными террасами. Второй и третий по проекту. На крыше четвёртого шесть дорожек мини-гольфа.','Отдельный банный комплекс, бассейны, ресторан с террасой, парковки и благоустройство.',ost640,'Сергей · Ты сюда за лотом или посмотреть, как будет работать комплекс?'],[
+  O('invest','Изучить покупку лота','Право появится после подтверждённой оплаты в реестре.'),O('run','Проверить управление и комиссию',ost640),O('visit','Разобрать план как специалист','Осмотр не меняет собственника.')])
+ scale('finance','Финансирование строительства','denis',[(s,x)=>estimate640(s,x),cash640,'Денис · Кредит уже в кошельке, если банк его выдал. Второй раз в источники не ставим. Дальше нужен оплаченный этап, операция по активам, работа или выезд на осмотр.'],[
+  O('build','Перейти к реальной стройке','Выбери участок, подтверди покупку и проект, оплати этап. До этого площадка останется планом.'),
+  O('capital','Проверить вложение на деле','Подойдут вклад, погашение долга, сделка или изменение действующего отеля.'),
+  O('job','Сначала заработать','Выполни смену или поручение.'),
+  O('field','Отложить вложения и выйти в город','Пройдись бесплатно или смени регион. Это не покупка.')])
+ scale('site','Строительная площадка','relex',[
+  V('works',[progress640,rec640(12,'works'),'Прораб · Сейчас могу показать оплаченный этап. Готовность появится по календарю.'],[O('watch','Сверить график',progress640),O('audit','Проверить смету',(s,x)=>estimate640(s,x))],act12('works')),
+  V('funded',[rec640(12,'finance'),progress640,'Операция в журнале. Что делать с остатком?'],[O('hold','Сохранить ликвидность',cash640),O('next','Сверить новый дефицит',(s,x)=>estimate640(s,x))],act12('finance')),
+  V('outside',[rec640(12,'outside'),progress640,'Артём · Приглядись к подъезду. Что будет с этой дорогой, когда сюда пойдут автобусы?'],[O('road','Отметить подъезд и парковку','Выезд сохранён отдельно от проекта.'),O('wait','Отложить стройку','Капитал не списан.')],act12('outside'))])
+ scale('sales','Продажа апартаментов','denis',[sale640,data639('units'),'Денис · Если владеешь номером, проверь срок владения и залог. Выставь цену в реестре и дождись заявки. При продаже на стройке уточни, раскрыт ли эскроу.'],[
+  gate(O('receipt','Сверить состоявшуюся продажу',sale640),act12('sale|presell')),O('price','Запросить диапазон цен',data639('units')),O('hold','Сохранить активы','Новых заявок от твоего имени нет.')])
+ scale('manage','Система управления','sergey',[network640,'Сергей · Звание старшего и право менять графики — разные вещи. А закупки я бы сначала ограничил суммой на день.'],[
+  gate(O('report','Проверить, кто принял график',network640),act12('delegated')),O('staff','Проверить кандидатов',P('team')),O('self','Не выдавать новых полномочий','Прежние назначения не изменились.')])
+ scale('rivals','Конкуренция','denis',[survey640,'Денис · У соседа номер дешевле. Может, это в цену не входит завтрак? Сначала сверим сезон, остаток и сервис.'],routes640({
+  price:['Сравнить тарифы','В карточке отеля меняй цену только после проверки маржи.'],service:['Проверить качество и инфраструктуру','Сверь расходы на смену и доступность услуг.'],ads:['Проверить отдачу рекламы','Для сравнения измени рекламу в отеле и закрой сутки.'],wait:['Не менять политику','Новых обязательств нет.']}))
+ scale('portfolio','Инвестиционный портфель','relex',[assets640,cash640,progress640,'Цены фонда меняются. Деньги на эскроу недоступны для оплаты подрядчика.'],[O('risk','Проверить ближайшие платежи',flow640),O('stay','Оставить активы как есть','Переводы не проводились.')])
+ scale('group','Холдинг','sergey',[
+  V('group',[network640,statement640,assets640,'Сергей · Видишь, какой из объектов вытягивает месяц? Попроси отдельную ведомость у руководителя.'],[O('control','Сверить сеть целиком',network640),O('local','Оставить отдельные бюджеты','Договоры продолжают действовать.')],has12('network')),
+  V('small',[network640,assets640,'Сергей · Пока нет двух отелей, не будем собирать дирекцию. Что проверим вместо этого?'],[O('ledger','Сверить кошелёк',cash640),O('next','Сравнить предложения',survey640)])])
+ scale('price','Цена амбиций','lexi',[
+  V('family',[deadline640,'Марина · Ты обещал, что вечером мы куда-нибудь выйдем. Я могу перенести, только скажи сейчас.'],[
+   O('evening','Оставлю нам вечер','Выбери прогулку, поездку или отдых. Если всё-таки выйдешь на работу, Марина это запомнит.', ['promise','evening640',{who:'marina',title:'Свободный вечер',days:0,kept:[B('marina',{trust:2},'Вечер провели вместе.')],broken:[B('marina',{trust:-1},'Не дождалась тебя вечером.')]}]),
+   reply('later','Перенесём, у меня смена','marina','Марина · Спасибо, что заранее.',{respect:1}),O('delegate','Попробую передать часть дел','Проверь назначение в штабе.')],has12('family')),
+  V('free',[deadline640,'Лекси · В календаре одно свободное окно. Если его займёт встреча, кто проверит отчёт?'],routes640({work:['Отдать время работе','Выполни заказ или действие в отеле.'],off:['Оставить время себе','Прогулка, отдых или выезд попадут в итог дня.'],debt:['Сначала запас','Проверь платёж или вклад.']}))])
+ scale('end','Следующая вершина','relex',[rec640(12,'after'),deadline640,assets640,network640,'Что хочешь продолжить? Текущие договоры, отношения и обязательства остаются в силе.'],options640(),[has12('done')])
+ // 30 optional branches. Action branches are filtered by successful operation receipts.
+ const job12=(k,title,who,lines,options,...terms)=>opt640(12,k,title,who,lines,options,...terms)
+ const receipt12=(k,title,who,key,text,follow)=>job12(k,title,who,[rec640(12,key),text],[O('review','Сверить с журналом',follow||rec640(12,key))],act12(key))
+ job12('network','Анализ сети','sergey',network640,[O('audit','Сверить прибыль',result640)],eligible('hotel'))
+ job12('regions','Сравнение регионов','artem',survey640,[O('trip','Проверить путь',data639('route')),O('land','Сопоставить землю',land640)])
+ job12('search','Поиск участка','denis',land640,[O('quote','Уточнить смету',(s,x)=>estimate640(s,x))],D('scale.land'))
+ receipt12('visit','Осмотр недвижимости','sergey','inspect','Отметка о посещении объекта сохранена.',survey640)
+ job12('owner','Переговоры о земле','denis',[(s,x)=>'Собственник · Ниже '+dev61Sites[site640(x)].land+' RC не отдам. Демонтаж за ваш счёт.'],[O('counter','Попросить уступку','Собственник · Цену не меняю. Можете рассмотреть другую площадку.'),O('pass','Отказаться','Участок остался в каталоге.')],D('scale.land'),N(has12('land')))
+ job12('estimate','Расчёт проекта','relex',(s,x)=>estimate640(s,x),[O('review','Сверить обязательства',flow640)],D('scale.project'))
+ receipt12('concept','Масштаб утверждён','sergey','design61','В смете теперь фактическая конфигурация.',progress640)
+ job12('sources','Доступное финансирование','denis',[cash640,scope640],[O('show','Проверить платежи',flow640)])
+ receipt12('buffer','Резерв проекта','relex','projectDeposit','Деньги переведены на срочный вклад. Учитывай срок возврата.',cash640)
+ receipt12('cost','Контроль строительных расходов','denis','stage','Цену этапа сверяй с личным вложением с учётом договора инвестора.',progress640)
+ receipt12('accept','Приёмка этапа','sergey','accepted','Работа принята по календарю. Сверь процент готовности.',progress640)
+ job12('ost','Расчёт по «Островскому»','relex',ost640,[O('read','Сверить лоты и выплаты',ost640)],D('scale.ost'))
+ receipt12('ask','Цена предложения','denis','list255','Заявка покупателя появится не раньше следующего дня.',sale640)
+ receipt12('office','В отделе продаж','anna','office','Обсуждение условий прошло в офисе. Подписей о продаже нет.',data639('units'))
+ receipt12('bid','Ответ покупателю','denis','customer','Предложение рассмотрено. Проверь результат в выписке.',sale640)
+ receipt12('sale','Продажа объекта','denis','sale','Учитывай стоимость покупки и обслуживания отдельно от поступления.',sale640)
+ receipt12('select','Подбор руководителя','sergey','candidate','Квалификация руководителя изменилась. Назначение отдельно.',network640)
+ receipt12('promote','Назначение руководителя','sergey','boss','Новый оклад входит в ФОТ гостиницы.',network640)
+ receipt12('delegate','Делегирование операций','sergey','delegated','Расписание передано. Ручная смена графика заблокирована до отмены.',network640)
+ receipt12('books','Проверка бухгалтерии','relex','closed','Сверь начисление и движение кошелька.',result640)
+ job12('compare','Сравнение эффективности','sergey',[network640,result640],[O('check','Сохранить срез по объектам',assets640)],has12('network'),act12('closed'))
+ receipt12('restaurant','Улучшение ресторана','anna','restaurant','Изменения вступают в силу по графику службы.',assets640)
+ receipt12('spa','Развитие SPA','anna','spa','Проверь условия работы зоны и доступность персонала.',assets640)
+ receipt12('linen','Проверка прачечной','sergey','linen','Партия возвращена. В отчёте сопоставь расходы и объём.',P('operating'))
+ receipt12('demand','Рост загрузки в низкий сезон','denis','growth','В отчёте зафиксирован рост доли занятых номеров после изменения политики. Это не доказывает причинную связь.',result640)
+ job12('loan','Кредитная нагрузка','relex',[scope640,flow640],[O('risk','Проверить просрочку',cash640)])
+ receipt12('fund','Пересмотр вложений','denis','investment','Операция проведена. Оценка фонда может снизиться.',assets640)
+ receipt12('reserve','Резерв компании','relex','firmDeposit','Вклад общий для игрока. Отдельного кошелька компании нет.',cash640)
+ receipt12('holiday','Семейный отдых','marina','holiday','Марина · В следующий раз оставим ещё и утро.',deadline640)
+ job12('long','Долгосрочный курс','lexi',[path640,assets640],[O('keep','Оставить первоначальный план',path640),O('change','Пересмотреть к финалу','Последнее направление выберешь в финале.')],D('scale.group'))
  return {profiles,events,legacy,facts,observeLife};
 }
 // END foundation636
@@ -8397,7 +8634,7 @@ function step(s,e){
  story449Depth++;
  try{
   // RW39 mutates its argument. Only retain the counters needed for a verified receipt.
-  const before=story449Depth===1&&s.foundation?.done['life.arrival']?{cash:s.cash,day:s.day,count:s.career.counts[e?.role]||0,policy:e?.t==="ops239"?s.econ229?.contracts[e.id]?.ops239?.[e.what]:undefined}:null;
+  const before=story449Depth===1&&s.foundation?.done['life.arrival']?{cash:s.cash,day:s.day,count:s.career.counts[e?.role]||0,office:e?.kind==='sales257'?sales257Read(s,e.id).stage:0,policy:e?.t==="ops239"?s.econ229?.contracts[e.id]?.ops239?.[e.what]:undefined}:null;
   const out=step449Core(s,e);
   if(story449Depth===1){
    if(e.t!=='story449'){story449Observe(out,e);story60Observe(out,e)}
@@ -13237,8 +13474,8 @@ function daily634Board(){
  for(const x of v.history.slice(-7).reverse()){const z=el('details');z.className='rw441zone';const a=el('summary');a.textContent='День '+x.day+' · '+M.life349Regions[x.region].name+' · '+x.title;z.append(a);const p=el('p');p.textContent=x.label+' — '+x.result;z.append(p);rows.append(z);}
  add('К сюжету',campaignHub,primary);
 }
-const chapterNames=['','Новая жизнь','Первые знакомства','Первые деньги','Курортная жизнь','Испытание дружбы','Большое путешествие','Любовь','Самостоятельность','Большие возможности','Чёрная полоса','Второй шанс']
-const lastStory=11
+const chapterNames=['','Новая жизнь','Первые знакомства','Первые деньги','Курортная жизнь','Испытание дружбы','Большое путешествие','Любовь','Самостоятельность','Большие возможности','Чёрная полоса','Второй шанс','Большие амбиции']
+const lastStory=12
 function storyHint(s,v){
  const d=s.foundation?.done||{},c=v.campaign.done
  if(!c){
@@ -13259,6 +13496,12 @@ function storyHint(s,v){
   if(v.available.some(e=>e.id==='money.clash'))return 'Смена или встреча?'
  }
  if(c===lastStory)return c+' из 15 глав'
+ if(c>=9&&!v.available.some(e=>e.type==='main')){
+  const z=s.foundation['stage'+(c+1)]?.proof||{}
+  if(c===9)return z.work||z.cut||z.thrift||z.turn?'Итоги дня':'Проверить план'
+  if(c===10)return z.delivery?'Осмотр или вторая задача':'Первая практика'
+  if(c===11)return d['scale.site']?(z.after?'Закрыть день':'Время для себя или дела'):'Проверить проект'
+ }
  if(c>=3)return v.available.find(e=>e.type==='main')?.title||'Выбрать занятие'
  return v.available.find(e=>e.type==='main')?.title||chapterNames[c+1]
 }
@@ -13550,15 +13793,23 @@ function foundationBoard(pier=true,focus=''){
  const options=v.available.filter(belongs),ch=Math.min(v.campaign.done+1,lastStory)
  const urgent=options.find(e=>['friends.meet','friends.sorry','friends.birthday','money.clash'].includes(e.id))
  const workPriority=['money.receipt','money.after','money.interview','money.shift','money.clash','money.growth','money.extra','money.change'].map(id=>options.find(e=>e.id===id)).find(Boolean)
- const current=options.find(e=>e.id===focus)||(ch>=4&&options.find(e=>e.chapter===ch&&e.type==='main'))||(ch>=4&&options.find(e=>e.chapter===ch))||urgent||options.find(e=>e.type==='main')||workPriority||options.find(e=>e.chapter===ch)||options[0]
+ const waiting=!pier&&ch>=10&&!focus&&!options.some(e=>e.type==='main')
+ const current=waiting?null:options.find(e=>e.id===focus)||(ch>=4&&options.find(e=>e.chapter===ch&&e.type==='main'))||(ch>=4&&options.find(e=>e.chapter===ch))||urgent||options.find(e=>e.type==='main')||workPriority||options.find(e=>e.chapter===ch)||options[0]
  const available=pier?options:current?[current]:[];
  sheet(pier?'Встреча у причала':ch+' · '+chapterNames[ch],'День '+s.day+' · '+M.life349Regions[today().region].name+' · '+fmt(s.cash));
  if(!pier&&ch>=4){
   const w=M.world359Today(s)
   para(v.campaign.done+' из 15 глав · '+w.weatherName+' · '+w.temp+' °C'+(s.personal399?' · энергия '+s.personal399.energy:''))
   if(v.campaign.done===lastStory){
-   para('Доступная история пройдена · 11/15. Глава 12 «Большие амбиции» пока недоступна. Встречи, работа и поездки открыты.')
+   para('Доступная история пройдена · 12/15. Глава 13 «Цена успеха» пока недоступна. Встречи, работа и поездки открыты.')
    if(current?.chapter===6)para('Маршрут и расходы доступны ниже.')
+   if(s.foundation.outlook640){
+    for(const id of ['dark.end','again.improve','scale.end']){
+     const entry=v.history.find(h=>h.id===id)
+     if(entry)para(entry.title+' · '+(id==='dark.end'?entry.result:entry.label))
+    }
+    add('Финансы и активы',accounting549Board)
+   }
   }
   const loan=s.foundation.loan
   if(loan)para('Заём · '+v.profiles[loan.from].name+' · '+fmt(loan.amount)+(loan.repaid?' · возвращён в день '+loan.repaid:' · возврат в сообщениях с дня '+loan.due))
@@ -13574,12 +13825,42 @@ function foundationBoard(pier=true,focus=''){
     add('К договору',()=>hotelControl(k))
     add('Обучение',educationHub)
    }
-   // instructions640
+   if(ch===12){
+    const site=f.done['scale.land']?.choice||'adler_1'
+    if(missing){
+     para(!f.done['scale.site']?'Выбери действие. Для стройки оплати этап в карточке участка. Вклад, работа или прогулка дадут другой результат.':r.after?'Подведи итоги дня.':'Исполни решение. Прогуляйся, смени регион, возьми поручение, поработай с объектом или проведи банковскую операцию. Затем закрой сутки.')
+     add('Открыть площадку',()=>dev61Detail(site))
+     add('Управление сетью',network547Board)
+     add('Апартаменты',property)
+    }
+   }
+
    if(missing||focus==='tools'){
+    if(ch===10){
+     add('Управление сетью',network547Board)
+     add('Продажа недвижимости',property)
+    }
+    const owned=M.econ229State(s).contracts
+    for(const id of Object.keys(owned).filter(id=>owned[id].mode!=='units'&&(ch!==11||id===k))){
+     const hotel=M.econ229Data[id],ops=owned[id].ops239
+     if(!M.econ229Open(s,id)){add('Посетить · '+hotel.name,()=>visit50(id));continue}
+     if(!ops)add(hotel.name+' · включить управление',()=>{if(event('ops239','activate',{id}))lifeStory()})
+     else{
+      const value=ops.price===110?100:110
+      add(hotel.name+' · тариф '+ops.price+'% → '+value+'%',()=>{if(event('ops239','policy',{id,what:'price',value}))lifeStory()})
+      add(hotel.name+' · кадры и штаб',()=>manager546Board(id))
+     }
+    }
+
     add('Работа и смены',jobs637);add('Поручения',gigs637)
     add('Прогулка',walk637);add('Сменить регион',travel)
     if(!M.bank279State(s)&&s.ownership258)add('Активировать банк',()=>{if(event('bank279','start'))lifeStory()})
     add('Банк и платежи',()=>portal('bank229'))
+    if(M.bank279State(s)&&s.cash>=10000)add('Вклад · 10 000 RC на 90 дней',()=>personalConfirm('Капитал Банк · вклад на 90 дней',10000,()=>{if(event('bank279','deposit',{amount:10000,term:90,bank:'capital'}))lifeStory()},lifeStory))
+    if(M.econ229State(s).debt&&s.cash>0){
+     const amount=Math.min(M.econ229State(s).debt,s.cash)
+     add('Погасить операционный долг · '+fmt(amount),()=>personalConfirm('Внести платёж',amount,()=>{if(event('econ229','payDebt'))lifeStory()},lifeStory))
+    }
     add('Завершить день',endDay)
    }
   }
@@ -13615,13 +13896,24 @@ function foundationBoard(pier=true,focus=''){
     picture.setAttribute('aria-label',M.life349Regions[r].name+' · панорама')
     picture.style.cssText='width:100%;border-radius:14px;background:'+(r==='mountain'?'url(regions.webp) right top/200% 200%':r==='central'?'url(sochi.webp) center/cover':r==='adler'?'url(regions.webp) left top/200% 200%':'url(regions.webp) left bottom/200% 200%')
     const site=s.foundation.done['big.market']?.choice
+    if(e.id==='scale.ost'||e.id==='extra12.ost'){
+     picture.style.background='url(art/ost-overview.webp) center 42%/cover no-repeat'
+     picture.setAttribute('aria-label','Панорама комплекса Островский')
+    }
+    if(e.chapter>=10&&e.id!=='scale.ost'&&e.id!=='extra12.ost'){
+     const key=s.foundation.done['again.offer']?.choice||site
+     if(key==='ritsa'&&/offer|terms|improve|news|audit/.test(e.id)){
+      picture.style.background='url(photos/'+(e.id==='dark.audit'?'hall':'front')+'.webp) center/cover'
+      picture.setAttribute('aria-label','Грейс Рица')
+     }
+    }
     if(site==='ritsa'&&['big.inspect','extra9.visit','big.model'].includes(e.id)){
      const room=e.id==='extra9.visit'
      picture.style.background='url(photos/'+(room?'standard':'front')+'.webp) center/cover'
      picture.setAttribute('aria-label',room?'Рица · стандарт':'Рица · фасад')
     }
     rows.append(picture)
-    rows.lastChild.style.height='clamp(72px,12vh,116px)'
+    rows.lastChild.style.height=e.id==='scale.ost'?'clamp(168px,30vh,270px)':'clamp(72px,12vh,116px)'
    }
    if(e.id==='life.arrival'){storyPhoto('art/coast.webp','Побережье');rows.lastChild.style.height='clamp(82px,13vh,124px)'}
   }
@@ -13636,13 +13928,14 @@ function foundationBoard(pier=true,focus=''){
    const f=s.foundation,contracts=M.econ229State(s).contracts
    const k=e.chapter===11&&f.done['again.offer']?.choice||Object.keys(contracts).find(h=>contracts[h].mode!=='units')||f.done['big.market'].choice
    const ops=contracts[k]?.ops239
-   if(contracts[k]&&M.econ229Open(s,k)&&contracts[k].mode!=='units'){
+   if(focus!=='tools'&&contracts[k]&&M.econ229Open(s,k)&&contracts[k].mode!=='units'){
     if(!ops)add('Включить динамическое управление',()=>{if(event('ops239','activate',{id:k}))lifeStory()})
     else for(const [what,value] of [['price',ops.price===110?100:110],['ads',ops.ads?0:1]]){
      add(M.econ229Data[k].name+' · '+(what==='price'?'тариф '+value+'%':'реклама '+value),()=>{if(event('ops239','policy',{id:k,what,value}))lifeStory()})
     }
    }
-   add('Действия по плану',()=>foundationBoard(false,'tools'))
+   if(focus!=='tools')add('Действия по плану',()=>foundationBoard(false,'tools'))
+   if(/audit|debt|report|finance|budget|reserve|portfolio|group/.test(e.id))add('Открыть бухгалтерию',()=>accounting549Board())
    add('Отель · '+M.econ229Data[k].name,()=>hotelControl(k))
    if(/offer|terms|visit|inspect/.test(e.id))add('Осмотреть гостиницу',()=>visit50(k))
    if(/home|friend|region|trip/.test(e.id)){add('Транспорт',travel);add('Жильё',housingHub)}
@@ -13650,7 +13943,27 @@ function foundationBoard(pier=true,focus=''){
    if(/study|career|offer/.test(e.id))add('Курсы',educationHub)
    if(/debt|plan|sale|audit|decision/.test(e.id))add('Рынок апартаментов',property)
    if(contracts[k])add('Штаб',()=>manager546Board(k))
-   // scaleLinks640
+   if(e.chapter===12){
+    const site=f.done['scale.land']?.choice||'adler_1'
+    if(/land|project|finance|site|estimate|cost|sources|concept|search|owner|accept/.test(e.id)){
+     add('Площадка · '+M.dev61Sites[site].name,()=>dev61Detail(site))
+     add('Рынок земли',()=>dev61Hub())
+     if(!s.build289?.projects[site]?.type)add('Окупаемость и резерв',()=>dev66Board(site,f.done['scale.project']?.choice))
+    }
+    if(/ost|sale|price|bid|office|ask|portfolio/.test(e.id)){
+     add('Апартаменты и отделы продаж',property)
+     add('Реестр и заявки',()=>portal('registry'))
+    }
+    if(e.id==='scale.ost'||e.id==='extra12.ost'){
+     add('Открыть комплекс',()=>visit50('ostrovsky'))
+     add('План территории',()=>{sheet('Островский','План комплекса');const map=el('img');map.src='art/ost-map.webp';map.alt='План территории';map.style.cssText='width:100%;height:auto;border-radius:12px';rows.append(map);add('К разговору',()=>foundationBoard(false,e.id))})
+    }
+    if(/company|network|group|rivals|manage|compare|books/.test(e.id)){
+     add('Управление сетью',network547Board)
+     add('Бухгалтерия',accounting549Board)
+    }
+   }
+
   }
   if(e.chapter===9){
    const k=s.foundation.done['big.market']?.choice||'ritsa'
@@ -14151,7 +14464,7 @@ function dev66Estimate(s,M,id,options){
  return {id,mode,rooms,stars,land:d.land,demolition,build,renovation,servicesCost,total,remaining,days,openDay:project.opened,scenarios}
 }
 // DEV66 ESTIMATE END
-function dev66Board(id){
+function dev66Board(id,choice=null){
  const s=S(),v=M.dev61View(s,id),d=v.d
  sheet('Инвестиционный расчёт · '+d.name,'Прогноз, не покупка · '+fmt(s.cash))
  para('Прогноз за год · без кредита и налогов.')
@@ -14161,6 +14474,11 @@ function dev66Board(id){
  const per=selector('Номеров на этаже',Array.from({length:11},(_,i)=>[i+2,i+2]),6)
  const stars=selector('Категория гостиницы',id==='ritsaAnnex'?[[4,'4 звезды']]:M.dev62Classes.map((c,i)=>[i,c.name]),id==='ritsaAnnex'?4:0)
  const pack=selector('Инфраструктура для 4–5 звёзд',[['yes','Ресторан, бассейн, для 5★ также SPA'],['no','Без дополнительных услуг']],'yes')
+ const preset={guest:[1,4,0],small:[2,4,2],resort:[2,6,4],apart:[2,6,3],large:[2,8,5]}[choice]
+ if(preset){
+  floors.value=preset[0];per.value=preset[1];stars.value=preset[2];pack.value='no'
+  if(choice==='apart')para('Сценарий эксплуатации без продажи лотов. Средства эскроу отдельно.')
+ }
  const output=el('div');output.dataset.dev66='estimate';output.style.cssText='display:flex;flex-direction:column;gap:8px;width:100%';rows.append(output)
  const say=(target,t,bold=false)=>{const a=el(bold?'strong':'p');a.textContent=t;a.style.cssText='margin:0;line-height:1.35';target.append(a)}
  const draw=()=>{

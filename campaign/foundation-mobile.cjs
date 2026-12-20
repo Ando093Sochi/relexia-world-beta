@@ -40,7 +40,7 @@ async function test(browser,route,width){
   const cached=await page.evaluate(async()=>{
    const names=await caches.keys();
    if(names.some(k=>k.endsWith('63.5-campaign'))||!names.includes('unrelated-preview'))throw Error('Incorrect cache migration');
-   const cache=await caches.open(names.find(k=>k.endsWith('64.0-recovery-11')));
+   const cache=await caches.open(names.find(k=>k.endsWith('64.0-recovery-12')));
    return (await cache.keys()).map(q=>new URL(q.url).pathname.split('/').at(-1));
   });
   for(const name of ['','index.html','mobile-release.json','manifest.webmanifest','next.js','icon-192.png','icon-512.png','global.webp'])assert(cached.includes(name),name);

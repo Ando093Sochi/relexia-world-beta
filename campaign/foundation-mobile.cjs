@@ -37,12 +37,12 @@ async function test(browser,route,width){
    assert.equal((await state()).cash,20000);
   }
   await page.waitForFunction(()=>navigator.serviceWorker.controller);
-  const cached=await page.evaluate(async()=>{
+  const cached=await page.evaluate(async variant=>{
    const names=await caches.keys();
    if(names.some(k=>k.endsWith('63.5-campaign'))||!names.includes('unrelated-preview'))throw Error('Incorrect cache migration');
-   const cache=await caches.open(names.find(k=>k.endsWith('64.3-self-finale-r2')));
+   const cache=await caches.open(names.find(k=>k.endsWith('-'+variant)));
    return (await cache.keys()).map(q=>new URL(q.url).pathname.split('/').at(-1));
-  });
+  },require('../play/mobile-release.json').variant);
   for(const name of ['','index.html','mobile-release.json','manifest.webmanifest','next.js','icon-192.png','icon-512.png','global.webp'])assert(cached.includes(name),name);
   await open();
   if(route==='helped')await tap('[data-phone="reply-marina_followup-warm"]');

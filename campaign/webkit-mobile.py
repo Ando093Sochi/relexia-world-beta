@@ -355,7 +355,8 @@ if '--nine' in sys.argv or resume:
 
     expected=js(state+'.cash')
 ready('!!navigator.serviceWorker.controller')
-cache = js("(await caches.keys()).find(k=>k.endsWith('64.0-recovery-12'))")
+variant = json.loads(pathlib.Path("play/mobile-release.json").read_text())["variant"]
+cache = js(f"(await caches.keys()).find(k=>k.endsWith('-'+{json.dumps(variant)}))")
 assert cache
 requests = js(f"(await (await caches.open({json.dumps(cache)})).keys()).map(q=>new URL(q.url).pathname)")
 assert all('/'+file in requests for file in ('','index.html','mobile-release.json','manifest.webmanifest','icon-192.png','art/coast.webp'))

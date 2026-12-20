@@ -391,7 +391,7 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
   const delta=s.cash-before.cash,clash=x.done['money.clash'];
   const shift=e.t.startsWith('shift')&&delta>0&&s.career.counts[e.role]>before.count;
   if(x.done['big.end'])record640(s,x,e,before,shift,delta,effectsForDay)
-  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before);record649(s,x,e,before,effectsForDay)}
+  if(x.done['scale.end']){record641(s,x,e,before,shift,delta,effectsForDay);record645(s,x,e,before,shift,delta,effectsForDay);record647(s,x,e,before,shift,delta,effectsForDay);record648(s,x,e,before);record649(s,x,e,before,effectsForDay);record650(s,x,e,before,shift,delta,effectsForDay)}
   if(x.done['price.end'])record642(s,x,e,before,shift,delta)
   if(x.done['gen.end'])record643(s,x,e,before,shift,delta)
   if(x.done['money.path']&&e.t==='life349'&&e.kind==='explore')t.localWalk=place(s)
@@ -2711,6 +2711,101 @@ function foundationData({personal,adventure,inbox,finance,audit,project,outcome,
    }
    if(q.weeks.length>=2&&q.weeks.slice(-2).every(longBalanced649)&&!q.balanceNotified){
     q.balanceNotified=true;emit([message('artem','Две недели с работой и отдельными днями отдыха. Посмотри недельный итог.')],'price.long649',r.day)
+   }
+  }
+ }
+
+
+ // 65.0 · Conflict records and action-backed reconciliation. Existing breach effects apply only once.
+ const relationPeople650=['artem','marina','denis','sergey']
+ const relation650=(x,who)=>x.stage13?.relations650?.cases[who]
+ const relationAllowed650=(x,who)=>who!=='marina'||!x.flags['marina.space']
+ const relationText650=(s,x,who)=>{
+  const c=relation650(x,who)
+  return c?'Причины: '+c.reasons.map(r=>'день '+r.day+' · '+r.title).join('; ')+'. Состояние: '+({hurt:'разногласие',admitted:'ошибка признана',active:'договорённость принята',repaired:'восстановление началось',missed:'новое обещание сорвано',space:'пауза',closed:'глава завершена'}[c.status]||c.status)+'.':'Нет открытого разговора.'
+ }
+ facts.relation650=(s,x,k)=>{
+  const [who,status]=k.split(':')
+  return !x.done['price.end']&&relationAllowed650(x,who)&&(status==='result'?['repaired','missed'].includes(relation650(x,who)?.status):relation650(x,who)?.status===status)
+ }
+ for(const who of relationPeople650){
+  const name=profiles[who].name,prefix='relationship13.'
+  const line=who==='marina'?'Мне важно, чтобы твоё слово совпадало с поступками.':who==='artem'?'Я не хочу снова ждать без ответа.':who==='denis'?'Я хочу понимать, на что можно рассчитывать.':'Мне нужны подтверждённые действия, а не красивые слова.'
+  const f=status=>F('relation650',who+':'+status)
+  const proof=who==='sergey'?'Закрыть оплаченную смену.':'В ближайшие три игровых дня пройтись в районе, где согласован разговор, и не работать в этот день.'
+  task(13,prefix+'talk.'+who,'Разговор после конфликта · '+name,[who],[f('hurt')],[
+   V('base',[name+' · '+line,(s,x)=>relationText650(s,x,who)],[
+    O('admit','Признать свою ответственность','Собеседник выслушал. Доверие пока не восстановлено.'),
+    O('space','Уважить дистанцию','Без нового обещания, давления или штрафа.')])
+  ],'@')
+  task(13,prefix+'plan.'+who,'План примирения · '+name,[who],[f('admitted')],[
+   V('base',[name+' · Не обещай, если не уверен. Давай договоримся о конкретном поступке.',proof,'Срок — текущие и два следующих игровых дня. Результат фиксируется при закрытии суток.'],[
+    O('accept','Принять договорённость','Нужен реальный поступок.'),
+    O('decline','Пока не готов обещать','Пауза без штрафа.')])
+  ],'@')
+  task(13,prefix+'result.'+who,'Итог примирения · '+name,[who],[f('result')],[
+   V('base',[(s,x)=>relationText650(s,x,who),(s,x)=>relation650(x,who).status==='repaired'?name+' · Теперь я вижу, что ты стараешься. Прошлое не исчезло, но мы можем двигаться дальше.':name+' · Ты снова не выполнил договорённость. Мне нужно время.'],[
+    O('review','Принять результат','История сохранена, повторной награды нет.')])
+  ],'@')
+ }
+ function record650(s,x,e,before,shift,delta,emit){
+  if(!x.stage13)return
+  const t=x.stage13,type=e.t,k=e.kind
+  if(x.done['price.end']){
+   if(k==='choose636'&&e.id==='price.end'&&t.relations650){
+    for(const c of Object.values(t.relations650.cases))if(['hurt','admitted','active'].includes(c.status)){c.status='closed';c.closed=s.day}
+    if(x.outlook641)x.outlook641.relations650=structuredClone(t.relations650)
+   }
+   return
+  }
+  const register=(who,id,title,day)=>{
+   if(!relationPeople650.includes(who)||!relationAllowed650(x,who))return
+   const q=t.relations650??={seen:{},cases:{}}
+   if(q.seen[id])return
+   q.seen[id]=true
+   let c=q.cases[who]
+   if(!c){
+    c=q.cases[who]={who,status:'hurt',opened:day,reasons:[],total:0}
+    emit([message(who,'Нам стоит обсудить несостоявшуюся договорённость. Разговор доступен в смартфоне.')],'relationship650.'+who,day)
+   }
+   c.total++;c.reasons.push({id,title,day});if(c.reasons.length>12)c.reasons.shift()
+  }
+  if(type==='day'){
+   for(const [id,p] of Object.entries(x.promises))if(p.status==='open'&&s.day>p.due||p.status==='broken'&&p.closed===s.day)register(p.who,'promise.'+id,p.title,s.day)
+   for(const a of t.calendar647?.history||[])if(a.closed===before.day&&['missed','conflict'].includes(a.status)){
+    const def=calendarMap647[a.key];if(def)register(def.who,'calendar.'+a.key,def.title,a.closed)
+   }
+  }
+  const cases=t.relations650?.cases
+  if(!cases)return
+  for(const [who,c] of Object.entries(cases)){
+   if(!relationAllowed650(x,who)){if(['hurt','admitted','active'].includes(c.status)){c.status='space';c.closed=s.day}continue}
+   if(k==='choose636'){
+    if(e.id==='relationship13.talk.'+who&&c.status==='hurt'){
+     c.status=e.choice==='admit'?'admitted':'space';if(c.status==='space')c.closed=s.day
+    }
+    if(e.id==='relationship13.plan.'+who&&c.status==='admitted'){
+     if(e.choice==='accept'){c.status='active';c.start=s.day;c.due=s.day+2;c.region=place(s)}
+     else{c.status='space';c.closed=s.day}
+    }
+   }
+   if(c.status!=='active')continue
+   const paid=shift||delta>0&&(type==='journey339'&&k==='mission'||type==='world359'&&k==='daily')
+   const manage=['hr249','ops239','hotel519','live319','econ229','network269'].includes(type)
+   if(type!=='day'&&s.day>=c.start&&s.day<=c.due){
+    if(c.action?.day!==s.day)c.action={day:s.day,walk:false,work:false,shift:false}
+    if(paid||manage)c.action.work=true
+    if(shift)c.action.shift=true
+    if(type==='life349'&&k==='explore'&&e.kindOf==='walk'&&place(s)===c.region)c.action.walk=true
+   }
+   if(type!=='day')continue
+   const a=c.action,proved=a?.day===before.day&&(who==='sergey'?a.shift:a.walk&&!a.work)
+   if(proved&&before.day>=c.start&&before.day<=c.due){
+    c.status='repaired';c.closed=before.day;c.receipt={...a}
+    emit([B(who,{trust:1,resentment:-1},'Поступок подтвердил обещание после конфликта.'),message(who,'Я вижу, что ты выполнил новое обещание.')],'relationship650.repair.'+who,before.day)
+   }else if(before.day>=c.due){
+    c.status='missed';c.closed=before.day
+    emit([B(who,{trust:-1,resentment:1},'Не выполнил принятое обещание о примирении.'),message(who,'Новая договорённость тоже не состоялась. Мне нужно время.')],'relationship650.missed.'+who,before.day)
    }
   }
  }

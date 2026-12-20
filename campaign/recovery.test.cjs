@@ -284,14 +284,14 @@ test('no capital route to 12 with ordinary paid tasks and independent life',()=>
  g.day();g.gig();a.equal(g.main().variant,'funded')
  finish12(g,'reset')
 })
-test('64.9 catalogue and all chapter shell data',()=>{
+test('65.0 catalogue and all chapter shell data',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events
  for(const [ch,m,d] of [[10,10,10],[11,12,20],[12,15,30]]){
   const events=rows.filter(e=>e.chapter===ch)
   a.equal(events.filter(e=>e.type==='main').length,m);a.equal(events.length,m+d)
  }
  a.equal(rows.filter(e=>e.chapter===13&&e.type==='main').length,15)
- a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,96)
+ a.equal(rows.filter(e=>e.chapter===13&&e.type==='side').length,108)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='main').length,20)
  a.equal(rows.filter(e=>e.chapter===14&&e.type==='side').length,35)
  a.equal(rows.filter(e=>e.chapter===15&&e.type==='main').length,20)
@@ -577,7 +577,7 @@ test('15 · planned trip can be cancelled, and all assets remain available after
 test('campaign totals use actual data, not a count of choices',()=>{
  const rows=require('./foundation.cjs').foundationData({}).events,main=rows.filter(e=>e.chapter>=1)
  console.log('campaign counts',JSON.stringify({events:main.length,main:main.filter(e=>e.type==='main').length,variants:main.reduce((n,e)=>n+e.variants.length,0),independent:rows.filter(e=>e.chapter===0).length}))
- a.equal(main.length,555)
+ a.equal(main.length,567)
 })
 
 
@@ -837,4 +837,48 @@ test('64.9 · idle week cannot fulfill recovery plan and no hidden financial pen
  const p=g.s.foundation.stage13.long649.plan
  a.equal(p.status,'missed');a.equal(p.restOnly,0);a.equal(g.s.cash,cash)
  a.ok(g.scene('extra13.longresult'));g.reload()
+})
+
+test('65.0 · missed date opens conflict; apology is not proof; a later free walk repairs once',()=>{
+ const g=game(),c=calendar647(g)
+ g.pick('accept','appointment13.artemwalk')
+ while(g.s.day<=c().history[0].target)g.day()
+ const q=()=>g.s.foundation.stage13.relations650.cases.artem
+ a.equal(q().status,'hurt');a.equal(q().reasons.length,1)
+ const trust=g.s.foundation.npc.artem.trust,cash=g.s.cash
+ g.pick('admit','relationship13.talk.artem')
+ a.equal(g.s.foundation.npc.artem.trust,trust)
+ g.pick('accept','relationship13.plan.artem')
+ a.ok(!g.scene('relationship13.result.artem'))
+ g.walk();g.day()
+ a.equal(q().status,'repaired')
+ a.equal(g.s.foundation.npc.artem.trust,trust+1)
+ g.pick('review','relationship13.result.artem')
+ g.day();a.equal(g.s.foundation.npc.artem.trust,trust+1)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('65.0 · ignoring the repair window does not manufacture reconciliation',()=>{
+ const g=game(),c=calendar647(g)
+ g.pick('accept','appointment13.artemwalk')
+ while(g.s.day<=c().history[0].target)g.day()
+ g.pick('admit','relationship13.talk.artem');g.pick('accept','relationship13.plan.artem')
+ const trust=g.s.foundation.npc.artem.trust,cash=g.s.cash
+ for(let i=0;i<4;i++)g.day()
+ a.equal(g.s.foundation.stage13.relations650.cases.artem.status,'missed')
+ a.equal(g.s.foundation.npc.artem.trust,trust-1)
+ a.equal(g.s.cash,cash);g.reload()
+})
+test('65.0 · advance cancellation does not create conflict; respectful distance is not punished',()=>{
+ const h=game(),hc=calendar647(h)
+ h.pick('accept','appointment13.artemwalk');h.pick('cancel','appointment13.cancel.artemwalk')
+ h.day();a.equal(h.s.foundation.stage13.relations650?.cases.artem,undefined)
+ const g=game(),c=calendar647(g)
+ g.pick('accept','appointment13.artemwalk')
+ while(g.s.day<=c().history[0].target)g.day()
+ const trust=g.s.foundation.npc.artem.trust,cash=g.s.cash
+ g.pick('space','relationship13.talk.artem')
+ a.equal(g.s.foundation.stage13.relations650.cases.artem.status,'space')
+ a.ok(!g.scene('relationship13.plan.artem'))
+ a.equal(g.s.foundation.npc.artem.trust,trust)
+ a.equal(g.s.cash,cash);g.reload()
 })

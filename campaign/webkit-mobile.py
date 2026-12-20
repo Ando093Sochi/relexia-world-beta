@@ -202,7 +202,7 @@ else:
     answer('job')
     expected=before+1800
 check('Finish')
-assert 'Заслуженный выходной' in js(panel+'.innerText')
+assert js(panel+".innerText.includes('Заслуженный выходной')")
 if '--six' in sys.argv:
     check('Resort')
     answer('rest')
@@ -238,12 +238,13 @@ if '--six' in sys.argv:
     answer('home')
     answer('friends')
     check('Six')
-    assert '6 из 15 глав' in js(panel+'.innerText')
-    assert 'Глава 7' in js(panel+'.innerText')
+    assert js(panel+".innerText.includes('6 из 15 глав')")
+    assert js(panel+".innerText.includes('Глава 7')")
+    assert expected-js(state+'.cash') == js(state+'.foundation.trip.total')
     expected=js(state+'.cash')
     assert js(state+'.foundation.trip.total')>0
 ready('!!navigator.serviceWorker.controller')
-cache = js("(await caches.keys()).find(k=>k.endsWith('story-06-r1'))")
+cache = js("(await caches.keys()).find(k=>k.endsWith('63.8-adventures-r1'))")
 assert cache
 requests = js(f"(await (await caches.open({json.dumps(cache)})).keys()).map(q=>new URL(q.url).pathname)")
 assert all('/'+file in requests for file in ('','index.html','mobile-release.json','manifest.webmanifest','icon-192.png','art/coast.webp'))

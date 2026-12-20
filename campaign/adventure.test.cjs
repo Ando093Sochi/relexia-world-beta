@@ -134,3 +134,51 @@ test('stay home, no invented visit, reload and continue free play',()=>{
  const g=resume();chapter5(g);g.pick('trip.start','stay');g.pick('trip.depart','skip');g.pick('trip.south','later');g.pick('trip.ab','skip')
  a.ok(!g.scene('trip.hotel'));finish(g);g.day();g.walk();g.reload()
 })
+test('a walk before a bus ride cannot stand in for a mountain hike',()=>{
+ const g=resume();chapter5(g);g.pick('trip.start','map');g.walk();g.ride('mountain')
+ a.ok(!g.scene('trip.hike'));g.day();g.walk();a.ok(g.scene('trip.hike'));g.reload()
+})
+test('new appointment after a compromise, no borrowed activity from yesterday',()=>{
+ const g=resume();chapter5(g,'plan')
+ a.ok(!g.scene('test.raincheck').options.some(o=>o.id==='marina'))
+ g.walk();g.pick('test.raincheck','marina');g.reload()
+})
+test('night in Sochi consumes ticket once, energy and next morning message',()=>{
+ const g=resume(),{pick}=g;pick('sea.off','friends');g.walk();pick('sea.pier','idea')
+ pick('sea.company','kristina');a.ok(!g.scene('sea.night').options.some(o=>o.id==='show'))
+ g.ride('central')
+ a.ok(!g.scene('sea.night').options.some(o=>o.id==='show'))
+ g.act('personal399','activity',{id:'meal'})
+ const cash=g.s.cash,energy=g.s.personal399.energy
+ pick('sea.night','show');a.equal(g.s.cash,cash-600);a.ok(g.s.personal399.energy<energy)
+ g.day();a.equal(g.s.foundation.messages.filter(m=>m.source==='sea.night').length,1);g.reload()
+})
+test('low balance has a free answer in the loan and resort menus',()=>{
+ const g=resume();help(g);g.s.cash=100
+ a.deepEqual(Array.from(g.scene('test.loan').options,o=>o.id),['time','no'])
+ a.deepEqual(Array.from(g.scene('sea.lux').options,o=>o.id),['save'])
+ a.throws(()=>g.act('story449','choose636',{id:'test.loan',choice:'part',variant:g.scene('test.loan').variant}))
+ a.equal(g.s.cash,100);a.ok(!g.s.foundation.loan)
+})
+test('rest, transfer, double booking and duplicate receipts remain gated',()=>{
+ const g=resume();chapter5(g);g.pick('trip.start','map');g.ride('mountain')
+ const cash=g.s.cash,room=M.journey339Rooms(g.s,'imperial')[0]
+ if(room&&M.journey339Quote(g.s,'imperial',room)>cash)a.throws(()=>g.act('journey339','roomStay',{room,hotel:'imperial'}))
+ g.act('life349','sleep');a.equal(g.s.cash,cash-1200)
+ a.throws(()=>g.act('life349','sleep'));a.throws(()=>g.ride('central'));g.reload()
+})
+test('romance, agreed space and no unsolicited Marina response',()=>{
+ const g=resume();g.pick('sea.off','walk');g.pick('sea.invite','yes');g.walk();g.pick('sea.date','date')
+ g.pick('sea.balance','love');g.pick('sea.future','solo');g.pick('test.alarm','no')
+ g.pick('test.bounds','space');a.ok(!g.scene('test.slot').options.some(o=>o.id==='marina'))
+ g.pick('test.slot','alone');g.day()
+ a.ok(!g.s.foundation.messages.some(m=>m.source==='test.calendar'&&m.from==='marina'));g.reload()
+})
+test('story catalogue, version and PWA cache',()=>{
+ const {events}=require('./foundation.cjs').foundationData({})
+ const rows=events.filter(e=>e.chapter>=4)
+ a.equal(rows.length,65);a.equal(rows.filter(e=>e.type==='main').length,13)
+ a.equal(rows.reduce((n,e)=>n+e.variants.length,0),142);a.ok(rows.every(e=>e.chapter<=6))
+ const release=require('../play/mobile-release.json')
+ a.equal(release.version,'63.8');a.ok(fs.readFileSync('play/sw.js','utf8').includes(release.variant))
+})

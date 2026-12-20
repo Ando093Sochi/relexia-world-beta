@@ -6609,7 +6609,7 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
  }
  const all=['marina','artem','denis'];
  const events=[];
- // Chapters 1–4 are live. Slots 5–15 are reserved. Chapter zero is independent.
+ // Chapters 1–5 are live. Slots 6–15 are reserved. Chapter zero is independent.
  const side=(id,title,people,when,variants,phone=false)=>events.push({id,title,people,when,variants,phone,chapter:0,type:'side'});
  const option=(id,label,result,...effects)=>({id,label,result,effects});
  const message=(who,text)=>['message',who,text];
@@ -6704,6 +6704,8 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   evening:s=>!s.live109||s.live109.phase===2,
   samePlace:(s,x,k)=>x.done[k]?.region===place(s),
   lived:(s,x)=>!!x.triggered.leisure,
+  canMove:(s,x,id)=>!x.promises[id]?.moved,
+  repair:(s,x,p)=>x.npc[p].resentment>0&&(p==='sergey'?x.triggered.repairShift:x.triggered.repairWalk)===s.day,
   hotel:s=>!!s.journey330?.lastStay,
   stayed:s=>!!(s.journey330?.lastStay||s.life349?.homeDay||s.life349?.homes?.length),
   walked:s=>!!s.life349?.exploreDay,
@@ -6750,6 +6752,38 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
    }
    if(e.t==='day'&&x.done['sea.night']?.choice==='show'&&x.done['sea.night'].day===before.day)change(s,-10,0,0)
   }
+  if(e.t==='story449'&&e.kind==='choose636'){
+   if(e.id==='test.loan'&&delta<0)x.loan={from:x.done['test.alarm'].variant,amount:-delta,day:s.day,due:s.day+2,history:[{day:s.day,delta}]}
+   if(e.id==='test.return'){x.loan.repaid=s.day;x.loan.history.push({day:s.day,delta})}
+   if(e.id==='test.risk'&&e.choice==='time')change(s,-8,-3,0)
+  }
+  const plan=x.done[slot]
+  if(plan&&before.day===plan.day){
+   if(shift)t.slotShift=true
+   if(e.t==='life349'&&e.kind==='explore')t.slotWalk=place(s)
+   if(e.t==='day'){
+    const pick=plan.choice,notice=['plan','alone'].includes(pick)
+    const attended=pick==='alone'?null:t.slotShift?'sergey':
+     t.slotWalk?(pick==='marina'&&t.slotWalk==='adler'?'marina':['artem','plan'].includes(pick)?'artem':null):null
+    if(attended)x.flags['slot.'+(attended==='sergey'?'work':attended)]=true
+    for(const p of triad){
+     if(p==='marina'&&x.flags['marina.space'])continue
+     const promised=pick===p,npc=x.npc[p],close=npc.trust>=2||npc.closeness>=2
+     const hurt=promised||(!notice&&!x.flags.backup&&(npc.resentment>=2||
+      (p==='marina'&&npc.romance>0)||(p==='artem'&&x.promises[helpKey]?.status==='broken')))
+     const [stats,text]=attended===p?[{trust:2,respect:2,closeness:1},
+      {artem:'Видел, как заиграл свет? Спасибо за помощь.',marina:'Этот час на берегу был мне нужен.',sergey:'Смена принята. Могу снова предложить подмену.'}[p]]:
+      hurt?[{trust:close?-1:-2,resentment:promised?2:1},promised?'Ты обещал. До закрытия я ждал зря.':'Можно было предупредить.']:
+      notice?[{respect:1},pick==='plan'?'Спасибо за звонок. Договоримся на другой день.':'Спасибо, что ответил сразу.']:
+      [{},close?'Знаю, что у тебя много дел. Встретимся ещё.':{sergey:'На подмену взял стажёра.',marina:'Я уже уехала.',artem:'Справился с одной лампой.'}[p]]
+     effectsForDay([B(p,stats,text),message(p,text)],'test.calendar')
+    }
+   }
+  }
+  if(x.done['test.result']){
+   if(shift)t.repairShift=s.day
+   if(e.t==='life349'&&e.kind==='explore')t.repairWalk=s.day
+  }
   if(shift){
    t.wage??={day:s.day,amount:delta,role:e.role};
    t.lastShift={day:s.day,amount:delta,role:e.role};
@@ -6759,6 +6793,7 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
    t.gig??={day:s.day,amount:delta};
    if(s.personal399&&e.t==='journey339'&&!x.done['money.path'])exert(s);
   }
+  if(e.t==='day'&&x.loan?.due===s.day&&!x.loan.repaid)effectsForDay([message(x.loan.from,'Перевод готов. Подтверди возврат в сообщениях.')],'test.due')
   if(e.t==='day'&&clash?.day===before.day){
    const covered=x.flags.covered;
    const consequences=[];
@@ -7277,6 +7312,117 @@ function foundationData({personal,adventure,inbox,finance,exert,world,change,pla
   V('call',['Релекс · Видел смету? Похоже, за одной поездкой у каждого своя история.'],[O('call','Узнать, чем всё кончилось','Телефон вибрирует в кармане.'),O('later','Сначала закончу свои дела','Сообщение останется в телефоне.')],D('sea.talk')),
   V('road',['Релекс · На выходных можно выбраться в горы. Только сперва проверь сообщения, там ищут помощника.'],[O('go','Посмотреть, кто написал','В телефоне новый разговор.'),O('solo','Пока планирую сам','Никому ничего не обещано.')])
  ],'!')
+ // 5 · Keep the caller fixed once the first reply has entered the log.
+ const trial=(...args)=>task(5,...args),alarm=D('test.alarm'),details=D('test.story')
+ const caller=(key,p)=>['done',key,null,p]
+ const withCaller=build=>duo.map(p=>V(p,[profiles[p].name+' · '+build(p)[0]],build(p)[1],caller('test.alarm',p)))
+ const answerCall=p=>[reply('hear','Что произошло?',p,'В динамике слышен шум вокзала.'),reply('later','Могу только переписываться',p,'«Тогда напишу, когда освободишься».',{respect:1}),O('no','Сейчас не могу','Обязательств нет.')]
+ trial('test.alarm','Тревожное сообщение',duo,[],[
+  V('denis',['Денис · Водитель уже на вокзале. Я останусь должен за пустой автобус. Можешь говорить?'],answerCall('denis'),
+   OR(caller('sea.talk','denis'),['any',[[N(D('sea.talk')),R('denis','respect',2),N(R('denis','resentment',2))]]])),
+  V('artem',['Артём · Поможешь? У меня сорвалась съёмка. Сижу с пустой картой памяти, а через час отдавать фотографии.'],answerCall('artem'))
+ ],'!@')
+ trial('test.story','Чужие проблемы',duo,[alarm,N(D('test.alarm','no'))],withCaller(p=>[
+  p==='denis'?'Организатор обещал оплатить бронь. Теперь говорит, что мы договорились только на словах.':'В прокате есть камера. Если сниму утренний заезд заново, гостиница примет заказ.',
+  [reply('ask','Что можно сделать без денег?',p,p==='denis'?'Денис · Найти переписку с заказчиком.':'Артём · Позвонить гостям, пока не уехали.'),reply('sum','Сколько не хватает?',p,'«Тысяча двести до послезавтра. Я уже договорился о выплате».')]]),'@')
+ const loanTerms=[['all',1200],['part',400]]
+ trial('test.loan','Деньги или дружба',duo,[details],withCaller(p=>['Одолжишь 1 200 до послезавтра? Можно часть. Если неудобно, пойму.',[
+  ...loanTerms.map(([id,n])=>paidChoice(n,reply(id,'Одолжить '+n+' RC на двое суток',p,'Срок записан. Забери перевод в сообщениях, когда он поступит.'),...(id==='all'?[funded]:[]))),
+  reply('time','Помогу звонками',p,'«Тогда я займусь бумагами».',{closeness:1}),
+  reply('no','Деньги сейчас нужны мне самому',p,'«Понял. Между нами всё в порядке».',{respect:1})]]),'@')
+ trial('test.return','Возврат займа',duo,[later('test.loan',2)],duo.flatMap(p=>loanTerms.map(([id,n])=>
+  V(p+'.'+id,[profiles[p].name+' · Расчёт пришёл. Возвращаю ровно '+n+' RC. Спасибо, что выручил.'],[
+   {...O('receive','Получить '+n+' RC','Задолженность закрыта.',message(p,'Перевод прошёл. Теперь всё честно.')),reward:n}
+  ],caller('test.alarm',p),D('test.loan',id)))),'@')
+ const helpKey='test.list',pledged=status=>['promise',helpKey,status]
+ trial('test.promise','Обещание помочь',duo,[details],withCaller(p=>['Сверишь со мной список гостей до конца завтрашнего дня? У стойки в Адлере.',[
+  O('yes','Да, беру список','После прогулки в Адлере вернись к разговору.', ['promise',helpKey,{who:p,title:'Сверить список гостей в Адлере',days:1,
+   kept:[B(p,{trust:3,closeness:1},'Проверили список в срок.'),message(p,'Всех нашли. Спасибо!')],
+   broken:[B(p,{trust:-3,resentment:3},'Я ждал у пустой стойки.'),message(p,'Я закрыл стойку. Список пришлось сверять одному.')]}]),
+  reply('no','Не обещаю, пока не знаю свою смену',p,'«Тогда позову администратора».',{respect:1})]]),'@')
+ const checkList=p=>[gate(O('help','Сверить список вместе','Вы находите двойную запись.',['keep',helpKey]),coast,walkedNow,A(p),F('freeShift')),
+  gate(O('move','Согласовать ещё сутки','Срок перенесён на один день.',['postpone',helpKey]),F('canMove',helpKey)),
+  O('warn','Предупредить и снять обещание','Друг ищет замену.',['release',helpKey],B(p,{respect:1},'Ты предупредил.'))]
+ for(const retry of [false,true])trial(retry?'test.extra':'test.timing',retry?'После переноса':'Неудобный момент',duo,
+  [pledged('open'),...(retry?[D('test.timing','move')]:[])],withCaller(p=>['Список у меня. После смены я уже уйду. Успеешь прогуляться до стойки в Адлере до работы?',checkList(p)]),'@')
+ trial('test.word','Невыполненное обещание',duo,[D('test.promise'),N(pledged('open'))],[
+  V('kept',['«Видел, как обрадовалась семья? Они думали, их вычеркнули. Спасибо, что пришёл».'],[O('ok','Рад, что успели','Теперь запись одна.')],pledged('kept')),
+  V('hurt',['«Я знаю, ты раньше выручал. Потому и ждал до закрытия».'],[O('call','Перезвонить','Разговор будет непростым.')],pledged('broken'),OR(D('sea.talk','help'),D('test.loan','all'))),
+  V('broken',['«Ладно бы один раз. Но теперь я буду искать запасного человека».'],[O('call','Выслушать до конца','Друг не кладёт трубку.')],pledged('broken')),
+  V('clear',['«Мы заранее договорились. Я нашёл замену».'],[O('ok','Спасибо за понимание','Никто никому не должен.')])
+ ])
+ trial('test.explain','Сложный разговор',duo,[D('test.word'),pledged('broken')],withCaller(p=>['Скажи только, почему не предупредил?',[
+  reply('sorry','Прости, я подвёл тебя',p,'«Слышу. Доверять снова будет трудно».',{resentment:-1}),
+  reply('why','Я не рассчитал силы',p,'«Тогда в следующий раз скажи сразу».',{respect:1}),
+  reply('fix','Давай я сверю итоговый отчёт',p,'«Сначала проверь данные у стойки».',{respect:1}),
+  O('end','Закончить разговор','Вы прощаетесь сухо.')]]),'@')
+ const dispute=[reply('artem','Артём прав, без согласия не печатаем','artem','Артём убирает макет.',{respect:1}),reply('denis','Денис, сколько стоит простой?','denis','Денис открывает счёт типографии.'),O('listen','Спрошу каждого отдельно','В телефоне два разговора.')]
+ trial('test.dispute','Спор друзей',duo,[alarm],[
+  V('past',['Артём · В прошлый раз мы хотя бы спорили об имени на снимке. Теперь Денис продаёт целый маршрут с портретами гостей!','Денис · Тираж уже заказан.'],dispute,D('friends.debate')),
+  V('first',['Денис · Путеводитель завтра в печать. Артём хочет всё снять с заказа.','Артём · На фотографиях дети. Родители соглашались только на семейный альбом.'],dispute)
+ ])
+ for(const p of duo)trial('test.side.'+p,'Две стороны · '+profiles[p].name,[p],[D('test.dispute','listen'),N(D('test.deal'))],
+  single(p==='artem'?'Артём · У меня есть пустые пейзажи. Переверстаем за час.':'Денис · До обеда можно заменить файлы бесплатно. Потом потеряем аванс.',[
+   reply('ask','Записать детали',p,'Теперь можно сверить обе версии.'),O('end','Не вмешиваться','Звонок окончен.')]),'@')
+ trial('test.deal','Деловое предложение',['denis','sergey'],[D('test.dispute')],single(
+  'Денис · За пробный тираж просят 900 RC. Если отель закажет серию, будет о чём говорить. Пока нет ни договора, ни оплаты. Сверстаем до завтра?',[
+   gate(O('both','Заменить портреты пейзажами до обеда','Денис отправляет новый файл. Артём снимает возражение.',flag('pair'),...duo.map(p=>B(p,{trust:2},'Согласовали тираж вместе.'))),...duo.map(p=>D('test.side.'+p,'ask'))),
+   O('check','Сначала посчитаем расходы','Нужны деньги на печать или время на макет.'),O('no','Не готов участвовать','Сделка не заключена.')]))
+ trial('test.risk','Рискованное решение',['denis'],[D('test.deal'),N(D('test.deal','no'))],single(
+  'Денис · Пробники можно напечатать на свои. Риск целиком наш. Или сами соберём электронный макет.',[
+   paidChoice(900,reply('print','Оплатить пробный тираж · 900 RC','denis','Пробники готовы. Продаж пока нет.',{respect:2}),funded,D('test.deal','both')),
+   reply('time','Сверстать макет без портретов','denis','Вы вычитываете подписи до последней запятой.',{respect:2}),O('no','Сохранить резерв','Платежей нет.')]))
+ trial('test.opinion','Чужое мнение',['sergey','artem'],[D('test.risk')],[
+  V('draft',['Сергей · Слышал, вы переделали всё за утро. Кто догадался убрать людей из кадра?'],[reply('credit','Артём предложил пейзажи','artem','Сергей записывает имя фотографа.',{respect:2}),reply('cost','Денис договорился о сроках','denis','Сергей просит его номер.',{respect:2})],['flag','pair']),
+  V('other',['Сергей · Мне принесли неподписанный макет. Ставить его в холле пока рано.'],[reply('wait','Согласуем показ с автором','sergey','Сергей откладывает папку.',{respect:1}),O('leave','Пусть решают сами','Макет остаётся в кабинете.')])
+ ])
+ trial('test.bounds','Марина и личные границы',mar,[alarm,K('marina'),N(['flag','marina.space']),N(D('test.slot'))],single(
+  'Марина · Не хочу гадать, что ты имеешь в виду, когда зовёшь меня вдвоём. Как ты сам это видишь?',[
+   reply('friend','Хочу сохранить дружбу','marina','Марина · Тогда можно без намёков. Спасибо.',{closeness:2}),
+   gate(reply('love','Я хочу встречаться с тобой','marina','Марина · Я тоже. Давай не будем торопиться.',{romance:3}),...mutual),
+   O('space','Мне нужно пространство','Марина · Первой писать не буду.',flag('marina.space'))]),'@')
+ trial('test.past','Старые обиды',duo,[alarm],[
+  V('promise',['«Вспомни, как я стоял со списком. В этот раз скажи сразу, если не можешь».'],[O('heed','Согласовать запасной вариант','Вы договариваетесь созвониться до выхода.',flag('backup'))],pledged('broken')),
+  V('photo',['Денис · На споре у воды ты сразу встал на сторону Артёма. А мой счёт ты видел?'],[reply('ask','Давай посмотрим вместе','denis','На листке три неоплаченных рейса.',{resentment:-1,trust:1})],D('friends.debate','artem')),
+  V('kind',['Артём · Нравится, что с тобой можно говорить прямо. Без голосования в чате.'],[reply('yes','Давай и дальше так','artem','Артём кивает.')])
+ ])
+ const slot='test.slot',triad=['sergey','marina','artem'],selected=D(slot)
+ const book=[
+  gate(O('sergey','Сергей · выйти на смену сегодня','Заверши оплачиваемую смену до конца дня. Остальные узнают о выборе завтра.'),F('team'),F('freeShift'),A('sergey')),
+  gate(O('marina','Марина · прогулка вдвоём','Пройдись в Адлере сегодня. Смена займёт то же время.'),A('marina'),coast,F('freeShift'),N(walkedNow),N(['flag','marina.space'])),
+  gate(O('artem','Артём · помочь на съёмке','Сегодня пройдись с Артёмом в своём районе до конца суток. Работа займёт это же время.'),A('artem'),F('freeShift'),N(walkedNow)),
+  O('plan','Предупредить всех и разделить планы','Сергей получит ответ по телефону, встречу можно провести завтра. Выбери прогулку сегодня либо смену.'),
+  O('alone','Отказаться заранее и оставить день себе','Все получили твой ответ.')
+ ]
+ trial(slot,'Выбор, который всё меняет',triad,[alarm],[
+  V('quiet',['Марина оставила вечер свободным. Сергей ищет подмену, а Артёму нужен помощник на съёмке. Успеть можно только к одному.'],book,['flag','marina.space']),
+  V('career',['Сергей · Помню наше собеседование. Сегодня нужна подмена на заезде.','Марина · Прогуляемся в Адлере? Артём · Поможешь со светом?','На всё один день. Если выйдешь на смену, на съёмку или прогулку уже не успеешь.'],book,OR(D('money.interview'),F('qualified'),D('sea.balance','job'))),
+  V('friends',['Артём · Без помощника я останусь с одной лампой.','Марина · У меня только один свободный час в Адлере. Сергей · Нужен человек на смену.','Все трое зовут сегодня в одно время. Работа займёт весь слот.'],book)
+ ],'!@')
+ trial('test.result','Последствия',triad,[later(slot)],[
+  V('work',['Сергей · Видел твоё имя в журнале. Подмену засчитал.'],[O('read','Прочитать остальные ответы','Ответы сохранены в смартфоне.')],['flag','slot.work']),
+  V('walk',['Артём прислал контактный лист. В углу снимка видна твоя рука с отражателем.'],[O('look','Сохранить кадр','В телефоне остались ответы остальных.')],['flag','slot.artem']),
+  V('date',['Марина · Я успела на последний автобус. Спасибо, что выкроил час.'],[O('read','Посмотреть переписку','У каждого остались свои планы.')],['flag','slot.marina']),
+  V('warn',['Все успели изменить расписание. В чате остались предложения на другой день.'],[O('read','Проверить договорённости','Контакты сохранены.')],OR(D(slot,'alone'),D(slot,'plan'))),
+  V('miss',['В телефоне пропущенные вызовы. Тот, кто рассчитывал на тебя, ждал до конца дня.'],[O('read','Узнать, как всё прошло','Исправить положение можно делом.')])
+ ],'!')
+ const result5=D('test.result')
+ trial('test.repair','Второй шанс',triad,[result5],single('«Давай без обещаний. Покажи, что в этот раз можно на тебя положиться». Сначала отработай новую смену или сходи на новую прогулку после разговора.',[
+  ...[...triad,'denis'].map(p=>gate(reply(p,p==='sergey'?'Показать Сергею закрытую смену':'Встретиться · '+profiles[p].name,p,'«Теперь вижу. Давай попробуем ещё раз».',{trust:2,resentment:-2}),F('repair',p),A(p),...(p==='marina'?[N(['flag','marina.space'])]:[]))),
+  O('wait','Оставить всё как есть','Доверие не меняется.')]))
+ trial('test.circle','Настоящие друзья',lex,[result5],single('Лекси · Кто бы приехал за тобой в дождь? Спроси напрямую.',[
+  ...[...triad,'denis','anna','max'].map(p=>gate(reply(p,'Позвонить · '+profiles[p].name,p,'«Запиши второй номер. Если что, звони даже ночью».',{closeness:2}),R(p,'trust',2),N(R(p,'resentment',2)),...(p==='marina'?[N(['flag','marina.space'])]:[]))),
+  O('solo','Буду рассчитывать на себя','Можно путешествовать самостоятельно.')]))
+ trial('test.terms','Новые договорённости',['sergey','denis'],[result5],single('Сергей · Как нам дальше работать? Смены бывают срочные, а Денис предлагает вести общий календарь.',[
+  gate(reply('job','Звоните насчёт смен','sergey','Сергей · Договорились. Оплата по факту выхода.',{respect:1}),R('sergey','trust',0)),
+  gate(reply('team','Планировать выезды с Денисом','denis','Денис открывает блокнот.'),R('denis','respect',1)),
+  O('no','Только по моей инициативе','График остаётся свободным.')]))
+ const onward=[O('go','Посмотреть маршрут','Открой карту и сравни цены.'),O('solo','Сам выберу дорогу','Группу собирать не обязательно.')]
+ trial('test.road','Дорога впереди',['max','artem'],[result5],[
+  V('max',['Максим · В горах сейчас тихо. Если устал от звонков, есть место у окна.'],onward,K('max'),...friendly('max')),
+  V('artem',['Артём · На этот раз камеру оставлю дома. Поехали в Поляну?'],onward,R('artem','trust',1),A('artem')),
+  V('solo',['Лекси · В расписании окно. Можно выбраться в горы или остаться дома.'],onward)
+ ],'!@')
  return {profiles,events,legacy,facts,observeLife};
 }
 // END foundation636
@@ -12149,7 +12295,7 @@ function daily634Board(){
  add('К сюжету',campaignHub,primary);
 }
 const chapterNames=['','Новая жизнь','Первые знакомства','Первые деньги','Курортная жизнь','Испытание дружбы','Большое путешествие']
-const lastStory=4
+const lastStory=5
 function storyHint(s,v){
  const d=s.foundation?.done||{},c=v.campaign.done
  if(!c){
@@ -12436,6 +12582,9 @@ function foundationBoard(pier=true,focus=''){
   const w=M.world359Today(s)
   para(v.campaign.done+' из 15 глав · '+w.weatherName+' · '+w.temp+' °C'+(s.personal399?' · энергия '+s.personal399.energy:''))
   if(v.campaign.done===lastStory)para('Глава '+(lastStory+1)+' пока недоступна. Встречи, работа и поездки открыты.')
+  const loan=s.foundation.loan
+  if(loan)para('Заём · '+v.profiles[loan.from].name+' · '+fmt(loan.amount)+(loan.repaid?' · возвращён в день '+loan.repaid:' · возврат в сообщениях с дня '+loan.due))
+  if(ch===5&&s.foundation.done['test.slot']?.day===s.day)para('До конца дня выбери смену или прогулку. Затем заверши сутки и проверь ответы.')
   if(ch===4&&s.foundation.done['sea.off']&&!s.foundation.triggered.leisure)para('Выбери занятие ниже. Подойдут прогулка, отдых, смена или встреча.')
  }
  const story=v.history.filter(h=>h.title&&belongs(h)),last=story.at(-1);

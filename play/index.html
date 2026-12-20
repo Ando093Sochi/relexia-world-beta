@@ -12165,7 +12165,7 @@ function dawn(){
 }
 const skins=['#f5bb85','#b76a4a','#754232','#ffe0c0'],hair=['#302534','#7c3e29','#db9140','#e8d0b1'],shirts=['#f16a48','#197382','#8269bf','#ffbf44','#f5eee1','#243953'];
 function human(x,y,k,v,walk=0,dir=1,staff=false){
- local(x,y,k,()=>{c.scale(dir,1);let skin=skins[v[0]],h=hair[v[1]],shirt=shirts[v[2]],f=walk?sin(walk):0;
+ local(x,y,k,()=>{c.scale(dir*(v===prefs.look?[1,1.08,1.24,1.43][premiumBuild(prefs.build)]:1),1);let skin=skins[v[0]],h=hair[v[1]],shirt=shirts[v[2]],f=walk?sin(walk):0;
  ellipse(0,0,24,6,'#162a4238');for(let i of [-1,1]){let a=i*(7+f*7),b=-5-Math.max(0,i*f*6);path([i*7,-26,a,b],'#273b50',10);rect(a-5,b-3,14,8,'#fcf3de',3)}
  c.translate(0,-Math.abs(f)*3);if(v[3]===1)rect(-22,-71,43,47,h,15)
  for(let i of [-1,1]){let a=i*(17-f*9);path([i*11,-42,a,-26],shirt,9);ellipse(a,-23,5,6,skin)}
@@ -12246,14 +12246,14 @@ let choices=[...intro.querySelectorAll('[data-choice]')];intro.innerHTML='<canva
 choices.forEach((b,i)=>{let guest=b.dataset.choice==='guest';b.innerHTML=icon(guest?'bed':'jobs')+(guest?'Хочу отдыхать':'Иду в команду')+'<small>'+(guest?'Выбрать номер':'Взять задание')+'</small>';intro.querySelector('.paths').append(b);b.addEventListener('click',()=>{resetScene();sound(true)})})
 root.innerHTML='<canvas id="coast" tabindex="0" aria-label="Перемещение касанием, стрелками или WASD. Клавиша E для действия"></canvas><div id="spots"></div><div class="hud"><button id="face" aria-label="Внешность"><canvas width="104" height="112"></canvas></button><button id="when"></button><button id="purse"></button></div><div id="notice43" hidden>Автозапись остановлена. Сохрани копию в меню.</div><div class="note"></div><button class="hint" id="guide"></button><div class="dock"></div><div class="pop" hidden role="status"></div><div class="scrim" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="head"><h2 id="sheetTitle"></h2><button aria-label="Закрыть" id="cancel43">×</button></div><div class="rows"></div></div></div>'
 const canvas=$('coast'),panel=root.querySelector('.scrim'),rows=root.querySelector('.rows'),pop=root.querySelector('.pop'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let prefs={look:[0,0,0,3],audio:true},scene='street',hotel='ritsa',floor=1,night=false,atDay=0,player={x:170,y:442,dir:1,step:0},goal=null,spots=[],keys=new Set(),drag=null,st=0,ac,timer,disposed=false,prev,mainAction,anim=0,frame=0,lastActive=false,base=el('canvas'),vw,vh,scale,dx,dy,D,backDirty=true,entrance=0;
-try{let v=JSON.parse(localStorage.getItem('rw50-look')||localStorage.getItem('rw43-look'));if(v?.look?.length===4&&Array.isArray(v.look)&&v.look.every((n,i)=>Number.isInteger(n)&&n>=0&&n<[4,4,6,4][i]))prefs={look:v.look,audio:v.audio!==false,quality:['2D','low','high','auto'].includes(v.quality)?v.quality:'auto',plans:[0,1,2].includes(v.plans?.tone)?{tone:v.plans.tone,wellness:v.plans.wellness===1?1:0,dining:v.plans.dining===1?1:0}:null}}catch{}
+let prefs={look:[0,0,0,3],audio:true,build:0},scene='street',hotel='ritsa',floor=1,night=false,atDay=0,player={x:170,y:442,dir:1,step:0},goal=null,spots=[],keys=new Set(),drag=null,st=0,ac,timer,disposed=false,prev,mainAction,anim=0,frame=0,lastActive=false,base=el('canvas'),vw,vh,scale,dx,dy,D,backDirty=true,entrance=0;
+try{let v=JSON.parse(localStorage.getItem('rw50-look')||localStorage.getItem('rw43-look'));if(v?.look?.length===4&&Array.isArray(v.look)&&v.look.every((n,i)=>Number.isInteger(n)&&n>=0&&n<[4,4,6,4][i]))prefs={look:v.look,audio:v.audio!==false,quality:['2D','low','high','auto'].includes(v.quality)?v.quality:'auto',plans:[0,1,2].includes(v.plans?.tone)?{tone:v.plans.tone,wellness:v.plans.wellness===1?1:0,dining:v.plans.dining===1?1:0}:null};prefs.build=premiumBuild(v?.build)}catch{}
 function remember(){try{localStorage.setItem('rw50-look',JSON.stringify(prefs))}catch{}}
 function sound(ok=false,hz=440){if(!prefs.audio)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume();(ok?[1,1.25,1.5,2]:[1]).forEach((m,i)=>{let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='sine';o.frequency.value=hz*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.055,t+.016);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.34)})}catch{}}
 function toast(msg){pop.hidden=false;pop.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>pop.hidden=true,3200)}
 function close(){cancelMaidAction50();panel.hidden=true;pop.hidden=true;keys.clear();goal=null;drag=null;canvas.focus({preventScroll:true})}
 $('cancel43').onclick=close;panel.onclick=e=>{if(e.target===panel)close()}
-function sheet(title,text){cancelMaidAction50();goal=null;drag=null;keys.clear();pop.hidden=true;prev=null;panel.hidden=false;$('sheetTitle').textContent=title;rows.replaceChildren();if(text)para(text);panel.firstChild.scrollTop=0;$('cancel43').focus({preventScroll:true})}
+function sheet(title,text){cancelMaidAction50();goal=null;drag=null;keys.clear();pop.hidden=true;prev=null;panel.hidden=false;$('sheetTitle').textContent=title;rows.classList.remove('premium67');rows.replaceChildren();if(text)para(text);panel.firstChild.scrollTop=0;$('cancel43').focus({preventScroll:true})}
 function para(text){let p=el('p');p.textContent=text;rows.append(p);return p}
 function add(label,fn,cls='',disabled=false,target=rows){let b=el('button',cls);b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=fn;target.append(b);return b}
 function select(items,change){let a=el('select');for(let [id,name]of items)a.append(new Option(name,id));a.onchange=()=>change(a.value);rows.append(a);return a}
@@ -12910,7 +12910,7 @@ function sync(){
  let t=today(),p=paid(),h=team(),m=M.journey339Mission(S()),first=h&&(m?.ready||!done()),f=roomFloor(),tip='',npc='lexi',lobby=scene==='lobby';
  $('when').innerHTML='День '+S().day+' · '+(night?'вечер':'утро')+'<small>'+t.weatherName+' · '+t.temp+' °C</small>';
  $('purse').innerHTML='<strong>'+fmt(S().cash)+'</strong><small>'+M.life349Regions[t.region].name+' · '+t.cal.date+'.'+String(t.cal.month).padStart(2,'0')+'</small>';
- $('notice43').hidden=!window.RW40Recovery?.blocked();c=$('face').firstChild.getContext('2d');c.clearRect(0,0,104,112);local(52,135,1.4,()=>human(0,0,1,prefs.look))
+ $('notice43').hidden=!window.RW40Recovery?.blocked();$('face').dataset.build=String(premiumBuild(prefs.build));c=$('face').firstChild.getContext('2d');c.clearRect(0,0,104,112);local(52,135,1.4,()=>human(0,0,1,prefs.look))
  $('spots').replaceChildren();spots=[];mainAction=null;backDirty=true;
  if(extra==='maidHall'&&maidSession50?.valid()){tip=maidSession50.hallPins()}else if(extra==='maidDesk'&&maidSession50?.valid()){tip=maidSession50.deskPins()}else if(scene==='zone'){tip=zonePins()}else if(scene==='street'){
  pin('door','Войти',240,357,()=>go('lobby'),253,240,true)
@@ -13623,7 +13623,24 @@ function property(){
  add('Рица · выбрать апартамент',()=>{let list=M.ritsaRooms251.filter(r=>!M.market255Read(S(),'ritsa').npc[r.id]&&!M.econ229State(S()).contracts.ritsa?.ritsa251?.some(v=>v.id===r.id));sheet('Грейс Рица','Игровые объекты. Управление и вторичные сделки доступны в реестре.');for(let r of list){let q=M.sales257Quote(S(),'ritsa',r.id);if(!q)continue;add(r.id+' · '+M.ritsa250[r.category].name+' · '+fmt(q.price),()=>{sheet('Покупка '+r.id,'Цена '+fmt(q.price)+'. Баланс после покупки '+fmt(S().cash-q.price)+'.');add('Купить за RC',()=>{if(event('econ229','buyRitsa251',{id:'ritsa',room:r.id})){close();toast('Куплено · '+r.id)}},'rw43gold')},'',!M.econ229Open(s,'ritsa')||s.cash<q.price)}add('Открыть реестр',()=>portal('registry'))},'rw43gold')
  add('Реестр всех объектов',()=>portal('registry'),'primary');add('Ипотека и банк',()=>portal('bank229'))
 }
-function look(){sheet('Твой персонаж','Внешность хранится на этом устройстве.');let a=el('canvas');a.width=540;a.height=244;rows.append(a);c=a.getContext('2d');c.scale(2,2);human(135,111,1,prefs.look);['Тон кожи','Цвет волос','Одежда','Причёска'].forEach((name,k)=>{let line=el('div','pair');rows.append(line);let labels=[skins,hair,shirts,['Коротко','Каре','Пучок','Кепка']][k];for(let i=0;i<labels.length;i++){let b=add(k===3?labels[i]:'',()=>{prefs.look[k]=i;remember();sync();look()},prefs.look[k]===i?'pick':'',false,line);b.setAttribute('aria-label',name+' '+(i+1));if(k!==3){b.style.background=labels[i];if(prefs.look[k]===i)b.style.boxShadow='inset 0 0 0 4px #128574,inset 0 0 0 6px white'}}});add('Готово',close,'primary')}
+function premiumBuild(value){return Number.isInteger(value)&&value>=0&&value<=3?value:0}
+let premiumLookTab=0;
+function look(){
+ sheet('Персонаж','');rows.classList.add('premium67');
+ const preview=el('div','premium67portrait');
+ preview.dataset.build=String(premiumBuild(prefs.build));preview.setAttribute('role','img');preview.setAttribute('aria-label','Портрет героя');rows.append(preview);
+ const tabs=el('div','premium67tabs');rows.append(tabs);
+ ['Образ','Детали мира'].forEach((label,i)=>{let b=add(label,()=>{premiumLookTab=i;look()},'',false,tabs);b.setAttribute('aria-pressed',String(i===premiumLookTab))});
+ if(premiumLookTab===0){
+   const types=['Спортивный','Обычный','Крупный','Очень крупный'];
+   const line=el('div','premium67builds');rows.append(line);
+   types.forEach((name,i)=>{let b=add('',()=>{prefs.build=premiumBuild(i);remember();sync();look()},'',false,line);b.dataset.build=String(i);b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(premiumBuild(prefs.build)===i));let p=el('span','premium67mini');p.dataset.build=String(i);b.append(p);let label=el('span');label.textContent=name;b.append(label)});
+ }else{
+   const a=el('canvas','premium67world');a.width=540;a.height=244;a.setAttribute('aria-label','Образ на игровой карте');rows.append(a);c=a.getContext('2d');c.scale(2,2);human(135,111,1,prefs.look);
+   ['Кожа','Волосы','Одежда','Причёска'].forEach((name,k)=>{let label=el('strong','premium67label');label.textContent=name;rows.append(label);let line=el('div','premium67swatches');rows.append(line);let labels=[skins,hair,shirts,['Коротко','Каре','Пучок','Кепка']][k];for(let i=0;i<labels.length;i++){let b=add(k===3?labels[i]:'',()=>{prefs.look[k]=i;remember();sync();look()},'',false,line);b.setAttribute('aria-label',name+' '+(i+1));b.setAttribute('aria-pressed',String(prefs.look[k]===i));if(k!==3)b.style.background=labels[i]}});
+ }
+ add('Сохранить',close,'primary');
+}
 function menu(){
  sheet('RELEXIA WORLD · 54.7','Коснись метки или веди пальцем по экрану. На компьютере используй WASD и E. День заканчивается только по твоему решению.')
  add('Офис собственника · гостиничная сеть',network547Board,'rw43gold');add('Изображение и производительность',options50);add('Курорты · все объекты',atlas50);for(let m of moduleList)add(m.label||m.id,()=>m.open(RELEXIA50));add('Завершить день',endDay,'rw43gold');add('Внешность',look);add('Личная жизнь и учёба',()=>portal('personal'));add('Путь к первому отелю · 45.0',progress450Board,'rw43gold');add('Дневник приключений · 44.9',()=>story449Board(),'rw43gold');add('Сюжет и приключения',()=>portal('story'));add('Гостиничная сцена',()=>portal('scene'));add('Сохранить или перенести игру',()=>portal('save'),'primary');add('Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);menu()});add('Все разделы 42.9',()=>portal('all'));if(renderFps)para('Последний замер сцены · '+renderFps+' кадр/с');para('Сезон 1 · тестовая версия. Планировки и перемещения условны. RC не обмениваются на деньги.')
@@ -16198,7 +16215,9 @@ function foundationBoard(pier=true,focus=''){
    if(e.id==='life.arrival'){storyPhoto('art/coast.webp','Побережье');rows.lastChild.style.height='clamp(82px,13vh,124px)'}
   }
   title.dataset.foundation=e.id;title.dataset.variant=e.variant;
-  for(const line of e.lines)para(line);
+  const narrative=el('section','premium67dialogue');rows.append(narrative);
+  for(const line of e.lines.slice(0,2)){let p=el('p');p.textContent=line;narrative.append(p)}
+  if(e.lines.length>2){let detail=el('details');let summary=el('summary');summary.textContent='Подробнее';detail.append(summary);for(const line of e.lines.slice(2)){let p=el('p');p.textContent=line;detail.append(p)}narrative.append(detail)}
   const ahead=e.chapter===6&&['wait','road'].includes(e.variant)
   if(ahead)tripLinks638(s,v,e)
   for(const o of e.options)add(o.label,()=>{
@@ -17458,5 +17477,32 @@ html #rw389dialog .p389card,.rw57ledger #rw229main .e229card{border-color:#68819
 #isle .rw71step{display:flex;flex:0 0 calc(25% - 5px);min-width:70px;flex-direction:column;gap:4px;align-items:center;padding:3px;border:1px solid #a2c6de66;background:#13354f;border-radius:9px}
 #isle .rw71step .rw71text{text-align:center;font-size:11px;color:#ffdf9a}
 @media(max-width:350px){#isle .rw71landcard{gap:6px;padding:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#isle .rw71title{font-size:15px}#isle .rw71text{font-size:12px}#isle .rw71format .rw71title{font-size:12px}#isle .rw71classes{gap:4px}}
+</style><style id="premium67-style">
+/* Preserve existing navigation and underlying actions. */
+#isle:has(.premium67) .scrim .sheet{background:linear-gradient(145deg,#172b3b,#081521 60%);color:#f7f5ef;border:1px solid #bd9e633d;border-radius:22px 22px 0 0}
+#isle:has(.premium67) .scrim .sheet .head{background:#0d1d2b;border-bottom:1px solid #ad976a33}
+#isle .premium67{display:grid;gap:10px}
+#isle .premium67portrait,#isle .premium67mini,#isle #face[data-build]{background-image:url('art/hero-portraits.webp');background-repeat:no-repeat;background-size:200% 200%}
+#isle [data-build="0"]{background-position:0 0}
+#isle [data-build="1"]{background-position:100% 0}
+#isle [data-build="2"]{background-position:0 100%}
+#isle [data-build="3"]{background-position:100% 100%}
+#isle .premium67portrait{width:100%;aspect-ratio:4/3;max-height:36dvh;border-radius:15px;box-shadow:inset 0 -18px 34px #08152122}
+#isle .premium67tabs,#isle .premium67builds,#isle .premium67swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#isle .premium67tabs{grid-template-columns:1fr 1fr}
+#isle:has(.premium67) .scrim .sheet .premium67 button{min-width:0;padding:8px 4px;box-shadow:none;background:#203449;border:1px solid #ffffff1a;text-align:center;font-size:13px;border-radius:12px}
+#isle:has(.premium67) .scrim .sheet .premium67 button[aria-pressed="true"]{border:2px solid #e8c477;box-shadow:0 0 0 2px #d7ad4228;background-color:#3a4652}
+#isle .premium67builds button{display:flex;flex-direction:column;align-items:center;gap:5px;line-height:1.1;overflow:hidden}
+#isle .premium67mini{display:block;width:100%;aspect-ratio:4/3;border-radius:8px}
+#isle .premium67world{width:100%;height:auto;max-height:120px;object-fit:contain;background:#a4bfc0;border-radius:12px}
+#isle .premium67label{font-size:13px;color:#e0cba1}
+#isle:has(.premium67) .scrim .sheet .premium67 .primary{min-height:48px;font-size:16px;background:linear-gradient(180deg,#f9dea1,#d9a64a);color:#11202c}
+#isle #face[data-build] canvas{opacity:0}
+#isle .premium67dialogue{background:#ffffff0b;border-left:2px solid #dbb96c;border-radius:10px;padding:8px 11px;margin:2px 0;display:grid;gap:5px}
+#isle .premium67dialogue p{margin:0!important;line-height:1.42!important}
+#isle .premium67dialogue summary{color:#f4d18e;cursor:pointer;min-height:36px;padding:8px 0;font-size:13px}
+#isle:has(.premium67dialogue) .rows button[data-answer]{border-radius:12px;min-height:48px;text-align:left;background:#1a3043;border-color:#a5bdd42e;box-shadow:none}
+#isle:has(.premium67dialogue) .rows button[data-answer]:first-of-type{border-color:#d4b37080}
+@media(max-height:650px){#isle .premium67portrait{max-height:29dvh}#isle .premium67{gap:7px}}
 </style></body>
 </html>

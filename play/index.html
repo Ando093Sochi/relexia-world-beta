@@ -13642,6 +13642,7 @@ function look(){
  }
  add('Сохранить',close,'primary');
 }
+Object.assign(icons,{premiumStory:'M4 3H11Q13 3 13 6V21Q11 18 7 18H4Z M13 6Q15 3 20 3V18Q15 18 13 21',premiumPerson:'M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12M4 21V19Q4 14 12 14Q20 14 20 19V21',premiumSave:'M4 3H17L21 7V21H3V3ZM7 3V10H17V3M7 21V15H17V21',premiumDay:'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M9 15H15M12 12L15 15 12 18'});
 function menu(){
  sheet('Меню','');rows.classList.add('premium67menu');
  const top=el('div','premium67quick');rows.append(top);
@@ -13651,6 +13652,8 @@ function menu(){
  add('Персонаж',look,'',false,top);
  add('Сохранения',()=>portal('save'),'',false,top);
  add('Следующий день',endDay,'rw43gold',false,top);
+ const quickIcons=['firm','map','premiumStory','premiumPerson','premiumSave','premiumDay'];
+ top.querySelectorAll('button').forEach((button,i)=>button.insertAdjacentHTML('afterbegin',icon(quickIcons[i])));
  const group=(title)=>{const d=el('details','premium67group'),s=el('summary');s.textContent=title;d.append(s);const b=el('div','premium67groupbody');d.append(b);rows.append(d);return b};
  const life=group('Жизнь и приключения');
  add('Личная жизнь и учёба',()=>portal('personal'),'',false,life);add('Первый отель',progress450Board,'',false,life);add('Дневник',()=>story449Board(),'',false,life);add('Гостиничная сцена',()=>portal('scene'),'',false,life);
@@ -17523,7 +17526,8 @@ html #rw389dialog .p389card,.rw57ledger #rw229main .e229card{border-color:#68819
 
 #isle .premium67menu{display:grid;gap:10px}
 #isle .premium67quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#isle .premium67quick button{min-width:0;min-height:56px;text-align:center;padding:10px 6px;border-radius:14px;box-shadow:none}
+#isle .premium67quick button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:0;min-height:68px;text-align:center;padding:8px 6px;border-radius:14px;box-shadow:none}
+#isle .premium67quick button .ico{width:24px;height:24px;flex:none;display:block}
 #isle .premium67group{background:#ffffff08;border:1px solid #c9ab6a35;border-radius:13px;padding:0 12px;color:#f4e4c6}
 #isle .premium67group summary{min-height:48px;display:list-item;padding:14px 0;cursor:pointer;font-weight:600}
 #isle .premium67groupbody{display:grid;gap:7px;padding-bottom:12px}

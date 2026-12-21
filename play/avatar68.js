@@ -1,4 +1,4 @@
-// Riviera • original 2D rig. A figure is drawn from joints and garment patterns,
+// Riviera 68.6 art candidate • original adult comic 2D rig. A figure is drawn from joints and garment patterns,
 // never from a resampled photograph. The renderer cannot write to the simulation.
 const Studio68=(()=>{
 'use strict'
@@ -64,7 +64,7 @@ function pen(g){
 function palette(a){
  const skin=skinTones[a.skin],hair=hairTones[a.hair],shoe=shoeTones[a.shoe]
  const female=!!a.sex
- const top=a.topColor||(a.jacket?'#29798b':a.dress?'#e0435e':null)||['#138eae','#ff7047','#1b365f','#303555'][a.outfit]
+ const top=a.topColor||(a.jacket?'#29798b':a.dress?'#e0435e':null)||['#59778d','#bd654c','#24596c','#30384e'][a.outfit]
  const pants=a.pantsColor||['#365987','#1d727f','#1d2948','#323555'][a.outfit]
  return {skin,hair,shoe,top,pants,female,blush:['#e77b62','#df6045','#cc5943','#ab5143','#ad5350'][a.skin],
   shade:['#f5a078','#e58355','#aa5538','#733b32','#4e2930'][a.skin],hairDark:tint(hair,-.47),
@@ -129,68 +129,60 @@ function hairFront(p,a,col){
 
 function eye(p,a,col,m,side){
  const {path,light,line,oval,inside,local,ramp}=p
- const f=a.sex,up=m.surprise?3:0
- const open=a.eyes===1?10:a.eyes===2?11:13
- const top=open+up+f-(m.tired?9:0)-(m.angry?5:0),tilt=a.eyes===2?5:0
- const iris=irisTones[a.iris||0]
- local(18*side,71,side*(m.angry?-.23:m.sad?.16:0),side,1,()=>{
-  const lid=`M-13 3C-14 ${ -top-5} 7 ${-top-8} 14 ${-3-tilt}C15 9 -5 16-13 3Z`
-  light(`M-15 2Q-10 ${-top-17} 17 ${-tilt-5}Q11 ${-top-6} -15 5Z`,SOFT)
+ const f=a.sex,iris=irisTones[a.iris||0],shape=a.eyes||0
+ const width=shape===1?13:12.5
+ const lift=m.surprise?3.7:m.tired?-4:m.angry?-2.5:m.sad?-1.5:0
+ const top=Math.max(2.4,6.6+lift+f*.9+(shape===2?1:0))
+ const tilt=shape===2?2.5:0
+ const lower=m.surprise?6.6:4.7
+ local(17*side,71,side*(m.angry?-.13:m.sad?.10:0),side,1,()=>{
+  const lid=`M${-width} 0Q-5 ${-top-4} 3 ${-top}Q10 ${-top+1} ${width} ${-1-tilt}Q5 ${lower+4} -5 ${lower}Q-10 ${lower-1} ${-width} 0Z`
   if(m.blink||m.joy&&m.bounce>.45){
-   line(m.joy?'M-12 3Q0-8 14 2':'M-12 1Q0 10 14 0',INK,3)
+   line(m.joy?'M-12 0Q0-8 12-1':'M-12 0Q-1 5 12-1',INK,2.2)
   }else{
-   const face=path(lid,'#fffdf5',INK,1.8)
+   const face=path(lid,'#fff9ee',INK,1.55)
    inside(face,()=>{
-    const x=-2+side*m.look,y=m.tired?2:-.6+up*.25
-    oval(x,y,8.7+f*.6,10.8+f*.5,ramp(0,-4,0,9,tint(iris,-.45),iris,tint(iris,.37)),INK,1.55)
-    oval(x,y-1,5.3,7,'#221b30')
-    light(`M-15 -17H17V-2Q4 ${-top-6} -14 3Z`,'#341d4033')
-    oval(x-2.8*side,y-5.3,2.85,3,'white')
-    oval(x+3.1*side,y+3.5,1.3,1.4,'#fff8e6')
+    const x=-1.2+side*m.look*.8,y=m.tired?-.9:.15
+    oval(x,y,5.25+f*.25,6.1+f*.2,ramp(0,-5,0,6,tint(iris,-.25),iris,tint(iris,.23)),INK,1.05)
+    oval(x,y-.25,2.65,3.8,'#251d29')
+    oval(x-1.6*side,y-2.1,1.35,1.6,'#fffdf7')
+    light(`M-15 -13H15V${-top+2}Q1 ${-top-1} -15 1Z`,'#4c283522')
    })
-   line(`M-13 1C-12 ${-top-5} 6 ${-top-8} 14 ${-3-tilt}`,INK,2.4+f)
-   if(f)light(`M10 ${-9-tilt}L18 ${-12-tilt}L15 ${-7-tilt}L20 ${-8-tilt}L13 ${-1-tilt}Z`,INK)
+   line(`M${-width} 0Q-5 ${-top-4} 3 ${-top}Q10 ${-top+1} ${width} ${-1-tilt}`,INK,f?2.05:1.75)
+   if(f)line(`M10 ${-2-tilt}l4-3m-3 3l5-1`,INK,1.4)
+   if(m.tired||m.angry)line(`M-11 ${-top+1}Q0 ${-top-4} 12 ${-tilt-3}`,col.shade,1.15)
   }
-  const b=a.brows||0,dy=m.surprise?-4:m.angry?5:m.tired?4:m.sad?-2:side===1?-2:1
-  local(0,-19+dy,(m.angry?-.13:m.sad?.18:b===2?.13:-.04),1,1,()=>{
-   path(b===1?'M-13 1Q0-10 15 0Q5-3-10 4Z':b===2?'M-14-2Q-6-5 10-4L16 2Q4-1-12 4Z':
-    f?'M-14 3Q-3-8 10-3L17 2Q7-3-12 5Z':'M-14 0Q-2-8 9-4L16 2Q7-2-12 4Z',col.hairDark,INK,1.1)
+  const b=a.brows||0,dy=m.surprise?-4:m.angry?3:m.tired?1:m.sad?-1:side===1?-.7:.9
+  local(0,-13+dy,m.angry?-.21:m.sad?.19:b===2?.07:-.035,1,1,()=>{
+   path(b===1?'M-13 0Q-4-7 7-5L14 0Q3-3-11 3Z':b===2?'M-13-2Q0-5 13-2L14 2Q0 0-13 3Z':f?'M-13 1Q-1-7 9-4L14 1Q2-3-12 3Z':'M-13 0Q-3-6 7-4L14 1Q1-1-12 4Z',col.hairDark,INK,0.65)
   })
-  if(a.age>43||m.tired)line('M-6 13Q4 18 11 11',col.shade,1.7)
-  if(a.age>56)line('M15 5L19 6M14 8L17 10',col.shade,1.4)
+  if(a.age>43||m.tired)line('M-7 7Q2 11 8 6',col.shade,1.25)
+  if(a.age>56)line('M12 2l4 1m-4 2l3 2',col.shade,1.1)
  })
 }
 function expression(p,a,col,m){
  const {path,line,light,oval,local,inside}=p
- const lips=a.lips||0,w=lips===1?13:lips===2?20:17,h=(m.joy?13:m.talk?m.voice:6)+lips
- local(1,98,m.sad?0:-.055,w/17,1,()=>{
-  if(m.surprise){oval(1,3,6,8,'#661e34',INK,2);oval(2,7,3,2,'#ee7772');return}
-  if(m.sad||m.angry||m.tired){
-   line(m.angry?'M-15 3L-2 0L13 1':m.tired?'M-11 0Q-1 5 10 1':'M-13 6Q-3-3 13 4',SEAM,2.6)
-   line('M-3 7L4 7',col.shade)
-   return
-  }
-  if(a.sex||lips===2){
-   light(`M-19-3Q-11-3-3-4L0-3Q4-6 8-4L19-5Q3 ${h+12} -11 6Z`,a.sex?'#bd3449':col.blush)
-  }
-  if(m.calm&&!m.talk)line('M-15-2Q0 6 16-4',SEAM,2.35)
-  else{
-   const mouth=path(`M-17-2Q-4 1 17-4C12 ${h+1} -6 ${h+5} -17-2Z`,'#722034',SEAM,1.9)
-   inside(mouth,()=>{
-    oval(4,h+1,9,4,'#ff7782')
-    light('M-16-5L18-6L13 1Q1 5-12 2Z','#fffdf7')
-   })
-   line('M-19 0Q-19-3-15-4M14-6Q18-6 19-3',SEAM,1.5)
-  }
-  if(!a.sex)line(`M-5 ${h+5}q5 2 10-1`,col.shade,1.6)
+ const lips=a.lips||0,w=lips===1?.83:lips===2?1.13:1
+ local(1,101,m.sad?0:-.065,w,1,()=>{
+  if(m.surprise){const mouth=path('M-7 0Q0-6 8 0L7 9Q0 15-6 8Z','#59303b',SEAM,1.65);inside(mouth,()=>{light('M-7-2H8V2H-7Z','#fff7ec');oval(1,10,3.5,2.4,'#db7777')});return}
+  if(m.angry){path('M-14 3Q-3-3 13-1L11 5Q0 2-14 6Z','#63313b',SEAM,1.6);line('M-12 2L11 0','#fff2dc',1.5);return}
+  if(m.sad){line('M-13 5Q-4-4 5 0L12 3',SEAM,2.3);line('M-4 6Q1 8 6 6',col.shade,1.2);return}
+  if(m.tired){line('M-10 1Q1 4 12 1',SEAM,2);line('M-4 6Q1 7 6 5',col.shade,1.2);return}
+  if(m.calm&&!m.talk){line('M-12 0Q-2 2 6 0L12-1',SEAM,1.9);line('M-4 5Q1 6 5 4',col.shade,1.15);return}
+  const h=m.talk?Math.max(2.2,m.voice*.72):m.joy?10:4.5
+  if(a.sex||lips===2)light(`M-15-2Q-4-5 0-3Q6-6 15-3Q4 ${h+5} -9 5Z`,a.sex?'#bd5d64':col.blush)
+  const mouth=path(`M-14-1Q-4 2 16-4Q10 ${h+3} -2 ${h+3}Q-11 ${h} -14-1Z`,'#63313b',SEAM,1.65)
+  inside(mouth,()=>{light('M-15-5L17-6L13 1Q0 5-12 2Z','#fff8ed');if(h>6)oval(4,h+1,7,3,'#d98784')})
+  line('M-16 0q1-3 3-3M14-5q3 0 3 2',SEAM,1.1)
+  line(`M-3 ${h+6}q4 1 8-1`,col.shade,1.05)
  })
 }
 function head(p,a,col,b,m){
  const {path,line,light,oval,local,inside,ramp,g}=p
  const {skin,shade,blush,hair,hairDark,female}=col
- const jaw=40+b.cheek+(a.face===1?6:a.face===2?-5:0)-a.sex*3
- const chin=119+b.chin-a.sex*2,wide=a.face===1?22:a.face===2?10:17
- const side=jaw+4,edge=47+b.cheek*.3
+ const jaw=37+b.cheek+(a.face===1?7:a.face===2?-5:0)-a.sex*2
+ const chin=120+b.chin-a.sex*2,wide=a.face===1?23:a.face===2?13:20
+ const side=jaw+3,edge=45+b.cheek*.3
  for(const sign of [-1,1])local(sign*(edge-2),73,0,sign,1,()=>{
   path('M-5-5C4-18 17-9 12 3Q8 17-2 13Z',skin,INK,2.45)
   light('M0-1Q9-11 9 0L5-2Q3 1 6 3L1 7Z',shade)
@@ -220,7 +212,7 @@ function head(p,a,col,b,m){
   for(const sign of [-1,1])eye(p,a,col,m,sign)
   const nose=a.nose||0
   light(nose===1?'M0 72Q7 77 9 86Q3 94-7 88Z':'M1 76Q6 83 7 86Q4 92-5 88Z',shade)
-  line(['M1 78C1 82 11 84 5 87Q3 88 1 88M-4 87L-3 87','M1 73Q3 80 10 84Q12 88 1 89M-6 86Q-7 88-4 88','M-8 86C-8 81-3 85 1 81C4 79 7 84 9 84Q12 89 5 89M-3 89L1 90'][nose],SEAM,1.9)
+  line(['M0 75Q2 82 8 87Q10 90 2 91M-5 89Q-4 87-2 89','M0 73Q5 81 12 86Q14 91 2 92M-5 89L-2 90','M-4 79Q-6 85-8 88Q-4 94 0 90Q4 94 9 89Q8 86 5 86'][nose],SEAM,1.45)
   oval(2,84,2,1.2,'#fff5ce9e')
   expression(p,a,col,m)
   if(!female&&a.moustache){
@@ -432,7 +424,7 @@ function motion(time,action,still,phase){
   voice:5+Math.sin(t*16)*5,angry:action==='angry',tired:action==='tired',sad:['sad','fail'].includes(action),
   joy,talk,surprise:action==='surprise',calm:['neutral','tired'].includes(action),
   breath:-1.9*Math.sin(t*2.7),nod:-.034+Math.sin(t*1.7+phase)*.042+(talk?.035*Math.sin(t*9):0)+(action==='tired'?.11:0),
-  pose:(.7+.3*Math.sin(t*1.35))*(1-wave),wave,waveTilt:Math.sin(t*12)*.32,
+  pose:(.15+.09*Math.sin(t*1.35)+(talk?.25:0)+(joy?.21:0))*(1-wave),wave,waveTilt:Math.sin(t*12)*.32,
   sway:Math.sin(t*1.8)*.04+walk*.16,step:walk,stride:walk*.111,bounce}
 }
 function figure(p,a,x,feet,scale,time,action,still=false,flip=1,phase=0){
@@ -451,7 +443,8 @@ function figure(p,a,x,feet,scale,time,action,still=false,flip=1,phase=0){
  p.local(x,feet-(433+b.leg+m.bounce*6)*scale,0,scale*flip,scale,()=>{
   legs(p,a,col,b,m)
   const moveX=m.turn+(m.tired?3:-2),moveY=m.breath+(m.tired?4:0)
-  const portrait=fn=>p.local(moveX,moveY+112,m.nod,1,1,()=>p.local(0,-112,0,1,1,fn))
+  // Adult silhouette: keep the neck anchor, not the top of the head, fixed.
+  const portrait=fn=>p.local(moveX,moveY+112,m.nod,a.sex?.80:.84,.86,()=>p.local(0,-112,0,1,1,fn))
   portrait(()=>hairBack(p,a,col))
   arm(p,a,col,b,m,-1);arm(p,a,col,b,m,1)
   shirt(p,a,col,b,m)

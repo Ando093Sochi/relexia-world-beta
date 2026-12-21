@@ -451,10 +451,10 @@ function adminPracticeScene(p){
  sign(-4.45,3.54,-3.73,2.1,.42,p.departed?'ВЫЕЗД ЗАКРЫТ':'ВЫЕЗД','#3f4950');
  sign(4.45,3.54,-3.73,2.1,.42,p.ready?'СМЕНА ГОТОВА':'СВЕРКА','#3f4950');
 }
-function person(look,staff=false,guest=false,role='',training=false,kind='regular'){
- const r=group(),[skin,hair,coat,cut]=look,legs=[],arms=[];
+function person(look,staff=false,guest=false,role='',training=false,kind='regular',build=null){
+ const r=group(),[skin,hair,coat,cut]=look,legs=[],arms=[],bdy=build||{torso:1,depth:1,shoulder:1,hip:1,limb:1};
  const pivot=group(),body=group();pivot.parent=r;pivot.position.y=.75;body.parent=pivot;body.position.y=-.75;
- ball(0,1.017,0,.62,.833,.43,coat);ball(0,1.194,0,.731,.395,.446,coat)
+ ball(0,1.017,.09*(bdy.depth-1),.62*bdy.torso,.833,.43*bdy.depth,coat);ball(0,1.194,0,.731*bdy.shoulder,.395,.446*(1+(bdy.depth-1)*.32),coat)
  tube(0,1.37,0,.261,.243,skin);ball(0,1.653,0,.666,.688,.633,skin)
  ball(0,1.858,-.031,.714,.412,.666,hair);ball(.09,1.911,.149,.532,.244,.335,hair,.252)
  if(cut===3){ball(0,1.962,0,.746,.34,.713,coat);ball(0,1.912,.311,.757,.065,.51,coat)}
@@ -469,10 +469,10 @@ function person(look,staff=false,guest=false,role='',training=false,kind='regula
  if(staff)box(.156,1.214,.219,.164,.081,.025,gold)
  flush(body,true)
  for(let i of [-1,1]){
- let a=group();a.parent=r;a.position.set(.131*i,.751,0);legs.push(a)
- ball(0,-.331,0,.252,.808,.292,slate);ball(0,-.645,.049,.245,.21,.401,dark);flush(a,true)
- let b=group();b.parent=body;b.position.set(.325*i,1.251,0);arms.push(b)
- ball(.029*i,-.168,0,.215,.452,.239,coat,.168*i);ball(.076*i,-.437,0,.166,.34,.181,skin);flush(b,true)}
+ let a=group();a.parent=r;a.position.set(.131*i*bdy.hip,.751,0);legs.push(a)
+ ball(0,-.331,0,.252*bdy.limb,.808,.292*bdy.limb,slate);ball(0,-.645,.049,.245,.21,.401,dark);flush(a,true)
+ let b=group();b.parent=body;b.position.set(.325*i*Math.max(bdy.shoulder,bdy.torso*.90),1.251,0);arms.push(b)
+ ball(.029*i,-.168,0,.215*bdy.limb,.452,.239*bdy.limb,coat,.168*i);ball(.076*i,-.437,0,.166,.34,.181,skin);flush(b,true)}
  if(guest&&kind!=='child'&&kind!=='skier'){const bag=group();bag.parent=r;box(.65,.39,-.12,.43,.70,.34,'#c28b45');box(.65,.75,-.12,.25,.045,.10,dark);for(const q of [-1,1]){box(.65+q*.10,.87,-.12,.04,.22,.04,dark);ball(.65+q*.145,.065,-.12,.13,.13,.13,dark)}flush(bag,true)}
  if(kind==='child'){r.scaling.setAll(.70);}
  if(kind==='skier'){
@@ -673,7 +673,7 @@ function rebuild(v){
  flush()
  if(cityLoad){for(let i=0;i<cityLoad.vehicles;i++)traffic.push(taxi(['#ffaa26','#617b9d','#c3c4c6'][i],i===0))}
  else if(!indoor&&ex!=='project')car=taxi()
- person(j.look,ex==='maid',false,'',ex==='maid')
+ person(j.look,ex==='maid',false,'',ex==='maid','regular',j.bodyBuild)
  const zone=j.serviceZone,roster=zone?[...zone.staff.map((role,i)=>({role,staff:true,guestId:null,served:true,slot:i})),...zone.guests.map((a,i)=>({role:zone.guestRole,staff:false,guestId:a.n,served:a.served,slot:i,seated:a.seated,table:a.table,mealStatus:a.mealStatus}))]:cityLoad?Array.from({length:cityLoad.guests},()=>({role:'resident',staff:false})):hotelRoster(j.id,night,ex,j.load);
  if(roster){
   const traits=seasonalTraits(roster,cityLoad?.crowd||j.load?.crowd,j.id),partyKeys=[...new Set(traits.filter(v=>v.role==='receptionguest').map(v=>v.routeOffset))];

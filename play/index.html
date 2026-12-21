@@ -12164,12 +12164,13 @@ function dawn(){
  rect(x,sea+130,w,h,grad(sea+130,'#10354600',sea+231,'#103546'))
 }
 const skins=['#f5bb85','#b76a4a','#754232','#ffe0c0'],hair=['#302534','#7c3e29','#db9140','#e8d0b1'],shirts=['#f16a48','#197382','#8269bf','#ffbf44','#f5eee1','#243953'];
+function premiumBody67(value){const i=premiumBuild(value);return {torso:[1,1.10,1.36,1.63][i],depth:[1,1.12,1.44,1.82][i],shoulder:[1,1.04,1.14,1.27][i],hip:[1,1.06,1.22,1.40][i],limb:[1,1.03,1.14,1.28][i]}}
 function human(x,y,k,v,walk=0,dir=1,staff=false){
- local(x,y,k,()=>{c.scale(dir,1);let skin=skins[v[0]],h=hair[v[1]],shirt=shirts[v[2]],f=walk?sin(walk):0,body=v===prefs.look?[1,1.08,1.24,1.43][premiumBuild(prefs.build)]:1;c.save();c.scale(1+(body-1)*.55,1);
- ellipse(0,0,24,6,'#162a4238');for(let i of [-1,1]){let a=i*(7+f*7),b=-5-Math.max(0,i*f*6);path([i*7,-26,a,b],'#273b50',10);rect(a-5,b-3,14,8,'#fcf3de',3)}
- c.restore();c.translate(0,-Math.abs(f)*3);if(v[3]===1)rect(-22,-71,43,47,h,15)
- c.save();c.scale(body,1);for(let i of [-1,1]){let a=i*(17-f*9);path([i*11,-42,a,-26],shirt,9);ellipse(a,-23,5,6,skin)}
- rect(-15,-49,30,30,shirt,9);rect(-12,-27,24,7,'#16253524',3);path([-7,-48,1,-39,8,-48],'#fffaee');if(staff){path([0,-44,-4,-34,0,-30,4,-34],'#b65936');rect(5,-40,8,4,'#ffcb71')}c.restore();
+ local(x,y,k,()=>{c.scale(dir,1);let skin=skins[v[0]],h=hair[v[1]],shirt=shirts[v[2]],f=walk?sin(walk):0;const bdy=premiumBody67(v===prefs.look?prefs.build:0);
+ ellipse(0,0,24*bdy.hip,6,'#162a4238');for(let i of [-1,1]){let a=i*(7*bdy.hip+f*7),b=-5-Math.max(0,i*f*6);path([i*7*bdy.hip,-26,a,b],'#273b50',10*bdy.limb);rect(a-5,b-3,14,8,'#fcf3de',3)}
+ c.translate(0,-Math.abs(f)*3);if(v[3]===1)rect(-22,-71,43,47,h,15)
+ for(let i of [-1,1]){let a=i*(17*bdy.torso-f*9);path([i*11*bdy.shoulder,-42,a,-26],shirt,9*bdy.limb);ellipse(a,-23,5,6,skin)}
+ rect(-15*bdy.torso,-49,30*bdy.torso,30,shirt,9);if(bdy.torso>1.2)ellipse(0,-32,15*bdy.torso,14,shirt);rect(-12*bdy.hip,-23,24*bdy.hip,7,'#16253524',3);path([-7,-48,1,-39,8,-48],'#fffaee');if(staff){path([0,-44,-4,-34,0,-30,4,-34],'#b65936');rect(5,-40,8,4,'#ffcb71')}
  ellipse(-17,-61,5,6,skin);ellipse(19,-61,5,6,skin);rect(-17,-80,37,35,skin,14);ellipse(0,-75,21,14,h);path([-20,-61,-20,-76,-8,-85,20,-78,19,-68,9,-74,-5,-69,-10,-70],h)
  if(v[3]===2){ellipse(-1,-87,12,10,h);rect(-11,-84,20,4,shirt,2)}
  if(v[3]===3){rect(-21,-88,42,18,shirt,10);rect(-20,-76,49,6,'#263f50',3);c.save();c.scale(dir,1);label('R',2*dir,-77,10,'#fff');c.restore()}
@@ -12809,7 +12810,7 @@ function draw50(time){
  if(dirty50||backDirty){
  const practice=extra==='maid'&&maidSession50?.valid()?maidSession50.state():null;
  const reception=extra==='admin'&&adminSession50?.valid()?adminSession50.state():null;
- let v={id:scene,hotel:practice||reception||['maidHall','maidDesk'].includes(extra)?'ritsa':hotel,h:catalog50[practice||reception||['maidHall','maidDesk'].includes(extra)?'ritsa':special()?'ostrovsky':hotel],extra,load:worldLoad53(),serviceZone:service540View(),region:today().region,name:practice?'Грейс Рица · '+practice.plan.room:reception?'Грейс Рица · Ресепшен':hname(),category:practice?practice.plan.category:category(extra==='preview'?preview:paid()),practice:practice?{room:practice.plan.room,full:practice.plan.full,done:practice.done,cart:practice.cart,progress:practice.progress,total:practice.total,ready:practice.ready}:null,reception:reception?{rooms:Object.values(reception.rooms).map(r=>({id:r.id,status:r.status})),departed:reception.departed,guests:Object.values(reception.guests).map(g=>({id:g.id,key:g.key,room:g.room})),ready:reception.ready}:null,night,weather:today().weather,doors:doors(),doorX,team:team(),office:office()?.name,look:[skins[prefs.look[0]],hair[prefs.look[1]],shirts[prefs.look[2]],prefs.look[3]],zoom,quality:prefs.quality,plan:plans(),ost:M.build289Ost(S()),arrived:entrance}
+ let v={id:scene,hotel:practice||reception||['maidHall','maidDesk'].includes(extra)?'ritsa':hotel,h:catalog50[practice||reception||['maidHall','maidDesk'].includes(extra)?'ritsa':special()?'ostrovsky':hotel],extra,load:worldLoad53(),serviceZone:service540View(),region:today().region,name:practice?'Грейс Рица · '+practice.plan.room:reception?'Грейс Рица · Ресепшен':hname(),category:practice?practice.plan.category:category(extra==='preview'?preview:paid()),practice:practice?{room:practice.plan.room,full:practice.plan.full,done:practice.done,cart:practice.cart,progress:practice.progress,total:practice.total,ready:practice.ready}:null,reception:reception?{rooms:Object.values(reception.rooms).map(r=>({id:r.id,status:r.status})),departed:reception.departed,guests:Object.values(reception.guests).map(g=>({id:g.id,key:g.key,room:g.room})),ready:reception.ready}:null,night,weather:today().weather,doors:doors(),doorX,team:team(),office:office()?.name,look:[skins[prefs.look[0]],hair[prefs.look[1]],shirts[prefs.look[2]],prefs.look[3]],bodyBuild:premiumBody67(prefs.build),zoom,quality:prefs.quality,plan:plans(),ost:M.build289Ost(S()),arrived:entrance}
  let key=JSON.stringify(v)
  if(key!==last50){view50.rebuild(v);last50=key}else view50.resize()
  dirty50=false;backDirty=false;setTrail()
@@ -13637,9 +13638,10 @@ function look(){
    const line=el('div','premium67builds');rows.append(line);
    types.forEach((name,i)=>{let b=add('',()=>{prefs.build=premiumBuild(i);remember();sync();premiumSyncPortrait();look()},'',false,line);b.dataset.build=String(i);b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(premiumBuild(prefs.build)===i));let p=el('span','premium67mini');p.dataset.build=String(i);b.append(p);let label=el('span');label.textContent=name;b.append(label)});
  }else{
-   const a=el('canvas','premium67world');a.width=540;a.height=244;a.setAttribute('aria-label','Образ на игровой карте');rows.append(a);c=a.getContext('2d');c.scale(2,2);human(135,111,1,prefs.look);
+
    ['Кожа','Волосы','Одежда','Причёска'].forEach((name,k)=>{let label=el('strong','premium67label');label.textContent=name;rows.append(label);let line=el('div','premium67swatches');rows.append(line);let labels=[skins,hair,shirts,['Коротко','Каре','Пучок','Кепка']][k];for(let i=0;i<labels.length;i++){let b=add(k===3?labels[i]:'',()=>{prefs.look[k]=i;remember();sync();look()},'',false,line);b.setAttribute('aria-label',name+' '+(i+1));b.setAttribute('aria-pressed',String(prefs.look[k]===i));if(k!==3)b.style.background=labels[i]}});
  }
+ const a=el('canvas','premium67world');a.width=320;a.height=244;a.dataset.build=String(premiumBuild(prefs.build));a.setAttribute('aria-label','Образ на игровой карте');rows.append(a);c=a.getContext('2d');c.scale(2,2);human(80,111,1,prefs.look);
  add('Сохранить',close,'primary');
 }
 Object.assign(icons,{premiumStory:'M4 3H11Q13 3 13 6V21Q11 18 7 18H4Z M13 6Q15 3 20 3V18Q15 18 13 21',premiumPerson:'M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12M4 21V19Q4 14 12 14Q20 14 20 19V21',premiumSave:'M4 3H17L21 7V21H3V3ZM7 3V10H17V3M7 21V15H17V21',premiumDay:'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M9 15H15M12 12L15 15 12 18'});

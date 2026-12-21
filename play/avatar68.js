@@ -64,7 +64,7 @@ function pen(g){
 function palette(a){
  const skin=skinTones[a.skin],hair=hairTones[a.hair],shoe=shoeTones[a.shoe]
  const female=!!a.sex
- const top=a.topColor||(a.jacket?'#29798b':a.dress?'#e0435e':null)||['#138eae','#ff7047','#1b365f','#303555'][a.outfit]
+ const top=a.topColor||(a.jacket?'#29798b':a.dress?'#e0435e':null)||['#e9dfed','#ff7047','#1b365f','#303555'][a.outfit]
  const pants=a.pantsColor||['#365987','#1d727f','#1d2948','#323555'][a.outfit]
  return {skin,hair,shoe,top,pants,female,blush:['#e77b62','#df6045','#cc5943','#ab5143','#ad5350'][a.skin],
   shade:['#f5a078','#e58355','#aa5538','#733b32','#4e2930'][a.skin],hairDark:tint(hair,-.47),
@@ -400,8 +400,8 @@ function shirt(p,a,col,b,m){
   const collar=n+(formal?5:7)
   const dip=formal||beach?144:151+f*4
   path(`M${-collar} 132Q0 ${dip+12} ${collar} 132L${collar-4} 127Q0 118 ${-collar+4} 127Z`,sport?'#1dd4c3':formal?'#fff':topShade,INK,2.2)
-  path(`M${-n} 98Q${-n+1} 126 ${-n-4} 129Q0 ${dip+7} ${n+4} 129Q${n-1} 126 ${n} 98Z`,skin,INK,2.3)
-  light(`M${-n+1} 110L${n-1} 109V126Q1 137 ${-n-2} 130Z`,shade)
+  path(`M${-n} 98Q${-n+1} 126 ${-n-4} 129Q0 ${dip+7} ${n+4} 129Q${n-1} 126 ${n} 98Z`,ramp(-n,120,n,140,shade,skin,tint(skin,.15)),INK,1.8)
+  light(`M${-n+1} 104L${n-1} 109V125Q1 125 ${-n-2} 130Z`,shade)
   if(beach||formal)for(const k of [-1,1])local(0,0,0,k,1,()=>{
    path(`M${n+1} 124L${n+11} 135L${n+4} 155L0 145Z`,formal?'#fffaf3':tint(top,.23),INK,1.9)
   })
@@ -435,6 +435,79 @@ function motion(time,action,still,phase){
   pose:(.7+.3*Math.sin(t*1.35))*(1-wave),wave,waveTilt:Math.sin(t*12)*.32,
   sway:Math.sin(t*1.8)*.04+walk*.16,step:walk,stride:walk*.111,bounce}
 }
+// Transparent illustrated faces registered to the neck joint. Cache colour passes
+// by appearance, never by animation frame or time.
+const art69={},cache69=new Map()
+function face69(p,a,col,b,m){
+ const guest=a.who!=null,local=a.local!=null
+ const style=a.style||0,act=!!a.sex?style===3:style===0&&a.beard!==0
+ const key=local?'locals69':guest?(m.sad||m.angry||m.tired?'concern69':'faces69'):act?'moods69':'hair69'
+ const tex=art69[key]
+ if(!tex)return head(p,a,col,b,m)
+ const n=local?5:guest||act?4:6
+ const exp=m.sad||m.angry||m.tired?2:m.blink||m.joy?3:m.talk&&m.voice>3?1:0
+ const i=local?a.local:guest?['marina','artem','denis','anna','max','kristina','sergey','david'].indexOf(a.who):a.sex*n+(act?exp:style)
+ const row=tex.height/2,cell=tex.width/n,id=[key,i,a.skin,a.hair,a.age,a.iris,a.eyes,a.lips,a.nose,a.brows].join('.')
+ let canvas=cache69.get(id)
+ if(!canvas){
+  canvas=document.createElement('canvas')
+  canvas.width=canvas.height=400
+  const g=canvas.getContext('2d')
+  g.drawImage(tex,(i%n)*cell+1,Math.floor(i/n)*row+1,cell-2,row-2,0,0,400,400)
+  if(!guest)try{
+   const pixels=g.getImageData(0,0,400,400),z=pixels.data
+   const rgb=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)),tone=rgb(col.skin),dye=rgb(col.hair),iris=rgb(irisTones[a.iris])
+   const age=clamp((a.age-39)/44),base=[249,179,125]
+   for(let j=0;j<z.length;j+=4){
+    if(!z[j+3])continue
+    const x=j/4%400,y=Math.floor(j/1600),r=z[j],v=z[j+1],u=z[j+2]
+    const eyes=y>148&&y<218&&(x>180&&x<223||x>265&&x<308)
+    if(eyes&&a.iris&&r<110&&v<80&&r>32){
+     for(let k=0;k<3;k++)z[j+k]=iris[k]*r/100
+    }else if(r<157&&v<108&&u<103&&(!eyes||y<164)&&(a.hair||age)){
+     const light=clamp((r-12)/88)*clamp((158-r)/46)
+     for(let k=0;k<3;k++)z[j+k]=z[j+k]*(1-light)+light*((1-age)*dye[k]+age*185)
+    }else if(r>112&&r>v*1.14&&v>u*.94){
+     const mix=clamp((r-112)/53)
+     for(let k=0;k<3;k++)z[j+k]*=1+mix*(tone[k]/base[k]-1)
+    }
+   }
+   g.putImageData(pixels,0,0)
+  }catch{} // file: canvas readback can be disabled
+  if(cache69.size>36)cache69.delete(cache69.keys().next().value)
+  cache69.set(id,canvas)
+ }
+ const w=(guest?122:119)+b.cheek*1.1+[0,7,-5][a.face],h=120+b.chin*.57+(a.face===2?5:0)
+ p.local(0,m.surprise?117:124,m.sad?.055:m.angry?-.08:m.tired?.11:0,(guest?-1:1)*w/100,h/100,()=>{
+  const {oval,path,line}=p
+  p.g.drawImage(canvas,-50,-100,100,100)
+  if(m.angry||m.surprise){const y=m.angry?-60:-68;p.line('M-9 '+y+'l14 '+(m.angry?5:-2),col.hairDark,2.4)}
+  if(guest)return
+  if((a.beard===2||!act&&a.beard)&&!a.sex)path('M-16 -32Q-9 -16 7 -14Q22 -7 33 -19Q31 -3 15 -3Q-7 -4 -16 -22Z',col.hairDark,null)
+  const eyes=a.sex?[[4,-51],[24,-55]]:[[-2,-55],[21,-52]]
+  for(const [x,y] of eyes){
+   if(a.brows)line('M'+(x-8)+' '+(y-7)+'q6 '+(-a.brows*3)+' 14 -1',col.hairDark,1.3+a.brows*.55)
+   if(a.eyes)line('M'+(x-6)+' '+(y+1)+'q6 '+(a.eyes===2?5:-6)+' 11 0','#361b2066',1.25)
+   if(a.age>43)line('M'+(x-7)+' '+(y+4)+'q5 3 10 1','#62272155',(a.age-30)/41)
+   if(a.freckles)for(let k=0;k<8;k++)oval(x-6+k*1.35,y+7+Math.sin(k*12.3)*2,.48,.54,'#994424bb')
+  }
+  if(a.nose)line('M13 -49q'+(a.nose*5)+' 7 3 9','#85372388',1.35)
+  if(a.lips)line('M3 -28q9 '+(a.lips*4)+' 20 1','#ab341e88',1+a.lips*.6)
+  if(a.moustache)path('M-1 -34Q6 -41 14 -37Q21 -40 29 -33Q23 -32 14 -35Q6 -31 -1 -34',col.hairDark,col.hair,a.moustache*1.5)
+  const lens=a.glasses||(a.extra===1?1:0)
+  if(lens){
+   line('M-27 -55L-5 -54L21 -52',INK,2)
+   for(const [x,y]of eyes)oval(x,y,10.6,8.5,lens===1?'#8fdaff55':'#16233cec',lens===3?'#dda74b':INK,2)
+  }
+  if(a.extra===2)oval(-25,-33,2.1,2.8,'#ffc347','#874123',.9)
+  if(a.cap)path('M-39 -67Q-36 -103 0 -98Q27 -98 35 -77L49 -69Q16 -74 -39 -67Z','#294567',INK,1.6)
+ })
+}
+function scenery(g,tex,id,w,h){
+ const sw=tex.width/3-4,sh=tex.height/2-4,k=Math.max(w/sw,h/sh)
+ g.drawImage(tex,id%3*(sw+4)+2,Math.floor(id/3)*(sh+4)+2,sw,sh,(w-sw*k)/2,(h-sh*k)/2,sw*k,sh*k)
+}
+
 function figure(p,a,x,feet,scale,time,action,still=false,flip=1,phase=0){
  const b=tailor(a),col=palette(a),m=motion(time,action,still,phase)
  if(action==='fail'){
@@ -452,11 +525,11 @@ function figure(p,a,x,feet,scale,time,action,still=false,flip=1,phase=0){
   legs(p,a,col,b,m)
   const moveX=m.turn+(m.tired?3:-2),moveY=m.breath+(m.tired?4:0)
   const portrait=fn=>p.local(moveX,moveY+112,m.nod,1,1,()=>p.local(0,-112,0,1,1,fn))
-  portrait(()=>hairBack(p,a,col))
+  if(!art69.moods69)portrait(()=>hairBack(p,a,col))
   arm(p,a,col,b,m,-1);arm(p,a,col,b,m,1)
   shirt(p,a,col,b,m)
   arm(p,a,col,b,m,-1,true);arm(p,a,col,b,m,1,true)
-  portrait(()=>head(p,a,col,b,m))
+  portrait(()=>face69(p,a,col,b,m))
  })
 }
 const images=new Map(),jobs=new WeakMap(),active=new Set()
@@ -464,9 +537,9 @@ function load(key){
  if(!images.has(key))images.set(key,new Promise(resolve=>{
   const img=new Image()
   if(/^https?:$/.test(location.protocol))img.crossOrigin='anonymous'
-  img.onload=()=>resolve(img)
+  img.onload=()=>{art69[key]=img;resolve(img)}
   img.onerror=()=>{images.delete(key);resolve(null)}
-  img.src='art/'+key+'682.webp'
+  img.src='art/'+key+(key.endsWith('69')?'.webp':'682.webp')
  }))
  return images.get(key)
 }
@@ -529,7 +602,8 @@ function paint(c,a,view,images){
  back.scale(c.width/w,c.height/h);back.imageSmoothingQuality='high'
  if(mode==='thumb'||mode==='portrait'){
   back.fillStyle=pen(back).ramp(0,0,0,h,'#95e0dc','#fff1d2');back.fillRect(0,0,w,h)
- }else setting(pen(back),w,h,images[0],view.mountain&&!home?3:home,mode==='studio')
+ }else if(view.place!=null&&art69.scenes69)scenery(back,view.place>=6&&art69.places69||art69.scenes69,view.place%6,w,h)
+ else setting(pen(back),w,h,images[0],view.mountain&&!home?3:home,mode==='studio')
  if(!zoom&&car&&images[1]){
   const alone=mode==='car',cw=Math.min(w*(alone?.94:partner?.49:.66),h*(alone?1.18:.81))
   const dx=alone||partner?(w-cw)/2:w*.99-cw,dy=h*(partner?.71:.84)
@@ -542,7 +616,7 @@ function paint(c,a,view,images){
  const x=zoom?.5*w:partner?(car?.205:.25)*w:car?Math.max(.24*w,extent*scale):w*.5
  const y=zoom?Math.max((a.style===2?18:10)*scale,(h-149*scale)*.32)+(433+b.leg)*scale:feet
  const duo=partner?Math.min(h/(car?608:551),w/(car?415:355)):0,friendX=w*(car?.805:.73)
- if(!zoom){
+ if(!zoom&&mode!=="cinema"){
   hit(zone,'home',0,h-46,Math.min(w*.43,134),46)
   hit(zone,'hero',Math.max(0,x-extent*scale),Math.max(0,y-(436+b.leg)*scale),extent*2*scale,(444+b.leg)*scale)
   if(partner)hit(zone,'partner',friendX-duo*76,feet-duo*438,duo*152,duo*438)
@@ -553,7 +627,11 @@ function paint(c,a,view,images){
  function draw(now){
   const sec=(now-start)*.001
   g.drawImage(staticLayer,0,0,w,h)
-  if(!['car','home'].includes(mode)){
+  if(mode==='cinema'){
+   const k=Math.min(h/239,w/(partner?303:187)),top=Math.max(h*.116,h-k*236)
+   figure(p,a,w*(partner?.256:.48),top+(433+b.leg)*k,k,sec,emotion==='joy'?emotion:sec%6>4.5?'talk':emotion,still)
+   if(partner)figure(p,partner,w*.741,top+(443+tailor(partner).leg)*k,k,sec+.39,['sad','angry'].includes(view.partnerEmotion)?view.partnerEmotion:sec%6<3?'talk':view.partnerEmotion||emotion,still,-1,2.8)
+  }else if(!['car','home'].includes(mode)){
    const action=view.action&&sec<2.1?view.action:emotion
    if(partner)figure(p,partner,friendX,feet-3,duo,sec+.39,view.speaking&&sec%5<2?'talk':view.partnerEmotion||'smile',still,-1,2.8)
    figure(p,a,x,y,scale,sec,view.speaking&&sec%5>2.65&&sec%5<4.2?'talk':action,mini||still)
@@ -583,6 +661,7 @@ function stop(c){
  if(job){cancelAnimationFrame(job.frame);job.observer?.disconnect()}
  jobs.delete(c);active.delete(c)
 }
+function partnerArt(v){return v.partner?.local!=null?load("locals69"):load("faces69")}
 function show(zone,a,pal,zoom=false,options={}){
  const c=zone.querySelector('canvas'),view={...options,zoom}
  stop(c);delete c.dataset.ready
@@ -590,7 +669,7 @@ function show(zone,a,pal,zoom=false,options={}){
  delete c.dataset.missing
  jobs.set(c,task)
  const mini=['thumb','portrait'].includes(view.mode)
- const sources=Promise.all([mini?null:load(view.atlas||(view.mountain&&!view.home?'interior':'riviera')),view.car?load('motors'):null])
+ const sources=Promise.all([mini?null:load(view.atlas||(view.mountain&&!view.home?'interior':'riviera')),view.car?load('motors'):null,load('moods69'),load('hair69'),partnerArt(a.local!=null?{partner:a}:view),view.place!=null?load('scenes69'):null,view.place>=6?load('places69'):null,view.partner||a.who?load('concern69'):null])
  const render=()=>{
   cancelAnimationFrame(task.frame)
   task.frame=requestAnimationFrame(async()=>{

@@ -21,7 +21,7 @@ async function run(browser,width){
    await panel.locator('[data-foundation="heritage.'+id+'"]').waitFor()
    await panel.locator('[data-answer="'+choice+'"]').first().tap()
   }
-  await panel.getByText('15/15 · Кампания завершена. Свободная игра открыта.',{exact:false}).first().waitFor()
+  a.doesNotMatch(await panel.innerText(),/15\/15|из 15 глав|Глава [0-9]/)
   const before=await state();a.equal(before.cash,fixture.cash);a.equal(before.foundation.outlook643.ending,'newlife')
   a.ok(await panel.evaluate(d=>d.firstElementChild.scrollWidth<=d.firstElementChild.clientWidth+1))
   await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:30000})

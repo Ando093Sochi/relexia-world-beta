@@ -90,7 +90,7 @@ const cast={
  sergey:{age:59,hair:4,eyes:1,brows:1,skin:1,face:0,nose:1,iris:1,beard:0,glasses:1,weight:108,height:178,muscle:15,watch:1,outfit:3},
  david:{age:42,style:1,face:2,hair:3,skin:3,eyes:1,iris:0,nose:2,beard:2,moustache:1,weight:85,height:179,muscle:75,outfit:2,topColor:'#953b25'}
 }
-function person(id){return {...defaults,beard:0,...cast[id]}}
+function person(id){return {...defaults,who:id,beard:0,...cast[id]}}
 function companion(s){
  const x=s.foundation
  if(!x)return null
@@ -181,13 +181,13 @@ function speaker(e,s,v){
 }
 function response(rows,s){
  const recent=answer;answer=null
- if(!recent||s.foundation?.done?.[recent.id]?.choice!==recent.choice)return
+ if(rows.querySelector('[data-foundation]')||!recent||s.foundation?.done?.[recent.id]?.choice!==recent.choice)return
  const id=recent.person
  if(!id||!Meetings681.met(s,id))return
  const item=el('div','r-feedback')
  const actual=s.foundation.history.findLast(h=>h.id===recent.id)
  const delta=recent.delta||actual?.result
- if(!delta)return
+ if(!delta||all(rows,':scope>p').some(p=>p.textContent===delta))return
  item.append(portrait(s,id),el('span','',delta))
  item.setAttribute('role','status')
  rows.prepend(item)
@@ -214,7 +214,7 @@ function scenic(rows,title,s){
   box.replaceChildren()
   if(shown.length>1&&shown[0].length<38)box.append(el('strong','u-speaker',shown[0]),el('p','',shown[1]))
   else box.append(statement)
-  if(details.length){box.append(...details);fold(box,details,'Весь разговор')}
+  if(details.length){box.append(...details);fold(box,details,'Разговор')}
   box.append(...originalDetails)
   let prev=box.previousElementSibling
   if(!prev?.matches('img,[role=img]')){prev=art(match(box.dataset.scene68+' '+statement.textContent,'coast'));box.before(prev)}
@@ -225,14 +225,22 @@ function scenic(rows,title,s){
    else box.before(pic)
   }
  }
+ const cues=all(rows,':scope>[data-story-scene]')
+ if(cues.length){
+  const office=el('section','q69'),copy=cues.map(n=>n.textContent)
+  const place=/отел|гостиниц/i.test(title)?2:11
+  const body=cinema(office,s,{place,tag:'Разговор',lines:copy.map(t=>t.replace(/^([^:]{1,20}): «(.*)»$/,'$1 · $2'))})
+  cues[0].before(office.firstChild)
+  for(const n of cues)n.remove()
+ }
  const altPlots=rows.querySelector('[data-personal-story],[data-daily-encounter],[data-adventure-episode],[data-story-scene]')
- if(altPlots&&!lines.length){
+ if(altPlots&&!lines.length&&!altPlots.dataset.storyScene){
   const who=title==='Личная история'?'marina':title.includes('Артём')?'artem':null
   const hero=who?storyFrame(s,who,title):art(title.includes('События')?22:'coast')
   hero.classList.add('u-scene');altPlots.before(hero)
  }
  let decisions=all(rows,':scope > button[data-answer]')
- if(!decisions.length&&altPlots)decisions=all(rows,':scope > button').filter(b=>!/^К сюжету|^Назад|^Отмена/.test(b.textContent))
+ if(!decisions.length&&altPlots)decisions=all(rows,':scope > button').filter(b=>!/^К делам|^Назад|^Отмена/.test(b.textContent))
  const seen=new Set()
  for(let [i,b]of decisions.entries()){
   let img=match(b.textContent,[14,28,6,15,26,9,24][i%7])
@@ -250,7 +258,7 @@ function scenic(rows,title,s){
   groups(rows,list,list.length===1?'u-stack':'u-grid')
  }
  if(lines.length){
-  let extra=all(rows,':scope > button').filter(b=>!b.dataset.answer&&!/^(К сюжету|Сообщения|Завершить день|Прогулка|Подтвердить|К встрече)/.test(b.textContent))
+  let extra=all(rows,':scope > button').filter(b=>!b.dataset.answer&&!/^(К делам|Сообщения|Завершить день|Прогулка|Подтвердить|К встрече)/.test(b.textContent))
   if(extra.length>4)fold(rows,extra.slice(3),'Ещё действия')
  }
 }
@@ -272,11 +280,94 @@ function effects(rows,M,s,e){
     const q=r[k]-(v.npc[who]?.[k]??0)
     if(q&&(Meetings681.met(s,who)||e.lines.some(l=>l.includes(v.profiles[who].name))))parts.push(v.profiles[who].name+' · '+t+' '+plus(q))
    }
-   if(parts.length)b.dataset.delta68=parts.join(' · ')
+   if(parts.length)b.dataset.delta68=parts.filter(t=>/RC|Обещание/.test(t)&&!(t.includes('RC')&&b.textContent.includes('RC'))).join(' · ')
   }catch(error){b.dataset.delta68=error.message}
  }
 }
+// All panels use live state. Nothing here awards money or advances the journal.
+function cinema(rows,s,{place=0,who,tag,lines=[],emotion='smile',label,photo}){
+ const frame=el('section','q69'),box=stage(),body=el('div','q69-body')
+ rows.append(frame);frame.append(box,body)
+ const local=['adler','central','resort','mountain','armenia','gagra','gudauta','sukhum','machara','tuapse'].indexOf(who)
+ const partner=local>=0?{...defaults,local,who,outfit:0,sex:+[0,2,4,6,8].includes(local),dress:+[0,2,4,6,8].includes(local),weight:69,topColor:place===3?'#ae2342':'#16777e'}:cast[who]?person(who):null
+ if(photo){box.replaceChildren(photo);box.classList.add('q69-photo')}
+ else Studio68.show(box,playerLook(s),pal,false,{mode:'cinema',place,partner,emotion,partnerEmotion:emotion==='sad'||emotion==='joy'?emotion:partner&&cast[who]?npcMood(s,who):emotion})
+ const where=RW39.life349Regions[RW39.life349State(s).region].name
+ box.append(el('span','q69-loc',where+'  ·  День '+s.day),el('span','q69-cash',s.cash.toLocaleString('ru-RU')+' RC'))
+ const bubble=el('div','q69-bubble'),name=el('strong','q69-name'),text=el('div','q69-text')
+ if(label)bubble.append(label)
+ bubble.append(name,text);body.append(bubble)
+ const speech=[...new Set(lines.filter(Boolean))].flatMap(l=>{
+  const pair=l.match(/^([^·]{1,23}) · (.+)$/s)
+  const phrase=pair?pair[2]:l
+  let parts=[],chunk=''
+  for(const sentence of (phrase.match(/[^.!?]+[.!?]+(?:\s|$)|.+$/g)||[phrase])){
+   if(chunk&&(chunk+sentence).length>115){parts.push(chunk);chunk=''}
+   chunk+=sentence
+  }
+  return [...parts,chunk].map(t=>[pair?.[1]||tag,t.trim()])
+ })
+ let i=0
+ function speak(){const [n,t]=speech[i]||[tag,''];name.textContent=n;text.textContent=t;name.classList.toggle('q69-wide',n.length>22)}
+ speak()
+ if(speech.length>1){
+  const next=btn('',()=>{i=(i+1)%speech.length;speak();update()},'q69-next')
+  const update=()=>next.textContent=i<speech.length-1?'Дальше  ›':'Повторить  ↺'
+  update();bubble.append(next)
+ }
+ return body
+}
+function reply(b,idx){
+ b.setAttribute('aria-label',b.textContent);b.className='q69-choice u-card q69-c'+Math.min(3,idx)
+ const txt=b.textContent
+ const meta=b.dataset.delta68
+ const span=el('span','',txt)
+ if(meta)span.append(el('small','',meta))
+ b.replaceChildren(span,el('b','','›'))
+ return b
+}
+function chat(rows,M,s,e){
+ const title=rows.querySelector('[data-foundation]'),who=rows.querySelector('[data-scene68]').speaker68
+ const answers=all(rows,'button[data-answer]')
+ const other=all(rows,':scope>button:not([data-answer]),:scope>details:not(.rw441zone)>button').filter(b=>!['К делам','Сообщения'].includes(b.textContent))
+ const spot=rows.querySelector('[role=img][aria-label^="Грейс"],[role=img][aria-label^="Панорама комплекса"]')
+ const notes=all(rows,':scope>p').filter(p=>p!==title&&/RC|срок|до конца дня|условия|резерв/.test(p.textContent))
+ const last=s.foundation?.done?.[answer?.id],prev=answer&&last&&last.choice===answer.choice?answer:null
+ answer=null
+ rows.replaceChildren()
+ const place=e.id==='life.arrival'?5:e.id==='friends.max'?10:e.id==='life.lens'?10:/trail|mountain|hike/.test(e.id)?6:/gallery|friends.meet|sketch|show/.test(e.id)?9:/plan|project|finance|bank|deal|debt|office/.test(e.id)?11:/keys|home|house|quiet|sleep/.test(e.id)?1:/interview|shift|work|office|money|hotel|deal|market|big\.|again\.|scale\./.test(e.id)?2:/party|wedding|birthday|festival/.test(e.id)?3:/cafe|table|love|coffee|life.city/.test(e.id)?4:0
+ const lines=e.id==='life.arrival'&&e.variant==='train'?['Релекс · С приездом! Какие планы на сегодня?',...e.lines.slice(0,2)]:e.lines
+ const body=cinema(rows,s,{who,place,tag:e.title,lines,photo:spot,label:title,emotion:/fight|conflict|dark\.|clash|debt|fail|crisis/.test(e.id)?'sad':'smile'})
+ Object.assign(body.dataset,title.dataset);title.remove()
+ if(prev){
+  const receipt=M.foundationView(s).history.findLast(h=>h.id===prev.id)
+  if(receipt?.result){
+   const flash=el('div','q69-result q69-reaction',receipt.result)
+   flash.setAttribute('role','status');body.prepend(flash)
+   if(!/RC|долг|штраф|обещан|срок/.test(receipt.result))setTimeout(()=>flash.remove(),4200)
+  }
+ }
+ const choices=el('div','q69-choices')
+ if(e.id==='life.arrival')choices.classList.add('q69-pair')
+ if(answers.length>=3&&!choices.classList.contains('q69-pair'))body.parentNode.classList.add('q69-many')
+ body.append(choices)
+ answers.forEach((b,i)=>choices.append(reply(b,i)))
+ if(notes.length||other.length){
+  const tools=btn('Дела и встречи',()=>{
+   tools.hidden=true
+   for(const p of notes)body.append(p)
+   for(const b of other){card(b,match(b.textContent,'coast'),b.textContent,'','line');body.append(b)}
+   other[0]?.scrollIntoView({block:'nearest'})
+  },'q69-tools')
+  body.append(tools)
+ }
+}
+
 function decorate(rows,title,M,s,fmt){
+ if(rows.querySelector(':scope>.q69'))return
+ const script=rows.querySelector('[data-scene68]')?.script69
+ if(script)return chat(rows,M,s,script)
+
  const direct=()=>all(rows,':scope > button')
  const paras=()=>all(rows,':scope > p')
  let buttons=direct()
@@ -309,7 +400,7 @@ function decorate(rows,title,M,s,fmt){
    const shortcuts=all(quick,'button'),mobile=shortcuts[0]?.textContent.includes('землю')
    shortcuts.forEach((b,i)=>{
     let t=b.textContent
-    if(i<4)card(b,(mobile?['lot','coast',15,'device']:['hotel','coast',14,20])[i],mobile?['Купить землю','Истории','Герой','Смартфон'][i]:t)
+    if(i<4)card(b,(mobile?['lot','coast',15,'device']:['hotel','coast',14,20])[i],mobile?['Купить землю','Мои дела','Герой','Смартфон'][i]:t)
     else {b.replaceChildren(icon(i===4?'settings':'day'),el('span','',t));b.classList.add('u-link')}
    })
   }
@@ -326,10 +417,6 @@ function decorate(rows,title,M,s,fmt){
  }else if(title==='Карьера и смены'){
   const list=paras().filter(p=>p.textContent.includes('за смену'))
   if(list.length>1)fold(rows,list,'Оплата по профессиям')
- }else if(title==='Сюжетная кампания'){
-  const ch=buttons.filter(b=>/^[○✓→]/.test(b.textContent))
-  ch.forEach((b,i)=>card(b,['coast',28,20,26,'hotel','pool',15,25,27,9,8,13,24][i%13],b.textContent.replace(/^[○✓→] /,''),b.textContent.startsWith('✓')?'Завершено':b.textContent.startsWith('→')?'Сейчас':'Глава '+(i+1)))
-  groups(rows,ch)
  }else if(title==='Персонаж')return
  scenic(rows,title,s)
  response(rows,s)
@@ -347,7 +434,7 @@ function decorate(rows,title,M,s,fmt){
  function flush(){if(block.length>1)groups(rows,block);block=[]}
  for(const b of single){
   const text=b.textContent.trim(),plain=!b.children.length||Array.from(b.children).every(c=>['SMALL','SVG'].includes(c.tagName))
-  if(b.classList.contains('u-card')||!plain||!text||isConfirm||b.classList.contains('danger')||/^(Назад|Отмена|К сюжету|Вернуться|Готово|Подтвердить|Сохранить|Закрыть|К главному|Завершить сутки|Сдать смену|Дальше|Выход|К карте)/.test(text)){flush();continue}
+  if(b.classList.contains('u-card')||b.classList.contains('q69-plain')||!plain||!text||isConfirm||b.classList.contains('danger')||/^(Назад|Отмена|К делам|Вернуться|Готово|Подтвердить|Сохранить|Закрыть|К главному|Завершить сутки|Сдать смену|Дальше|Выход|К карте)/.test(text)){flush();continue}
   let k=match(text)
   if(b.dataset.firmQuote)k=({cafe:28,restaurant:13,garage:19,wash:17})[b.dataset.firmQuote]??27
   if(title.startsWith('Управление · '))k=/Купить отель/.test(text)?24:/Арендовать/.test(text)?'bed':/Взять в управление|кадров/.test(text)?20:/Прогноз|Договоры/.test(text)?26:k
@@ -367,7 +454,6 @@ function decorate(rows,title,M,s,fmt){
   }
   if(/работа рядом|^работа$|обучение и навыки/i.test(title))k=match(text,21)
   if(title==='Настройки'||title==='Сохранение и перенос'||title==='Изображение')continue
-  if(title==='Сюжетная кампания'&&text.startsWith('Начало новой жизни')){name='Моя история';k='coast'}
   let info=b.querySelector('small')?.textContent||''
   let compact=catalog&&b.parentNode===rows&&old.length<100&&!info
   if(!compact||block.length&&block.at(-1).nextElementSibling!==b)flush()
@@ -869,6 +955,7 @@ function phone({go,close,paint}){
    for(const [i,[id,_,label]] of apps.entries()){
     let b=grid.querySelector('[data-phone=app-'+id+']')
     if(!b)continue
+    if(!Story69.business(s)&&['business','property'].includes(id)){b.remove();continue}
     b.replaceChildren(icon(id),el('span','',({property:'Жильё',wallet:'Чеки',personal:'Жизнь',messages:'Чаты'})[id]||label));b.style.setProperty('--t',colors[i])
     if(id==='messages'&&unread.length)b.firstChild.append(el('b','u-badge',unread.length))
    }
@@ -904,7 +991,7 @@ function phone({go,close,paint}){
      cover.classList.add('u-scene');root.prepend(cover)
     }
     all(root,'article').forEach((a,i)=>{
-     if(tab==='property')a.prepend(art([6,5,7,8,9,11][i%6]))
+     if(tab==='property')a.classList.add('q69-plain')
     })
     for(const [i,b] of all(root,':scope > button').entries()){
      if(!b.children.length)card(b,match(b.textContent,[25,24,26,20,13][i%5]),b.textContent,'','line')
@@ -917,6 +1004,7 @@ function phone({go,close,paint}){
 }
 function hotel(b,x,src){
  card(b,'coast',x.name,[x.region,x.status].filter(Boolean).join(' · '),'line')
+ if(!src){b.querySelector('.u-art')?.remove();b.classList.add('q69-plain')}
  if(src){const a=b.querySelector('.u-art');a.replaceChildren();a.insertAdjacentHTML('beforeend',src)}
 }
 let resumePhone=null,officeHistory=[],officeCurrent=null,officeScroll=0
@@ -950,7 +1038,20 @@ function office(root){
  for(let b of all(row,'button[data-e229^="tab-"]'))if(b!==active)b.prepend(art(photos[b.dataset.e229.slice(4)]||'coast'))
  root.scrollTop=officeScroll
 }
-return {menu,phone,companion,scene681,preview681,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice}
+function localContact(root,p,town){
+ const local=['adler','central','resort','mountain','armenia','gagra','gudauta','sukhum','machara','tuapse'].indexOf(p.region)
+ const summary=el('summary','',p.name+' · '+town),d=el('details','known681')
+ if(local>=0){
+  const badge=stage()
+  badge.classList.add('r-portrait')
+  badge.querySelector('canvas').setAttribute('aria-label',p.name)
+  summary.prepend(badge)
+  Studio68.show(badge,{...defaults,local,who:p.region,outfit:0},pal,true,{mode:'portrait',partner:null})
+ }
+ d.append(summary,el('p','','Познакомились в день '+p.metDay))
+ root.append(d)
+}
+return {cinema,localContact,reply,menu,phone,companion,scene681,preview681,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice}
 })()
 
 // Presentation only. The journal and all original engine events stay replayable.
@@ -976,7 +1077,7 @@ const Meetings681=(()=>{
   return Object.keys(names).every(id=>!names[id].test(body)||met(s,id))
  }
  function inbox(s,M){
-  return M.phone389Inbox(s).filter(a=>{
+  return M.phone389Inbox(s).map(a=>({...a,text:Story69.prose(a.text),result:Story69.prose(a.result),ask:a.ask&&Story69.clean(a.ask)})).filter(a=>{
    if(a.ask?.id.startsWith('pier.')||/^(sent|ask)-pier\./.test(a.id))return pier(s)
    if(a.id==='contact')return true // native regional channel already requires a completed meeting
    if(a.storyId==='artem_invite')return met(s,'artem')
@@ -985,4 +1086,45 @@ const Meetings681=(()=>{
   })
  }
  return {met,pier,visible,inbox}
+})()
+
+// Admission for live commands. Historical event streams replay under their
+// original rules so restoring a pre-69 journal cannot silently erase progress.
+const Story69=(()=>{
+ function owns(s){return Object.keys(s.econ229?.contracts||{}).length>0}
+ function business(s){return !!(owns(s)||s.biz379?.firms?.length||s.campaign73?.done||s.foundation?.done?.['money.start']||s.build289&&Object.keys(s.build289.projects||{}).length)}
+ function hotels(s){return !!(owns(s)||s.campaign76?.done||s.campaign77||s.foundation?.done?.['big.direction']||s.foundation?.done?.['big.market']||s.foundation?.done?.['ind.end'])}
+ function can(s,n){
+  if(s['campaign'+n])return true
+  if(n===72)return hotels(s)
+  if(n===73)return !!(s.foundation?.done?.['life.arrival']||business(s)||Object.values(s.career?.counts||{}).some(v=>v>0))
+  return !!s['campaign'+(n-1)]?.done
+ }
+ function allow(s,e){
+  if(e?.t!=='story449')return true
+  const n=/(7[2-9]|8[0-4])$/.exec(e.kind)
+  if(n&&!can(s,+n[1]))return false
+  if(e.kind==='personal632'&&e.id==='arrival')return !!(s.foundation?.done?.['life.arrival']&&s.life349?.exploreDay&&s.life349.region==='adler')
+  if(e.kind==='adventure633'||e.kind==='message635'&&e.id==='artem_invite')return Meetings681.met(s,'artem')
+  if(e.kind==='choose636'&&String(e.id).startsWith('pier.'))return Meetings681.pier(s)
+  if(e.kind==='start60'&&!business(s))return false
+  if(e.kind==='social65'){
+   const item=RW39.socialMenu(s).find(a=>a.id===e.id)
+   return !!item?.enabled&&Meetings681.visible(s,[item.section,item.label,item.note].join(' '))&&item.id.split('.').every(id=>Meetings681.met(s,id))
+  }
+  return true
+ }
+ // Narration in old saves contains version notes. Clean presentation copies only.
+ function prose(t){
+  if(typeof t!=='string')return t
+  return t.replace(/Глава \d+ откроется после следующего обновления\./g,'').replace(/Глава 10: .*?\. Обещаний/,'Обещаний')
+   .replace('В следующей главе сравним его с фактом.','Позже сравним с фактом.')
+   .replace(/расширенный режим главы\? Появятся 28 новых контекстных событий/,'больше встреч? Появятся новые ситуации')
+   .replace(/с начала главы/gi,'за это время').replace(/после (начала|открытия) главы/gi,'Недавно')
+   .replace(/за главу/g,'за этот период').replace(/после главы/g,'позже').replace(/новой главы/g,'новой истории')
+   .replace(/с главой/g,'вместе с историей').replace(/глава завершена/gi,'история завершена')
+   .replace(/Кампания завершена\. /g,'').trim()
+ }
+ function clean(e){return {...e,title:prose(e.title),lines:e.lines?.map(prose),result:prose(e.result),label:prose(e.label),...(e.options&&{options:e.options.map(o=>({...o,label:prose(o.label)}))})}}
+ return {allow,can,business,hotels,prose,clean}
 })()

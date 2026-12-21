@@ -298,7 +298,8 @@ test('65.1 catalogue and all chapter shell data',()=>{
  a.equal(rows.filter(e=>e.chapter===15&&e.type==='side').length,40)
  a.equal(rows.find(e=>e.id==='heritage.end').variants.length,12)
  a.ok(!rows.some(e=>e.chapter>15))
- a.match(html,/15\/15 · Кампания завершена. Свободная игра открыта/)
+ a.deepEqual(JSON.parse(html.match(/^const main69=new Set\((.*)\)$/m)[1]),rows.filter(e=>e.type==='main').map(e=>e.id))
+ a.doesNotMatch(html,/15\/15|из 15 глав|основных глав/)
 })
 for(const kept of [true,false])test('actual couple from chapter 7 · promised evening · '+kept,()=>{
  const g=game(true);eleven(g);scale(g,'family')

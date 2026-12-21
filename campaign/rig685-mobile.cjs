@@ -18,7 +18,7 @@ if(dir)fs.mkdirSync(dir,{recursive:true})
   const perf=await p.evaluate(async()=>{
    const scene=document.querySelector('.u-profile canvas'),start=performance.now(),frames=[]
    const ctx=scene.getContext('2d'),draw=ctx.drawImage
-   ctx.drawImage=function(...args){frames.push(performance.now());return draw.apply(this,args)}
+   ctx.drawImage=function(...args){if(args[0].width===scene.width&&args[0].height===scene.height)frames.push(performance.now());return draw.apply(this,args)}
    await new Promise(resolve=>setTimeout(resolve,2400))
    delete ctx.drawImage
    return {draws:frames.length,ms:Math.round(performance.now()-start)}

@@ -9,8 +9,9 @@ const {events,cash}=require('./legacy-652.json')
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   p.setDefaultTimeout(9000)
+  await p.addInitScript(events=>{if(!localStorage.getItem('rw50-portfolio-v1'))localStorage.setItem('rw50-portfolio-v1',JSON.stringify({version:1,events}))},events.slice(0,21))
   await p.goto(process.env.MOBILE_URL)
-  await p.tap('[data-choice=guest]')
+  await p.locator('#rwResort [data-a=lifeStory]').first().waitFor()
   const state=()=>p.evaluate(()=>RELEXIA50.snapshot())
   const panel=p.locator('#isle .scrim')
   const open=async()=>{
@@ -18,7 +19,7 @@ const {events,cash}=require('./legacy-652.json')
    await p.locator('#rwResort [data-a=lifeStory]').first().click()
   }
   let played=0,dirty=true
-  for(const e of events.slice(events.findIndex(x=>x.t==='journey330')+1)){
+  for(const e of events.slice(21)){
    if(e.kind!=='choose636'){
     assert.ok(await p.evaluate(e=>RELEXIA50.dispatch(e),e),JSON.stringify(e))
     dirty=true;continue
@@ -26,6 +27,7 @@ const {events,cash}=require('./legacy-652.json')
    if(dirty){await open();dirty=false}
    const scene=panel.locator('[data-foundation="'+e.id+'"]')
    if(!await scene.count()){
+    if(await panel.locator(".q69-tools:visible").count())await panel.locator(".q69-tools").first().click()
     const title=await p.evaluate(id=>RW39.foundationView(RELEXIA50.snapshot()).available.find(x=>x.id===id)?.title,e.id)
     if(title&&await panel.getByRole('button',{name:title,exact:true}).count())await panel.getByRole('button',{name:title,exact:true}).first().click()
    }

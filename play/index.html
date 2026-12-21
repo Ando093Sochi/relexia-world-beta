@@ -10886,6 +10886,21 @@ const RW103=(()=>{
 #tour30open,#ty34open{display:none!important}body.r39-map-visible .mobile-quick-nav{display:none!important}
 #rw39{background:#f5f2e9;color:#142e2a;padding:20px;border-radius:20px;margin:0 0 16px;box-shadow:0 8px 26px #142e2a22;scroll-margin-top:12px}#rw39 *{box-sizing:border-box}#rw39 h2,#rw39 h3,#rw39 p{margin:8px 0}#rw39 button,#rw39 select{font:inherit;border:1px solid #acbdb1;border-radius:10px;padding:10px;background:white;color:#142e2a;cursor:pointer;min-height:44px}#rw39 button:disabled{opacity:.45;cursor:default}#rw39 button.primary{background:#173f34;color:white;border:0}#rw39 button[aria-pressed=true]{background:#e1c47f;border-color:#967533}#rw39 .r39head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}#rw39 .r39stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}#rw39 .r39stats>div,#rw39 .r39card{background:white;border:1px solid #d5ded2;border-radius:12px;padding:12px;min-width:0}#rw39 .r39stats b{display:block;font-size:clamp(14px,3vw,23px);overflow-wrap:anywhere}#rw39 small{color:#4b6559}#rw39 .r39map{position:relative;background:linear-gradient(145deg,#cfdfd1 0 57%,#b5d5e0 57%);border-radius:16px;min-height:190px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center}#rw39 .r39map button{box-shadow:0 4px 8px #18342b22;text-align:left}#rw39 .r39map button:first-of-type{grid-column:1/-1;width:65%;justify-self:center}#rw39 .r39map small{display:block}#rw39 .r39map .r39sea{text-align:right;font-size:11px;font-weight:bold;color:#315d72}#rw39 .r39actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#rw39 .r39actions>*{flex:1;min-width:0}#rw39 .r39card{margin-top:10px}#rw39 .r39room{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#rw39 .r39room button{white-space:normal}#rw39 .r39notice{font-size:13px;color:#4a665a}#rw39 .r39log{max-height:200px;overflow:auto}#rw39 .r39log p{font-size:13px;border-bottom:1px solid #e8eee8;padding-bottom:5px}#rw39 .r39earn{color:#13714b;font-weight:bold}#rw39 .r39award{padding:9px 0;border-bottom:1px solid #dce5da}#rw39 #rw39message{min-height:22px;font-weight:600}#rw39 .r39tabs{display:flex;gap:6px;flex-wrap:wrap}#rw39 .r39tabs button{flex:1}#rw39 button{white-space:normal;overflow-wrap:anywhere;max-width:100%}#rw39 .r39actions button{flex:1 1 125px}#rw39 .r39tabs button{flex:1 1 75px;min-width:0}#rw39 p,#rw39 small,#rw39 b{overflow-wrap:anywhere}@media(max-width:370px){#rw39{padding:10px}#rw39 .r39stats>div{padding:7px}#rw39 .r39map{padding:8px}#rw39 .r39room{grid-template-columns:1fr}}
 </style>
+<script>
+// Only live actions are subject to today's unlocks. Replay is a pure historical fold.
+{
+ const view69=RW39.foundationView
+ RW39.foundationView=s=>{
+  const v=view69(s)
+  return {...v,available:v.available.filter(e=>!e.id.startsWith('pier.')||Meetings681.pier(s)).map(Story69.clean),history:v.history.map(Story69.clean)}
+ }
+ const transition69=RW39.step
+ RW39.step=(s,e)=>{
+  if(!Story69.allow(s,e))throw Error('Сначала выполни текущее задание')
+  return transition69(s,e)
+ }
+}
+</script>
 <section id="rw39" aria-labelledby="rw39title"><div class="r39head"><small>RELEXIA WORLD · 32.9 · ОФЛАЙН</small><span class="rw98state" role="status">Проверяем сохранение…</span><div class="rw62head-actions"><button id="rw62save">Сохранение</button><button id="rw39modes">Режимы ↓</button></div></div><div class="rw62hero rw65hero"><div class="rw65sky" aria-hidden="true"><svg viewBox="0 0 480 150" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="rw65sea" x2="0" y2="1"><stop stop-color="#497c88"/><stop offset="1" stop-color="#1f615f"/></linearGradient></defs><circle cx="368" cy="38" r="24" fill="#ecd193" opacity=".8"/><path d="M0 94 82 40 127 72 192 22 280 88 365 57 480 88V150H0Z" fill="#50746e"/><path d="M0 108Q120 85 245 110T480 102V150H0Z" fill="url(#rw65sea)"/><path d="M0 128Q130 109 250 128T480 121" fill="none" stroke="#d5e7db" opacity=".5" stroke-width="2"/></svg></div><div class="rw65heroText"><span class="rw62eyebrow">СОЧИ · СЕЗОН 1 · ЗАКРЫТАЯ БЕТА</span><h2 id="rw39title">Твой первый отель</h2><p>Начни с нуля. Заработай первый ключ. Собери свою гостиничную империю.</p></div><div class="rw65actors" aria-hidden="true"><svg viewBox="0 0 150 190"><use href="#lexi" width="150" height="190"/></svg><svg viewBox="0 0 150 190"><use href="#relex" width="150" height="190"/></svg></div></div><details id="rw70settings"><summary>Звук и атмосфера</summary><p>Оригинальная синтезированная музыка и условные звуки мира. Работают без сети. Включаются только по твоему действию.</p><div class="rw70row"><label><input type="checkbox" data-audio="music"> Музыка</label><label><input type="checkbox" data-audio="ambience"> Атмосфера</label><label><input type="checkbox" data-audio="effects"> Эффекты</label></div><div class="rw70sliders"><label>Музыка <output data-value="musicVolume"></output><input aria-label="Громкость музыки" type="range" min="0" max="100" step="1" data-audio="musicVolume"></label><label>Атмосфера <output data-value="ambienceVolume"></output><input aria-label="Громкость атмосферы" type="range" min="0" max="100" step="1" data-audio="ambienceVolume"></label><label>Эффекты <output data-value="effectsVolume"></output><input aria-label="Громкость эффектов" type="range" min="0" max="100" step="1" data-audio="effectsVolume"></label></div><button id="rw70preview" type="button">Проверить звук</button><small id="rw70status" role="status">По умолчанию без звука.</small></details><div class="rw65launch"><button class="primary" id="rw65continue" type="button">Продолжить свой путь</button><button id="rw65talk" type="button">Поговорить с героями</button></div><div class="rw100entry"><div><b>Грейс Рица — настоящие планы и фотографии</b><small>5 этажей · 27 помещений · два связанных приключения</small></div><button id="rw100ritsa" type="button">Войти в Рицу</button></div><details id="rw65help"><summary>Первый раз? Как играть</summary><p>Выбери профессию в разделе «Работа». Выполняй смены и задания, чтобы заработать RC. На карте купи первый номер, затем развивай портфель и торгуйся с соперниками. Все деньги и покупки виртуальные.</p><p>Перед закрытием игры скачай общий файл прогресса. Его можно восстановить на другом устройстве; реальные бронирования не создаются.</p><div class="rw65launch"><button id="rw65restore" type="button">Восстановить игру</button><button id="rw65extras" type="button">Другие режимы</button></div></details><div class="r39stats"><div><small>Кошелёк</small><b id="rw39cash">—</b></div><div><small>Базовый доход / сутки</small><b id="rw39income">—</b></div><div><small>Игровой день</small><b id="rw39day">—</b></div></div><div id="rw42level" style="padding:12px 0"></div><p id="rw47season" class="r39award" aria-label="Текущий сезон"></p><div class="r39tabs" id="rw39tabs" aria-label="Разделы игры"><div class="rw62primary"><button type="button" data-tab="career" aria-pressed="false" data-index="01">Работа</button><button type="button" data-tab="map" aria-pressed="false" data-index="02">Карта</button><button type="button" data-tab="portfolio" aria-pressed="false" data-index="03">Портфель</button><button type="button" data-tab="life" aria-pressed="false" data-index="04">События</button></div><details id="rw62more"><summary>Ещё разделы <span id="rw62current"></span></summary><div class="rw62secondary"><button type="button" data-tab="route" aria-pressed="false">Путешествие</button><button type="button" data-tab="awards" aria-pressed="false">Задания</button><button type="button" data-tab="market" aria-pressed="false">Соперники</button><button type="button" data-tab="progress" aria-pressed="false">Профиль и развитие</button><button type="button" data-tab="skills" aria-pressed="false">Навыки</button><button type="button" data-tab="estate" aria-pressed="false">Управление отелями</button></div></details></div><section id="rw53guide" aria-label="Твой следующий шаг"></section><details id="rw64dialog" class="r64dialog"><summary>Лекси и Релекс <span id="rw64count"></span></summary><div id="rw64inside"></div></details><div id="rw39body"></div><div id="rw39message" role="status" aria-live="polite"></div><div id="rw63toast" role="status" aria-live="polite" hidden></div><div class="r39actions"><button class="primary" id="rw39next">Следующие игровые сутки</button></div><details id="rw54backup" class="r39award"><summary><b>💾 Сохранить всю игру</b></summary><p>Один JSON-файл сохраняет все режимы, звук, диалоги, прогулки по Рице и оба приключения. Переноси его на другое устройство.</p><div class="r39actions"><button class="primary" id="rw54export">Скачать всё</button><button id="rw54import">Восстановить всё</button><input id="rw54file" type="file" accept="application/json,.json" hidden></div><section class="rw72panel"><b>Автосохранение и предыдущая копия</b><p id="rw72status" role="status" aria-live="polite">Проверяем локальное хранилище…</p><div class="r39actions"><button id="rw72now">Сохранить сейчас</button><button id="rw72older" disabled>Предыдущая копия</button><button id="rw72new" hidden>Создать новую копию</button></div><small>Две записи в этом браузере. Для переноса или защиты от удаления данных скачай JSON.</small></section><p id="rw54status" role="status" aria-live="polite">Сохраняются этапы смен и найденные улики. Скачай резервную копию перед выходом.</p></details><details><summary>Сохранение и журнал сделок</summary><p class="r39notice">Единое сохранение включает все семь игровых режимов и настройку звука. Старый экспорт портфеля оставлен для совместимости.</p><p id="rw39save" class="r39notice"></p><p id="rw40save" class="r39notice" role="status"></p><button id="rw40raw" type="button" hidden>Скачать исходную повреждённую копию</button><div class="r39actions"><button id="rw39export">Экспорт портфеля</button><button id="rw39import">Импорт портфеля</button><input id="rw39file" type="file" accept="application/json,.json" hidden></div><div id="rw39log" class="r39log"></div></details><p class="r39notice">Все цены и доходы в RC условны. Игровые покупки не дают прав на настоящую недвижимость. Схема не является географической картой; номера всех объектов, кроме Рицы, демонстрационные. Островский — проект; открытие и цены существуют только в игре. Коллекция Grace пока включает пять игровых объектов, не всю реальную сеть. Реальные скидки не активированы.</p><nav id="rw62quick" aria-label="Быстрая навигация"><button type="button" data-jump="career">Работа</button><button type="button" data-jump="map">Карта</button><button type="button" data-jump="portfolio">Активы</button><button type="button" data-jump="life">События</button><button type="button" data-jump="more">Ещё</button></nav></section>
 <script>
 (()=>{const $=id=>document.getElementById(id),key='rw50-portfolio-v1',fmt=n=>n.toLocaleString('ru-RU')+' RC';let events=[],state=RW39.fresh(),tab='map',selected='ritsa',storage=true,guideUnit53=null;let existing=false,expected40=null,primary40=null,blocked40=false,raw40=null;
@@ -10895,7 +10910,7 @@ function allow40(){try{expected40=localStorage.getItem(key);if(raw40!==null){try
 window.RW40Recovery={blocked:()=>{try{if(!blocked40&&localStorage.getItem(key)!==expected40){blocked40=true;raw40=localStorage.getItem(key);paint40();}}catch{}return blocked40;},adopt:()=>{allow40();persist()},merge:v=>{if(!primary40)return v;const a=v.parts.portfolio?.events,b=primary40.events;if(!Array.isArray(a)||b.length<=a.length||!a.every((e,i)=>JSON.stringify(e)===JSON.stringify(b[i])))return v;return {...v,parts:{...v.parts,portfolio:primary40}};}};
 function persist(){try{if(!blocked40&&localStorage.getItem(key)!==expected40){blocked40=true;raw40=localStorage.getItem(key);}if(!blocked40){const next=JSON.stringify({version:1,events});if(next!==expected40)localStorage.setItem(key,next);expected40=next;storage=true;RW72.touch();}else storage=false;}catch{storage=false;}$('rw39save').textContent=blocked40?'Автозапись остановлена. Исходная копия не перезаписана.':storage?'Портфель сохранён в этом браузере. Экспорт — резервная копия портфеля.':'Хранилище недоступно: обязательно экспортируй портфель.';paint40();}
 let timer63;function celebration63(name,whole){const toast=$('rw63toast');clearTimeout(timer63);toast.replaceChildren(el('b',whole?'Гостиница твоя!':'Новый объект в портфеле'),el('span',name),button('×',()=>{toast.hidden=true;}));toast.hidden=false;timer63=setTimeout(()=>{toast.hidden=true},3800);}
-function apply71(s,history,e){if(history.length>=100000)throw Error('Лимит игры');if(typeof structuredClone!=='function')return RW39.replay([...history,e]);const {log,...rest}=s;const next=structuredClone(rest);next.log=log.slice();return RW39.step(next,e);}
+function apply71(s,history,e){if(typeof Story69!=='undefined'&&!Story69.allow(s,e))throw Error('Задание недоступно');if(history.length>=100000)throw Error('Лимит игры');if(typeof structuredClone!=='function')return RW39.replay([...history,e]);const {log,...rest}=s;const next=structuredClone(rest);next.log=log.slice();return RW39.step(next,e);}
 function perform(e,targetTab){try{const before=state,batch=e.t==='day'?RW39.managedDay82(state):[e];if(events.length+batch.length>100000)throw Error('Лимит игры');let next=state;for(let i=0;i<batch.length;i++){next=apply71(next,events.concat(batch.slice(0,i)),batch[i]);}events.push(...batch);state=next;if(targetTab)tab=targetTab;persist();render();if(next.log.length===before.log.length)msg('Прогресс задания сохранён');else{const entry=next.log.at(-1);msg(entry.desc+' · '+(entry.delta>=0?'+':'')+fmt(entry.delta));}if(['buy','whole','offer','auction'].includes(e.t)){const full=next.whole.find(h=>!before.whole.includes(h)),unit=next.rooms.find(u=>!before.rooms.includes(u));if(full||unit){const [id,u]=(full||unit).split(':');celebration63(RW39.hotels.find(h=>h.id===id).name+(u?' · '+u:''),!!full);if(rw49Sound)RW70.effect('buy');}}return true;}catch(err){msg(err.message);return false;}}function card(){return el('div',undefined,'r39card')}function purchasePanel103(h,u){const q=RW103.preview(state,h,u);if(!q)return document.createDocumentFragment();const a=el('details',undefined,'r39award rw103preview');a.dataset.asset=u??'whole';const sum=el('summary','Расчёт покупки · '+fmt(q.cost));a.append(sum,el('p',q.shortfall?'Не хватает: '+fmt(q.shortfall):'Остаток после покупки: '+fmt(q.remaining)),el('p','Доход сети сегодня: '+fmt(q.before)+' → '+fmt(q.after)+'/сутки'),el('b','Прирост: '+(q.extra>=0?'+':'')+fmt(q.extra)+'/сутки'),el('p',q.days===null?'При текущем доходе покупка не окупается':'Условная окупаемость: '+q.days+' игровых суток'),el('small','Расчёт на копии партии по текущим условиям; не прогноз будущих суток. Без будущих зарплат, ремонта, изменения сезона и тарифов.'));return a;}
 function tradeBox(h,u,mode){const r=el('div',undefined,'r39award'),base=RW39.baseValue(h,u,state),owner=RW39.botOwner(state,h.id,u),n=state.negotiation;
  const isOffer=mode==='offer',counter=isOffer&&n&&n.day===state.day&&n.h===h.id&&n.u===u;const amount=el('input');amount.type='number';amount.min=String(isOffer?1:base);amount.max=String(state.cash);amount.step='1';amount.value=String(counter?n.amount:base);amount.setAttribute('aria-label',isOffer?'Сумма предложения':'Ставка на аукционе');amount.style.cssText='width:100%;padding:10px;border:1px solid #a1b7ae;border-radius:8px;font:inherit;box-sizing:border-box';
@@ -10944,7 +10959,7 @@ function visual58(h){
  const draft=state.drafts60?.[h.id]||{room:0,active:null,found:[],opened:[],visited:[0]};
  const found=new Set(draft.found),opened=new Set(draft.opened),visited=new Set(draft.visited);let room=draft.room,active=draft.active;
  function checkpoint60(){const d={room,active,found:[...found],opened:[...opened],visited:[...visited]};const prev=state.drafts60?.[h.id];if(JSON.stringify(prev)===JSON.stringify(d))return;const e={t:'checkpoint60',h:h.id,d};try{const next=RW39.step(structuredClone(state),e);events.push(e);state=next;persist();}catch(err){msg(err.message);render();}}
- 
+
  // Split target clues across the two rooms: 2+1; each room contains three containers.
  const distract=q[4].map((_,i)=>i).filter(i=>!q[6].includes(i));const layout=[[q[6][0],distract[0],q[6][1]],[distract[1],q[6][2],distract[2]]];
  const nav=el('div',undefined,'r59nav'),label=el('p'),scene=el('div',undefined,'r58scene r59scene'),feedback=el('p','Открой мебель или контейнер, чтобы узнать, что внутри.','r58feedback'),progress=el('p'),journal=el('div',undefined,'r58journal'),dialogue=el('div',undefined,'r58dialogue'),inspect=el('div',undefined,'r59inspect');feedback.setAttribute('role','status');
@@ -11974,8 +11989,7 @@ function socialCards636(root,s,button){
   d.style.setProperty('--initial',JSON.stringify(p.name[0]))
   d.append(node('summary',p.name+' · '+p.job),node('p',p.character+' · '+p.interests),
    node('small','На связи · '+p.schedule.map(i=>M.slots107[i].slice(0,5)).join(' / ')),
-   node('p','Доверие '+r.trust+' · Симпатия '+r.sympathy+' · Уважение '+r.respect),
-   node('p','Близость '+r.closeness+' · Романтический интерес '+r.romance+' · Обида '+r.resentment));
+   node('p',r.resentment>2?'Между вами напряжение':r.romance>2?'Между вами искра':r.closeness>2?'Вы стали близки':r.trust>2?'Доверяет тебе':'Вы знакомы'));
   const person=s.foundation?.live65?.people[id]
   if(person){
    d.append(node('p',p.temper+' · '+p.goal))
@@ -11984,21 +11998,21 @@ function socialCards636(root,s,button){
   for(const m of r.memory.slice().reverse())if(Meetings681.visible(s,m.text))d.append(node('p','День '+m.day+' · '+m.text));
   details.append(d);
  }
- for(const p of M.daily634View(s).contacts)details.append(node('p',p.name+' · '+M.life349Regions[p.region].name+' · доверие '+p.trust));
+ for(const p of M.daily634View(s).contacts)Inside68.localContact(details,p,M.life349Regions[p.region].name);
  for(const [region,person] of Object.entries(s.social369?.contacts||{})){
   const profile=M.social369People[region]
   if(profile)details.append(node('p',profile.name+' · '+profile.role+' · '+M.life349Regions[region].name))
  }
  if(details.children.length===1)details.append(node('p','Здесь появятся люди, с которыми ты познакомишься по сюжету.'))
  root.append(details);
- button('Начало новой жизни','life',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-life'))})
+ button('Моя история','life',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-life'))})
  for(const p of Object.values(v.promises))if(p.status==='open')root.append(node('p','Напоминание · '+p.title+' до конца дня '+p.due));
  if(Meetings681.pier(s)&&v.available.some(e=>!e.phone&&e.id.startsWith('pier.')))button('К встрече у причала','pier',()=>{
   phoneClose(true);window.dispatchEvent(new Event('rw-pier'));
  });
 }
 function phoneRender(){let d=$('rw389dialog');if(!d?.open)return;let s=B().read(),x=s.journey330,w=M.world359Today(s),v=M.bank279Summary(s),inbox=Meetings681.inbox(s,M),unread=inbox.filter(a=>!a.read).length,root=$('rw389body');if(!x?.path){phoneClose();return;}let day=w.cal.date+'.'+String(w.cal.month).padStart(2,'0')+'.'+w.cal.year;$('rw389date').textContent=day+' · '+M.life349Regions[w.region].name;$('rw389balance').textContent=fmt(s.cash);$('rw389name').textContent=phoneTab==='home'?'RELEXIA · смартфон':phoneApps.find(a=>a[0]===phoneTab)?.[2]||'RELEXIA';root.replaceChildren();let text=(t,tag='p')=>root.append(node(tag,t)),button=(label,key,fn,disabled=false)=>phoneBtn(root,label,key,fn,disabled),portal=(label,key,tab,id)=>button(label,key,()=>phonePortal(tab,id));
-if(phoneTab==='home'){button('Вакансии и смены','jobs637',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-jobs'))});button('Начало новой жизни','life',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-life'))});text('Все приложения работают с одним игровым кошельком.','small');let grid=node('div');grid.className='p389grid';for(let [id,icon,label] of phoneApps){let b=phoneBtn(grid,'','app-'+id,()=>phoneGo(id));b.append(node('span',icon),node('strong',label+(id==='messages'&&unread?' · '+unread:'')));}root.append(grid);text('Локальные сервисы игры. Без отправки сообщений, денег или данных в интернет.','small');}
+if(phoneTab==='home'){button('Вакансии и смены','jobs637',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-jobs'))});button('Моя история','life',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-life'))});text('Все приложения работают с одним игровым кошельком.','small');let grid=node('div');grid.className='p389grid';for(let [id,icon,label] of phoneApps){let b=phoneBtn(grid,'','app-'+id,()=>phoneGo(id));b.append(node('span',icon),node('strong',label+(id==='messages'&&unread?' · '+unread:'')));}root.append(grid);text('Локальные сервисы игры. Без отправки сообщений, денег или данных в интернет.','small');}
 else if(phoneTab==='personal'){personalWorld(root,s,button);}
 else if(phoneTab==='messages'){text('Новых: '+unread+' · сообщения дня и сюжетная переписка','small');socialCards636(root,s,button);for(let a of inbox){
  if(s.foundation?.live65&&['extra13.groupinvite','extra13.groupcancel','extra13.socialcircle'].includes(a.ask?.id))continue
@@ -12014,6 +12028,7 @@ else if(phoneTab==='bank'){text('Кредитный рейтинг '+v.score+'/1
 else if(phoneTab==='stay'){let hotels=M.phone389Hotels(s);if(!hotels.some(h=>h.id===phoneHotel))phoneHotel=hotels.find(h=>h.rooms.length)?.id||hotels[0]?.id||'';let h=hotels.find(h=>h.id===phoneHotel);phoneSelect(root,'Гостиница','hotel',hotels.map(h=>[h.id,h.name+' · '+h.rooms.length+' свободно']),phoneHotel,k=>{phoneHotel=k;phoneRoom=''});if(h&&!h.rooms.includes(phoneRoom))phoneRoom=h.rooms[0]||'';phoneSelect(root,'Номер','room',(h?.rooms||[]).map(r=>[r,r]),phoneRoom,k=>phoneRoom=k);let q=h&&phoneRoom?M.journey339Quote(s,h.id,phoneRoom):null;text(q===null?'Нет доступного номера': 'Ночь · '+fmt(q));button('Оплатить ночь','book',()=>phoneAct('roomStay',{hotel:phoneHotel,room:phoneRoom}),q===null||q>s.cash||M.life349Night(s));if(x.lastStay?.day===s.day)text('Сегодня оплачено: '+M.econ229Data[x.lastStay.hotel].name+' · '+(x.lastStay.room||'номер'));text('Только текущие сутки; учитывается доступность и уже оплаченная ночь.','small');}
 else if(phoneTab==='ride'||phoneTab==='map'){text('Текущий регион: '+M.life349Regions[w.region].name);if(!s.life349)button('Включить путешествия','travel-start',()=>phoneAct('life-start'));else{let opts=Object.entries(M.life349Regions).filter(([id])=>id!==s.life349.region).map(([id,r])=>[id,r.name]);if(!opts.some(a=>a[0]===phoneTo))phoneTo=opts[0][0];phoneSelect(root,'Куда','destination',opts,phoneTo,k=>phoneTo=k);phoneSelect(root,'Транспорт','mode',[['taxi','Такси / трансфер'],['bus','Автобус'],['car','Личная машина']],phoneMode,k=>phoneMode=k);let q=M.life349Travel(s,phoneTo,phoneMode);text(q?q.km+' игровых км · '+fmt(q.cost):'Выбери маршрут');button('Поехать','ride',()=>phoneAct('life-travel',{to:phoneTo,mode:phoneMode}),!q?.ready);text('Одна поездка за сутки; нельзя уехать после оплаты ночи.','small');}if(phoneTab==='map')button('Открыть карту гостиниц','city-map',()=>{phoneClose();B().navigate('map')});}
 else if(phoneTab==='delivery'){if(x.lastStay?.day!==s.day||!x.lastStay.room){text('Для заказа гостиничных услуг сначала оплати номер.');button('Найти отель','to-stay',()=>phoneGo('stay'));}else{let h=x.lastStay; text(M.econ229Data[h.hotel].name+' · '+h.room);for(let k of M.journey339Offers(s,h.hotel)){let a=M.journey339Services[k];button(a.name+' · '+fmt(a.price),'service-'+k,()=>phoneAct('service',{service:k}),h.services.includes(k)||s.cash<a.price);}text('Услуги существующей гостиницы. Гостевой набор — доставка в номер; отдельной курьерской службы пока нет.','small');}}
+else if((phoneTab==='property'||phoneTab==='business')&&!Story69.business(s)){button('Посмотреть вакансии','jobs637',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-jobs'))});button('Мой счёт','bank',()=>phoneGo('bank'))}
 else if(phoneTab==='property'){text('Игровой реестр · цены и предложения условные.');for(let r of M.registry252Rows(s)){let c=node('article');c.className='p389card';c.append(node('strong',r.name),node('p','Фонд '+r.total+' · твои '+r.owned+' · в УК '+r.managed));let catalog=r.project?[]:M.registry252Catalog(r.id);if(catalog.length)c.append(node('small','Базовая цена от '+fmt(Math.min(...catalog.map(v=>v.price)))));phoneBtn(c,'Открыть предложения','property-'+r.id,()=>phonePortal(r.project?'registry':'hotel',r.id));root.append(c);}portal('Весь портфель','portfolio','portfolio');text('Сделки требуют прежних условий допуска. Реальные предложения находятся в карточках объектов.','small');}
 else if(phoneTab==='work'){text(x.path==='team'?'Ты в команде Лекси и Релекса.':'Ты отдыхающий. Вступить в команду можно бесплатно.');if(x.path==='guest')button('Вступить в команду','join',()=>{phoneClose();choose('team')});else{button('Открыть профессии','career',()=>{phoneClose();B().navigate('career')});button('Поручения наставников','mentor',()=>phoneGo('messages'));button('Отправиться отдыхать','guest',()=>{phoneClose();choose('guest')});}text('Смена пути не сбрасывает накопления и карьеру.','small');}
 else if(phoneTab==='business'){let z=s.biz379;text('Предприятий '+(z?.firms.length||0)+' · результат '+fmt(z?.total.net||0));if(z)for(let f of z.firms)text(M.biz379Types[f.type].name+' · '+fmt(f.earned));button('Управлять предприятиями','firms',()=>{phoneClose();biz379Expanded=true;refresh();phoneJump('biz-panel')});portal('Гостиничный портфель','hotel-portfolio','portfolio');portal('Управляющая компания','network','network');portal('Туризм','tour','tour');portal('Строительство','build','build');}
@@ -12331,7 +12346,7 @@ function restaurant541Board(){
  const l=r.live542;if(!l&&!r.orders.length)add('Включить живую смену 54.2',()=>run('restLive'),'primary');if(l){para('Время '+M.rest542Clock(r)+' · авто-заказы '+l.offers+' · чаевые '+fmt(l.tips)+' · отзывы '+(l.reviews?(l.reviewSum/l.reviews).toFixed(1)+'/5':'—')+' · ожидание '+(l.reviews?Math.round(l.wait/l.reviews)+' мин':'—'));add('Следующие 5 игровых минут',()=>run('restTick'),'primary',l.minute>=720);para('Гости сами приходят по своему расписанию. Повар и официант работают по вашим командам; приготовление требует времени.');}
  const t=r.totals,d=r.daily,stock=M.rest543Value(r),m=r.manage543;
  if(!m)add('Управление меню и поставщиками 54.3',()=>run('restManage'),'primary',r.orders.some(o=>['ordered','cooked'].includes(o.status)));else{para('Поставщик: '+M.rest543Suppliers[m.supplier].name+' · качество '+M.rest543Suppliers[m.supplier].quality+'/100');for(const [k,p] of Object.entries(M.rest543Suppliers))add(p.name+' · '+p.factor+'% базовой цены',()=>run('restSupplier',{supplier:k}),'',m.supplier===k);para('Рентабельность по валовой прибыли после списаний: '+M.rest543Margin(r)+'% · без аренды и зарплат');if(l){add(m.walkins?'Закрыть вход с улицы':'Открыть вход с улицы',()=>run('restWalkins'),'primary');para('Внешние посетители: '+m.walkServed+' обслужено / '+m.walkOffers+' заказов');}add('Штат и зарплаты гостиницы',()=>portal('hotel'));}
- 
+
  const meal=r.meals544;
  if(m&&l&&!meal)add('Питание, шведская линия и автоматизация 54.4',()=>run('restMeals'),'primary');
  if(meal){
@@ -13123,10 +13138,10 @@ function service(){if(!paid())return desk();sheet('Услуги · '+paid(),'З�
 function relax(){let s=S(),x=M.personal399State(s);sheet('Передохнуть',s.personal399?'Энергия '+x.energy+' · настроение '+x.mood+' · сытость '+x.food:'Можно включить личный распорядок. Тогда отдых восстановит силы, а в конце дня изменятся потребности.');if(!s.personal399)add('Включить распорядок',()=>{if(event('personal399','start'))relax()},'primary');else for(let id of ['rest','snack','meal']){let a=M.personal399Activities[id],used=M.personal399Used(s,a.slot);add(a.name+(used?' · уже сегодня':a.cost?' · '+fmt(a.cost):' · бесплатно'),()=>{if(event('personal399','activity',{id})){if(id==='rest'){night=true;backDirty=true}relax()}},id==='rest'?'rw43gold':'',used||s.cash<a.cost)}
  add('Образование и спорт',()=>portal('personal'));add('Завершить день',endDay)
 }
-function progress450Board(){let p=M.progress450Plan(S()),days=n=>n===null?'выбери профессию':n===0?'капитал накоплен':n+' оплаченных смен при текущей ставке';sheet('Путь к первому отелю · 45.0','План Лекси и Релекса. Расчёт по текущим игровым ценам и базовому прогнозу; ничего не покупается автоматически.');para('Кошелёк: '+fmt(p.cash)+' · Апартаментов: '+p.owned+' · Предприятий: '+p.firmsOwned);para(p.role?p.role+' · '+fmt(p.wage)+' за смену':'Профессия ещё не выбрана. Можно сначала отдыхать.');para('Доход за 30 закрытых дней: '+fmt(p.credit.income)+' · Лимит платежей по кредитам: '+fmt(p.credit.limit)+' · Уже занято: '+fmt(p.credit.monthly));if(p.liability)para('Операционные долги и ожидаемые расходы: '+fmt(p.liability)+'. Погаси их перед кредитом.');if(p.firm){para('1. Первое предприятие: '+p.firm.name+' · вход '+fmt(p.firm.entry)+' + резерв '+fmt(p.firm.reserve)+'. Не хватает '+fmt(p.firm.shortfall)+' · '+days(p.firm.workDays)+'.');add('Предприятия',firms,'rw43gold');}if(p.lease){para('2. Аренда: '+p.lease.name+' · минимум для договора '+fmt(p.lease.required)+', рекомендуемый запас '+fmt(p.lease.recommended)+'. Базовый прогноз за 30 / 90 / 365 дней: '+fmt(p.lease.net30)+' / '+fmt(p.lease.net90)+' / '+fmt(p.lease.annual)+'. '+days(p.lease.workDays)+'.');add('К гостиницам и договорам',()=>portal('hotel'));}add('Сравнить аренду по сезонности',progress450Leases);if(p.first){let u=p.first;para('3. Доступный на рынке апартамент: '+u.name+' '+u.room+' · '+fmt(u.price)+'. Не хватает '+fmt(u.shortfall)+' · '+days(u.workDays)+'.');if(u.mortgage){let m=u.mortgage;para('Ипотека · '+m.term+' суток: взнос с комиссией '+fmt(m.down)+', резерв первого платежа '+fmt(m.firstPayment)+'. Доход за 30 дней для лимита 55%: от '+fmt(m.incomeNeeded)+'. '+(m.ready?'По текущим правилам доступна.':'Пока не доступна: проверь капитал, банк, доход, долги и доступ к офису.'));}add('Апартаменты',property,'primary');add('Банк и кредитование',()=>portal('bank'));}else para('Свободных действующих апартаментов без конфликта владения нет. Проект Островского рассматривается отдельно.');para('Оценка смен не учитывает будущий рост зарплаты, отдых, расходы и иные доходы. Аренда: базовый сценарий, без будущих аварий и управления. Это не гарантия прибыли.');add('К рабочим сменам',work);add('Назад',business);}
-function progress450Leases(){let p=M.progress450Plan(S());sheet('Аренда · сезонный резерв','Сравнение действующих гостиниц по базовому сценарию с текущей даты на срок 365 суток. Минимальный резерв договора и рекомендуемый запас отличаются.');for(let l of p.leases){para(l.name+' · '+(l.blocked?'недоступно из-за актива/долга':l.safeCash?'запас накоплен':l.affordable?'минимум есть, сезонный запас недостаточен':'нужен капитал')+' · вход '+fmt(l.required)+' · запас '+fmt(l.recommended)+' · 30 дней '+fmt(l.net30)+' · 90 дней '+fmt(l.net90)+' · год '+fmt(l.annual)+(l.viaTender?' · через тендер':''));}add('К гостиницам и договорам',()=>portal('hotel'));add('Вернуться к плану',progress450Board);}
+function progress450Board(){if(!Story69.hotels(S()))return jobs637();let p=M.progress450Plan(S()),days=n=>n===null?'выбери профессию':n===0?'капитал накоплен':n+' оплаченных смен при текущей ставке';sheet('Путь к первому отелю · 45.0','План Лекси и Релекса. Расчёт по текущим игровым ценам и базовому прогнозу; ничего не покупается автоматически.');para('Кошелёк: '+fmt(p.cash)+' · Апартаментов: '+p.owned+' · Предприятий: '+p.firmsOwned);para(p.role?p.role+' · '+fmt(p.wage)+' за смену':'Профессия ещё не выбрана. Можно сначала отдыхать.');para('Доход за 30 закрытых дней: '+fmt(p.credit.income)+' · Лимит платежей по кредитам: '+fmt(p.credit.limit)+' · Уже занято: '+fmt(p.credit.monthly));if(p.liability)para('Операционные долги и ожидаемые расходы: '+fmt(p.liability)+'. Погаси их перед кредитом.');if(p.firm){para('1. Первое предприятие: '+p.firm.name+' · вход '+fmt(p.firm.entry)+' + резерв '+fmt(p.firm.reserve)+'. Не хватает '+fmt(p.firm.shortfall)+' · '+days(p.firm.workDays)+'.');add('Предприятия',firms,'rw43gold');}if(p.lease){para('2. Аренда: '+p.lease.name+' · минимум для договора '+fmt(p.lease.required)+', рекомендуемый запас '+fmt(p.lease.recommended)+'. Базовый прогноз за 30 / 90 / 365 дней: '+fmt(p.lease.net30)+' / '+fmt(p.lease.net90)+' / '+fmt(p.lease.annual)+'. '+days(p.lease.workDays)+'.');add('К гостиницам и договорам',()=>portal('hotel'));}add('Сравнить аренду по сезонности',progress450Leases);if(p.first){let u=p.first;para('3. Доступный на рынке апартамент: '+u.name+' '+u.room+' · '+fmt(u.price)+'. Не хватает '+fmt(u.shortfall)+' · '+days(u.workDays)+'.');if(u.mortgage){let m=u.mortgage;para('Ипотека · '+m.term+' суток: взнос с комиссией '+fmt(m.down)+', резерв первого платежа '+fmt(m.firstPayment)+'. Доход за 30 дней для лимита 55%: от '+fmt(m.incomeNeeded)+'. '+(m.ready?'По текущим правилам доступна.':'Пока не доступна: проверь капитал, банк, доход, долги и доступ к офису.'));}add('Апартаменты',property,'primary');add('Банк и кредитование',()=>portal('bank'));}else para('Свободных действующих апартаментов без конфликта владения нет. Проект Островского рассматривается отдельно.');para('Оценка смен не учитывает будущий рост зарплаты, отдых, расходы и иные доходы. Аренда: базовый сценарий, без будущих аварий и управления. Это не гарантия прибыли.');add('К рабочим сменам',work);add('Назад',business);}
+function progress450Leases(){if(!Story69.hotels(S()))return jobs637();let p=M.progress450Plan(S());sheet('Аренда · сезонный резерв','Сравнение действующих гостиниц по базовому сценарию с текущей даты на срок 365 суток. Минимальный резерв договора и рекомендуемый запас отличаются.');for(let l of p.leases){para(l.name+' · '+(l.blocked?'недоступно из-за актива/долга':l.safeCash?'запас накоплен':l.affordable?'минимум есть, сезонный запас недостаточен':'нужен капитал')+' · вход '+fmt(l.required)+' · запас '+fmt(l.recommended)+' · 30 дней '+fmt(l.net30)+' · 90 дней '+fmt(l.net90)+' · год '+fmt(l.annual)+(l.viaTender?' · через тендер':''));}add('К гостиницам и договорам',()=>portal('hotel'));add('Вернуться к плану',progress450Board);}
 
-function story449Board(id=null){let s=S();if(!id){sheet('Дневник приключений · 44.9','Три независимые истории Лекси и Релекса. Выполняй реальные действия игры, затем отмечай результат. Можно отдыхать, менять профессию и совмещать истории.');for(let k of Object.keys(M.story449Tracks)){let v=M.story449View(s,k);let b=add(v.host+' · '+v.name+' · '+v.stage+'/'+v.steps.length+(v.done?' · завершено':''),()=>story449Board(k),v.done?'':'rw43gold');b.dataset.story449Track=k;}add('Ранние сюжетные задания',()=>portal('story'));return;}
+function story449Board(id=null){if(!Story69.business(S())&&!id)return tasks();let s=S();if(!id){sheet('Дневник приключений · 44.9','Три независимые истории Лекси и Релекса. Выполняй реальные действия игры, затем отмечай результат. Можно отдыхать, менять профессию и совмещать истории.');for(let k of Object.keys(M.story449Tracks)){let v=M.story449View(s,k);let b=add(v.host+' · '+v.name+' · '+v.stage+'/'+v.steps.length+(v.done?' · завершено':''),()=>story449Board(k),v.done?'':'rw43gold');b.dataset.story449Track=k;}add('Ранние сюжетные задания',()=>portal('story'));return;}
 let v=M.story449View(s,id);sheet(v.host+' · '+v.name,v.intro);para('Прогресс '+v.stage+'/'+v.steps.length+' · Награда за завершение '+fmt(v.reward)+' · '+v.badge);for(let i=0;i<v.steps.length;i++)para((i<v.stage?'✓ ':i===v.stage?'→ ':'○ ')+v.steps[i][0]);
 if(v.done){para('Цепочка завершена. Награда '+fmt(v.paid)+' уже получена.');}else if(!v.active){let b=add('Принять историю',()=>{if(event('story449','start',{id}))story449Board(id)},'primary');b.dataset.story449='start';}else{para(v.steps[v.stage][1]);if(v.target)para('Цель: '+(M.econ229Data[v.target]?.name||M.life349Regions[v.target]?.name||v.target));for(let p of v.proof)para('✓ '+p.label+' · день '+p.day);para('Подтверждения '+v.proof.length+'/'+v.need);if(id==='business'&&(v.stage===0||v.retarget)){for(let [h,c] of Object.entries(M.econ229State(s).contracts)){if(M.story449Contract(s,h)){let b=add('Выбрать · '+M.econ229Data[h].name,()=>{if(event('story449','select',{id,hotel:h}))story449Board(id)},'');b.dataset.story449Hotel=h;}}}if(v.ready&&!v.retarget){let b=add(v.stage===v.steps.length-1?'Завершить историю и получить награду':'Подтвердить этап',()=>{if(event('story449','confirm',{id}))story449Board(id)},'primary');b.dataset.story449='confirm';}let route=v.steps[v.stage][2];add(route==='work'?'К рабочим сменам':route==='travel'?'К путешествиям':v.stage===0?'К гостиничному бизнесу':'К учёту эксплуатации',route==='work'?work:route==='travel'?travel:v.stage===0?business:operations448,'rw43gold');if(id==='business'&&v.stage===1)add('К рабочим сменам',work);if(id==='business'&&v.stage===2)add('Завершить день',endDay);}
 add('Все истории',()=>story449Board());}
@@ -13720,7 +13735,7 @@ if(window.RitsaNext){
   },
   tone:sound,icons:icon
  }
- 
+
  let legacyView
  const legacyView57=()=>legacyView||(legacyView=RitsaNext(api))
  const next={
@@ -14533,6 +14548,7 @@ function dev69Control(id){
 }
 
 function hotelPortfolio(){
+ if(!Story69.hotels(S()))return starter69()
  const s=S(),contracts=M.econ229State(s).contracts,local=today().region
  sheet('Управление гостиницами','День '+s.day+' · собственность, аренда и рыночный обзор')
  const items=Object.entries(M.econ229Data).map(([k,d])=>{
@@ -14546,6 +14562,7 @@ function hotelPortfolio(){
  add('Назад к бизнесу',businessHub)
 }
 function hotelControl(k){
+ if(!Story69.hotels(S()))return starter69()
  const s=S(),d=M.econ229Data[k],raw=M.econ229State(s).contracts[k],c=raw&&(!raw.term||s.day<raw.start+raw.term)?raw:null
  const market=M.season53Profile(s,k),mode=c?.mode||'market',whole=c&&['owner','lease'].includes(c.mode)
  sheet('Управление · '+d.name,'День '+s.day+' · '+({market:'Рыночный обзор',owner:'Собственность',lease:'Аренда',manager:'Договор управления',units:'Апартаменты'}[mode]||mode))
@@ -14592,7 +14609,7 @@ function hotelControl(k){
  }
  add('Прогноз загрузки на 14 дней',()=>hotelDemand(k))
  if(sites[k])add('Осмотреть гостиницу',()=>enter(k))
- if(M.story77View(s).entry?.id===k&&!M.story77View(s).entry.done)add('К сюжету',story77Home)
+ if(M.story77View(s).entry?.id===k&&!M.story77View(s).entry.done)add('К делам',story77Home)
  if(M.story78View(s).hotels.some(h=>h.id===k)&&!M.story78View(s).entry.done)add('К сети',story78Home)
  if(M.story79View(s).entry?.id===k&&!M.story79View(s).entry.done)add('К групповому заезду',story79Home)
  add('К управлению гостиницами',hotelPortfolio)
@@ -14636,6 +14653,7 @@ function people(){
  add('Офис сети',network547Board)
 }
 function money(){
+ if(!Story69.business(S())){sheet('Финансы',fmt(S().cash));add('Банк и счета',()=>portal('bank229',hotel),primary);add('Игровой кошелёк',()=>api.interact('wallet'));return}
  const key=id&&!isProject()?id:hotel
  sheet('Финансы','В кошельке · '+fmt(S().cash))
  add('Банк и счета',()=>portal('bank229',key),primary)
@@ -14700,7 +14718,7 @@ function careerHub(){
  }
  add(done()?'Следующий день':team()?'Начать смену':'Вакансии рядом',team()?tasks:jobs637,primary)
  add('Задания наставников',mission)
- add('Сюжетная кампания',campaignHub)
+ add('Мои дела',campaignHub)
  add('Обучение и навыки',educationHub)
  add('Назад к герою',profile)
 }
@@ -14726,8 +14744,12 @@ function personalHub(){
    add(a.name+' · '+(a.cost?fmt(a.cost):'бесплатно')+(used?' · сегодня выполнено':''),()=>personalConfirm(a.name,a.cost,()=>{event('personal399','activity',{id});personalHub()},personalHub),'',used||s.cash<a.cost)
   }
   para('Закрытие суток: энергия +'+(M.life349Night(s)?50:25)+' · сытость −18. Оплаченное жильё даёт дополнительный отдых.')
-  para('Расходы на распорядок и обучение '+fmt(x.spent))
-  for(const a of M.personal399Achievements(s))para((a.done?'✓ ':'○ ')+a.name)
+  const log=el('details'),head=el('summary')
+  head.textContent='Достижения и расходы';log.append(head)
+  for(const t of ['Расходы '+fmt(x.spent),...M.personal399Achievements(s).map(a=>(a.done?'✓ ':'○ ')+a.name)]){
+   const item=el('p');item.textContent=t;log.append(item)
+  }
+  rows.append(log)
  }
  add('Обучение и навыки',educationHub)
  add('Назад к герою',profile)
@@ -14873,19 +14895,19 @@ function saveHub(){
  add('К главному меню',dashboard)
 }
 function settings68(){
- sheet('Настройки','')
+ sheet('Настройки','RELEXIA WORLD · Интерфейс 69.0')
  add('Перенос сохранения',saveHub)
  add('Графика',options50)
  add('Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);settings68()})
- add('Ускорить календарь',calendarAdvance)
- add('Все разделы игры',()=>portal('all'))
+ if(Story69.business(S()))add('Ускорить календарь',calendarAdvance)
+ add('Меню',dashboard)
 }
 function dashboard(){
  sheet('Меню','');rows.classList.add('premium67menu');
  const top=el('div','premium67quick');rows.append(top);
  const cards=[
   ['Купить землю',()=>dev61Hub(),'build',primary],
-  ['Сюжетная кампания',campaignHub,'tasks',''],
+  ['Мои дела',campaignHub,'tasks',''],
   ['Персонаж',profile,'premiumPerson',''],
   ['Смартфон',()=>api.interact('phone'),'phone',''],
   ['Настройки',settings68,'premiumSave',''],
@@ -14897,10 +14919,12 @@ function dashboard(){
   button.querySelector('svg').classList.add('ico');
  }
  const group=title=>{const d=el('details','premium67group'),head=el('summary');head.textContent=title;d.append(head);const body=el('div','premium67groupbody');d.append(body);rows.append(d);return body};
+ if(Story69.hotels(S())){
  const business=group('Бизнес и недвижимость');
  for(const [label,fn] of [['Штаб и сеть отелей',network547Board],['Недвижимость и ремонт',property],['Истории предпринимателя',saga60],['Вся сеть · 19 объектов',allDestinations]])add(label,fn,'',false,business);
+ }
  const life=group('Жизнь и приключения');
- for(const [label,fn] of [['Путь к финалу',campaignRoad],['Поездки между районами',travel],['Ранние сюжетные задания',()=>portal('story')],['Мир и рабочие смены',leave]])add(label,fn,'',false,life);
+ for(const [label,fn] of [['Поездки между районами',travel],['Мир и рабочие смены',leave]])add(label,fn,'',false,life);
 }
 function chooseZone(){
  sheet(fullName(id))
@@ -14947,43 +14971,37 @@ function roomDetail(){
  add('Выбрать другой номер',roomList)
  add('Уборка и обслуживание',()=>portal('live',id))
 }
+const main69=new Set(["life.arrival","life.keys","life.city","life.day","life.plan","friends.sea","friends.road","friends.circle","money.start","money.audit","money.path","sea.off","sea.balance","sea.future","test.alarm","test.slot","test.result","test.road","trip.start","trip.depart","trip.south","trip.ab","trip.home","trip.end","love.album","love.signal","love.meet","love.values","love.status","love.trust","love.shift","love.escape","love.circle","love.house","love.budget","love.future","self.audit","self.priority","self.home","self.search","self.deal","self.repair","self.auto","self.expense","self.bank","self.credit","self.bills","self.career","self.reserve","self.plan","self.end","big.offer","big.talk","big.market","big.direction","big.meeting","big.inspect","big.model","big.negotiate","big.partner","big.fund","big.deal","big.team","big.open","big.client","big.results","big.risk","big.fix","big.personal","big.invest","big.end","dark.news","dark.audit","dark.talk","dark.plan","dark.offer","dark.home","dark.friend","dark.decision","dark.check","dark.end","again.morning","again.want","again.ties","again.offer","again.terms","again.improve","again.home","again.regions","again.meeting","again.report","again.next","again.end","scale.route","scale.company","scale.network","scale.land","scale.project","scale.ost","scale.finance","scale.site","scale.sales","scale.manage","scale.rivals","scale.portfolio","scale.group","scale.price","scale.end","price.overload","price.promise","price.health","price.delegate","price.friends","price.offer","price.conflict","price.home","price.betrayal","price.rest","price.truth","price.audit","price.community","price.priority","price.end","gen.talk","gen.proposal","gen.wedding","gen.house","gen.addition","gen.firstyears","gen.budget","gen.school","gen.travel","gen.character","gen.conflict","gen.earn","gen.business","gen.project","gen.council","gen.capital","gen.tradition","gen.transfer","gen.next","gen.end","heritage.path","heritage.roots","heritage.friends","heritage.audit","heritage.project","heritage.brand","heritage.international","heritage.fund","heritage.crisis","heritage.deal","heritage.mentor","heritage.city","heritage.collection","heritage.travel","heritage.inheritance","heritage.manager","heritage.choice","heritage.evening","heritage.legacy","heritage.end"])
+function taskName69(v){return 'Задание №'+(1+v.history.filter(h=>main69.has(h.id)).length)}
 function tasks(){
- const first=M.story73View(S());if(first.entry&&!first.entry.done)return story73Home()
- const second=M.story74View(S());if(second.entry&&!second.entry.done)return story74Home()
- const third=M.story75View(S());if(third.entry&&!third.entry.done)return story75Home()
- const fourth=M.story76View(S());if(fourth.entry&&!fourth.entry.done)return story76Home()
- const fifth=M.story77View(S());if(fifth.entry&&!fifth.entry.done)return story77Home()
- const sixth=M.story78View(S());if(sixth.entry&&!sixth.entry.done)return story78Home()
- const seventh=M.story79View(S());if(seventh.entry&&!seventh.entry.done)return story79Home()
- const eighth=M.story80View(S()),ninth=M.story81View(S()),tenth=M.story82View(S()),eleventh=M.story83View(S());if(eighth.entry&&!eighth.entry.done)return story80Home();if(ninth.entry&&!ninth.entry.done)return story81Home();if(tenth.entry&&!tenth.entry.done)return story82Home();if(eleventh.entry&&!eleventh.entry.done)return story83Home();if(M.story84View(S()).entry&&!M.story84View(S()).entry.done)return story84Home();
- const s=S(),active=stay()
- sheet('Задание на сегодня','День '+s.day)
- const journey=M.foundationView(s),meet=M.daily634View(s),hint=!s.foundation?.done?.['life.arrival']?'Выбрать планы на день':storyHint(s,journey)
- Inside68.task(add('Начало новой жизни',lifeStory,primary),hint,'Глава '+Math.min(15,journey.campaign.done+1)+' из 15','story')
- Inside68.task(add('Сюжетная кампания',campaignHub,primary),'Истории города','Карьера и встречи','journey')
- Inside68.task(add('События жизни',()=>daily634Board()),meet.current?.title||'Встречи дня',meet.current?'Новая встреча':'Сегодня завершено','friend')
- if(team()){
-  if(done()){
-   para('Смена выполнена. Зарплата получена.')
-   const earned=s.foundation?.triggered?.lastShift
-   if(earned?.day===s.day)para('Получено · +'+fmt(earned.amount))
-   add('Следующий день',endDay,primary)
-  }else{
-   const r=M.careers.find(x=>x.id===s.career.role)
-   para(r?r.name+' · '+fmt(M.careerPay(s,r))+' за смену':'Выбери работу и получи зарплату.')
-   add(r?'Начать смену':'Выбрать работу',r?()=>shift(r):todayWork,primary)
-   if(r)add('Сменить профессию',todayWork)
-  }
- }else if(active?.hotel){
-  para('Ты заселён. Твой номер: '+active.room)
-  const k=active.hotel
-  if(sites[k]&&viewRooms(k))add('Открыть свой номер',()=>enter(k,'room',active.room),primary)
-  else add('Вернуться в отель',()=>{close();if(!sites[k])leave();visit50(k)},primary)
- }else{
-  para('Выбери гостиницу для отдыха.')
-  add('Выбрать отель для отдыха',pickHotel,primary)
- }
+ const s=S(),v=M.foundationView(s),meet=M.daily634View(s).current,d=s.foundation?.done||{}
+ const e=v.available.find(x=>x.type==='main'&&!x.id.startsWith('pier.'))
+ let goal=storyHint(s,v),cta='Продолжить',route=lifeStory,place=0
+ if(!d['life.arrival']){goal='Выбери планы на день';cta='Начать в Адлере';place=5}
+ else if(!e&&!d['life.keys']){goal='Найди ночлег';cta='Сравнить жильё';route=housing637;place=1}
+ else if(!e&&!d['life.city']){goal='Прогуляйся по городу';cta='Выйти на прогулку';route=walk637}
+ else if(!e&&d['life.day']&&!d['life.plan']){
+  const ready=s.foundation.triggered.independent>=d['life.day'].day
+  cta=ready?'Завершить день':'Выбрать занятие';route=ready?endDay:personalHub
+ }else if(e){goal=e.title;route=()=>foundationBoard(false,e.id);place=/work|money|shift|big\./.test(e.id)?2:/keys|home/.test(e.id)?1:0;cta=e.phone?'Прочитать':'Продолжить'}
+ sheet('Мои дела')
+ const body=Inside68.cinema(rows,s,{place,tag:v.campaign.free?'Сегодня':taskName69(v),lines:[goal]})
+ const action=(t,fn,i)=>Inside68.reply(add(t,fn,'',false,body),i)
+ action(cta,route,0)
+ if(meet)action(meet.title,daily634Board,1)
+ if(team()&&done())action('Следующий день',endDay,2)
+ else if(team()&&s.career.role){
+  const r=M.careerRole(s.career.role);action('Смена · +'+fmt(M.careerPay(s,r)),()=>shift(r),2)
+ }else action('Посмотреть вакансии',jobs637,2)
+ if(stay()?.hotel&&sites[stay().hotel]&&viewRooms(stay().hotel))action('В свой номер',()=>enter(stay().hotel,'room',stay().room),2)
+ if(Story69.can(s,73))action('Моя карьера',career69,2)
 }
+function career69(){
+ const s=S(),routes=[story73Home,story74Home,story75Home,story76Home,story77Home,story78Home,story79Home,story80Home,story81Home,story82Home,story83Home,story84Home]
+ const i=routes.findIndex((f,k)=>Story69.can(s,k+73)&&!s['campaign'+(k+73)]?.done)
+ return i>=0?routes[i]():s.campaign84?.done?story84Home():jobs637()
+}
+
 function compactMore(entries,title='Ещё',marker=''){
  const more=el('details');if(marker)more.dataset.compact=marker
  const head=el('summary');head.textContent=title;more.append(head)
@@ -15031,16 +15049,16 @@ function campaignRoute(key){
 }
 // Additional narrative episodes; no fabricated balance or progress in the UI.
 function saga60(){
- const s=S(),ids=Object.keys(M.story60Episodes),done=ids.filter(k=>M.story60View(s,k).entry?.done).length
- sheet('RELEXIA · Истории предпринимателя',done+' / '+ids.length+' новых историй · основная кампания продолжается')
- para('Лекси: «Твой курорт полон людей». Релекс: «Теперь решения важнее суммы на счёте». Выбирай стратегию, принимай последствия и доводи договорённости до результата.')
+ if(!Story69.business(S()))return starter69()
+ const s=S(),ids=Object.keys(M.story60Episodes).filter(k=>{const v=M.story60View(s,k);return v.entry||Object.values(v.targets).some(a=>a.length)})
+ sheet('Деловые предложения',ids.length?fmt(s.cash):'Сейчас предложений нет')
  for(const id of ids){
   const v=M.story60View(s,id),status=v.entry?.done?'завершено':v.expired?'срок истёк':v.entry?'в работе':Object.values(v.targets).some(a=>a.length)?'доступно':'нужны активы'
   const b=add(v.title+' · '+status,()=>saga60Detail(id),v.ready?primary:'')
   b.dataset.saga60Episode=id
-  para('Сезон '+v.season+' · '+v.host+' · '+fmt(v.reward)+' за результат')
+  para(v.host+' · +'+fmt(v.reward))
  }
- add('Первый рубеж · 8 глав',campaignRoad)
+ add('Мой рубеж',campaignRoad)
  add('К заданиям',tasks)
 }
 function saga60Detail(id){
@@ -15076,6 +15094,9 @@ function saga60Detail(id){
  }
  if(id==='firm')add('Мои предприятия',firmPortfolio)
  if(id==='hotel'||id==='council')add('Управление гостиницами',hotelPortfolio)
+ if(Story69.can(s,72))add(s.campaign72?'Мой отель':'Свой отель',story72Home)
+ add('Мой рубеж',campaignRoad)
+ for(const k of Object.keys(M.story449Tracks)){const v=M.story449View(s,k);add(v.name,()=>campaignTrack(k))}
  if(id==='developer')add('Открыть девелопмент',()=>portal('build'))
  add('Все истории',saga60)
 }
@@ -15102,24 +15123,19 @@ function saga60Contact(region){
 
 function campaignRoad(){
  const q=campaignRoadState(S(),M)
- sheet('Первый рубеж · RELEXIA WORLD',q.completed+' / '+q.chapters.length+' глав · от гостя до владельца сети')
- for(const c of q.chapters){
-  const p=para((c.done?'✓ ':c.id===q.next?'→ ':'○ ')+c.name+' · '+c.progress+'\n'+c.task)
-  p.dataset.campaignChapter=c.id;p.dataset.campaignState=c.done?'done':'pending'
-  if(c.id===q.next)add('Продолжить · '+c.name,()=>campaignRoute(c.id),primary)
- }
+ if(q.done)return campaignFinal()
+ const current=q.chapters.find(c=>c.id===q.next)
+ if(!current)return tasks()
+ sheet('Мои планы',current.task)
+ add(current.name,()=>campaignRoute(current.id),primary)
  if(!q.clean)add('Проверить задолженность',capitalBoard)
  if(q.next==='opening'||q.next==='network')add('Ускорить календарь',calendarAdvance)
- if(q.done)add('Открыть финал',campaignFinal,primary)
- add('Свой отель',story72Home)
- add('Продолжение · Истории предпринимателя',saga60)
- add('К историям наставников',campaignHub)
  add('К заданиям',tasks)
 }
 function campaignFinal(){
  const s=S(),q=campaignRoadState(s,M)
  if(!q.done)return campaignRoad()
- sheet('Первый рубеж · Свой курорт','Лекси и Релекс · все восемь глав выполнены')
+ sheet('Первый рубеж · Свой курорт','Лекси и Релекс · цель достигнута')
  para('Лекси: «Когда-то ты только знакомился с курортом. Теперь здесь твои гости».')
  para('Релекс: «Ты научился работать в гостинице, управлять деньгами и развивать сеть. Островский уже приносит доход. Теперь решай, куда двигаться дальше».')
  para('Прибыльных гостиниц '+q.hotels+' · предприятий '+q.firms+' · апартаментов Островского в УК '+q.lots+' · получено от проекта '+fmt(q.ostIncome))
@@ -15127,7 +15143,7 @@ function campaignFinal(){
  add('Продолжить историю предпринимателя',saga60,primary)
  add('Продолжить свободную игру',()=>{close();map()},primary)
  add('К управлению сетью',hotelPortfolio)
- add('К главам',campaignRoad)
+ add('К цели',campaignRoad)
 }
 // The campaign reads and advances the same event-sourced mentor stories as the classic UI.
 // 63.1 — the story is told through recurring characters and the player's recorded decisions.
@@ -15171,17 +15187,19 @@ function story631Render(s,id,phase){
 }
 
 function story73Home(){
+ if(!Story69.can(S(),73))return tasks()
  const s=S(),v=M.story73View(s),x=v.entry
  if(!x){
-  sheet('Новая жизнь','Сезон 1 · 5 глав');story631Render(s,73,'opening');
-  para('Релекс: «Какую карьеру выберешь?»')
-  add('Гостеприимство',()=>{if(event('story449','start73',{choice:'service'}))story73Home()},primary)
-  add('Продажи и управление',()=>{if(event('story449','start73',{choice:'business'}))story73Home()})
-  add('Назад',campaignHub);return
+  sheet('Начало карьеры')
+  const body=Inside68.cinema(rows,s,{place:2,tag:'Релекс',lines:['Что тебе ближе?']})
+  for(const [i,t] of ['Гостеприимство','Продажи и управление'].entries()){
+   Inside68.reply(add(t,()=>{if(event('story449','start73',{choice:i?'business':'service'}))story73Home()},'',false,body),i)
+  }
+  return
  }
- sheet('Новая жизнь · '+v.chapter,Math.min(v.stage+1,v.total)+' / '+v.total)
- const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar)
- if(x.done){story631Render(s,73,'ending');para('Сезон завершён · '+fmt(x.paid)+' получено');add('Первое предприятие',story74Home,primary);add('К сюжету',campaignHub);return}
+ sheet('Новая жизнь · '+v.chapter,'Шаг '+Math.min(v.stage+1,v.total))
+
+ if(x.done){story631Render(s,73,'ending');para('Сезон завершён · '+fmt(x.paid)+' получено');add('Первое предприятие',story74Home,primary);add('К делам',campaignHub);return}
  para(v.host+': «'+v.intro+'»')
  const task=para(v.task);task.dataset.story73Stage=v.stage;story631Render(s,73,'choice')
  const op=(t,kind,params={})=>{if(event(t,kind,params))story73Home()}
@@ -15217,24 +15235,15 @@ function story73Home(){
  else if(v.stage===8||v.stage===9){const id=v.stage===8?'snack':'rest',a=M.personal399Activities[id];if(s.personal399&&M.personal399Used(s,a.slot))dayButton();else add(a.name+' · бесплатно',()=>{if(!S().personal399&&!event('personal399','start'))return;op('personal399','activity',{id})},primary)}
  else if(v.stage===10){const q=M.personal399Course(s,x.choice);if(s.personal399&&M.personal399Used(s,'study'))dayButton();else add(q.name+' · '+fmt(q.cost),()=>personalConfirm(q.name,q.cost,()=>{if(!S().personal399&&!event('personal399','start'))return;op('personal399','study',{id:x.choice})},story73Home),primary,s.cash<q.cost)}
  else{para('Капитал '+fmt(s.cash)+' / 30 000 RC');if(M.bank279Summary(s).arrears||M.bank279Summary(s).operatingDebt||M.bank279Summary(s).workout||M.ops448Liability(s))add('Погасить задолженность',capitalBoard,primary);else workAction()}
- add('К сюжету',campaignHub)
+ add('К делам',campaignHub)
 }
 
 function story74Home(){
+ if(!Story69.can(S(),74))return tasks()
  const s=S(),v=M.story74View(s),x=v.entry,b=v.firm,q=v.quote;
- if(!x){
-  sheet('Первое предприятие','Сезон 2 · '+fmt(s.cash));story631Render(s,74,'opening');
-  para('Релекс: «Выбирай, на чём будешь зарабатывать».');
-  const choose=(type,n)=>{if(event('story449','start74',{type,n}))story74Home()};
-  const choices=v.choices.filter(c=>c.available).sort((a,b)=>a.required-b.required);
-  for(const a of choices.slice(0,3))add(a.name+' · '+fmt(a.required),()=>choose(a.type,0));
-  if(choices.length>3)compactMore(choices.slice(3).map(a=>[a.name+' · '+fmt(a.required),()=>choose(a.type,0)]),'Другие предприятия');
-  if(v.existing.length)compactMore(v.existing.map(a=>[a.name+' · '+M.life349Regions[a.region].name,()=>choose(a.type,a.n)]),'Мои предприятия');
-  para('Стоимость входа с резервом. Начало истории бесплатно.');
-  add('Назад',campaignHub);return;
- }
- sheet(v.chapter,'Первое предприятие · '+Math.min(v.stage+1,v.total)+' / '+v.total);
- const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
+ if(!x)return firstOffer69(s,v,false)
+ sheet(v.chapter,'Первое предприятие · '+'Шаг '+Math.min(v.stage+1,v.total));
+
  para(q.name+' · '+M.life349Regions[v.region].name);
  const op=(t,kind,params={})=>{if(event(t,kind,params))story74Home()},next=()=>{if(act({t:'day'}))story74Home()};
  const workAction=(cls=primary)=>{
@@ -15243,7 +15252,7 @@ function story74Home(){
   else if(s.career.role){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r),cls)}
   else add('Выбрать профессию',todayWork,cls);
  };
- if(x.done){story631Render(s,74,'ending');para('История завершена · '+fmt(x.paid)+' получено');add('Борьба за клиентов',story75Home,primary);if(b)add('Управлять предприятием',()=>firmManage(b.n));add('К сюжету',campaignHub);return}
+ if(x.done){story631Render(s,74,'ending');para('История завершена · '+fmt(x.paid)+' получено');add('Борьба за клиентов',story75Home,primary);if(b)add('Управлять предприятием',()=>firmManage(b.n));add('К делам',campaignHub);return}
  para(v.host+': «'+v.intro+'»');const task=para(v.task);task.dataset.story74Stage=v.stage;
  if(v.conflict)para('Предприятие продано. Можно выбрать другое.');
  else if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim74'),primary);
@@ -15270,7 +15279,7 @@ function story74Home(){
  }
  if(b&&!v.conflict)add('Управлять предприятием',()=>firmManage(b.n));
  compactMore([['Сменить предприятие',()=>{sheet('Сменить предприятие?');para('Предприятие и расходы сохранятся.');add('Подтвердить',()=>op('story449','abandon74'),primary);add('Отмена',story74Home)}]],'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 function story74Prices(){
  const s=S(),v=M.story74View(s),b=v.firm;if(!b?.active||![3,4].includes(v.stage))return story74Home();
@@ -15280,18 +15289,19 @@ function story74Prices(){
 }
 
 function story75Home(){
+ if(!Story69.can(S(),75))return tasks()
  const s=S(),v=M.story75View(s),x=v.entry,b=v.firm;
  if(!x){
-  sheet('Борьба за клиентов','Сезон 2 · Конкуренция');story631Render(s,75,'opening');
+  sheet('Борьба за клиентов','Конкуренция');story631Render(s,75,'opening');
   para('Релекс: «На рынке появился соперник. Как удержим клиентов?»');
   for(const a of v.choices)add(a.name+' · '+M.life349Regions[a.region].name,()=>{if(event('story449','start75',{n:a.n}))story75Home()},primary);
   if(!v.choices.length)add('Открыть предприятие',story74Home,primary);
-  add('К сюжету',campaignHub);return;
+  add('К делам',campaignHub);return;
  }
- sheet('Борьба за клиентов',Math.min(v.stage+1,3)+' / 3 · '+(v.name||'Предприятие'));
+ sheet('Борьба за клиентов','Шаг '+Math.min(v.stage+1,3)+' · '+(v.name||'Предприятие'));
  const bar=el('progress');bar.max=3;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
  const op=(t,kind,params={})=>{if(event(t,kind,params))story75Home()},next=()=>{if(act({t:'day'}))story75Home()};
- if(x.done){story631Render(s,75,'ending');para('Конкурентное испытание завершено · '+fmt(x.paid)+' получено');add('Первый кризис',story76Home,primary);if(b)add('Управлять предприятием',()=>firmManage(b.n));add('К сюжету',campaignHub);return}
+ if(x.done){story631Render(s,75,'ending');para('Конкурентное испытание завершено · '+fmt(x.paid)+' получено');add('Первый кризис',story76Home,primary);if(b)add('Управлять предприятием',()=>firmManage(b.n));add('К делам',campaignHub);return}
  const task=para(v.task);task.dataset.story75Stage=v.stage;story631Render(s,75,'choice');
  if(v.conflict)para('Предприятие продано. Можно выбрать другое.');
  else if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim75'),primary);
@@ -15313,7 +15323,7 @@ function story75Home(){
  if(team()&&!done()&&s.career.role){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r))}
  if(b)add('Управлять предприятием',()=>firmManage(b.n));
  compactMore([['Прекратить историю',()=>{sheet('Прекратить историю?');para('Расходы и нанятый сотрудник сохранятся.');add('Подтвердить',()=>op('story449','abandon75'),primary);add('Отмена',story75Home)}]],'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 function story75Respond(choice){
  const s=S(),v=M.story75View(s),b=v.firm;if(!b?.active||![1,2].includes(v.stage))return story75Home();
@@ -15342,19 +15352,20 @@ function story75Personnel(n){
 }
 
 function story76Home(){
+ if(!Story69.can(S(),76))return tasks()
  const s=S(),v=M.story76View(s),x=v.entry,b=v.firm;
  if(!x){
-  sheet('Первый кризис','Сезон 2 · Испытание бизнеса');story631Render(s,76,'opening');
+  sheet('Первый кризис','Испытание бизнеса');story631Render(s,76,'opening');
   para('Релекс: «Спрос падает. Хватит ли твоего резерва?»');
   if(s.campaign75&&!s.campaign75.done)add('Завершить конкурентное испытание',story75Home,primary);
   else for(const a of v.choices)add(a.name+' · '+M.life349Regions[a.region].name,()=>{if(event('story449','start76',{n:a.n}))story76Home()},primary);
   if(!v.choices.length)add('Открыть предприятие',story74Home,primary);
-  add('К сюжету',campaignHub);return;
+  add('К делам',campaignHub);return;
  }
- sheet('Первый кризис',Math.min(v.stage+1,4)+' / 4 · '+(v.name||'Предприятие'));
+ sheet('Первый кризис','Шаг '+Math.min(v.stage+1,4)+' · '+(v.name||'Предприятие'));
  const bar=el('progress');bar.max=4;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
  const op=(t,kind,params={})=>{if(event(t,kind,params))story76Home()},next=()=>{if(act({t:'day'}))story76Home()};
- if(x.done){story631Render(s,76,'ending');para('Кризис преодолён · '+fmt(x.paid)+' получено');add('Первая гостиница',story77Home,primary);if(b)add('Управлять предприятием',()=>firmManage(b.n));add('К сюжету',campaignHub);return}
+ if(x.done){story631Render(s,76,'ending');para('Кризис преодолён · '+fmt(x.paid)+' получено');add('Первая гостиница',story77Home,primary);if(b)add('Управлять предприятием',()=>firmManage(b.n));add('К делам',campaignHub);return}
  const task=para(v.task);task.dataset.story76Stage=v.stage;story631Render(s,76,'choice');
  if(v.conflict){para('Предприятие продано.');add('Выбрать другое предприятие',()=>op('story449','abandon76'),primary)}
  else if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim76'),primary);
@@ -15377,32 +15388,21 @@ function story76Home(){
  else if(team()&&!done())add('Выбрать профессию',todayWork);
  else if(!team())add('Вступить в команду',()=>op('journey330','choose',{path:'team'}));
  if(b)add('Управлять предприятием',()=>firmManage(b.n));
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 
 function story77Home(){
+ if(!Story69.can(S(),77))return tasks()
  const s=S(),v=M.story77View(s,true),x=v.entry,c=v.contract,q=v.quote;
- if(!x){
-  sheet('Первая гостиница','Сезон 3 · Аренда');story631Render(s,77,'opening');
-  para('Релекс: «Выбирай гостиницу с запасом денег на несезон».');
-  const choose=a=>{if(event('story449','start77',{id:a.id}))story77Home()};
-  if(s.campaign76&&!s.campaign76.done)add('Завершить кризис',story76Home,primary);
-  else{
-   const label=a=>a.name+' · '+(a.existing?'твоя аренда':fmt(a.required)+' резерв');
-   for(const a of v.choices.slice(0,3))add(label(a),()=>choose(a));
-   if(v.choices.length>3)compactMore(v.choices.slice(3).map(a=>[label(a),()=>choose(a)]),'Другие гостиницы');
-   if(!v.choices.length)para('Нет доступных договоров аренды.');
-   para('Расчётный резерв включает запас 50 000 RC. Деньги остаются в кошельке.');
-  }
-  add('К сюжету',campaignHub);return;
- }
+ if(!x)return firstOffer69(s,v,true)
  const name=M.econ229Data[x.id].name,id=x.id;
- sheet('Первая гостиница',Math.min(v.stage+1,v.total)+' / '+v.total+' · '+name);
- const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
+ sheet('Первая гостиница','Шаг '+Math.min(v.stage+1,v.total)+' · '+name);
+ if(sites[id]?.[5].front){const cover=el('div','q69-hotel');cover.innerHTML=art(sites[id][5].front);rows.append(cover)}
+
  const op=(t,kind,params={})=>{if(event(t,kind,params))story77Home()},next=()=>{if(act({t:'day'}))story77Home()};
  const workAction=()=>{if(!team())add('Вступить в команду',()=>op('journey330','choose',{path:'team'}));else if(!done()&&s.career.role){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r))}else if(!done())add('Выбрать профессию',todayWork);};
  const office=()=>{if(M.econ229Open(s,id))return true;story77Visit(id);return false};
- if(x.done){story631Render(s,77,'ending');para('История завершена · '+fmt(x.paid)+' получено');add('Гостиничная сеть',story78Home,primary);if(c)add('Управлять гостиницей',()=>hotelControl(id));add('К сюжету',campaignHub);return}
+ if(x.done){story631Render(s,77,'ending');para('История завершена · '+fmt(x.paid)+' получено');add('Гостиничная сеть',story78Home,primary);if(c)add('Управлять гостиницей',()=>hotelControl(id));add('К делам',campaignHub);return}
  const task=para(v.task);task.dataset.story77Stage=v.stage;
  if(v.conflict)para('Договор больше не действует. Выбери другой объект.');
  else if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim77'),primary);
@@ -15434,7 +15434,7 @@ function story77Home(){
  }
  if(c)add('Управлять гостиницей',()=>hotelControl(id));
  compactMore([['Сменить объект',()=>{sheet('Сменить объект?');para('Договор и расходы сохранятся.');add('Подтвердить',()=>op('story449','abandon77'),primary);add('Отмена',story77Home)}]],'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 function story77Visit(id,back=story77Home){
  const s=S(),op=(t,kind,p={})=>{if(event(t,kind,p))back()},next=()=>{if(act({t:'day'}))back()};
@@ -15472,20 +15472,21 @@ function story77Prices(){
 }
 
 function story78Home(){
+ if(!Story69.can(S(),78))return tasks()
  const s=S(),v=M.story78View(s,true),x=v.entry;
  if(!x){
-  sheet('Гостиничная сеть','Сезон 3 · Два региона');story631Render(s,78,'opening');
+  sheet('Гостиничная сеть','Два региона');story631Render(s,78,'opening');
   para('Релекс: «Теперь развиваем сеть, а не один отель».');
   if(s.campaign77&&!s.campaign77.done)add('Завершить первую гостиницу',story77Home,primary);
   else if(!v.firsts.length)add('Арендовать первую гостиницу',story77Home,primary);
   else for(const a of v.firsts)add(a.name+' · '+M.life349Regions[a.region].name,()=>story78Choose(a.id));
-  add('К сюжету',campaignHub);return;
+  add('К делам',campaignHub);return;
  }
- sheet('Гостиничная сеть',Math.min(v.stage+1,v.total)+' / '+v.total);
- const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
+ sheet('Гостиничная сеть','Шаг '+Math.min(v.stage+1,v.total));
+
  const op=(t,kind,params={})=>{if(event(t,kind,params))story78Home()},next=()=>{if(act({t:'day'}))story78Home()};
  for(const a of v.hotels)para(a.name+' · '+(!a.active?'нет договора':a.leader?'управляющий назначен':a.ops?'учёт включён':'договор действует'));
- if(x.done){story631Render(s,78,'ending');para('Сеть создана · '+fmt(x.paid)+' получено');add('Репутация сети',story79Home,primary);add('Свой отель',story72Home);add('Управлять сетью',hotelPortfolio);add('К сюжету',campaignHub);return}
+ if(x.done){story631Render(s,78,'ending');para('Сеть создана · '+fmt(x.paid)+' получено');add('Репутация сети',story79Home,primary);add('Свой отель',story72Home);add('Управлять сетью',hotelPortfolio);add('К делам',campaignHub);return}
  const task=para(v.task);task.dataset.story78Stage=v.stage;
  if(v.conflict)para('Один из договоров больше не действует. Продли его или выбери другие отели.');
  else if(v.ready)add('Получить '+fmt(v.reward),()=>op('story449','claim78'),primary);
@@ -15512,7 +15513,7 @@ function story78Home(){
  else{para('Прибыльные сутки '+Math.min(7,x.days)+'/7 · результат '+fmt(x.net));para('Резерв '+fmt(s.cash)+' / '+fmt(v.reserve));if(x.choice==='supplier'&&!v.supplier)add('Восстановить поставку',story78Supply,primary);else add('Следующий день',next,primary);compactMore([['Стратегия: резерв',()=>op('story449','plan78',{choice:'reserve'})],['Своя поставка',()=>v.supplier?op('story449','plan78',{choice:'supplier'}):story78Supply()]],'Сменить стратегию');}
  if(team()&&!done()&&s.career.role){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r))}else if(team()&&!done())add('Выбрать профессию',todayWork);else if(!team())add('Вступить в команду',()=>op('journey330','choose',{path:'team'}));
  compactMore(v.hotels.map(a=>[a.name,()=>hotelControl(a.id)]).concat([['Сменить отели',()=>{sheet('Сменить отели?');para('Договоры и расходы сохранятся.');add('Подтвердить',()=>op('story449','abandon78'),primary);add('Отмена',story78Home)}]]),'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 function story78Choose(first){
  const s=S(),v=M.story78View(s,true,first);if(v.entry)return story78Home();
@@ -15557,18 +15558,19 @@ function story78Supply(id=null){
 }
 
 function story79Home(){
+ if(!Story69.can(S(),79))return tasks()
  const s=S(),v=M.story79View(s,true),x=v.entry;
  if(!x){
-  sheet('Репутация сети','Сезон 3 · Групповой заезд');story631Render(s,79,'opening');
+  sheet('Репутация сети','Групповой заезд');story631Render(s,79,'opening');
   para('Лекси: «Организатор ищет отель для небольшой группы. Покажем, как мы работаем?»');
   for(const a of v.choices)add(a.name,()=>{if(event('story449','start79',{id:a.id}))story79Home()});
   if(!v.choices.length)add('Создать гостиничную сеть',story78Home,primary);
-  add('К сюжету',campaignHub);return;
+  add('К делам',campaignHub);return;
  }
- sheet('Репутация сети',Math.min(v.stage+1,v.total)+' / '+v.total+' · '+v.name);
- const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
+ sheet('Репутация сети','Шаг '+Math.min(v.stage+1,v.total)+' · '+v.name);
+
  const op=(t,kind,p={})=>{if(event(t,kind,p))story79Home()},next=()=>{if(act({t:'day'}))story79Home()};
- if(x.done){story631Render(s,79,'ending');para('Проверка пройдена · '+fmt(x.paid)+' получено');add('Большие переговоры',story80Home,primary);add('Управлять гостиницей',()=>hotelControl(x.id));add('К сюжету',campaignHub);return}
+ if(x.done){story631Render(s,79,'ending');para('Проверка пройдена · '+fmt(x.paid)+' получено');add('Большие переговоры',story80Home,primary);add('Управлять гостиницей',()=>hotelControl(x.id));add('К делам',campaignHub);return}
  const task=para(v.task);task.dataset.story79Stage=v.stage;
  if(v.conflict)para('Договор гостиницы больше не действует.');
  else if(v.ready){para('Оценка '+x.result.average.toFixed(1)+' / 5 · оплачено '+fmt(x.result.paid));add('Получить '+fmt(v.reward),()=>op('story449','claim79'),primary)}
@@ -15596,49 +15598,23 @@ function story79Home(){
  if(team()&&!done()&&s.career.role){const r=M.careerRole(s.career.role);add('Начать смену · '+fmt(M.careerPay(s,r)),()=>shift(r))}
  if(v.stage>0)add('Журнал бронирований',()=>portal('guest',x.id));
  compactMore([['Управление гостиницей',()=>hotelControl(x.id)],['Прекратить историю',()=>{sheet('Прекратить историю?');para('Брони и расходы сохранятся.');add('Подтвердить',()=>op('story449','abandon79'),primary);add('Отмена',story79Home)}]],'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 
-function story72Continue(){
- const v=M.story72View(S()),first=M.story73View(S()),second=M.story74View(S()),third=M.story75View(S()),fourth=M.story76View(S()),fifth=M.story77View(S()),sixth=M.story78View(S()),seventh=M.story79View(S())
- if(first.entry&&!first.entry.done)return story73Home()
- if(second.entry&&!second.entry.done)return story74Home()
- if(third.entry&&!third.entry.done)return story75Home()
- if(fourth.entry&&!fourth.entry.done)return story76Home()
- if(fifth.entry&&!fifth.entry.done)return story77Home()
- if(sixth.entry&&!sixth.entry.done)return story78Home()
- if(seventh.entry&&!seventh.entry.done)return story79Home()
- const eighth=M.story80View(S()),ninth=M.story81View(S());
- if(eighth.entry&&!eighth.entry.done||seventh.entry?.done&&!eighth.entry)return story80Home();
- if(ninth.entry&&!ninth.entry.done||eighth.entry?.done&&!ninth.entry)return story81Home();
- const tenth=M.story82View(S());if(tenth.entry&&!tenth.entry.done||ninth.entry?.done&&!tenth.entry)return story82Home();
- const eleventh=M.story83View(S());if(eleventh.entry&&!eleventh.entry.done||tenth.entry?.done&&!eleventh.entry)return story83Home();
- const finale=M.story84View(S());if(finale.entry||eleventh.entry?.done)return story84Home();
- if(v.entry&&!v.entry.done)return story72Home()
- if(sixth.entry?.done&&!seventh.entry)return story79Home()
- if(fifth.entry?.done&&!sixth.entry)return story78Home()
- if(fourth.entry?.done&&!fifth.entry)return story77Home()
- if(third.entry?.done&&!fourth.entry&&fourth.choices.length)return story76Home()
- if(second.entry?.done&&!third.entry&&third.choices.length)return story75Home()
- if(first.entry?.done&&!second.entry)return story74Home()
- if(!first.entry&&S().day<=7)return story73Home()
- const q=campaignRoadState(S(),M)
- if(!q.done&&q.next)return campaignRoute(q.next)
- if(!v.entry)return story72Home()
- return saga60()
-}
+function story72Continue(){career69()}
 function story72Home(){
+ if(!Story69.can(S(),72))return tasks()
  const s=S(),v=M.story72View(s),x=v.entry
  if(!x){
-  sheet('Свой отель','Новая история · 7 глав')
+  sheet('Свой отель')
   para('Лекси: «Пора открыть свою гостиницу. Как начнём?»')
   add('Реконструкция',()=>story72Choose('convert'),primary,!v.targets.convert.length)
   add('Строительство с нуля',()=>story72Choose('new'),'',!v.targets.new.length)
   add('Назад',campaignHub)
   return
  }
- sheet(v.title,'Свой отель · '+Math.min(v.stage+1,v.total)+' / '+v.total)
- const progress=el('progress');progress.max=v.total;progress.value=v.stage;progress.style.cssText='width:100%;accent-color:#fed177';rows.append(progress)
+ sheet(v.title,'Свой отель · '+'Шаг '+Math.min(v.stage+1,v.total))
+
  const plot=M.dev61View(s,x.target)
  dev63Preview(plot)
  para(plot.plot.name)
@@ -15674,15 +15650,16 @@ function story72Choose(choice,region=null){
 }
 function story72Return(id){
  const x=M.story72View(S()).entry
- if(x?.target===id&&!x.done)add('К сюжету',story72Home)
+ if(x?.target===id&&!x.done)add('К делам',story72Home)
 }
 
 function story80Home(){
+ if(!Story69.can(S(),80))return tasks()
  const s=S(),v=M.story80View(s,true),x=v.entry,op=(t,k,p={})=>{if(event(t,k,p))story80Home()},next=()=>{if(act({t:'day'}))story80Home()};
- if(!x){sheet('Большие переговоры','Сезон 3 · Тендер');story631Render(s,80,'opening');para('Релекс: «Получим новый договор через конкурс управляющих компаний».');for(const q of v.choices)add(q.name,()=>op('story449','start80',{id:q.id}));if(!v.choices.length){para('Заверши групповое обслуживание. Нужен свободный отель.');add('Репутация сети',story79Home,primary)}add('К сюжету',campaignHub);return;}
- sheet('Большие переговоры',Math.min(v.stage+1,v.total)+' / '+v.total+' · '+v.name);
- const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
- if(x.done){story631Render(s,80,'ending');para('История завершена · '+fmt(x.paid));add('Девелопер',story81Home,primary);add('К сюжету',campaignHub);return}
+ if(!x){sheet('Большие переговоры','Тендер');story631Render(s,80,'opening');para('Релекс: «Получим новый договор через конкурс управляющих компаний».');for(const q of v.choices)add(q.name,()=>op('story449','start80',{id:q.id}));if(!v.choices.length){para('Заверши групповое обслуживание. Нужен свободный отель.');add('Репутация сети',story79Home,primary)}add('К делам',campaignHub);return;}
+ sheet('Большие переговоры','Шаг '+Math.min(v.stage+1,v.total)+' · '+v.name);
+
+ if(x.done){story631Render(s,80,'ending');para('История завершена · '+fmt(x.paid));add('Девелопер',story81Home,primary);add('К делам',campaignHub);return}
  para(v.task);
  if(v.conflict)para('Договор закончился или получен вне выбранного тендера. Выбери другой объект.');
  else if(v.ready){para('Доход за семь суток '+fmt(x.proof.reduce((n,r)=>n+r.net,0)));add('Получить '+fmt(v.reward),()=>op('story449','claim80'),primary)}
@@ -15698,28 +15675,29 @@ function story80Home(){
  add('Закрыть игровые сутки',next);
  add('Капитал и обязательства',capitalBoard);
  compactMore([['Прекратить историю',()=>{sheet('Прекратить историю?');para('Договоры и расходы сохранятся.');add('Подтвердить',()=>op('story449','abandon80'),primary);add('Отмена',story80Home)}]],'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 
 function story81Home(){
+ if(!Story69.can(S(),81))return tasks()
  const s=S(),v=M.story81View(s,true),x=v.entry;
  const op=(kind,extra={})=>{if(event('story449',kind,extra))story81Home()};
  if(!x){
-  sheet('Девелопер','Сезон 3 · Новый комплекс');story631Render(s,81,'opening');
+  sheet('Девелопер','Новый комплекс');story631Render(s,81,'opening');
   para('Релекс: «Теперь построим собственный объект. Выбери участок, рассчитай бюджет и привлеки инвестора».');
   if(v.choices.length){const picker=el('select');picker.setAttribute('aria-label','Участок для строительства');for(const q of v.choices){const o=el('option');o.value=q.id;o.textContent=q.name+' · '+fmt(q.land);picker.append(o)}rows.append(picker);add('Выбрать участок',()=>op('start81',{id:picker.value}),primary);add('Изучить участок',()=>dev61Detail(picker.value));}
-  else {para('Заверши предыдущие главы. Нужен ещё не приобретённый участок.');add('Большие переговоры',story80Home,primary);}
-  add('К сюжету',campaignHub);return;
+  else {para('Нужен ещё не приобретённый участок.');add('Большие переговоры',story80Home,primary);}
+  add('К делам',campaignHub);return;
  }
- sheet('Девелопер',Math.min(v.stage+1,v.total)+' / '+v.total+' · '+v.name);
- const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
+ sheet('Девелопер','Шаг '+Math.min(v.stage+1,v.total)+' · '+v.name);
+
  const plot=M.dev61View(s,x.id),p=plot.p;
- if(x.done){story631Render(s,81,'ending');para('История завершена · '+fmt(x.paid)+' получено');add('Гостиничная империя',story82Home,primary);add('Управлять комплексом',()=>dev61Detail(x.id));add('К сюжету',campaignHub);return;}
+ if(x.done){story631Render(s,81,'ending');para('История завершена · '+fmt(x.paid)+' получено');add('Гостиничная империя',story82Home,primary);add('Управлять комплексом',()=>dev61Detail(x.id));add('К делам',campaignHub);return;}
  const task=para(v.task);task.dataset.story81Stage=v.stage;
  if(p){para('Вложено '+fmt(p.spent)+' · этапы '+p.completed.length+'/6');if(p.partner67)para('Финансирование партнёра '+fmt(p.partner67.paid)+' · доля '+p.partner67.share+'%');if(p.type==='apart')para('Продано апартаментов '+Object.keys(p.sold).length+' · до открытия деньги на эскроу');}
  if(v.ready){para('Подтверждённая прибыль '+fmt(v.proof.reduce((n,r)=>n+r.net,0)));add('Получить '+fmt(v.reward),()=>op('claim81'),primary)}
  else{
-  if(v.stage===1&&p?.conversion65)para('Для этой главы требуется новый проект, а не переоборудование старого здания.');
+  if(v.stage===1&&p?.conversion65)para('Нужен новый проект без переоборудования старого здания.');
   if(v.stage===2&&p?.type==='hotel'){para('Заключи партнёрский договор до первой стройки. Если работы уже начались без партнёра, выбери другой участок.');if(!p.active&&!p.completed.length&&p.opened===null)add('Привлечь инвестора',()=>dev67Board(x.id),primary);}
   if(v.stage===2&&p?.type==='apart'){para('Предпродажа доступна после двух строительных этапов.');if(p.completed.length>=2)add('Продажи апартаментов',()=>portal('build'),primary);}
   if(v.stage===5){para('Прибыльных суток подряд: '+v.proof.length+'/7');if(v.proof.length===7)para('Проверь финансовые обязательства.');}
@@ -15729,15 +15707,16 @@ function story81Home(){
   add('Капитал и обязательства',capitalBoard);
  }
  compactMore([['Прекратить историю',()=>{sheet('Прекратить историю?');para('Земля, стройка и расходы сохранятся.');add('Подтвердить',()=>op('abandon81'),primary);add('Отмена',story81Home)}]],'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 
 function story82Home(){
+ if(!Story69.can(S(),82))return tasks()
  const s=S(),v=M.story82View(s),x=v.entry,op=(k)=>{if(event('story449',k))story82Home()};
- if(!x){sheet('Гостиничная империя','Сезон 4 · Холдинг');story631Render(s,82,'opening');para('Релекс: «Теперь мы строим не просто отели, а систему управления капиталом и людьми».');para('Награда '+fmt(v.reward)+' · резерв '+fmt(v.reserve)+' · 14 прибыльных суток');if(v.available)add('Начать историю',()=>op('start82'),primary);else add('Завершить Девелопер',story81Home,primary);add('К сюжету',campaignHub);return;}
- sheet('Гостиничная империя',Math.min(v.stage+1,v.total)+' / '+v.total);
- const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
- if(x.done){story631Render(s,82,'ending');para('Империя создана · '+fmt(x.paid)+' получено');add('Совет директоров',story83Home,primary);add('Штаб сети',network547Board);add('Свободная игра',()=>close());add('К сюжету',campaignHub);return;}
+ if(!x){sheet('Гостиничная империя','Холдинг');story631Render(s,82,'opening');para('Релекс: «Теперь мы строим не просто отели, а систему управления капиталом и людьми».');para('Награда '+fmt(v.reward)+' · резерв '+fmt(v.reserve)+' · 14 прибыльных суток');if(v.available)add('Начать историю',()=>op('start82'),primary);else add('Завершить Девелопер',story81Home,primary);add('К делам',campaignHub);return;}
+ sheet('Гостиничная империя','Шаг '+Math.min(v.stage+1,v.total));
+
+ if(x.done){story631Render(s,82,'ending');para('Империя создана · '+fmt(x.paid)+' получено');add('Совет директоров',story83Home,primary);add('Штаб сети',network547Board);add('Свободная игра',()=>close());add('К делам',campaignHub);return;}
  para(v.task);para('Компании '+v.acquired.length+' · гостиницы '+v.hotels.length+' · автоматическое управление '+v.managed.length+'/2');para('Резерв '+fmt(s.cash)+' / '+fmt(v.reserve)+' · прибыльные сутки '+x.proof.length+'/'+v.days);
  if(v.ready){para('Подтверждённый результат '+fmt(x.proof.reduce((n,r)=>n+r.net,0)));add('Получить '+fmt(v.reward),()=>op('claim82'),primary)}
  else{
@@ -15748,15 +15727,16 @@ function story82Home(){
   add('Штаб сети',network547Board);add('Закрыть игровые сутки',()=>{if(act({t:'day'}))story82Home()},v.stage===4?primary:'');
  }
  compactMore([['Прекратить историю',()=>{sheet('Прекратить историю?');para('Приобретённые компании и гостиницы сохранятся.');add('Подтвердить',()=>op('abandon82'),primary);add('Отмена',story82Home)}]],'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 
 function story83Home(){
+ if(!Story69.can(S(),83))return tasks()
  const s=S(),v=M.story83View(s),x=v.entry,op=(k,p={})=>{if(event('story449',k,p))story83Home()};
- if(!x){sheet('Совет директоров','Сезон 4 · Финансовая стратегия');story631Render(s,83,'opening');para('Лекси: «Прибыль важнее масштаба. Согласуем бюджет, обеспечим ликвидность и проверим отчёты».');if(v.available)add('Начать историю',()=>op('start83'),primary);else add('Гостиничная империя',story82Home,primary);add('К сюжету',campaignHub);return;}
- sheet('Совет директоров',Math.min(v.stage+1,v.total)+' / '+v.total);
- const bar=el('progress');bar.max=v.total;bar.value=v.stage;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
- if(x.done){story631Render(s,83,'ending');para('Совет директоров · '+fmt(x.paid)+' получено');add('Наследие RELEXIA',story84Home,primary);add('Офис собственника',network547Board);add('К сюжету',campaignHub);return;}
+ if(!x){sheet('Совет директоров','Финансовая стратегия');story631Render(s,83,'opening');para('Лекси: «Прибыль важнее масштаба. Согласуем бюджет, обеспечим ликвидность и проверим отчёты».');if(v.available)add('Начать историю',()=>op('start83'),primary);else add('Гостиничная империя',story82Home,primary);add('К делам',campaignHub);return;}
+ sheet('Совет директоров','Шаг '+Math.min(v.stage+1,v.total));
+
+ if(x.done){story631Render(s,83,'ending');para('Совет директоров · '+fmt(x.paid)+' получено');add('Наследие RELEXIA',story84Home,primary);add('Офис собственника',network547Board);add('К делам',campaignHub);return;}
  para(v.task);const p=x.plan;
  if(p){para('Свободный резерв '+fmt(s.cash)+' / '+fmt(p.reserve));para('Вложено '+fmt(v.invested)+' / '+fmt(p.investment)+' · лимиты автозакупок '+fmt(v.budget)+' / '+fmt(p.limit));}
  if(v.ready){para('Подтверждённое перечисление договоров и результат своего комплекса '+fmt(x.proof.reduce((n,r)=>n+r.net,0)));add('Получить '+fmt(v.reward),()=>op('claim83'),primary)}
@@ -15767,19 +15747,20 @@ function story83Home(){
   para('Подтверждённые сутки '+x.proof.length+'/'+v.days);add('Бухгалтерия · закрытые периоды',accounting549Board);add('Капитал и обязательства',capitalBoard);add('Закрыть игровые сутки',()=>{if(act({t:'day'}))story83Home()},v.stage===3?primary:'');
  }
  compactMore([['Прекратить историю',()=>{sheet('Прекратить историю?');para('Вклады и настройки управляющих сохранятся.');add('Подтвердить',()=>op('abandon83'),primary);add('Отмена',story83Home)}]],'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 
 function story84Home(){
+ if(!Story69.can(S(),84))return tasks()
  const s=S(),v=M.story84View(s),x=v.entry,op=k=>{if(event('story449',k))story84Home()};
- if(!x){sheet('Наследие RELEXIA','Финал · Свободный мир');story631Render(s,84,'opening');para('Лекси: «Мы начинали с одного героя и одной мечты». Релекс: «Теперь докажи, что холдинг способен работать устойчиво».');para('30 дней отчётности · минимум 20 прибыльных · положительный суммарный результат. Награда '+fmt(v.reward)+'.');if(v.available)add('Начать финальный аудит',()=>op('start84'),primary);else add('Совет директоров',story83Home,primary);add('К сюжету',campaignHub);return;}
+ if(!x){sheet('Наследие RELEXIA','Выбор пути');story631Render(s,84,'opening');para('Лекси: «Мы начинали с одного героя и одной мечты». Релекс: «Теперь докажи, что холдинг способен работать устойчиво».');para('30 дней отчётности · минимум 20 прибыльных · положительный суммарный результат. Награда '+fmt(v.reward)+'.');if(v.available)add('Начать финальный аудит',()=>op('start84'),primary);else add('Совет директоров',story83Home,primary);add('К делам',campaignHub);return;}
  sheet('Наследие RELEXIA',x.done?'Кампания завершена':'Финальный аудит · '+x.proof.length+'/'+v.days);
  if(x.done){story631Render(s,84,'ending');
   const q=x.result;para('Релекс: «Ты создал собственную гостиничную компанию». Лекси: «Это не конец путешествия — теперь весь мир открыт».');
   para('Период: день '+q.first+' – '+q.last+' · гостиниц '+q.hotels+' · регионов '+q.regions);
   para('Результат договоров и комплекса '+fmt(q.net)+' · прибыльных дней '+q.profitable+'/30');
   para('Капитал до награды '+fmt(q.capital)+' · финальная награда '+fmt(x.paid));
-  add('Продолжить свободную игру',()=>close(),primary);add('Штаб холдинга',network547Board);add('К сюжету',campaignHub);return;
+  add('Продолжить свободную игру',()=>close(),primary);add('Штаб холдинга',network547Board);add('К делам',campaignHub);return;
  }
  const bar=el('progress');bar.max=v.days;bar.value=x.proof.length;bar.style.cssText='width:100%;accent-color:#fed177';rows.append(bar);
  para('Действующие гостиницы '+v.hotels.length+'/3 · регионы '+v.regions+'/2 · автоматическое управление '+v.delegated+'/2');
@@ -15791,68 +15772,33 @@ function story84Home(){
  else add('Закрыть игровые сутки',()=>{if(act({t:'day'}))story84Home()},primary);
  add('Штаб холдинга',network547Board);add('Бухгалтерия',accounting549Board);add('Капитал и обязательства',capitalBoard);add('Собственный комплекс',()=>dev61Detail(x.projectId));
  compactMore([['Прекратить аудит',()=>{sheet('Прекратить аудит?');para('Активы и все сделки сохранятся.');add('Подтвердить',()=>op('abandon84'),primary);add('Отмена',story84Home)}]],'Ещё');
- add('К сюжету',campaignHub);
+ add('К делам',campaignHub);
 }
 
-function personal632Board(){
- const s=S(),v=M.personal632View(s);
- sheet('Личная история',v.done+' / '+v.total+' эпизодов · Марина, Лекси и Релекс');
- const p=para('Доверие Марины: '+(v.trust>0?'+':'')+v.trust);p.dataset.personalStory='true';
- if(v.history.length){const latest=v.history.at(-1),result=para('Последствие последнего решения: '+latest.result);result.dataset.personalStoryResult=latest.id;}
- if(v.current){
-  para(v.current.title);para(v.current.scene);
-  for(const o of v.current.options)add(o.label,()=>{if(event('story449','personal632',{id:v.current.id,choice:o.id}))personal632Board()},'');
- }else if(v.locked){
-  para('Следующий эпизод: '+v.locked.title+'. Откроется после завершения главы '+(v.locked.chapter-72)+'.');
-  add('Продолжить основной сюжет',story72Continue,primary);
- }else{
-  const endings={friends:'Финал: рядом близкие люди. Марина доверяет тебе, и вы строите общие планы.',rebuild:'Финал: новый шанс. Отношения нельзя восстановить одним обещанием, но ты готов начать заново.',alone:'Финал: самостоятельное путешествие. Ты выбираешь свой путь, сохраняя память о встречах.'};
-  para(endings[v.ending]||'Личная история завершена.');
- }
- for(const x of [...v.history].reverse()){const z=el('details');z.className='rw441zone';const head=el('summary');head.textContent=x.title+' · день '+x.day;z.append(head);const a=el('p');a.textContent=x.label+' — '+x.result;z.append(a);rows.append(z);}
- add('К сюжету',campaignHub,primary);
-}
-function adventure633Board(){
- const s=S(),v=M.adventure633View(s),c=v.current;
- sheet('Приключения с Артёмом',v.done+' / '+v.total+' эпизодов · путешествия и дружба');
- const p=para('Доверие Артёма: '+v.friend+(Meetings681.met(s,'denis')?' · отношения с Денисом: '+v.rival:''));p.dataset.adventureStory='true';
- if(v.history.length)para('Последствие: '+v.history.at(-1).result);
- if(c){
-  para(c.title);
-  if(!c.ready){
-   para('Следующая встреча: '+M.life349Regions[c.region].name+' · сейчас: '+M.life349Regions[c.here].name);
-   if(c.travel?.ready)add('Поехать · '+M.life349Regions[c.region].name+' · '+fmt(c.travel.cost),()=>personalConfirm('Поездка',c.travel.cost,()=>{if(event('life349','travel',{to:c.region,mode:'bus'}))adventure633Board()},adventure633Board),primary);
-   else{para('Поездка недоступна сегодня. Проверь баланс, размещение и лимит поездок.');add('Следующий день',()=>{if(act({t:'day'}))adventure633Board()},primary);}
-  }else{
-   const p2=para(c.scene);p2.dataset.adventureEpisode=c.id;
-   for(const o of c.options)add(o.label,()=>{if(event('story449','adventure633',{id:c.id,choice:o.id}))adventure633Board()});
-  }
- }else{
-  const endings={team:'Финал: настоящая команда. Вы собираете общий альбом и планируете следующую поездку.',reconcile:'Финал: шанс на примирение. Доверие ещё предстоит восстановить.',solo:'Финал: свой маршрут. Ты продолжаешь путешествовать самостоятельно.'};
-  para(endings[v.ending]||'Приключение завершено.');
- }
- for(const x of [...v.history].reverse()){const z=el('details');z.className='rw441zone';const a=el('summary');a.textContent=x.title+' · '+M.life349Regions[x.region].name+' · день '+x.day;z.append(a);const p=el('p');p.textContent=x.label+' — '+x.result;z.append(p);rows.append(z);}
- add('К сюжету',campaignHub,primary);
-}
+function personal632Board(){legacy637('personal632')}
+function adventure633Board(){legacy637('adventure633')}
 function daily634Board(){
- const s=S(),v=M.daily634View(s),c=v.current;
- sheet('События жизни','День '+s.day+' · '+M.life349Regions[v.region].name+' · '+v.weather);
- const p=para('Знакомства и доверие: '+(v.connections>0?'+':'')+v.connections+' · встреч: '+v.total);p.dataset.dailyLife='true';
- if(v.history.length)para('Последнее событие: '+v.history.at(-1).result);
- if(v.contacts.length){
-  const details=el('details');details.className='rw441zone';const summary=el('summary');summary.textContent='Мои знакомые · '+v.contacts.length;details.append(summary);
-  for(const person of v.contacts){const p=el('p');p.textContent=person.name+' · '+M.life349Regions[person.region].name+' · доверие '+(person.trust>0?'+':'')+person.trust+' · встреч '+person.meetings;details.append(p);}
-  rows.append(details);
- }
+ const s=S(),v=M.daily634View(s),c=v.current,h=v.history.at(-1),region=c?.region||h?.region||v.region
+ const known=v.contacts.find(x=>x.region===region),id=c?.id||h?.id
+ const speech={festival:'Мы отмечаем праздник у моря. Присоединишься?',mountain:'Подскажешь, какая тропа ведёт к остановке?',city:'Я недавно здесь. Хочешь взглянуть на мои работы?',coast:'Поможешь нам прибрать берег?',market:'Моя семья торгует здесь много лет. Рассказать, с чего всё началось?',rain:'Ну и погода! Давно ты здесь?',invitation:'Знаю одно красивое место. Прогуляемся вечером?',conflict:'Мы никак не выберем маршрут. Поможешь решить?',reunion:'Давно не виделись! Есть время поболтать?',memory:'Помнишь наш разговор? Расскажи, как у тебя дела.'}
+ const happy=h?.delta>0,met=known&&known.metDay===s.day&&happy
+ const result=met?'Давай обменяемся номерами! Будем на связи.':happy?'Спасибо! До встречи!':h?.delta<0?'Мне неприятно это слышать.':'Хорошо, до встречи!'
+ sheet(c?.title||'После встречи')
+ const body=Inside68.cinema(rows,s,{place:({festival:3,rain:8,market:7,mountain:6,city:9})[id]||0,who:region,tag:known?.name||(id==='festival'?'Приглашение':'На прогулке'),lines:[c?speech[id]||c.scene:result],emotion:c?'smile':happy?'joy':h?.delta<0?'sad':'neutral'})
+ body.dataset.dailyLife='true'
  if(c){
-  para(c.title);const scene=para(c.scene);scene.dataset.dailyEncounter=c.id;
-  for(const o of c.options)add(o.label,()=>{if(event('story449','daily634',{id:c.id,choice:o.id}))daily634Board()});
- }else para('Сегодняшнее событие завершено. Новая встреча появится в следующий игровой день.');
- for(const x of v.history.slice(-7).reverse()){const z=el('details');z.className='rw441zone';const a=el('summary');a.textContent='День '+x.day+' · '+M.life349Regions[x.region].name+' · '+x.title;z.append(a);const p=el('p');p.textContent=x.label+' — '+x.result;z.append(p);rows.append(z);}
- add('К сюжету',campaignHub,primary);
+  body.dataset.dailyEncounter=c.id
+  c.options.forEach((o,i)=>{
+   const label=id==='festival'?(o.id==='join'?'Конечно, я с вами!':'В другой раз'):o.label
+   Inside68.reply(add(label,()=>{if(event('story449','daily634',{id:c.id,choice:o.id}))daily634Board()},'',false,body),i)
+  })
+ }else{
+  const note=el('div','q69-result');note.textContent=met?known.name+' теперь в контактах':h?.result||'';body.append(note)
+  Inside68.reply(add('Продолжить',tasks,'',false,body),0)
+  if(known)Inside68.reply(add('Контакты',()=>RW330.openApp('contacts'),'',false,body),2)
+ }
 }
-const chapterNames=['','Новая жизнь','Первые знакомства','Первые деньги','Курортная жизнь','Испытание дружбы','Большое путешествие','Любовь','Самостоятельность','Большие возможности','Чёрная полоса','Второй шанс','Большие амбиции','Цена успеха','Новое поколение','Наследие']
-const lastStory=15
+
 function storyHint(s,v){
  const d=s.foundation?.done||{},c=v.campaign.done
  if(!c){
@@ -15872,8 +15818,8 @@ function storyHint(s,v){
   if(v.available.some(e=>e.id==='money.receipt'))return 'Заработок в кошельке'
   if(v.available.some(e=>e.id==='money.clash'))return 'Смена или встреча?'
  }
- if(v.campaign.free)return '15/15 · Свободная игра'
- if(c===lastStory)return c+' из 15 глав'
+ if(v.campaign.free)return 'Мои планы'
+ if(c===v.campaign.total)return 'Мои планы'
  if(c>=9&&!v.available.some(e=>e.type==='main')){
   const z=s.foundation['stage'+(c+1)]?.proof||{}
   if(c===9)return z.work||z.cut||z.thrift||z.turn?'Итоги дня':'Проверить план'
@@ -15881,12 +15827,12 @@ function storyHint(s,v){
   if(c===11)return d['scale.site']?(z.after?'Закрыть день':'Время для себя или дела'):'Проверить проект'
  }
  if(c>=3)return v.available.find(e=>e.type==='main')?.title||'Выбрать занятие'
- return v.available.find(e=>e.type==='main')?.title||chapterNames[c+1]
+ return v.available.find(e=>e.type==='main')?.title||'Выбери занятие'
 }
 function storyTile(){
  const s=S(),v=M.foundationView(s),p=Object.values(v.promises).find(p=>p.status==='open')
  const unread=Meetings681.inbox(s,M).filter(a=>!a.read).length
- const line=(unread?'✉ '+unread+' · ':'')+(p? v.profiles[p.who].name+' до д. '+p.due:M.life349Regions[today().region].name+' · глава '+Math.min(lastStory,v.campaign.done+1))
+ const line=(unread?'✉ '+unread+' · ':'')+(p? v.profiles[p.who].name+' до д. '+p.due:v.campaign.free?'Сегодня':taskName69(v))
  return '<button data-a="lifeStory" style="position:absolute;bottom:2%;left:2.5%;width:55%;min-height:49px;display:grid;align-content:center;justify-items:start;text-align:left;background:#09253ff5;border:1px solid #d5b16a;border-radius:15px;color:#ffe1a3;padding:6px 10px;font:700 14px/1.2 Arial"><span>'+plain(storyHint(s,v))+'</span><small style="color:#e0f2ff;font-weight:400">'+plain(line)+'</small></button>'
 }
 function storyPhoto(path,alt){
@@ -15899,8 +15845,12 @@ function housing637(){
  if(M.life349Night(s)){para('Ночь уже оплачена. Второй раз платить не нужно.');add('Вернуться',lifeStory);return}
  const offer=(title,fee,path,note,t,kind,args={})=>{
   const pay=()=>{if(event(t,kind,args))lifeStory()}
-  add(title+' · '+fmt(fee),()=>{
-   sheet(title,note);storyPhoto(path,title)
+  const option=add(title+' · '+fmt(fee),()=>{
+   sheet(title,note)
+   if(t==='life349')Inside68.scene681(rows,prefs,x,s,{home:kind==='buyHome'||own?2:1,title:'Предпросмотр'})
+   else if(args.hotel&&sites[args.hotel]?.[5].front&&!path.startsWith('photos/')){
+    const cover=el('div','q69-hotel');cover.innerHTML=art(sites[args.hotel][5].front);rows.append(cover)
+   }else if(!args.hotel||path.startsWith('photos/'))storyPhoto(path,title)
    para('В кошельке '+fmt(s.cash)+' · стоимость '+fmt(fee))
    if(fee<=s.cash){
     para('После оплаты останется '+fmt(s.cash-fee))
@@ -15908,6 +15858,9 @@ function housing637(){
    }else{para('Не хватает '+fmt(fee-s.cash));add('Работа без брони',work)}
    add('Другие варианты',housing637)
   })
+  if(t==='life349')Inside68.preview681(option,prefs,x,{mode:'home',home:kind==='buyHome'||own?2:1})
+  else if(args.hotel&&sites[args.hotel]?.[5].front)Inside68.hotel(option,{name:title,status:fmt(fee)},art(sites[args.hotel][5].front))
+  else option.classList.add('q69-plain')
  }
  offer(own?'Моя квартира':'Арендованная квартира',cost,'art/coast.webp','Вид района · одна ночь без гостиничных услуг.','life349','sleep')
  if(!own)offer('Апартаменты · купить',q.buy,'art/coast.webp','Вид района · собственное жильё в регионе. Ночёвка оплачивается отдельно, '+fmt(q.use)+'.','life349','buyHome')
@@ -15937,11 +15890,20 @@ function walk637(){
  add('Гостиницы',pickHotel);add('Назад',lifeStory)
 }
 function legacy637(kind){
- const s=S(),ep=kind==='personal632'?M.personal632View(s).current:M.adventure633View(s).current
- if(!ep||ep.ready===false)return adventure633Board()
- sheet(ep.title,ep.scene)
- for(const o of ep.options)add(o.label,()=>{if(event('story449',kind,{id:ep.id,choice:o.id}))lifeStory()},primary)
- add('В другой раз',lifeStory)
+ const s=S(),personal=kind==='personal632',v=personal?M.personal632View(s):M.adventure633View(s),ep=v.current
+ if(!ep||!Story69.allow(s,{t:'story449',kind,id:ep.id}))return tasks()
+ if(ep.ready===false)return ride637(ep.region)
+ sheet(ep.title)
+ const lost=personal&&ep.id==='arrival'
+ const body=Inside68.cinema(rows,s,{place:personal?0:ep.region==='mountain'?6:10,who:personal?'marina':'artem',tag:personal?'Марина':'Артём',lines:[lost?'Прости, ты тут телефон не видел? Только что был в руке…':ep.scene],emotion:lost?'sad':'smile'})
+ for(const [i,o] of ep.options.entries())Inside68.reply(add(o.label,()=>{
+  if(!event('story449',kind,{id:ep.id,choice:o.id}))return
+  const now=S(),latest=(personal?M.personal632View(now):M.adventure633View(now)).history.at(-1)
+  sheet('После разговора')
+  const result=Inside68.cinema(rows,now,{place:0,who:personal?'marina':'artem',tag:lost?'Марина':ep.title,lines:[lost?(o.id==='help'?'Нашёлся! Спасибо. Давай обменяемся номерами?':'Понимаю. Поищу у скамейки…'):latest.result],emotion:lost?(o.id==='help'?'joy':'sad'):'smile'})
+  Inside68.reply(add('Продолжить',lifeStory,'',false,result),0)
+  if(lost)Inside68.reply(add('Контакты',()=>RW330.openApp('contacts'),'',false,result),2)
+ },'',false,body),i)
 }
 function statement637(s){
  const b=M.bank279Summary(s),f=M.storyFinance637(s),a=M.phone389Receipts(s)
@@ -15973,7 +15935,7 @@ const duties637={
  waiter:'Сбор заказов и подача к столикам',cook:'Ингредиенты и контроль выдачи',tech:'Приём и устранение неисправностей',
  manager:'Бюджет, расходы и проверка служб',sales:'Тариф и оформление предложения'
 }
-function jobs637(){
+function jobs637(selectRole){
  const s=S(),f=M.storyFinance637(s),r=today().region,x=M.personal399State(s)
  sheet('Работа рядом',M.life349Regions[r].name+' · '+fmt(s.cash)+' · одна оплачиваемая смена в сутки')
  if(!team())add('Вступить в команду бесплатно',()=>{if(event('journey330','choose',{path:'team'}))jobs637()},primary)
@@ -15982,17 +15944,20 @@ function jobs637(){
  else para('Энергия '+x.energy+' · сытость '+x.food+' · настроение '+x.mood)
  if(M.foundationView(s).available.some(e=>e.id==='money.interview'))add('Собеседование с Сергеем',()=>foundationBoard(false,'money.interview'),primary)
  add('Короткие поручения',gigs637)
- para('Практика доступна круглый год. Сезонные поручения сети дают премию за ту же смену. Для них вступи в команду.')
  for(const role of M.careers){
   const count=s.career.counts[role.id]||0,locked=role.id==='manager'&&!f.qualified
   const offers=Object.keys(M.econ229Data).map(k=>M.seasonWork53Quote(s,k,role.id)).filter(Boolean).sort((a,b)=>b.bonus-a.bonus)
   const title=(s.foundation?.live65?.business?.role===role.id?'Сергей рекомендует · ':'')+role.name+' · '+fmt(M.careerPay(s,role))
-  add(title+(locked?' · нужен опыт':offers.length?' · до +'+fmt(offers[0].bonus):''),()=>{
+  const vacancy=add(title+(locked?' · нужен опыт':offers.length?' · до +'+fmt(offers[0].bonus):''),()=>{
    sheet(title,role.location+' · '+duties637[role.id])
    const course=Object.values(M.personal399Courses).find(q=>q.roles.includes(role.id))
-   para('График · одна смена в выбранный день. Для подмены выбери поручение до начала работы.')
-   para('Профиль · '+course.name+'. '+(role.id==='manager'?'Нужны три смены в одной службе или курс управления.':'Практика без стажа. Подготовка повышает ставку.'))
-   para(M.careerRank(count)+' · смен '+count+'. Специалист с 3 смен (+10%), мастер с 8 (+25%).')
+   para(M.careerRank(count)+' · '+fmt(M.careerPay(s,role))+' за смену')
+   if(locked)para('Нужны три смены в одной службе или курс управления.')
+   const rules=el('details'),label=el('summary')
+   label.textContent='График и премии';rules.append(label)
+   const info=el('p')
+   info.textContent='Одна смена в день. Курс «'+course.name+'». С 3 смен +10%, с 8 смен +25%. Сезонное поручение выбирай до смены.'
+   rules.append(info);rows.append(rules)
    const active=s.seasonWork53?.day===s.day?s.seasonWork53:null,session=M.hotel519View(s)
    const start=(q,advanced=false)=>{
     if(!team()||done())return jobs637()
@@ -16005,7 +15970,7 @@ function jobs637(){
     }
     shift(role,true)
    }
-   if(!team())add('Вступить в команду',()=>{if(event('journey330','choose',{path:'team'}))jobs637()},primary)
+   if(!team())add('Вступить в команду',()=>{if(event('journey330','choose',{path:'team'}))jobs637(role.id)},primary)
    else if(locked)add('Курс управления',educationHub)
    else if(!done()){
     if(session&&session.role!==role.id)add('Сначала завершить начатую смену',()=>shift(M.careerRole(session.role)))
@@ -16021,6 +15986,7 @@ function jobs637(){
    }
    add('Все вакансии',jobs637);add('К истории',lifeStory)
   })
+  if(selectRole===role.id){vacancy.onclick();return}
  }
  add('Обучение',educationHub);add('К истории',lifeStory)
 }
@@ -16169,19 +16135,35 @@ function foundationBoard(pier=true,focus=''){
  const s=S(),v=M.foundationView(s);
  if(pier&&!Meetings681.pier(s))return lifeStory()
  const belongs=e=>e.id.startsWith('pier.')===pier;
- const options=v.available.filter(belongs),ch=Math.min(v.campaign.done+1,lastStory)
+ const options=v.available.filter(belongs),ch=Math.min(v.campaign.done+1,v.campaign.total)
  const urgent=options.find(e=>['friends.meet','friends.sorry','friends.birthday','money.clash'].includes(e.id))
  const workPriority=['money.receipt','money.after','money.interview','money.shift','money.clash','money.growth','money.extra','money.change'].map(id=>options.find(e=>e.id===id)).find(Boolean)
- const waiting=!pier&&ch>=10&&!focus&&!options.some(e=>e.type==='main')
- const current=waiting?null:options.find(e=>e.id===focus)||(ch>=4&&options.find(e=>e.chapter===ch&&e.type==='main'))||(ch>=4&&options.find(e=>e.chapter===ch))||urgent||options.find(e=>e.type==='main')||workPriority||options.find(e=>e.chapter===ch)||options[0]
- const available=pier?options:current?[current]:[];
- if(!pier)interface68.routes({[ch+' · '+chapterNames[ch]]:()=>foundationBoard(false,focus)})
- sheet(pier?'Встреча у причала':ch+' · '+chapterNames[ch],'День '+s.day+' · '+M.life349Regions[today().region].name+' · '+fmt(s.cash));
+ const current=options.find(e=>e.id===focus)||(ch<=3&&urgent)||options.find(e=>e.type==='main')||(ch===3&&workPriority)||(pier?options[0]:null)
+ const available=current?[current]:[]
+ const heading=pier?'Встреча у причала':current?.type==='main'||!current&&!v.campaign.free?taskName69(v):'Событие дня'
+ interface68.routes({[heading]:()=>foundationBoard(pier,focus)})
+ sheet(heading)
+ if(!pier&&!current&&ch===1){
+  const d=s.foundation?.done||{},night=!d['life.keys'],walk=!d['life.city']
+  const tomorrow=d['life.day']&&s.foundation.triggered.independent>=d['life.day'].day
+  const earning=night&&d['life.arrival']?.choice==='earn'&&!done()&&!careerTotal(s)
+  const primaryAction=earning?['Посмотреть вакансии',jobs637]:night?['Сравнить жильё',housing637]:walk?['Пойти на прогулку',walk637]:tomorrow?['Завершить день',endDay]:['Выбрать занятие',personalHub]
+  const last=v.history.findLast(h=>h.result&&h.day===s.day)
+  const body=Inside68.cinema(rows,s,{place:earning?2:night?1:0,tag:storyHint(s,v),lines:[last?.result||storyHint(s,v)]})
+  Inside68.reply(add(primaryAction[0],primaryAction[1],'',false,body),0)
+  if(earning)Inside68.reply(add('Найти жильё',housing637,'',false,body),2)
+  if(night)Inside68.reply(add('Прогулка по набережной',walk637,'',false,body),2)
+  if(!earning&&!done())Inside68.reply(add('Работа',jobs637,'',false,body),2)
+  if(!s.personal632?.arrival&&Story69.allow(s,{t:'story449',kind:'personal632',id:'arrival'}))Inside68.reply(add('На набережной ищут телефон',personal632Board,'',false,body),1)
+  for(const item of options)Inside68.reply(add(item.title,()=>foundationBoard(false,item.id),'',false,body),1)
+  if(!tomorrow)Inside68.reply(add('Завершить день',endDay,'',false,body),2)
+  return
+ }
  if(!pier&&ch>=4){
   const w=M.world359Today(s)
-  para(v.campaign.done+' из 15 глав · '+w.weatherName+' · '+w.temp+' °C'+(s.personal399?' · энергия '+s.personal399.energy:''))
-  if(v.campaign.done===lastStory){
-   para('15/15 · Кампания завершена. Свободная игра открыта. Встречи, работа, бизнес и поездки доступны.')
+  para(w.weatherName+' · '+w.temp+' °C'+(s.personal399?' · энергия '+s.personal399.energy:''))
+  if(v.campaign.done===v.campaign.total){
+   para('Встречи, работа, бизнес и поездки доступны.')
    if(s.foundation.outlook643){para('Твой финал · '+s.foundation.outlook643.title+' · день '+s.foundation.outlook643.day+'. Активы и обязательства сохранены.')}
    if(current?.chapter===6)para('Маршрут и расходы доступны ниже.')
    if(s.foundation.outlook640){
@@ -16195,7 +16177,7 @@ function foundationBoard(pier=true,focus=''){
   if(s.foundation.family642){const f=s.foundation.family642,p=f.person;para('Семья · '+({independent:'самостоятельная жизнь',partner:'партнёрство',married:'брак'}[f.status])+(f.partnerId&&f.status!=='independent'?' · '+v.profiles[f.partnerId].name:'')+(p?' · '+p.name+' · '+(p.kind==='mentor'?18:p.calendar65&&p.employment?18+Math.floor((s.day-p.since-3*(18-p.initialAge))/365):p.initialAge+Math.max(0,Math.floor((s.day-p.since)/3)))+' лет по игровой шкале · обучение '+p.education+'/100':''))}
   const loan=s.foundation.loan
   if(loan)para('Заём · '+v.profiles[loan.from].name+' · '+fmt(loan.amount)+(loan.repaid?' · возвращён в день '+loan.repaid:' · возврат в сообщениях с дня '+loan.due))
-  if(ch>=10&&v.campaign.done<lastStory){
+  if(ch>=10&&v.campaign.done<v.campaign.total){
    const f=s.foundation,t=f['stage'+ch],r=t?.proof||{},k=f.done['again.offer']?.choice||f.done['big.market'].choice
    const missing=!options.some(e=>e.type==='main')
    if(missing&&ch===10){
@@ -16313,8 +16295,7 @@ function foundationBoard(pier=true,focus=''){
   }
   title.dataset.foundation=e.id;title.dataset.variant=e.variant;
   const narrative=el('section','premium67dialogue');rows.append(narrative);narrative.dataset.scene68=e.id;
-  for(const line of e.lines.slice(0,2)){let p=el('p');p.textContent=line;narrative.append(p)}
-  if(e.lines.length>2){let detail=el('details');let summary=el('summary');summary.textContent='Подробнее';detail.append(summary);for(const line of e.lines.slice(2)){let p=el('p');p.textContent=line;detail.append(p)}narrative.append(detail)}
+  narrative.script69=e
   const ahead=e.chapter===6&&['wait','road'].includes(e.variant)
   if(ahead)tripLinks638(s,v,e)
   for(const o of e.options)add(o.label,()=>{
@@ -16411,52 +16392,37 @@ function foundationBoard(pier=true,focus=''){
    for(const e of more)add(e.title,()=>foundationBoard(false,e.id),'',false,list)
   }
  }
+ if(!current&&!pier&&ch===2){
+  const actions=Array.from(rows.querySelectorAll('button'))
+  const gallery=s.foundation.promises['friends.gallery']
+  const pending=gallery?.status==='open'
+  const go=actions.find(a=>/^(К маяку|Встреча ·|Маршрут ·)/.test(a.textContent))
+  const prompt=pending?'У маяка · день '+gallery.due:go?.textContent||'Мои планы'
+  const primary=go||actions.find(a=>a.textContent==='Завершить день')
+  rows.replaceChildren()
+  const body=Inside68.cinema(rows,s,{place:0,tag:prompt,lines:[last?.day===s.day&&last.result||(pending?'Марина ждёт у маяка в Адлере.':'Как проведёшь день?')]})
+  if(pending){const time=el('div','q69-terms');time.textContent='Выставка · Адлер · успей до конца дня '+gallery.due;body.append(time)}
+  if(primary)body.append(Inside68.reply(primary,0))
+  for(const a of actions)if(a!==primary)body.append(Inside68.reply(a,2))
+  Inside68.reply(add('Сообщения',()=>RW330.openApp('messages'),'',false,body),2)
+  return
+ }
  if(pier&&!available.length&&last)para(last.day===s.day&&['pier.meet','pier.shot'].includes(last.id)?'Завтра проверь сообщения в телефоне.':'Встреча завершена. Можно продолжить свободную игру.');
- if(story.length){
+ if(story.length&&!current){
   const d=el('details');d.className='rw441zone';d.style.background='#153454';d.style.color='#f2f7ff';const a=el('summary');a.textContent='История решений';d.append(a);
   for(const h of story.slice().reverse()){const p=el('p');p.textContent='День '+h.day+' · '+h.title+' — '+h.label+(h.result?' · '+h.result:'');d.append(p)}
   rows.append(d);
  }
  add('Сообщения',()=>{close();RW330.openApp('messages')});
  if(pier&&s.foundation?.done['life.plan'])add('Вернуться к встречам',lifeStory);
- add('К сюжету',campaignHub,primary);
+ add('К делам',campaignHub,primary);
 }
 window.addEventListener('rw-pier',()=>foundationBoard());
-function campaignHub(){
- const state=S(),tracks=Object.keys(M.story449Tracks).map(k=>M.story449View(state,k))
- const chapters=[
-  [73,'Новая жизнь',story73Home],[74,'Первое предприятие',story74Home],[75,'Борьба за клиентов',story75Home],
-  [76,'Первый кризис',story76Home],[77,'Первая гостиница',story77Home],[78,'Гостиничная сеть',story78Home],
-  [79,'Репутация сети',story79Home],[80,'Большие переговоры',story80Home],[81,'Девелопер',story81Home],
-  [82,'Гостиничная империя',story82Home],[83,'Совет директоров',story83Home],[84,'Наследие RELEXIA',story84Home]
- ]
- const entry=c=>state['campaign'+c[0]],completed=chapters.filter(c=>entry(c)?.done).length
- const finished=!!state.campaign84?.done,next=chapters.find(c=>entry(c)&&!entry(c).done)||chapters.find(c=>!entry(c)?.done)
- sheet('Сюжетная кампания',completed+' / '+chapters.length+' основных глав'+(finished?' · Кампания завершена':''))
- if(finished)add('Открыть итоги кампании',story84Home,primary)
- else add('Продолжить сюжет',next?next[2]:story72Continue,primary)
- const extra=M.foundationView?.(state)
- if(extra)add('Начало новой жизни · '+storyHint(state,extra),lifeStory,primary)
- if(extra)storyContacts681(state)
- add('События жизни',()=>daily634Board())
- for(const c of chapters)add((entry(c)?.done?'✓ ':!finished&&c===next?'→ ':'○ ')+c[1],c[2])
- add((state.campaign72?.done?'✓ ':'')+'Свой отель · отдельная история',story72Home)
- add('Путь к финалу',campaignRoad)
- add('Истории предпринимателя',saga60)
- const mentorCompleted=tracks.reduce((n,v)=>n+v.stage,0),mentorTotal=tracks.reduce((n,v)=>n+v.steps.length,0)
- para('Истории наставников: '+mentorCompleted+' / '+mentorTotal+' этапов')
- if(tracks.every(v=>v.done))para('Все три истории наставников завершены.')
- for(const v of tracks){
-  add(v.name+' · '+v.stage+' / '+v.steps.length+(v.done?' · завершено':''),()=>campaignTrack(v.id),'')
-  if(!v.done)para(v.steps[v.stage][0])
- }
- add('Путь к первому отелю',progress450Board)
- add('К заданиям',tasks)
-}
+function campaignHub(){tasks()}
 function campaignTrack(key){
  const v=M.story449View(S(),key)
  if(!v)return campaignHub()
- sheet(v.host+' · '+v.name,v.stage+' / '+v.steps.length)
+ sheet(v.host+' · '+v.name,'Шаг '+Math.min(v.stage+1,v.steps.length))
  if(!v.done)para(v.steps[v.stage][0])
  if(v.done)para('История завершена. Награда '+fmt(v.paid)+' уже получена.')
  else if(!v.active){
@@ -16490,6 +16456,9 @@ function campaignTrack(key){
     for(const k of hotels)add('Выбрать · '+M.econ229Data[k].name,()=>{if(event('story449','select',{id:key,hotel:k}))campaignTrack(key)},primary)
     if(!hotels.length)para('Сначала приобрети или арендуй гостиницу.')
     add('Управление гостиницами',hotelPortfolio)
+ if(Story69.can(s,72))add(s.campaign72?'Мой отель':'Свой отель',story72Home)
+ add('Мой рубеж',campaignRoad)
+ for(const k of Object.keys(M.story449Tracks)){const v=M.story449View(s,k);add(v.name,()=>campaignTrack(k))}
     add('Инвестиционный план',investmentBoard)
    }else if(v.stage===1){
     const k=v.target
@@ -17031,16 +17000,70 @@ function dev61Detail(k){
  add('Все участки',()=>dev61Hub(d.marketRegion))
 }
 
+function careerLinks69(s){
+ const actions=[['Мой рубеж',campaignRoad]]
+ if(Story69.can(s,72))actions.push([s.campaign72?'Мой отель':'Свой отель',story72Home])
+ for(const k of Object.keys(M.story449Tracks)){const v=M.story449View(s,k);actions.push([v.name,()=>campaignTrack(k)])}
+ compactMore(actions,'Поручения наставников')
+}
+function starter69(){
+ const s=S(),open=Story69.business(s),hasFirm=!!s.biz379?.firms?.length
+ sheet('Бизнес')
+ const body=Inside68.cinema(rows,s,{place:open?2:0,tag:'Капитал',lines:[fmt(s.cash)]})
+ const item=(t,fn,i=2)=>Inside68.reply(add(t,fn,'',false,body),i)
+ if(hasFirm){item('Мои предприятия',firmPortfolio,0);if(s.campaign73?.done)item('Дела сегодня',career69,1)}
+ else if(s.campaign73?.done)item('Обсудить своё дело',career69,0)
+ else item('Вакансии и смены',jobs637,0)
+ if(Story69.can(s,73)&&!s.campaign73?.done)item('Моя карьера',career69,1)
+ if(open&&!hasFirm)item('Сравнить предприятия',firmCompare)
+ item('Банк и платежи',money)
+ item('Капитал и обязательства',capitalBoard)
+ if(open){item('Бухгалтерия',accounting549Board);item('Истории предпринимателя',saga60)}
+ if(s.build289&&Object.keys(s.build289.projects||{}).length)item('Мои проекты',dev62Portfolio)
+ item('Купить землю',()=>dev61Hub())
+}
+function firstOffer69(s,v,hotel,idx=0){
+ const offers=hotel?v.choices:v.choices.filter(a=>a.available).sort((a,b)=>a.required-b.required)
+ if(hotel){
+  const rank=a=>(a.existing?8:0)+(sites[a.id]?.[5].front?4:0)+(a.required<=s.cash?2:0)+(M.network269Region(a.id)===today().region?1:0)
+  offers.sort((l,r)=>rank(r)-rank(l))
+ }
+ const a=offers[idx]
+ sheet(hotel?'Первая гостиница':'Первое предприятие')
+ if(a){
+  const facade=hotel&&sites[a.id]?.[5].front
+  let photo
+  if(facade){photo=el('div','q69-front');photo.innerHTML=art(facade)}
+  if(hotel&&!facade){photo=el('div','q69-location');photo.textContent=M.life349Regions[M.network269Region(a.id)]?.name||a.name}
+  const body=Inside68.cinema(rows,s,{photo,place:11,tag:a.name,lines:[a.existing?'Действующая аренда':(hotel?'Резерв с запасом 50 000 RC':'Старт с резервом')+' · '+fmt(a.required)]})
+  const line=el('div','q69-result')
+  line.textContent=(a.required>s.cash?'Не хватает '+fmt(a.required-s.cash)+' · ':'')+'За выполнение +'+fmt(v.reward)
+  body.append(line)
+  if(hotel&&!a.existing){
+   const costs=el('div','q69-terms')
+   costs.textContent='Вход '+fmt(a.entry)+' · прогноз за 30 дней '+fmt(a.net30)+'. Начать бесплатно. Проезд отдельно.'
+   body.append(costs)
+  }
+  const open=()=>{if(event('story449',hotel?'start77':'start74',hotel?{id:a.id}:{type:a.type,n:0}))hotel?story77Home():story74Home()}
+  Inside68.reply(add(hotel?'Начать осмотр':'Обсудить проект',open,'',false,body),0)
+  if(offers.length>1)Inside68.reply(add('Другой вариант',()=>firstOffer69(s,v,hotel,(idx+1)%offers.length),'',false,body),2)
+  if(hotel)add('Сравнить условия',hotelPortfolio)
+ }else para('Нет свободных предложений в этом районе.')
+ if(!hotel)for(const f of v.existing)add(f.name+' · '+M.life349Regions[f.region].name,()=>{if(event('story449','start74',{type:f.type,n:f.n}))story74Home()})
+}
+
 function businessHub(){
+ if(!Story69.hotels(S()))return starter69()
  const s=S(),contracts=Object.values(M.econ229State(s).contracts).filter(c=>!c.term||s.day<c.start+c.term),firms=M.biz379State(s)?.firms||[]
  sheet('Бизнес','День '+s.day+' · Кошелёк '+fmt(s.cash))
  para('Договоров: '+contracts.length+' · Предприятий работают: '+firms.filter(f=>f.active).length+' / '+firms.length)
  add('Штаб и сеть отелей',network547Board,contracts.length?primary:'')
  add('Управление гостиницами',hotelPortfolio)
+ careerLinks69(s)
  add('Мои предприятия',firmPortfolio)
  add('Капитал и обязательства',capitalBoard)
  add('Бухгалтерия сети',accounting549Board)
- add('Текущая глава',story72Continue)
+ add('Дела на сегодня',story72Continue)
  add('Завершить игровые сутки',endDay)
  add('Купить землю',()=>dev61Hub(),!contracts.length?primary:'')
  add('Строительство',()=>dev62Portfolio())
@@ -17050,7 +17073,7 @@ function businessHub(){
  const summary=el('summary');summary.textContent='Ещё · развитие и инвестиции';more.append(summary)
  const group=el('div');group.style.cssText='display:grid;gap:8px;margin-top:8px';more.append(group);rows.append(more)
  for(const [label,fn] of [
-  ['Купить или арендовать гостиницу',hotelPortfolio],['Гостиничный портфель RELEXIA',dev69Network],['Сравнить предприятия',firmCompare],['Выбрать сезон аренды',()=>seasonalLeaseBoard()],['Инвестиционный план',investmentBoard],['Строительство Островского',()=>enter('ostrovsky')],['Все гостиницы и курорты',allDestinations],['Персонал и карьера',people],['Путь к первому отелю',progress450Board],['Сюжетная кампания',campaignHub]
+  ['Купить или арендовать гостиницу',hotelPortfolio],['Гостиничный портфель RELEXIA',dev69Network],['Сравнить предприятия',firmCompare],['Выбрать сезон аренды',()=>seasonalLeaseBoard()],['Инвестиционный план',investmentBoard],['Строительство Островского',()=>enter('ostrovsky')],['Все гостиницы и курорты',allDestinations],['Персонал и карьера',people],['Путь к первому отелю',progress450Board],['Мои дела',campaignHub]
  ])add(label,fn,'',false,group)
 }
 // All amounts come from existing domain models. Never add predicted cash to the wallet.
@@ -17223,7 +17246,7 @@ function firmManage(n){
  if(b.active&&(d.field||b.type==='clean')&&b.contractEnd<=s.day)add('Внешний договор на 90 суток · 5 000 RC',()=>personalConfirm('Внешний договор',5000,()=>{event('biz379','contract',{n});firmManage(n)},()=>firmManage(n)),'',s.cash<5000)
  if(b.contractEnd>s.day)para('Внешний договор действует до дня '+b.contractEnd)
  add('Сотрудники · '+(b.staff75?'1':'0'),()=>story75Personnel(n))
- if(M.story75View(s).entry?.n===n&&!M.story75View(s).entry.done)add('К сюжету',story75Home)
+ if(M.story75View(s).entry?.n===n&&!M.story75View(s).entry.done)add('К делам',story75Home)
  if(M.story76View(s).entry?.n===n&&!M.story76View(s).entry.done)add('К кризису',story76Home)
  add('Истории предпринимателя',saga60)
  const locked=!!b.hotel||b.contractEnd>s.day
@@ -17266,7 +17289,7 @@ function roomStep(offset){
  const flags=roomFlags(id)
  show(id,'room',flags[(flags.findIndex(f=>f.id===currentRoom.id)+offset+flags.length)%flags.length].id)
 }
-interface68.routes({'Герой':profile,'Гардероб':wardrobeHub,'Гараж и транспорт':garageHub,'Обучение и навыки':educationHub,'Жильё':housingHub,'Карьера и смены':careerHub,'Личная жизнь':private68,'Личный распорядок':personalHub,'Меню':dashboard,'Настройки':settings68,'Задание на сегодня':tasks,'Сюжетная кампания':campaignHub,'Бизнес':businessHub,'Работа рядом':jobs637,'Работа':todayWork,'Встреча у причала':()=>foundationBoard(),'Изображение':options50,'Мои предприятия':firmPortfolio,'Финансы':money,'Апартаменты':property,'Сохранение и перенос':saveHub,'Личная история':personal632Board,'События жизни':daily634Board,'Приключения с Артёмом':adventure633Board,'Персонаж':look,'Купить землю':()=>dev61Hub()})
+interface68.routes({'Герой':profile,'Гардероб':wardrobeHub,'Гараж и транспорт':garageHub,'Обучение и навыки':educationHub,'Жильё':housingHub,'Карьера и смены':careerHub,'Личная жизнь':private68,'Личный распорядок':personalHub,'Меню':dashboard,'Настройки':settings68,'Задание на сегодня':tasks,'Мои дела':campaignHub,'Бизнес':businessHub,'Работа рядом':jobs637,'Работа':todayWork,'Встреча у причала':()=>foundationBoard(),'Изображение':options50,'Мои предприятия':firmPortfolio,'Финансы':money,'Апартаменты':property,'Сохранение и перенос':saveHub,'Личная история':personal632Board,'События жизни':daily634Board,'Приключения с Артёмом':adventure633Board,'Персонаж':look,'Купить землю':()=>dev61Hub()})
 const actions={
  ...ost.actions,
  wingPrev:()=>selectWing(wing<2?5:wing-1),wingNext:()=>selectWing(wing%5+1),wingAll:()=>selectWing(wing?0:1),

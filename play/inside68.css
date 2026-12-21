@@ -297,3 +297,6 @@ body.rw57ledger #rw229main .u-ledger .u-art{height:74px;margin-bottom:6px}
 #rw389dialog#rw389dialog .social65>button{display:block;margin:6px 0!important}
 #rw389dialog#rw389dialog .social65>.r-portrait+strong{display:inline}
 
+#isle#isle .sheet.ui68 .u-stage button.r-drive{position:absolute;z-index:3;bottom:6px;right:6px;background:#153653ee!important;color:white!important;border-radius:20px!important;padding:5px 8px!important;width:auto!important;font-size:11px!important;display:flex;align-items:center;gap:4px;min-height:34px!important}
+#isle#isle .sheet.ui68 .u-stage button.r-drive .u-icon{width:17px;height:17px}
+#isle#isle .sheet.ui68 .r-home{max-width:49%;overflow-wrap:anywhere}

@@ -14,12 +14,17 @@ for(const key of fs.readdirSync(dir,{recursive:true})){
 // with the same window and origin checks used by the network build.
 let atlas=''
 if(fs.existsSync(path.join(dir,'map.html'))){
+ // In a local file the browser serializes the origin of the srcdoc frame
+ // as "null" or "file://". Keep the strict source-window checks both ways.
+ const target="(window.origin==='null'||window.origin==='file://')?'*':window.origin"
+ const mismatch="(e.origin!==window.origin&&!(['null','file://'].includes(window.origin)&&['null','file://'].includes(e.origin)))"
  atlas=read('map.html').toString()
   .replace('<script src="map-data.js"></script>',()=>'<script>'+read('map-data.js')+'<'+ '/script>')
-  .replaceAll(',location.origin)',",location.origin==='null'?'*':location.origin)")
-  .replaceAll('e.origin!==location.origin',"e.origin!==window.parent.location.origin")
+  .replaceAll(',location.origin)',','+target+')')
+  .replaceAll('e.origin!==location.origin',mismatch)
  html=html.replace("if(!atlasFrame.getAttribute('src'))atlasFrame.src='map.html'","if(!atlasFrame.srcdoc)atlasFrame.srcdoc=window.rwPackedAtlas()")
-   .replace('state:atlasState()},location.origin)',"state:atlasState()},location.origin==='null'?'*':location.origin)")
+   .replace('state:atlasState()},location.origin)','state:atlasState()},'+target+')')
+   .replace('e.source!==atlasFrame.contentWindow||e.origin!==location.origin','e.source!==atlasFrame.contentWindow||'+mismatch)
    .replace("picture.style.background='url(photos/'+(e.id==='dark.audit'?'hall':'front')+'.webp) center/cover'", "picture.style.background='var(--offline-photos-'+(e.id==='dark.audit'?'hall':'front')+'-webp) center/cover'")
    .replace("picture.style.background='url(photos/'+(room?'standard':'front')+'.webp) center/cover'", "picture.style.background='var(--offline-photos-'+(room?'standard':'front')+'-webp) center/cover'")
 }

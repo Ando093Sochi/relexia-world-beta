@@ -82,7 +82,7 @@ function fold(rows,list,label='Подробнее'){
 // relationship, account, job or unlocked action.
 const cast={
  marina:{sex:1,face:2,age:27,style:3,hair:1,freckles:1,eyes:2,iris:2,brows:1,lips:2,weight:62,height:169,muscle:12,extra:2,outfit:1,dress:1,topColor:'#df5049'},
- artem:{age:29,style:1,face:0,eyes:1,iris:1,beard:1,weight:72,height:182,muscle:37,outfit:0,topColor:'#dc7823',camera:true},
+ artem:{age:29,style:1,hair:1,face:2,eyes:1,iris:1,glasses:1,brows:1,nose:2,freckles:1,weight:64,height:185,muscle:20,outfit:0,topColor:'#d46825',pantsColor:'#3c4d48',shoe:1,camera:true},
  denis:{age:32,style:4,hair:3,face:2,skin:2,eyes:2,iris:4,beard:2,brows:2,weight:90,height:188,muscle:86,outfit:2,topColor:'#2b5259'},
  anna:{sex:1,age:25,style:5,hair:3,face:1,freckles:1,skin:0,iris:5,eyes:0,brows:1,glasses:2,weight:80,height:164,muscle:23,extra:2,outfit:0,topColor:'#8a4cba',pantsColor:'#233858'},
  max:{age:34,style:4,face:1,hair:2,skin:1,eyes:1,iris:3,brows:2,nose:2,weight:109,height:185,muscle:73,moustache:2,cap:1,outfit:0,topColor:'#31776b',pantsColor:'#444c62'},
@@ -474,6 +474,13 @@ function restore(v){
  if(out.extra===1){out.extra=0;out.glasses=3}
  return out
 }
+function costume(hero,life){
+ const item={...hero}
+ if(life.outfit!=='beach'||!life.clothes?.includes('beach'))item.cap=item.dress=0
+ if(life.outfit!=='sport'||!life.clothes?.includes('sport'))item.jacket=0
+ if(life.outfit!=='formal'||!life.clothes?.includes('formal'))item.watch=0
+ return item
+}
 function actor(prefs,life){
  const a=restore(prefs.avatar68)||{...defaults,skin:[1,2,3,0][prefs.look[0]],hair:prefs.look[1],weight:[73,82,111,142][prefs.build]||76,muscle:prefs.build===0?61:27}
  a.outfit=Math.max(0,['basic','beach','sport','formal'].indexOf(life.outfit))
@@ -486,7 +493,8 @@ function stage(){
 }
 function residence(life,s){
  if(life.homes.includes(life.region))return life.repairs?.[life.region]?.furnished?3:2
- return life.homeDay===s.day||s.journey330?.lastStay?.day===s.day?1:0
+ const stay=s.journey330?.lastStay
+ return life.homeDay===s.day||(stay?.day===s.day&&RW39.network269Region(stay.hotel)===life.region)?1:0
 }
 function feelings(s){
  const x=s.personal399
@@ -504,7 +512,7 @@ function reaction(s,life){
  const last=previous;previous=now
  if(!last||last.day>s.day)return 'hello'
  if(now.region!==last.region)return 'walk'
- if(now.bought!==last.bought&&now.cash<=last.cash)return 'purchase'
+ if(now.bought!==last.bought&&now.cash<last.cash)return 'purchase'
  if(now.cash>last.cash)return 'money'
  return ''
 }
@@ -516,7 +524,8 @@ function scene681(rows,prefs,life,s,view={}){
  const hero=actor(prefs,life)
  const home=residence(life,s)
  const mountain=!home&&['armenia','mountain'].includes(life.region)
- const scene={home,car:life.car?.id,emotion:feelings(s)[0],mountain,...view}
+ const denied=!!rows.querySelector(':scope>button:disabled')&&!!view.title&&['Примерка','Предпросмотр'].includes(view.title)
+ const scene={home,car:life.car?.id,emotion:feelings(s)[0],mountain,...(denied?{action:'fail'}:{}),...view}
  zone.model={hero,view:scene}
  Studio68.show(zone,hero,pal,false,scene)
  return zone
@@ -555,7 +564,13 @@ function profile(rows,prefs,life,s){
   n.prepend(icon(k));n.setAttribute('aria-label',name+' '+s.personal399[key]+' из 100');status.append(n)
  }
  else status.append(el('span','','День '+s.day))
- const tag=el('span','r-home',['На прогулке','Ночь оплачена','Своё жильё','Дом обустроен'][home])
+ const stay=s.journey330?.lastStay
+ const hotel=home===1&&stay?.day===s.day&&RW39.econ229Data[stay.hotel]?.name
+ const tag=el('span','r-home',hotel||['На прогулке','Ночь оплачена','Своё жильё','Дом обустроен'][home])
+ if(life.car){
+  const ride=btn(RW39.life349Cars[life.car.id].name.replace('Городской автомобиль','Городской'),()=>scene.querySelector('[data-pick=car]').click(),'r-drive')
+  ride.prepend(icon('ride'));scene.append(ride)
+ }
  tag.prepend(icon(home?'home':'map'));scene.append(tag)
  banner.append(status)
 }
@@ -566,7 +581,9 @@ function lifePanel(rows,M,s,paras,by){
  const title=rows.closest('.sheet').querySelector('.head h2')
  title.textContent='Моя жизнь'
  const info=el('span','r-info'),money=el('strong','r-money',balance)
- info.append(el('strong','',name),el('span','',region+' · '+level))
+ const portfolio=Object.values(M.econ229State(s).contracts).filter(c=>(!c.term||s.day<c.start+c.term)&&c.mode!=='units')
+ const job=s.career.role&&M.careerRole(s.career.role)?.name
+ info.append(el('strong','',name),el('span','',region+' · '+(portfolio.length?'Отели '+portfolio.length:job||level)))
  money.prepend(el('i','', 'RC'));money.lastChild.textContent=balance.replace(/\s*RC$/,'')
  meta.append(info,money)
  paras.forEach(n=>n.remove());rows.prepend(x)
@@ -723,13 +740,6 @@ const pieces=[
  ['Украшения',0,{extra:3},true],['Кепка',1,{cap:1},true]
 ]
 let styling=null
-function costume(hero,life){
- const item={...hero}
- if(life.outfit!=='beach'||!life.clothes?.includes('beach'))item.cap=item.dress=0
- if(life.outfit!=='sport'||!life.clothes?.includes('sport'))item.jacket=0
- if(life.outfit!=='formal'||!life.clothes?.includes('formal'))item.watch=0
- return item
-}
 function catalog(rows,title,M,s,by){
  const wear=title==='Гардероб',car=title==='Гараж и транспорт',life=M.life349State(s)
  const details=el('details','r-catalog')

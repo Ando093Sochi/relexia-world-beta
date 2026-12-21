@@ -263,7 +263,8 @@ function legs(p,a,col,b,m){
  const x=h*.54+7+fit*3,z=x*.89
  // Continuous pelvic yoke prevents seams when the legs articulate.
  path(`M${-h+6} 232Q${-h-5} 252 ${-h+3} 277L-3 273Q0 270 3 273L${h-3} 277Q${h+4} 253 ${h-6} 232Z`,pantsShade)
- for(const s of [-1,1])local(0,s===1?-3:0,s*m.stride+(s<0?.035:-.012),s,1,()=>{
+ for(const s of [-1,1])local(0,250+(s===1?-3:0),s*m.stride+(s<0?.035:-.012),s,1,()=>{
+  p.g.translate(s<0?8:3,-250)
   const foot=x+(s===-1?6:-4),hem=ankle-2,lift=Math.max(0,s*m.step)*11
   const bottom=hem-lift
   const ankleW=shorts?9+b.fat*4:k+1
@@ -432,10 +433,15 @@ function motion(time,action,still,phase){
   joy,talk,surprise:action==='surprise',calm:['neutral','tired'].includes(action),
   breath:-1.9*Math.sin(t*2.7),nod:-.034+Math.sin(t*1.7+phase)*.042+(talk?.035*Math.sin(t*9):0)+(action==='tired'?.11:0),
   pose:(.7+.3*Math.sin(t*1.35))*(1-wave),wave,waveTilt:Math.sin(t*12)*.32,
-  sway:Math.sin(t*1.8)*.04+walk*.16,step:walk,stride:walk*.075,bounce}
+  sway:Math.sin(t*1.8)*.04+walk*.16,step:walk,stride:walk*.111,bounce}
 }
 function figure(p,a,x,feet,scale,time,action,still=false,flip=1,phase=0){
  const b=tailor(a),col=palette(a),m=motion(time,action,still,phase)
+ if(action==='fail'){
+  m.turn+=Math.sin(time*16)*Math.max(0,1.2-time)*4
+  m.nod+=.085
+ }
+ if(action==='walk')m.pose=.2+m.step*.2
  if(phase){
   m.pose=.14+.12*Math.cos(time*1.6)
   m.nod+=.063
@@ -492,11 +498,26 @@ function hit(zone,key,x,y,w,h){
  const b=zone.querySelector('[data-pick="'+key+'"]')
  if(b)for(const [key,value]of Object.entries({left:x,top:y,width:w,height:h}))b.style.setProperty(key,value+'px','important')
 }
+function reward(p,x,y,time,action){
+ if(time>2.05||!['money','purchase'].includes(action))return
+ const {g,local,oval,path}=p
+ for(let i=0;i<5;i++){
+  const t=(time-i*.14)/1.44
+  if(t<=0||t>=1)continue
+  const size=Math.sin(t*Math.PI)*(.65+.09*i)
+  local(x+(i%2?-1:1)*(45+t*44),y+17*i-84*t,Math.sin(t*5)*.24,size,size,()=>{
+   if(action==='money'){
+    oval(0,0,13,13,'#ffb535','#79401a',1.8);oval(0,0,10,10,'#ffe97b','#fff5a2',1.6)
+    g.font='900 11px system-ui';g.fillStyle='#885019';g.fillText('RC',-8,4)
+   }else path('M0-15Q3-2 12 0Q2 3 0 15Q-2 2-12 0Q-2-2 0-15Z','#ffe17b','#fffbdf',2)
+  })
+ }
+}
 function paint(c,a,view,images){
  const {mode='profile',home=0,car='',zoom=false,partner,emotion='smile'}=view
  const zone=c.parentNode,w=c.clientWidth,h=c.clientHeight
  if(!w||!h)return
- const d=clamp(window.devicePixelRatio,1.8,2.4)
+ const d=clamp(window.devicePixelRatio,1.6,2.15)
  c.width=Math.round(w*d);c.height=Math.round(h*d)
  const g=c.getContext('2d',{alpha:false})
  g.scale(c.width/w,c.height/h)
@@ -511,22 +532,22 @@ function paint(c,a,view,images){
  }else setting(pen(back),w,h,images[0],view.mountain&&!home?3:home,mode==='studio')
  if(!zoom&&car&&images[1]){
   const alone=mode==='car',cw=Math.min(w*(alone?.94:partner?.49:.66),h*(alone?1.18:.81))
-  const dx=alone?(w-cw)/2:w*.99-cw,dy=h*(partner?.68:.84)
+  const dx=alone||partner?(w-cw)/2:w*.99-cw,dy=h*(partner?.71:.84)
   motor(pen(back),images[1],car,dx,dy,cw)
-  hit(zone,'car',dx+cw*.23,dy-cw*.57,cw*.74,cw*.57)
+  hit(zone,'car',dx+cw*.28,dy-cw*.57,cw*(partner?.44:.71),cw*.57)
  }
  const b=tailor(a),extent=Math.max(b.shoulder+b.arm+19,b.waist+10)
  const feet=h*.949
- const scale=zoom?Math.min(h/169,w/144):Math.min(h/(489+b.leg*.45)*(partner?.88:1),w/(extent*(partner?4.3:car?3.45:2.28)))
- const x=zoom?.5*w:partner?.25*w:car?Math.max(.24*w,extent*scale):w*.5
+ const scale=zoom?Math.min(h/169,w/144):Math.min(h/(493+b.leg*.48)*(partner?car?.77:.88:1),w/(extent*(partner?4.3:car?3.45:2.28)))
+ const x=zoom?.5*w:partner?(car?.205:.25)*w:car?Math.max(.24*w,extent*scale):w*.5
  const y=zoom?Math.max((a.style===2?18:10)*scale,(h-149*scale)*.32)+(433+b.leg)*scale:feet
- const duo=partner?Math.min(h/551,w/355):0
+ const duo=partner?Math.min(h/(car?608:551),w/(car?415:355)):0,friendX=w*(car?.805:.73)
  if(!zoom){
   hit(zone,'home',0,h-46,Math.min(w*.43,134),46)
   hit(zone,'hero',Math.max(0,x-extent*scale),Math.max(0,y-(436+b.leg)*scale),extent*2*scale,(444+b.leg)*scale)
-  if(partner)hit(zone,'partner',w*.73-duo*76,feet-duo*438,duo*152,duo*438)
+  if(partner)hit(zone,'partner',friendX-duo*76,feet-duo*438,duo*152,duo*438)
   if(!['home','car'].includes(mode))shade(pen(back),x,y-4*scale,extent*1.03*scale,15*scale)
-  if(partner)shade(pen(back),w*.73,feet-6*duo,95*duo,17*duo)
+  if(partner)shade(pen(back),friendX,feet-6*duo,95*duo,17*duo)
  }
  const start=performance.now()
  function draw(now){
@@ -534,11 +555,12 @@ function paint(c,a,view,images){
   g.drawImage(staticLayer,0,0,w,h)
   if(!['car','home'].includes(mode)){
    const action=view.action&&sec<2.1?view.action:emotion
-   if(partner)figure(p,partner,w*.73,feet-3,duo,sec+.39,view.speaking&&sec%5<2?'talk':view.partnerEmotion||'smile',still,-1,2.8)
+   if(partner)figure(p,partner,friendX,feet-3,duo,sec+.39,view.speaking&&sec%5<2?'talk':view.partnerEmotion||'smile',still,-1,2.8)
    figure(p,a,x,y,scale,sec,view.speaking&&sec%5>2.65&&sec%5<4.2?'talk':action,mini||still)
-   c.dataset.emotion=action
+   if(!still)reward(p,x,feet-260*scale,sec,action)
+   if(c.dataset.emotion!==action)c.dataset.emotion=action
   }
-  c.dataset.ready='true';c.dataset.look=[a.sex,a.outfit,home,car].join(':')
+  if(!c.dataset.ready){c.dataset.ready='true';c.dataset.look=[a.sex,a.outfit,home,car].join(':')}
  }
  draw(start)
  if(!mini&&!still){
@@ -565,6 +587,7 @@ function show(zone,a,pal,zoom=false,options={}){
  const c=zone.querySelector('canvas'),view={...options,zoom}
  stop(c);delete c.dataset.ready
  const task={}
+ delete c.dataset.missing
  jobs.set(c,task)
  const mini=['thumb','portrait'].includes(view.mode)
  const sources=Promise.all([mini?null:load(view.atlas||(view.mountain&&!view.home?'interior':'riviera')),view.car?load('motors'):null])

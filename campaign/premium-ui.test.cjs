@@ -11,15 +11,22 @@ test('portrait editor keeps four body choices and valid persisted index',()=>{
  assert.deepEqual([undefined,null,-1,0,1,2,3,4,'3',NaN].map(normalize),[0,0,0,0,1,2,3,0,0,0]);
  assert.match(html,/prefs\.build=premiumBuild\(i\)/);
  assert.match(html,/prefs\.build=premiumBuild\(v\?\.build\)/);
- assert.match(html,/hero-portraits\.webp/);
- assert.equal(fs.readFileSync(path.join(root,'art','hero-portraits.webp')).subarray(8,12).toString(),'WEBP');
+ assert.match(html,/hero-portraits-hd\.webp/);
+ const portrait=fs.readFileSync(path.join(root,'art','hero-portraits-hd.webp'));
+ assert.equal(portrait.subarray(8,12).toString(),'WEBP');
+ assert.equal(portrait.subarray(12,16).toString(),'VP8 ');
+ assert.equal(portrait.readUInt16LE(26)&0x3fff,1536);
+ assert.equal(portrait.readUInt16LE(28)&0x3fff,1024);
+ assert.ok(portrait.length>100000,'HD sprite must not be a tiny thumbnail');
+ assert.match(html,/\.premium67portrait\{[^}]*aspect-ratio:3\/2/);
+ assert.match(html,/\.premium67mini\{[^}]*aspect-ratio:3\/2/);
 });
 test('existing avatar settings survive, photo choices do not touch the campaign',()=>{
  assert.match(html,/prefs\.look\[k\]=i;remember\(\);sync\(\)/);
  const editor=html.match(/function look\(\)\{[\s\S]*?\nfunction menu\(\)/)[0];
  assert.doesNotMatch(editor,/\bact\(|\bevent\(/);
  assert.doesNotMatch(editor,/Внешность хранится на этом устройстве/);
- assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),/\.\/art\/hero-portraits\.webp/);
+ assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),/\.\/art\/hero-portraits-hd\.webp/);
 });
 
 test('3D body profiles change torso shape without changing face or height',()=>{

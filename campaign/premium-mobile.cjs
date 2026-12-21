@@ -1,67 +1,84 @@
-const {chromium}=require('playwright-core');
-const assert=require('node:assert/strict');
-(async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:['--no-sandbox']});
+// Test the same mobile save, real panels and confirmations used by the public game.
+const {chromium}=require('playwright-core')
+const a=require('node:assert/strict')
+async function run(b,width,height){
+ const ctx=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true,serviceWorkers:'block'})
  try{
- for(const width of [320,360,390,430]){
-  const context=await browser.newContext({viewport:{width,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(process.env.MOBILE_URL,{waitUntil:'load',timeout:45000});
-  await page.locator('#rw330dialog[open] [data-choice=guest]').tap();
-  const before=await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash}));
-  await page.locator('#rwResort .user[data-a="profile"]').tap();
-  await page.locator('#isle .premium67profilePortrait').waitFor();
-  await page.locator('#isle .premium67profileCard').tap();
-  const editor=page.locator('#isle .premium67');
-  await editor.waitFor();
-  assert.equal(await editor.locator('.premium67builds button').count(),4);
-  const canvas=editor.locator('.premium67world');
-  const initial=await canvas.evaluate(c=>c.toDataURL());
-  await editor.getByRole('button',{name:'Очень крупный',exact:true}).tap();
-  assert.equal(await canvas.getAttribute('data-build'),'3');
-  assert.notEqual(await canvas.evaluate(c=>c.toDataURL()),initial,'visible in-world preview must change');
-  assert.equal(await editor.locator('.premium67portrait').getAttribute('data-build'),'3');
-  assert.equal(await editor.getByRole('button',{name:'Очень крупный',exact:true}).getAttribute('aria-pressed'),'true');
-  await editor.getByRole('button',{name:'Детали мира',exact:true}).tap();
-  await editor.getByRole('button',{name:'Одежда 6',exact:true}).tap();
-  assert.equal(await editor.getByRole('button',{name:'Одежда 6',exact:true}).getAttribute('aria-pressed'),'true');
-  await editor.getByRole('button',{name:'Сохранить',exact:true}).tap();
-  await page.reload({waitUntil:'load'});
-  await page.locator('#rwResort .user[data-a="profile"]').tap();
-  assert.equal(await page.locator('#isle .premium67profilePortrait').getAttribute('data-build'),'3');
-  await page.locator('#isle .premium67profileCard').tap();
-  await editor.waitFor();
-  assert.equal(await editor.locator('.premium67world').getAttribute('data-build'),'3');
-  assert.equal(await editor.locator('.premium67portrait').getAttribute('data-build'),'3');
-  assert.deepEqual(await page.evaluate(async()=>{const image=new Image();image.src=new URL('art/hero-portraits-hd.webp',location.href);await image.decode();return [image.naturalWidth,image.naturalHeight]}),[1536,1024]);
-  const portrait=editor.locator('.premium67portrait');
-  assert(await portrait.evaluate(e=>{const r=e.getBoundingClientRect();return Math.abs(r.width/r.height-1.5)<.04&&getComputedStyle(e).backgroundImage.includes('hero-portraits-hd.webp')}),'HD portrait must retain its native aspect ratio');
-  assert(await editor.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'editor has horizontal overflow');
-  assert.deepEqual(await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash})),before);
-  await page.locator('#isle #cancel43').tap();
-  await page.locator('#rwResort [data-a="menu"]').tap();
-  const menu=page.locator('#isle .premium67menu');
-  await menu.waitFor();
-  const quick=menu.locator('.premium67quick button');
-  assert.equal(await quick.count(),6);
-  assert.deepEqual(await quick.allTextContents(),['Купить землю','Сюжетная кампания','Персонаж','Смартфон','Перенос сохранения','Завершить день']);
-  assert.equal(await quick.locator('svg[aria-hidden="true"] path').count(),6);
-  assert.equal(new Set(await quick.locator('svg path').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')))).size,6);
-  assert(await quick.evaluateAll(buttons=>buttons.every(b=>b.getBoundingClientRect().height>=44)));
-  const groups=menu.locator('details');
-  assert.equal(await groups.count(),3);
-  assert(await groups.evaluateAll(nodes=>nodes.every(d=>!d.open)));
-  await menu.getByText('Бизнес и недвижимость',{exact:true}).tap();
-  assert.equal(await groups.first().evaluate(d=>d.open),true);
-  assert(await menu.getByRole('button',{name:'Штаб и сеть отелей',exact:true}).isVisible());
-  assert(await menu.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'menu has horizontal overflow');
-  await menu.getByText('Бизнес и недвижимость',{exact:true}).tap();
-  await menu.getByRole('button',{name:'Завершить день',exact:true}).tap();
-  await page.locator('#isle').getByRole('button',{name:'Завершить сутки',exact:true}).waitFor();
-  assert.deepEqual(await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash})),before);
-  assert.deepEqual(errors,[]);
-  await context.close();
-  console.log(width+'px: four portraits, compact menu icons and groups, day confirmation, no balance/day changes');
+ const p=await ctx.newPage(),errors=[]
+ p.setDefaultTimeout(28000)
+ p.on('pageerror',e=>errors.push(e.message))
+ const tap=async q=>p.locator(q).first().tap()
+ const title=async t=>{await p.waitForFunction(t=>document.querySelector('#sheetTitle').textContent===t&&!document.querySelector('#isle .scrim').hidden,t,{timeout:4800})}
+ const panel=p.locator('#isle .scrim')
+ const row=t=>panel.getByRole('button',{name:t,exact:typeof t==='string'}).first().tap()
+ const back=()=>tap('#isle .u-back')
+ const state=()=>p.evaluate(()=>RELEXIA50.snapshot())
+ const go=n=>tap('#rwResort [data-a="'+n+'"]')
+ const check=async (label,sel='#isle .sheet')=>{
+  await p.waitForTimeout(225)
+  const bad=await p.locator(sel).evaluate(x=>{
+   const a=x.getBoundingClientRect()
+   if(a.left< -1){let e=x,r=[];while(e){r.push([e.id,e.className,e.getBoundingClientRect().left,e.scrollLeft,e.scrollWidth,e.clientWidth]);e=e.parentElement}return [r]}
+   const bad=Array.from(x.querySelectorAll('button:not([hidden]),.u-cap,.u-grid,.rows,#rw389body,.u-fields')).filter(y=>y.clientWidth&&y.scrollWidth>y.clientWidth+2)
+   return [a.left>=-1,a.right<=innerWidth+1,a.bottom<=innerHeight+1,x.scrollWidth<=x.clientWidth+2,bad.map(y=>[y.className,y.innerText.slice(0,55)])]
+  })
+  a.deepEqual(bad,[true,true,true,true,[]],label+' '+JSON.stringify(bad)+' '+JSON.stringify(await p.locator(sel).boundingBox()))
  }
- }finally{await browser.close()}
-})().catch(err=>{console.error(err);process.exitCode=1;});
+ await p.goto(process.env.MOBILE_URL,{timeout:60000})
+ await tap('[data-choice=guest]')
+ const before=await state()
+ await go('menu');await title('Меню');await check('menu')
+ a.equal(await panel.locator('.premium67quick button').count(),6)
+ a.ok(await panel.locator('.premium67quick button').evaluateAll(bs=>bs.every(n=>n.getBoundingClientRect().height>=44)))
+ await tap('.premium67group summary')
+ await row('Штаб и сеть отелей');await back();await title('Меню')
+ a.ok(await panel.locator('details').first().evaluate(d=>d.open))
+ await row('Настройки');await row('Перенос сохранения');await row('Сохранить сейчас')
+ await back();await title('Настройки');await back();await title('Меню')
+ await row('Завершить день')
+ a.ok(await panel.getByRole('button',{name:'Завершить сутки',exact:true}).isVisible())
+ await back();await title('Меню');await row('Смартфон');await check('phone','#rw389dialog[open]')
+ a.equal(await p.locator('.p389grid button').count(),12)
+ for(const tab of ['messages','bank','stay','ride','delivery','map','property','work','business','news','wallet','personal']){
+  await tap('[data-phone=app-'+tab+']');await check(tab,'#rw389dialog[open]');await tap('#rw389dialog .u-back')
+ }
+ await tap('.u-dock button');a.ok(await p.locator('#rw389body details').first().evaluate(x=>x.open))
+ await tap('#rw389dialog .u-back');await tap('#rw389dialog .u-back');await title('Меню')
+ await tap('#cancel43');await go('business');await check('business')
+ await row('Управление гостиницами');await p.fill('[type=search][aria-label="Поиск гостиницы"]','Рица')
+ await tap('[data-hotel-result=ritsa]');await back();await title('Управление гостиницами')
+ a.equal(await panel.locator('input[type=search]').inputValue(),'Рица')
+ await back();await row('Купить землю');await tap('.rw71regions button:nth-child(2)');await tap('.rw71landcard button')
+ await back();a.equal(await panel.locator('.rw71regions [aria-pressed=true]').innerText(),'Сочи');await back();await title('Бизнес')
+ await tap('#cancel43');await go('tasks');await check('today');await tap('.u-lead');await check('opening')
+ await p.goBack();await title('Задание на сегодня')
+ await tap('#cancel43');await go('profile');await check('hero');await tap('.u-change')
+ await p.waitForFunction(()=>document.querySelector('.u-edit canvas')?.width>0&&document.querySelector('.u-stage small')?.textContent!=='Загружаем 3D…'&&window.BABYLON?.EngineStore.LastCreatedScene?.meshes?.length>10)
+ await check('editor')
+ await row('Женщина');await row('Скулы');await row('Тело')
+ await p.locator('[aria-label="Вес, кг"]').fill('137')
+ await row('Волосы');await row('Волны');await row('Стиль');await row('Очки');await row('Сохранить')
+ await title('Герой')
+ a.deepEqual([(await state()).day,(await state()).cash],[before.day,before.cash])
+ await row('Гардероб');await check('clothes');await row(/^Курортная/);await back();await title('Гардероб')
+ a.equal((await state()).cash,before.cash)
+ await row(/^Курортная/);await row(/^Подтвердить за/)
+ a.equal((await state()).cash,before.cash-1200);a.equal((await state()).life349.outfit,'beach')
+ await back();await title('Герой')
+ await row('Жильё');await row(/^Снять жильё/);await row(/^Подтвердить за/)
+ a.equal((await state()).cash,before.cash-2400)
+ await p.reload({timeout:60000});await go('profile');await tap('.u-change')
+ const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('rw50-look')).avatar68)
+ a.deepEqual([saved.sex,saved.face,saved.weight,saved.style,saved.extra],[1,2,137,1,1])
+ await row('Стиль');a.match(await panel.innerText(),/Курортная одежда/)
+ a.equal((await state()).cash,before.cash-2400);a.equal((await state()).life349.outfit,'beach')
+ a.deepEqual(errors,[])
+ console.log('PASS',width,height,'phone / stack / land / model / purchases / save')
+ }finally{await ctx.close()}
+}
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+ try{
+  for(const [w,h] of [[320,568],[360,740],[390,844],[412,915],[430,932]])if(!process.env.WIDTH||w===+process.env.WIDTH)await run(b,w,h)
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

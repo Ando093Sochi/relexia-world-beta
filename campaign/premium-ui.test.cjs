@@ -4,12 +4,13 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'..','play');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-test('portrait editor keeps four body choices and valid persisted index',()=>{
+const ui=fs.readFileSync(path.join(root,'inside68.js'),'utf8')
+test('3D editor retains all four legacy body profiles and validates old saves',()=>{
  assert.match(html,/function premiumBuild\(value\)/);
  const src=html.match(/function premiumBuild\(value\)\{[^\n]+\}/)[0];
  const normalize=Function(src+';return premiumBuild')();
  assert.deepEqual([undefined,null,-1,0,1,2,3,4,'3',NaN].map(normalize),[0,0,0,0,1,2,3,0,0,0]);
- assert.match(html,/prefs\.build=premiumBuild\(i\)/);
+ assert.match(ui,/prefs\.build=a\.weight>=128\?3:a\.weight>=100\?2:a\.muscle>=55\?0:1/);
  assert.match(html,/prefs\.build=premiumBuild\(v\?\.build\)/);
  assert.match(html,/hero-portraits-hd\.webp/);
  const portrait=fs.readFileSync(path.join(root,'art','hero-portraits-hd.webp'));
@@ -21,8 +22,16 @@ test('portrait editor keeps four body choices and valid persisted index',()=>{
  assert.match(html,/\.premium67portrait\{[^}]*aspect-ratio:3\/2/);
  assert.match(html,/\.premium67mini\{[^}]*aspect-ratio:3\/2/);
 });
-test('existing avatar settings survive, photo choices do not touch the campaign',()=>{
- assert.match(html,/prefs\.look\[k\]=i;remember\(\);sync\(\)/);
+test('existing avatar settings survive, editor choices do not touch the campaign',()=>{
+ assert.match(html,/prefs\.avatar68=Inside68\.restore\(v\?\.avatar68\)/);
+ assert.match(html,/remember\(\);sync\(\);premiumSyncPortrait\(\);interface68\.back\(\)/)
+ const factory=ui.slice(ui.indexOf('const defaults='),ui.indexOf('function stage()'))
+ const {actor,restore}=Function(factory+';return {actor,restore}')()
+ assert.equal(restore(null),null)
+ assert.equal(restore({sex:2,height:'170',age:6}).age,26)
+ assert.equal(actor({look:[1,0,1,1],build:3},{outfit:'basic'}).weight,142)
+ assert.equal(actor({avatar68:{outfit:3,sex:1,weight:135}},{outfit:'beach'}).outfit,1)
+ assert.doesNotMatch(ui.slice(ui.indexOf('function edit('),ui.indexOf('function phone(')),/\.act\(|dispatch\(/)
  const editor=html.match(/function look\(\)\{[\s\S]*?\nfunction menu\(\)/)[0];
  assert.doesNotMatch(editor,/\bact\(|\bevent\(/);
  assert.doesNotMatch(editor,/Внешность хранится на этом устройстве/);
@@ -80,5 +89,5 @@ test('body choice changes torso geometry in the actual 2D and 3D renderers witho
  assert.deepEqual(a.find(v=>v[1]===1.653),b.find(v=>v[1]===1.653),'same head geometry');
  assert.match(html,/bodyBuild:premiumBody67\(prefs.build\)/);
  assert.match(world,/person\(j.look,ex==='maid',false,'',ex==='maid','regular',j.bodyBuild\)/);
- assert.match(html,/a.dataset.build=String\(premiumBuild\(prefs.build\)\)/);
+ assert.match(html,/avatar\.dataset\.build=String\(premiumBuild\(prefs\.build\)\)/);
 });

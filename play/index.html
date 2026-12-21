@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-<head><script>
+<head><meta charset="utf-8"><link rel="stylesheet" href="inside68.css"><script src="avatar68.js"></script><script src="inside68.js"></script><script>
 const RW105=(()=>{
  let read=null,perform=null;const money=n=>n.toLocaleString('ru-RU')+' RC';
  const bind=(r,p)=>{read=r;perform=p};
@@ -11854,14 +11854,23 @@ function boot(){let main=document.querySelector('main'),b=btn('Экономик�
 </style>
 <script id="rw330ui">
 window.RW330=(()=>{const B=()=>RW109Bridge,M=RW39,$=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ru-RU')+' RC';let selected='ritsa',room='',message='',destination='central',mode='bus',lifeOpen=false;const node=(tag,t)=>{const a=document.createElement(tag);if(t!==undefined)a.textContent=t;return a};function btn(root,t,k,fn,disabled=false){const b=node('button',t);b.type='button';b.dataset.journey=k;b.disabled=disabled;b.onclick=fn;root.append(b);return b;}function action(kind,p={}){const ok=B().act({t:kind==='choose'?'journey330':kind.startsWith('life-')?'life349':kind.startsWith('world-')?'world359':kind.startsWith('social-')?'social369':kind.startsWith('biz-')?'biz379':kind.startsWith('personal-')?'personal399':'journey339',kind:kind.startsWith('life-')?kind.slice(5):kind.startsWith('world-')?kind.slice(6):kind.startsWith('social-')?kind.slice(7):kind.startsWith('biz-')?kind.slice(4):kind.startsWith('personal-')?kind.slice(9):kind,day:B().read().day,...p});message=ok?'Действие сохранено.':'Действие недоступно.';refresh();return ok;}function choose(path){if(action('choose',{path})){if($('rw330dialog').open)$('rw330dialog').close();if(path==='team')B().navigate('career');else $('rw330').scrollIntoView({block:'start'});}}function intro(){const s=B().read();$('rw330budget').textContent='Твой кошелёк: '+fmt(s.cash)+'. Проживание и развлечения платные. Без заработка деньги постепенно закончатся.';if(!$('rw330dialog').open)$('rw330dialog').showModal();}function freeLife(root,s){let x=M.life349State(s);root.append(node('h3','Свободная жизнь'));btn(root,lifeOpen?'Свернуть свободный мир':'Открыть свободный мир','life-panel',()=>{lifeOpen=!lifeOpen;refresh()});if(!lifeOpen)return;if(!s.life349){root.append(node('p','Начни путешествие: после включения выбирай гостиницу в регионе, где находишься. Работать можно в любой момент.'));btn(root,'Начать путешествие','life-start',()=>action('life-start'));return;}let box=node('div');box.className='jrow';root.append(node('b','Ты здесь: '+M.life349Regions[x.region].name),box);let sel=node('select');sel.dataset.journey='life-destination';sel.setAttribute('aria-label','Регион назначения');for(let [id,r] of Object.entries(M.life349Regions)){if(id===x.region)continue;let o=node('option',r.name);o.value=id;sel.append(o)}if(destination===x.region||!M.life349Regions[destination])destination=sel.options[0].value;sel.value=destination;sel.onchange=()=>{destination=sel.value;refresh()};box.append(sel);let tr=node('select');tr.dataset.journey='life-mode';tr.setAttribute('aria-label','Транспорт');for(let [id,n] of [['bus','Автобус'],['taxi','Такси / трансфер'],['car','Личная машина']]){let o=node('option',n);o.value=id;tr.append(o)}tr.value=mode;tr.onchange=()=>{mode=tr.value;refresh()};box.append(tr);let q=M.life349Travel(s,destination,mode);btn(box,'Поехать · '+fmt(q?.cost||0),'life-travel',()=>{if(action('life-travel',{to:destination,mode})){room='';refresh()}},!q?.ready);root.append(node('small',M.life349Night(s)?'Сегодня размещение уже оплачено. Новая поездка завтра.':'Одна межрегиональная поездка за сутки · расстояния и тарифы игровые.'));root.append(node('h4','Гараж'));if(x.car){let c=M.life349Cars[x.car.id];root.append(node('p',c.name+' · состояние '+x.car.condition+'% · пробег '+x.car.km+' игровых км'));btn(root,'Обслужить · '+fmt(c.service),'life-serviceCar',()=>action('life-serviceCar'),x.car.condition>=90||s.cash<c.service);btn(root,'Продать · '+fmt(Math.floor(c.price*.7*x.car.condition/100)),'life-sellCar',()=>action('life-sellCar'));}else for(let [id,c] of Object.entries(M.life349Cars))btn(root,'Купить: '+c.name+' · '+fmt(c.price),'life-car-'+id,()=>action('life-buyCar',{id}),s.cash<c.price);let h=M.life349Housing(s),own=x.homes.includes(x.region);root.append(node('h4','Личное жильё'),node('small','Собственных жилищ: '+x.homes.length+' · не приносит гостиничный доход.'));btn(root,own?'Жильё уже куплено':'Купить жильё · '+fmt(h.buy),'life-buyHome',()=>action('life-buyHome'),own||s.cash<h.buy);btn(root,(own?'Ночь дома':'Снять жильё на ночь')+' · '+fmt(own?h.use:h.rent),'life-sleep',()=>action('life-sleep'),M.life349Night(s)||s.cash<(own?h.use:h.rent));root.append(node('h4','Гардероб'));let profile=node('p','Твой образ: '+M.life349Clothes[x.outfit].name);profile.style.borderLeft='8px solid '+M.life349Clothes[x.outfit].color;profile.style.paddingLeft='8px';root.append(profile);let clothes=node('div');clothes.className='jrow';root.append(clothes);for(let [id,c] of Object.entries(M.life349Clothes))btn(clothes,c.name+(x.clothes.includes(id)?'':' · '+fmt(c.price)),'life-clothes-'+id,()=>action('life-clothes',{id}),x.outfit===id||(!x.clothes.includes(id)&&s.cash<c.price));root.append(node('h4','Прогулки и приключения'),node('p',M.life349Regions[x.region].spot));btn(root,'Гулять самостоятельно · 0 RC','life-walk',()=>action('life-explore',{kindOf:'walk'}),x.exploreDay===s.day);btn(root,'Экскурсия · 3 500 RC','life-tour',()=>action('life-explore',{kindOf:'tour'}),x.exploreDay===s.day||s.cash<3500);root.append(node('small','Коллекция маршрутов '+x.stamps.length+'/20 · Встречи с наставниками '+x.encounters.length+'/20 · Расходы '+fmt(x.spent)+' · Возврат от продажи '+fmt(x.received)));if(x.stamps.length){let d=node('details');d.append(node('summary','Паспорт путешественника'));for(let v of x.stamps){let [id,k]=v.split(':');d.append(node('p',M.life349Regions[id].name+' · '+(k==='walk'?'прогулка':'экскурсия')))}for(let v of x.encounters){let [host,id]=v.split(':');d.append(node('p',host+' · '+M.life349Regions[id].name))}root.append(d);}if(x.history.length)root.append(node('small','Последнее событие: '+x.history.at(-1).desc));}function dynamicWorld(root,s){root.append(node('h3','Календарь мира · 35'));if(!s.world359){root.append(node('small','Игровые праздники, погода, спрос и задания наставников. Не реальный прогноз.'));btn(root,'Включить динамический мир','world-start',()=>action('world-start'));return;}let w=M.world359Today(s),t=M.world359Task(s),x=s.world359;root.append(node('b',w.cal.date+'.'+String(w.cal.month).padStart(2,'0')+'.'+w.cal.year+' · '+M.life349Regions[w.region].name),node('p',w.weatherName+' · '+w.temp+' °C · спрос '+Math.round(w.demand*100)+'%'));if(w.event){root.append(node('p',w.event.name+' · до '+w.event.to+' числа'));let visited=x.visits.includes(w.cal.year+':'+w.event.id+':'+w.region);btn(root,visited?'Событие посещено':'Посетить · '+fmt(w.event.fee),'world-visit',()=>action('world-visit'),visited||x.visitDay===s.day||s.cash<w.event.fee);}else root.append(node('small','Сегодня нет фестиваля в этом регионе.'));if(w.offer)root.append(node('p','Горящее предложение: −'+w.offer+'% на свободные номера сторонних гостиниц.'));root.append(node('h4',t.host+' · поручение дня'),node('p',t.text+' · '+fmt(t.reward)));btn(root,t.claimed?'Награда получена':'Получить награду','world-daily',()=>action('world-daily'),!t.ready);root.append(node('small','Недельные поручения '+t.weekly+'/5'));btn(root,t.weekClaimed?'Недельная награда получена':'Недельная награда · 500 RC','world-weekly',()=>action('world-weekly'),t.weekly<5||t.weekClaimed);root.append(node('small','Посещено событий: '+x.visits.length+' · Награды '+fmt(x.earned)+' · Расходы '+fmt(x.spent)));}function socialWorld(root,s){root.append(node('h3','Знакомства и связи · 36'));if(!s.social369){root.append(node('small','Постоянные вымышленные персонажи каждого региона. Общение доступно и отдыхающим, и команде.'));btn(root,'Открыть знакомства','social-start',()=>action('social-start'));return;}const z=s.social369,p=M.social369View(s),region=p.region,act=(kind,extra={})=>action('social-'+kind,{region,...extra});root.append(node('b',p.name+' · '+p.role),node('p',p.trait+' · '+M.life349Regions[region].name));if(!p.met){btn(root,'Познакомиться','social-meet',()=>act('meet'));}else{root.append(node('p','Доверие '+p.trust+'/100 · '+(p.partner?'Деловой партнёр':p.friend?'Друг':'Знакомый')),node('small',p.question));for(let i=0;i<p.options.length;i++)btn(root,p.options[i],'social-talk-'+i,()=>act('talk',{answer:i}),!p.canTalk);root.append(node('p',p.done?'Просьба выполнена':p.accepted?p.mission+' · прогулка после дня принятия':p.mission+' · '+fmt(p.reward)));if(!p.accepted)btn(root,'Принять просьбу','social-accept',()=>act('accept'),!p.canAccept);else if(!p.done)btn(root,'Завершить просьбу','social-finish',()=>act('finish'),!p.canFinish);btn(root,p.invited?'Встреча состоялась':p.venue+' · '+fmt(p.fee),'social-invite',()=>act('invite'),!p.canInvite);let q=s.life349?M.life349Travel(s,p.to,'bus'):null;btn(root,p.trip?'Вместе путешествовали':'Совместная поездка · '+M.life349Regions[p.to].name+' · '+fmt(q?.cost||0),'social-trip',()=>act('trip',{mode:'bus'}),!p.canTrip||!q?.ready);btn(root,p.partner?'Деловой контакт установлен':'Стать деловыми партнёрами','social-partner',()=>act('partner'),!p.canPartner);root.append(node('small','Партнёрство: доверие 75+, выполненная просьба и участие в команде; исследование региона дешевле на 5 000 RC, если он доступен для тендеров.'));}root.append(node('h4','Контакты · '+Object.keys(z.contacts).length+'/10'));for(const [r,c] of Object.entries(z.contacts)){let a=M.social369People[r];root.append(node('small',a.name+' · '+M.life349Regions[r].name+' · '+c.trust+'/100'+(c.partner?' · партнёр':'')));}root.append(node('small','Награды '+fmt(z.earned)+' · Расходы '+fmt(z.spent)));if(z.history.length){let d=node('details');d.append(node('summary','История общения'));for(let h of z.history.slice(-12).reverse())d.append(node('p','День '+h.day+' · '+h.desc));root.append(d);}}let biz379Expanded=false;function bizWorld(root,s){root.append(node('h3','Предприятия и холдинг · 37'));btn(root,biz379Expanded?'Свернуть предприятия':'Открыть управление бизнесом','biz-panel',()=>{biz379Expanded=!biz379Expanded;refresh()});if(!biz379Expanded)return;let z=s.biz379,region=M.world359Today(s).region;if(!z){root.append(node('small','Вымышленные предприятия, ежедневная выручка и расходы. Открывать можно независимо от выбранного пути.'));btn(root,'Начать предпринимательство','biz-start',()=>action('biz-start'),!s.ownership258);return;}let act=(k,p={})=>action('biz-'+k,p);root.append(node('p','Регион: '+M.life349Regions[region].name+' · предприятий '+z.firms.length+'/12'),node('p','Выручка '+fmt(z.total.gross)+' · операционный результат '+fmt(z.total.net)+' · внутренняя экономия '+fmt(z.total.saving)),node('small','Вложения '+fmt(z.total.invested)+' · стоимость продажи портфеля '+fmt(M.biz379Value(s))+' · выручка от продажи предприятий '+fmt(z.total.exit)));for(let [type,d] of Object.entries(M.biz379Types)){btn(root,d.name+' · '+fmt(d.entry)+(s.balance419?' + резерв '+fmt(M.balance419Reserve(s,d)):''),'biz-open-'+type,()=>act('open',{type}),s.cash<d.entry+M.balance419Reserve(s,d)||z.firms.length>=12||z.firms.some(b=>b.region===region&&b.type===type));}for(let b of z.firms){let d=M.biz379Types[b.type],r=M.biz379Daily(s,b),q=node('div');q.className='jrow';root.append(node('h4','#'+b.n+' · '+d.name+' · '+M.life349Regions[b.region].name),node('p',(b.active?'Работает':'Приостановлено')+' · уровень '+b.level+' · '+r.retail+' розничных / '+r.contract+' договорных / '+r.internal.qty+' внутренних из '+r.cap),node('p','Прогноз: выручка '+fmt(r.gross)+' · себестоимость '+fmt(r.cost)+(s.balance419?' (в т.ч. накладные '+fmt(r.overhead)+')':'')+' · расходы '+fmt(r.fixed+r.marketing)+' · результат '+fmt(r.net)),node('small','Внутренняя экономия '+fmt(r.internal.saving)+' · накопленный результат '+fmt(b.earned)),q);for(let rate of [80,90,100,110,120])btn(q,rate+'%','biz-price-'+b.n+'-'+rate,()=>act('price',{n:b.n,rate}),rate===b.rate);btn(q,'Расширить · '+fmt(Math.ceil(d.entry*.65)),'biz-upgrade-'+b.n,()=>act('upgrade',{n:b.n}),b.level>=2||s.cash<Math.ceil(d.entry*.65)+Math.ceil(M.balance419Reserve(s,d)*1.65));btn(q,b.active?'Приостановить':'Возобновить','biz-pause-'+b.n,()=>act('pause',{n:b.n}),b.active&&(b.contractEnd>s.day||!!b.hotel));btn(q,'Реклама · 12 000 RC','biz-campaign-'+b.n,()=>act('campaign',{n:b.n}),!b.active||b.adsEnd>s.day||s.cash<12000);if(d.field||b.type==='clean')btn(q,b.contractEnd>s.day?'Договор до дня '+b.contractEnd:'Внешний договор · 5 000 RC','biz-contract-'+b.n,()=>act('contract',{n:b.n}),!b.active||b.contractEnd>s.day||s.cash<5000);if(b.hotel)btn(q,'Отключить поставку · '+M.econ229Data[b.hotel].name,'biz-unlink-'+b.n,()=>act('unlink',{n:b.n}));else if(d.field)for(let id of Object.keys(M.econ229Data).filter(id=>M.biz379Eligible(s,b,id)))btn(q,'Поставлять в '+M.econ229Data[id].name,'biz-link-'+b.n+'-'+id,()=>act('link',{n:b.n,hotel:id}),!b.active||z.firms.some(v=>v.hotel===id&&v.type===b.type));btn(q,'Продать · '+fmt(Math.floor(b.invested*.55)),'biz-sell-'+b.n,()=>act('sell',{n:b.n}),!!b.hotel||b.contractEnd>s.day);}root.append(node('small','Внутренняя поставка заменяет часть существующих гостиничных расходов; выручка самого предприятия не увеличивается. Внешние клиенты условные.'));}let phoneTab='home',phoneHotel='',phoneRoom='',phoneTo='central',phoneMode='taxi',phoneStatus='';const phoneApps=[['messages','💬','Сообщения'],['bank','💳','Банк'],['stay','🛎','Отели'],['ride','🚕','Такси'],['delivery','🛍','Услуги'],['map','🗺','Карта'],['property','🏢','Недвижимость'],['work','💼','Работа'],['business','📊','Бизнес'],['news','📰','Новости'],['wallet','🧾','Операции'],['personal','🌿','Моя жизнь']];
-function phone389Open(){let d=$('rw389dialog');if(!B().read().journey330?.path)return;phoneTab='home';phoneStatus='';if(!d.open)d.showModal();phoneRender();}
+const phone68=Inside68.phone({go:tab=>phoneGo(tab),close:()=>phoneClose(true),paint:tab=>{phoneTab=tab;phoneStatus='';phoneRender()}})
+function phone389Open(){phone68.reset();let d=$('rw389dialog');if(!B().read().journey330?.path)return;phoneTab='home';phoneStatus='';if(!d.open)d.showModal();phoneRender();}
 function phoneClose(back=false){let d=$('rw389dialog');if(d?.open)d.close();if(back)window.RW42?.phoneBack();else window.RW42?.clearPhone();}
-function phoneGo(tab){phoneTab=tab;phoneStatus='';phoneRender();$('rw389body').scrollTop=0;}
+function phoneGo(tab){phone68.visit(phoneTab,tab);phoneTab=tab;phoneStatus='';phoneRender();$('rw389body').scrollTop=0;}
 function phoneBtn(root,label,key,fn,disabled=false){let b=node('button',label);b.type='button';b.dataset.phone=key;b.disabled=disabled;b.onclick=fn;root.append(b);return b;}
 function phoneSelect(root,label,key,opts,val,fn){let a=node('label',label),sel=node('select');sel.dataset.phone=key;sel.setAttribute('aria-label',label);for(let [id,name] of opts){let o=node('option',name);o.value=id;sel.append(o)}sel.value=val;sel.disabled=!opts.length;sel.onchange=()=>{fn(sel.value);phoneRender()};a.append(sel);root.append(a);return sel;}
 function phoneAct(kind,p={}){let ok=action(kind,p);phoneStatus=ok?'Готово. Изменения сохранены.':'Операция недоступна.';phoneRender();return ok;}
 function phoneModel(t,kind,p={}){let ok=B().act({t,kind,day:B().read().day,...p});phoneStatus=ok?'Готово. Изменения сохранены.':'Операция недоступна.';refresh();phoneRender();return ok;}
-function phonePortal(tab,id){phoneClose();window.RW229.open(id,tab);}
+function phonePortal(tab,id){
+ if(!document.getElementById('rwResort')?.hidden&&RW42.isHome()){
+  const current=phoneTab,top=$('rw389body').scrollTop
+  phoneClose()
+  Inside68.afterOffice(()=>{RW330.openApp(current);$('rw389body').scrollTop=top})
+  document.body.classList.add('rw57ledger');RW42.leave()
+ }else phoneClose()
+ window.RW229.open(id,tab)
+}
 function phoneJump(key){phoneClose();let b=$('rw330').querySelector('[data-journey="'+key+'"]');if(b){b.scrollIntoView({block:'center'});b.focus({preventScroll:true});}}
 function personalWorld(root,s,button){let x=M.personal399State(s);root.append(node('h3','Моя жизнь · 39'));if(!s.personal399){root.append(node('p','Необязательный личный распорядок. Питание, отдых, спорт и обучение дают бонусы, но не блокируют работу или путешествия.'));button('Включить личный распорядок','personal-start',()=>action('personal-start'));return;}for(let [label,v] of [['Энергия',x.energy],['Сытость',x.food],['Настроение',x.mood]]){let r=node('div');r.className='p399stat';let a=node('span',label+' · '+v+'/100'),bar=node('progress');bar.max=100;bar.value=v;bar.setAttribute('aria-label',label);r.append(a,bar);root.append(r);}root.append(node('p','После закрытия суток энергия восстанавливается на '+(M.life349Night(s)?50:25)+' пунктов; питание −18. Оплаченное размещение учитывается автоматически.'),node('p','Бонус к оплате смены '+M.personal399Rate(s,s.career.role)+'% · заработано премий '+fmt(x.bonus)));for(let [id,a] of Object.entries(M.personal399Activities))button(a.name+' · '+(a.cost?fmt(a.cost):'бесплатно'),'personal-'+id,()=>action('personal-activity',{id}),M.personal399Used(s,a.slot)||s.cash<a.cost);root.append(node('h4','Обучение · один курс в сутки'));for(let id of Object.keys(M.personal399Courses)){let q=M.personal399Course(s,id);button(q.name+' · '+q.level+'/3'+(q.level<3?' · '+fmt(q.cost):' · завершено'),'personal-study-'+id,()=>action('personal-study',{id}),!q.ready);}root.append(node('h4','Личные достижения'));for(let a of M.personal399Achievements(s))root.append(node('small',(a.done?'✓ ':'○ ')+a.name));root.append(node('small','Расходы '+fmt(x.spent)+' · смен '+x.shifts+' · дней '+x.days));}
 function socialCards636(root,s,button){
@@ -12001,8 +12010,8 @@ else if(phoneTab==='work'){text(x.path==='team'?'Ты в команде Лекс
 else if(phoneTab==='business'){let z=s.biz379;text('Предприятий '+(z?.firms.length||0)+' · результат '+fmt(z?.total.net||0));if(z)for(let f of z.firms)text(M.biz379Types[f.type].name+' · '+fmt(f.earned));button('Управлять предприятиями','firms',()=>{phoneClose();biz379Expanded=true;refresh();phoneJump('biz-panel')});portal('Гостиничный портфель','hotel-portfolio','portfolio');portal('Управляющая компания','network','network');portal('Туризм','tour','tour');portal('Строительство','build','build');}
 else if(phoneTab==='news'){if(!s.world359)button('Включить динамический мир','world-start',()=>phoneAct('world-start'));text('Игровой прогноз · '+w.weatherName+' · '+w.temp+' °C');text(w.event?w.event.name+' · до '+w.event.to+' числа':'Сегодня нет фестиваля в регионе.');text('Спрос '+Math.round(w.demand*100)+'% · предложение '+w.offer+'%');if(s.world359&&w.event)button('Посетить · '+fmt(w.event.fee),'visit',()=>phoneAct('world-visit'),s.world359.visitDay===s.day||s.world359.visits.includes(w.cal.year+':'+w.event.id+':'+w.region)||s.cash<w.event.fee);text('Все события и погода вымышлены.','small');}
 else if(phoneTab==='wallet'){text('Последние 20 операций · общий кошелёк');for(let r of M.phone389Receipts(s)){let c=node('article');c.className='p389card';c.append(node('small','День '+r.day),node('p',r.desc),node('strong',(r.delta>=0?'+':'')+fmt(r.delta)));root.append(c);}}
-let status=node('p',phoneStatus);status.setAttribute('role','status');root.append(status);}
-function phoneBoot(){let d=node('dialog');d.id='rw389dialog';d.setAttribute('aria-labelledby','rw389name');let header=node('header'),info=node('div');info.append(node('small','RELEXIA WORLD · 65.9'));let title=node('h2','RELEXIA · смартфон');title.id='rw389name';let date=node('small');date.id='rw389date';let bal=node('strong');bal.id='rw389balance';info.append(title,date,bal);header.append(info);phoneBtn(header,'Закрыть','close',()=>phoneClose(true));d.addEventListener('cancel',e=>{e.preventDefault();phoneClose(true)});let body=node('div');body.id='rw389body';let footer=node('footer');phoneBtn(footer,'⌂ Главная','home',()=>phoneGo('home'));phoneBtn(footer,'💬 Сообщения','messages',()=>phoneGo('messages'));d.append(header,body,footer);document.body.append(d);}
+let status=node('p',phoneStatus);status.setAttribute('role','status');root.append(status);phone68.render(d,root,phoneTab,s,inbox,phoneApps);}
+function phoneBoot(){let d=node('dialog');d.id='rw389dialog';d.setAttribute('aria-labelledby','rw389name');let header=node('header'),info=node('div');info.append(node('small','RELEXIA WORLD · 65.9'));let title=node('h2','RELEXIA · смартфон');title.id='rw389name';let date=node('small');date.id='rw389date';let bal=node('strong');bal.id='rw389balance';info.append(title,date,bal);header.append(info);phoneBtn(header,'Закрыть','close',()=>phoneClose(true));d.addEventListener('cancel',e=>{e.preventDefault();phone68.back()});let body=node('div');body.id='rw389body';let footer=node('footer');phoneBtn(footer,'⌂ Главная','home',()=>phoneGo('home'));phoneBtn(footer,'💬 Сообщения','messages',()=>phoneGo('messages'));d.append(header,body,footer);document.body.append(d);}
 function refresh(){const root=$('rw330');if(!root)return;const s=B().read(),x=M.journey330State(s);root.replaceChildren(node('h2','Лекси и Релекс · твой путь'),node('p',!x?.path?'Познакомься с нашими хозяевами.':x.path==='team'?'Ты в команде! Выбирай рабочие поручения или отдыхай между сменами.':'Ты путешественник. Отдыхай, исследуй гостиницы и распоряжайся своим бюджетом.'));root.append(node('b','Кошелёк: '+fmt(s.cash)));if(s.balance419){let a=M.balance419Summary(s);root.append(node('small','Баланс 41.9 · 1 смена в сутки · подтверждённый доход за '+a.days+'/30 суток: '+fmt(a.income)+' · лимит платежей '+fmt(a.limit)));}else if(s.ownership258){root.append(node('small','Старые правила сохранены. Новый баланс изменяет будущие расходы бизнеса и условия новых кредитов, не пересчитывая прошлые сделки.'));btn(root,'Включить баланс 41.9','balance419',()=>{if(B().act({t:'balance419'}))refresh()});}const r=node('div');r.className='jrow';root.append(r);if(!x?.path)btn(r,'Познакомиться','intro',intro);else{btn(r,x.path==='team'?'Рабочие задания':'Вступить в команду','work',()=>x.path==='team'?B().navigate('career'):choose('team'));if(x.path==='team')btn(r,'Отправиться отдыхать','guest',()=>choose('guest'));btn(r,'Карта гостиниц','map',()=>B().navigate('map'));btn(r,'Поручения дня','tasks',()=>B().navigate('life'));}if(x?.path){let n=M.phone389Inbox(s).filter(a=>!a.read).length;btn(r,'📱 Смартфон'+(n?' · '+n+' новых':''),'phone',phone389Open);btn(r,'Моя жизнь','personal-panel',()=>{phone389Open();phoneGo('personal')});btn(r,'Сохранение и перенос','save',()=>{const p=$('rw54export').closest('details');if(p)p.open=true;$('rw54export').scrollIntoView({block:'center'});});const health=node('small',window.RW40Recovery?.blocked()?'Автозапись остановлена · скачай JSON':'Состояние локальной копии');health.className='rw98state';root.append(health);RW72.paint();dynamicWorld(root,s);socialWorld(root,s);bizWorld(root,s);freeLife(root,s);let j=M.journey339State(s);root.append(node('h3','Отдых и проживание'));const list=Object.keys(M.econ229Data).filter(id=>M.journey339Open(s,id)&&(!s.life349||M.network269Region(id)===s.life349.region));if(!list.includes(selected))selected=list[0];const select=node('select');select.setAttribute('aria-label','Гостиница для отдыха');select.dataset.journey='hotel';for(const id of list){let o=node('option',M.econ229Data[id].name+' · '+M.journey339Rooms(s,id).length+' свободно');o.value=id;select.append(o);}select.value=selected||'';select.onchange=()=>{selected=select.value;room='';refresh()};root.append(select);const rooms=selected?M.journey339Rooms(s,selected):[];if(!rooms.includes(room))room=rooms[0]||'';const pick=node('select');pick.dataset.journey='room';pick.setAttribute('aria-label','Свободный номер');for(let id of rooms){let o=node('option',id);o.value=id;pick.append(o);}pick.value=room;pick.onchange=()=>{room=pick.value;refresh()};let q=room?M.journey339Quote(s,selected,room):null,rr=node('div');rr.className='jrow';root.append(rr);rr.append(pick);btn(rr,'Оплатить ночь'+(q!==null?' · '+fmt(q):''),'stay',()=>action('roomStay',{hotel:selected,room}),q===null||q>s.cash||M.life349Night(s));root.append(node('small',x.lastStay?.day===s.day?'Сегодня оплачено: '+M.econ229Data[x.lastStay.hotel].name+' · '+(x.lastStay.room||'без номера (старое сохранение)')+'.':s.life349?.homeDay===s.day?'Сегодня оплачена ночь в личном жилье.':!rooms.length?'Нет доступных номеров. Для собственной гостиницы включи индивидуальный ресепшен.':q>s.cash?'Не хватает денег. Вступи в команду или выбери более доступную гостиницу.':'Выбери свободный номер на текущие сутки.'));root.append(node('small','Ночей: '+x.stays+' · Все личные расходы: '+fmt(x.spent)+' · Услуги: '+fmt(j.serviceSpend)));if(x.lastStay?.day===s.day&&x.lastStay.room){root.append(node('h3','Чем заняться сегодня'));let sr=node('div');sr.className='jrow';root.append(sr);for(let k of M.journey339Offers(s,x.lastStay.hotel)){let a=M.journey339Services[k];btn(sr,a.name+' · '+fmt(a.price),'service-'+k,()=>action('service',{service:k}),x.lastStay.services.includes(k)||s.cash<a.price);}root.append(node('small','Услуги соответствуют игровой модели объекта; оплачиваются как личные расходы.'));}if(x.path==='team'){root.append(node('h3','Поручения Лекси и Релекса'));root.append(node('small','Выполнено: '+j.missions+'/8 · Доверие Лекси: '+j.trust['Лекси']+' · Релекса: '+j.trust['Релекс']));let m=M.journey339Mission(s);if(m){root.append(node('b',m.host+' · '+m.title),node('p',m.ask),node('small','Награда '+fmt(m.pay)+' · Смены '+m.shiftsDone+'/'+m.shifts));if(!m.ready)root.append(node('small',j.missionDay===s.day?'Следующее поручение завтра.':'Выполни необходимое число рабочих смен.'));for(let i=0;i<m.options.length;i++)btn(root,m.options[i],'mission-'+i,()=>action('mission',{index:m.index,answer:i}),!m.ready);}else root.append(node('p','Все вводные поручения пройдены. Продолжай работать, отдыхать и развивать бизнес по своему выбору.'));btn(root,'Перейти к профессиям','career',()=>B().navigate('career'));}btn(root,'Следующие сутки','next',()=>{message=B().act({t:'day'})?'Наступили новые сутки.':'Не удалось закрыть сутки.';refresh()});}const status=node('p',message);status.setAttribute('role','status');root.append(status);phoneRender();window.RW42?.refresh();}function boot(){phoneBoot();const root=node('section');root.id='rw330';document.querySelector('main').prepend(root);$('rw330dialog').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>choose(b.dataset.choice));$('rw330dialog').addEventListener('cancel',e=>{if(!M.journey330State(B().read())?.path)e.preventDefault()});refresh();const x=M.journey330State(B().read());if(x&&!x.path)intro();}return {boot,refresh,openApp:tab=>{phone389Open();if($('rw389dialog').open)phoneGo(tab);}};})();RW330.boot();
 </script>
 
@@ -12248,17 +12257,18 @@ choices.forEach((b,i)=>{let guest=b.dataset.choice==='guest';b.innerHTML=icon(gu
 root.innerHTML='<canvas id="coast" tabindex="0" aria-label="Перемещение касанием, стрелками или WASD. Клавиша E для действия"></canvas><div id="spots"></div><div class="hud"><button id="face" aria-label="Внешность"><canvas width="104" height="112"></canvas></button><button id="when"></button><button id="purse"></button></div><div id="notice43" hidden>Автозапись остановлена. Сохрани копию в меню.</div><div class="note"></div><button class="hint" id="guide"></button><div class="dock"></div><div class="pop" hidden role="status"></div><div class="scrim" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="head"><h2 id="sheetTitle"></h2><button aria-label="Закрыть" id="cancel43">×</button></div><div class="rows"></div></div></div>'
 const canvas=$('coast'),panel=root.querySelector('.scrim'),rows=root.querySelector('.rows'),pop=root.querySelector('.pop'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let prefs={look:[0,0,0,3],audio:true,build:0},scene='street',hotel='ritsa',floor=1,night=false,atDay=0,player={x:170,y:442,dir:1,step:0},goal=null,spots=[],keys=new Set(),drag=null,st=0,ac,timer,disposed=false,prev,mainAction,anim=0,frame=0,lastActive=false,base=el('canvas'),vw,vh,scale,dx,dy,D,backDirty=true,entrance=0;
-try{let v=JSON.parse(localStorage.getItem('rw50-look')||localStorage.getItem('rw43-look'));if(v?.look?.length===4&&Array.isArray(v.look)&&v.look.every((n,i)=>Number.isInteger(n)&&n>=0&&n<[4,4,6,4][i]))prefs={look:v.look,audio:v.audio!==false,quality:['2D','low','high','auto'].includes(v.quality)?v.quality:'auto',plans:[0,1,2].includes(v.plans?.tone)?{tone:v.plans.tone,wellness:v.plans.wellness===1?1:0,dining:v.plans.dining===1?1:0}:null};prefs.build=premiumBuild(v?.build)}catch{}
+try{let v=JSON.parse(localStorage.getItem('rw50-look')||localStorage.getItem('rw43-look'));if(v?.look?.length===4&&Array.isArray(v.look)&&v.look.every((n,i)=>Number.isInteger(n)&&n>=0&&n<[4,4,6,4][i]))prefs={look:v.look,audio:v.audio!==false,quality:['2D','low','high','auto'].includes(v.quality)?v.quality:'auto',plans:[0,1,2].includes(v.plans?.tone)?{tone:v.plans.tone,wellness:v.plans.wellness===1?1:0,dining:v.plans.dining===1?1:0}:null};prefs.build=premiumBuild(v?.build);prefs.avatar68=Inside68.restore(v?.avatar68)}catch{}
 function remember(){try{localStorage.setItem('rw50-look',JSON.stringify(prefs))}catch{}}
 function sound(ok=false,hz=440){if(!prefs.audio)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume();(ok?[1,1.25,1.5,2]:[1]).forEach((m,i)=>{let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='sine';o.frequency.value=hz*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.055,t+.016);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.34)})}catch{}}
 function toast(msg){pop.hidden=false;pop.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>pop.hidden=true,3200)}
-function close(){cancelMaidAction50();panel.hidden=true;pop.hidden=true;keys.clear();goal=null;drag=null;canvas.focus({preventScroll:true})}
+const interface68=Inside68.menu({rows,panel,S,M,fmt,close,open:sheet})
+function close(){interface68.reset();cancelMaidAction50();panel.hidden=true;pop.hidden=true;keys.clear();goal=null;drag=null;canvas.focus({preventScroll:true})}
 $('cancel43').onclick=close;panel.onclick=e=>{if(e.target===panel)close()}
-function sheet(title,text){cancelMaidAction50();goal=null;drag=null;keys.clear();pop.hidden=true;prev=null;panel.hidden=false;$('sheetTitle').textContent=title;rows.classList.remove('premium67','premium67menu');rows.replaceChildren();if(text)para(text);panel.firstChild.scrollTop=0;$('cancel43').focus({preventScroll:true})}
+function sheet(title,text){interface68.begin(title);cancelMaidAction50();goal=null;drag=null;keys.clear();pop.hidden=true;prev=null;panel.hidden=false;$('sheetTitle').textContent=title;rows.classList.remove('premium67','premium67menu');rows.replaceChildren();if(text)para(text);panel.firstChild.scrollTop=0;$('cancel43').focus({preventScroll:true})}
 function para(text){let p=el('p');p.textContent=text;rows.append(p);return p}
 function add(label,fn,cls='',disabled=false,target=rows){let b=el('button',cls);b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=fn;target.append(b);return b}
 function select(items,change){let a=el('select');for(let [id,name]of items)a.append(new Option(name,id));a.onchange=()=>change(a.value);rows.append(a);return a}
-function act(e){let before=S().cash;let ok=B.act(e);if(!ok){toast('Действие недоступно. Проверь условия и баланс.');return false}RW330.refresh();let diff=S().cash-before;sync();if(diff!==0)toast((diff>0?'+':'')+fmt(diff));sound(diff>0,diff<0?294:440);return true}
+function act(e){let before=S().cash;let ok=B.act(e);if(!ok){toast('Действие недоступно. Проверь условия и баланс.');return false}interface68.invalidate();RW330.refresh();let diff=S().cash-before;sync();if(diff!==0)toast((diff>0?'+':'')+fmt(diff));sound(diff>0,diff<0?294:440);return true}
 const event=(t,kind,v={})=>act({t,kind,day:S().day,...v}),hname=()=>hotel==='ritsa'?'Грейс Рица':M.econ229Data[hotel].name,paid=()=>stay()?.hotel===hotel&&stay()?.room,ritsa=()=>hotel==='ritsa',category=room=>ritsa()?M.ritsaRoom251(room)?.category:null,roomFloor=()=>ritsa()?M.ritsaRoom251(stay()?.room)?.floor||1:1,done=()=>S().career.day===S().day&&S().career.shifts>0,guideId=()=>team()?'relex':'lexi';
 if(!prefs.quality)prefs.quality='auto'
 const catalog50=window.RW50Hotels;
@@ -12455,8 +12465,8 @@ function network548Board(){
 let accounting549Month=null;
 function accounting549Board(){
  const s=S(),q=M.accounting549Period(s,accounting549Month);
- sheet('Бухгалтерия сети · 54.9','Архив закрытий по действующим тогда договорам. RC. Отчёт не изменяет кошелёк.');
- if(!q.periods.length){para('Закройте игровые сутки после заключения договора.');add('Назад в офис',network547Board,'primary');return;}
+ sheet('Бухгалтерия сети','Архив закрытий по действующим тогда договорам. RC. Отчёт не изменяет кошелёк.');
+ if(!q.periods.length){para('После первой ночи с договором здесь появится отчёт.');add('Назад в офис',network547Board,'primary');return;}
  const sel=el('select');sel.setAttribute('aria-label','Отчётный месяц');
  for(const k of q.periods){const o=el('option');o.value=k;o.textContent=k;sel.append(o)}sel.value=q.chosen;sel.onchange=()=>{accounting549Month=sel.value;accounting549Board()};rows.append(sel);
  para('Дней в архиве: '+q.days+' · игровые дни '+q.first+'–'+q.last+'. Архив ограничен последними 366 закрытиями.');
@@ -12876,7 +12886,7 @@ function step50(t){
 
 function resetScene(){hotel=stay()?.hotel||Object.keys(M.econ229Data).find(id=>M.network269Region(id)===today().region)||'ritsa';atDay=S().day;night=false;go('street')}
 function go(id,n=1,keep=false){close();if(!keep)extra='';zoom=false;if(id!==scene)sound(false,id==='room'?523:330);scene=id;floor=n;player.x=id==='hall'?415:id==='room'?260:180;player.y=id==='hall'?394:id==='room'?437:428;if(extra==='maid'){player.x=180;player.y=435}player.step=0;entrance=performance.now();sync()}
-function portal(tab,target=hotel){close();if(['registry','hotel','live','scene','guest','bank229','build'].includes(tab)&&!document.getElementById('rwResort')?.hidden)document.body.classList.add('rw57ledger');RW42.leave();if(tab==='save'||tab==='all'||tab==='story'||tab==='map')document.querySelector('[data-rw42="'+tab+'"]').click();else if(['registry','hotel','live','scene','guest','bank229','build'].includes(tab))RW229.open(target,tab==='bank229'?'bank':tab);else{RW42.show();document.querySelector('[data-rw42="'+tab+'"]').click()}}
+function portal(tab,target=hotel){if(['registry','hotel','live','scene','guest','bank229','build'].includes(tab))interface68.suspend();close();if(['registry','hotel','live','scene','guest','bank229','build'].includes(tab)&&!document.getElementById('rwResort')?.hidden)document.body.classList.add('rw57ledger');RW42.leave();if(tab==='save'||tab==='all'||tab==='story'||tab==='map')document.querySelector('[data-rw42="'+tab+'"]').click();else if(['registry','hotel','live','scene','guest','bank229','build'].includes(tab))RW229.open(target,tab==='bank229'?'bank':tab);else{RW42.show();document.querySelector('[data-rw42="'+tab+'"]').click()}}
 const roomDoorLabels50=Object.freeze({mine:'Твой ключ',free:'Свободен',booked:'Бронь',occupied:'Занят',unavailable:'Недоступен'});
 const roomDoorColors50=Object.freeze({mine:'#d5b04e',free:'#2d8965',booked:'#aa7534',occupied:'#a55255',unavailable:'#747d87'});
 function roomDoorSnapshot50(model,s,id,ids,own){
@@ -13051,7 +13061,7 @@ canvas.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;let a=e.clientX-
 canvas.onpointerup=e=>{if(!drag||drag.id!==e.pointerId)return;let d=drag;drag=null;if(d.moved)return;if(!layer.hidden)return touch50(e);let x=(e.clientX-dx)/scale,y=(e.clientY-dy)/scale;let s=spots.find(a=>Math.abs(a.tx-x)<(scene==='hall'?34:49)&&y>=a.ty-25&&y<=a.y+10);if(s)s.b.click();else{let person=contacts.find(p=>Math.abs(p.x-x)<22&&p.y-y<76&&p.y-y>0);if(person)walk(person.x,person.y,()=>chat(person.staff,person.role,person.state,person.guestId));else walk(x,y)}}
 canvas.onpointercancel=()=>drag=null;
 addEventListener('blur',()=>{keys.clear();drag=null})
-addEventListener('keydown',e=>{if(window.RitsaActive||!RW42.isHome()||intro.open||document.querySelector('dialog[open]'))return;if(!panel.hidden){if(e.key==='Escape')close();if(e.key==='Tab'){let nodes=[...panel.querySelectorAll('button:enabled,select:enabled')];if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0].focus()}}return}if(e.code==='KeyE'&&!e.repeat){let list=spots.slice().sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y));list[0]?.b.click()}else if(/^Arrow|^Key[WASD]$/.test(e.code)){keys.add(e.code);e.preventDefault();e.stopImmediatePropagation()}},true)
+addEventListener('keydown',e=>{if(window.RitsaActive||!RW42.isHome()||intro.open||document.querySelector('dialog[open]'))return;if(!panel.hidden){if(e.key==='Escape')interface68.back();if(e.key==='Tab'){let nodes=[...panel.querySelectorAll('button:enabled,select:enabled')];if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0].focus()}}return}if(e.code==='KeyE'&&!e.repeat){let list=spots.slice().sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y));list[0]?.b.click()}else if(/^Arrow|^Key[WASD]$/.test(e.code)){keys.add(e.code);e.preventDefault();e.stopImmediatePropagation()}},true)
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('resize',resize)
 
 function survey(){
@@ -13626,23 +13636,11 @@ function property(){
 }
 function premiumBuild(value){return Number.isInteger(value)&&value>=0&&value<=3?value:0}
 function premiumSyncPortrait(){const avatar=document.getElementById('rwResort')?.shadowRoot?.querySelector('.user i');if(avatar)avatar.dataset.build=String(premiumBuild(prefs.build))}
-let premiumLookTab=0;
 function look(){
- sheet('Персонаж','');rows.classList.add('premium67');
- const preview=el('div','premium67portrait');
- preview.dataset.build=String(premiumBuild(prefs.build));preview.setAttribute('role','img');preview.setAttribute('aria-label','Портрет героя');rows.append(preview);
- const tabs=el('div','premium67tabs');rows.append(tabs);
- ['Образ','Детали мира'].forEach((label,i)=>{let b=add(label,()=>{premiumLookTab=i;look()},'',false,tabs);b.setAttribute('aria-pressed',String(i===premiumLookTab))});
- if(premiumLookTab===0){
-   const types=['Спортивный','Обычный','Крупный','Очень крупный'];
-   const line=el('div','premium67builds');rows.append(line);
-   types.forEach((name,i)=>{let b=add('',()=>{prefs.build=premiumBuild(i);remember();sync();premiumSyncPortrait();look()},'',false,line);b.dataset.build=String(i);b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(premiumBuild(prefs.build)===i));let p=el('span','premium67mini');p.dataset.build=String(i);b.append(p);let label=el('span');label.textContent=name;b.append(label)});
- }else{
-
-   ['Кожа','Волосы','Одежда','Причёска'].forEach((name,k)=>{let label=el('strong','premium67label');label.textContent=name;rows.append(label);let line=el('div','premium67swatches');rows.append(line);let labels=[skins,hair,shirts,['Коротко','Каре','Пучок','Кепка']][k];for(let i=0;i<labels.length;i++){let b=add(k===3?labels[i]:'',()=>{prefs.look[k]=i;remember();sync();look()},'',false,line);b.setAttribute('aria-label',name+' '+(i+1));b.setAttribute('aria-pressed',String(prefs.look[k]===i));if(k!==3)b.style.background=labels[i]}});
- }
- const a=el('canvas','premium67world');a.width=320;a.height=244;a.dataset.build=String(premiumBuild(prefs.build));a.setAttribute('aria-label','Образ на игровой карте');rows.append(a);c=a.getContext('2d');c.scale(2,2);human(80,111,1,prefs.look);
- add('Сохранить',close,'primary');
+ sheet('Персонаж','')
+ Inside68.edit(rows,prefs,M.life349State(S()),()=>{
+   remember();sync();premiumSyncPortrait();interface68.back();toast('Внешность сохранена')
+ })
 }
 Object.assign(icons,{premiumStory:'M4 3H11Q13 3 13 6V21Q11 18 7 18H4Z M13 6Q15 3 20 3V18Q15 18 13 21',premiumPerson:'M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12M4 21V19Q4 14 12 14Q20 14 20 19V21',premiumSave:'M4 3H17L21 7V21H3V3ZM7 3V10H17V3M7 21V15H17V21',premiumDay:'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M9 15H15M12 12L15 15 12 18'});
 function menu(){
@@ -13700,9 +13698,9 @@ if(window.RitsaNext){
    if(name==='ride')return today().region===id?nearby():trip(id)
    if(name==='project')return today().region==='central'?visit50('ostrovsky'):trip('central','ostrovsky')
    if(name==='city')return go('street')
-   if(name==='wallet')return $('purse').click()
+   if(name==='wallet')return RW330.openApp('wallet')
    if(name==='map')return travel()
-   if(name==='phone')return portal('home')
+   if(name==='phone')return RW330.openApp('home')
    const fn={desk,work,door,relax,service,business,greet,menu}[name]
    if(fn)fn(id)
   },
@@ -14312,7 +14310,7 @@ function hotelDirectory(items,choose,{contracts=false}={}){
   count.textContent='Найдено: '+found.length+' из '+items.length
   for(const x of found){
    const b=add(x.name+' · '+x.region+(x.status?' · '+x.status:''),()=>choose(x.k),'',false,list)
-   b.dataset.hotelResult=x.k
+   b.dataset.hotelResult=x.k;Inside68.hotel(b,x,sites[x.k]&&art(sites[x.k][5].front))
   }
   if(!found.length){const p=el('p');p.textContent=mode==='mine'?'Нет действующих договоров, соответствующих фильтру.':'Нет совпадений.';list.append(p)}
   if(term||mode!=='all')add('Сбросить фильтры',()=>{search.value='';mode='all';paint()},'',false,list)
@@ -14542,6 +14540,9 @@ function hotelControl(k){
  const s=S(),d=M.econ229Data[k],raw=M.econ229State(s).contracts[k],c=raw&&(!raw.term||s.day<raw.start+raw.term)?raw:null
  const market=M.season53Profile(s,k),mode=c?.mode||'market',whole=c&&['owner','lease'].includes(c.mode)
  sheet('Управление · '+d.name,'День '+s.day+' · '+({market:'Рыночный обзор',owner:'Собственность',lease:'Аренда',manager:'Договор управления',units:'Апартаменты'}[mode]||mode))
+ if(sites[k]){
+  const cover=el('div','u-property');cover.innerHTML=art(sites[k][5].front);rows.append(cover)
+ }
  const p=para('Сезонный спрос: '+market.period+' · '+market.occupied+' из '+market.capacity+' · свободно '+market.free+(market.rate?' · средний рыночный тариф '+fmt(market.rate):''))
  p.dataset.hotelOverview=k;p.dataset.capacity=market.capacity;p.dataset.occupied=market.occupied;p.dataset.mode=mode
  if(!c){
@@ -14639,15 +14640,16 @@ function profile(){
  const s=S(),life=M.life349State(s)
  sheet('Герой',player+' · '+M.level(s).name+' · Смен за карьеру '+careerTotal(s))
  para(M.life349Regions[life.region].name+' · '+fmt(s.cash))
- const appearance=add('Внешность',()=>{premiumLookTab=0;look()},primary);appearance.classList.add('premium67profileCard');
- const portrait=el('span','premium67profilePortrait');portrait.dataset.build=String(premiumBuild(prefs.build));portrait.setAttribute('aria-hidden','true');appearance.prepend(portrait);
- add('Личный распорядок',personalHub)
- add('Обучение и навыки',educationHub)
- add('Гараж и транспорт',garageHub)
+ add('Внешность',look,primary)
  add('Жильё',housingHub)
  add('Гардероб',wardrobeHub)
+ add('Гараж и транспорт',garageHub)
  add('Карьера и смены',careerHub)
- add('Перенос сохранения',saveHub)
+ add('Обучение и навыки',educationHub)
+ add('Личная жизнь',private68)
+ add('Личный распорядок',personalHub)
+ Inside68.profile(rows,prefs,life)
+
  compactMore([
   ['Имя игрока',()=>{
    sheet('Имя игрока')
@@ -14657,6 +14659,15 @@ function profile(){
   }],['Путешествия',travel],['Смартфон',()=>api.interact('phone')],[team()?'Перейти в гости':'Стать сотрудником',switchPath]
  ],'Ещё','profile')
 }
+function private68(){
+ const s=S(),x=M.personal632View(s),v=M.daily634View(s)
+ sheet('Личная жизнь',M.life349Regions[M.life349State(s).region].name+' · '+fmt(s.cash))
+ add('Марина · '+(x.current?.title||'Личная история'),personal632Board)
+ add('Артём и Денис · Приключения',adventure633Board)
+ add(v.current?.title||'События дня',daily634Board)
+ add('Друзья и знакомые',()=>RW330.openApp('messages'))
+ add('Встреча у причала',()=>foundationBoard())
+}
 function careerHub(){
  const s=S()
  sheet('Карьера и смены','Смен за карьеру '+careerTotal(s)+' · '+s.xp+' XP')
@@ -14665,7 +14676,7 @@ function careerHub(){
   const role=M.careerRole(id),count=s.career.counts[id]||0
   para(role.name+' · '+M.careerRank(count)+' · смен '+count+' · '+fmt(M.careerPay(s,role))+' за смену')
  }
- add(done()?'Следующий день':'Начать смену',tasks,primary)
+ add(done()?'Следующий день':team()?'Начать смену':'Вакансии рядом',team()?tasks:jobs637,primary)
  add('Задания наставников',mission)
  add('Сюжетная кампания',campaignHub)
  add('Обучение и навыки',educationHub)
@@ -14820,6 +14831,14 @@ function saveHub(){
  add('Предыдущие копии и диагностика',()=>portal('save'))
  add('К главному меню',dashboard)
 }
+function settings68(){
+ sheet('Настройки','')
+ add('Перенос сохранения',saveHub)
+ add('Графика',options50)
+ add('Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);settings68()})
+ add('Ускорить календарь',calendarAdvance)
+ add('Все разделы игры',()=>portal('all'))
+}
 function dashboard(){
  sheet('Меню','');rows.classList.add('premium67menu');
  const top=el('div','premium67quick');rows.append(top);
@@ -14828,7 +14847,7 @@ function dashboard(){
   ['Сюжетная кампания',campaignHub,'tasks',''],
   ['Персонаж',profile,'premiumPerson',''],
   ['Смартфон',()=>api.interact('phone'),'phone',''],
-  ['Перенос сохранения',saveHub,'premiumSave',''],
+  ['Настройки',settings68,'premiumSave',''],
   ['Завершить день',endDay,'premiumDay',primary]
  ];
  for(const [label,fn,key,cls] of cards){
@@ -14841,8 +14860,6 @@ function dashboard(){
  for(const [label,fn] of [['Штаб и сеть отелей',network547Board],['Недвижимость и ремонт',property],['Истории предпринимателя',saga60],['Вся сеть · 19 объектов',allDestinations]])add(label,fn,'',false,business);
  const life=group('Жизнь и приключения');
  for(const [label,fn] of [['Путь к финалу',campaignRoad],['Поездки между районами',travel],['Ранние сюжетные задания',()=>portal('story')],['Мир и рабочие смены',leave]])add(label,fn,'',false,life);
- const settings=group('Настройки и другие разделы');
- for(const [label,fn] of [['Ускорить календарь',calendarAdvance],['Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);dashboard()}],['Все разделы игры',()=>portal('all')]])add(label,fn,'',false,settings);
 }
 function chooseZone(){
  sheet(fullName(id))
@@ -14900,12 +14917,15 @@ function tasks(){
  const eighth=M.story80View(S()),ninth=M.story81View(S()),tenth=M.story82View(S()),eleventh=M.story83View(S());if(eighth.entry&&!eighth.entry.done)return story80Home();if(ninth.entry&&!ninth.entry.done)return story81Home();if(tenth.entry&&!tenth.entry.done)return story82Home();if(eleventh.entry&&!eleventh.entry.done)return story83Home();if(M.story84View(S()).entry&&!M.story84View(S()).entry.done)return story84Home();
  const s=S(),active=stay()
  sheet('Задание на сегодня','День '+s.day)
- add('Начало новой жизни',lifeStory,primary)
- add('Сюжетная кампания',campaignHub,primary)
- add('События жизни',()=>daily634Board())
+ const journey=M.foundationView(s),meet=M.daily634View(s),hint=!s.foundation?.done?.['life.arrival']?'Выбрать планы на день':storyHint(s,journey)
+ Inside68.task(add('Начало новой жизни',lifeStory,primary),hint,'Глава '+Math.min(15,journey.campaign.done+1)+' из 15','story')
+ Inside68.task(add('Сюжетная кампания',campaignHub,primary),'Истории города','Карьера и встречи','journey')
+ Inside68.task(add('События жизни',()=>daily634Board()),meet.current?.title||'Встречи дня',meet.current?'Новая встреча':'Сегодня завершено','friend')
  if(team()){
   if(done()){
    para('Смена выполнена. Зарплата получена.')
+   const earned=s.foundation?.triggered?.lastShift
+   if(earned?.day===s.day)para('Получено · +'+fmt(earned.amount))
    add('Следующий день',endDay,primary)
   }else{
    const r=M.careers.find(x=>x.id===s.career.role)
@@ -16112,6 +16132,7 @@ function foundationBoard(pier=true,focus=''){
  const waiting=!pier&&ch>=10&&!focus&&!options.some(e=>e.type==='main')
  const current=waiting?null:options.find(e=>e.id===focus)||(ch>=4&&options.find(e=>e.chapter===ch&&e.type==='main'))||(ch>=4&&options.find(e=>e.chapter===ch))||urgent||options.find(e=>e.type==='main')||workPriority||options.find(e=>e.chapter===ch)||options[0]
  const available=pier?options:current?[current]:[];
+ if(!pier)interface68.routes({[ch+' · '+chapterNames[ch]]:()=>foundationBoard(false,focus)})
  sheet(pier?'Встреча у причала':ch+' · '+chapterNames[ch],'День '+s.day+' · '+M.life349Regions[today().region].name+' · '+fmt(s.cash));
  if(!pier&&ch>=4){
   const w=M.world359Today(s)
@@ -16248,7 +16269,7 @@ function foundationBoard(pier=true,focus=''){
    if(e.id==='life.arrival'){storyPhoto('art/coast.webp','Побережье');rows.lastChild.style.height='clamp(82px,13vh,124px)'}
   }
   title.dataset.foundation=e.id;title.dataset.variant=e.variant;
-  const narrative=el('section','premium67dialogue');rows.append(narrative);
+  const narrative=el('section','premium67dialogue');rows.append(narrative);narrative.dataset.scene68=e.id;
   for(const line of e.lines.slice(0,2)){let p=el('p');p.textContent=line;narrative.append(p)}
   if(e.lines.length>2){let detail=el('details');let summary=el('summary');summary.textContent='Подробнее';detail.append(summary);for(const line of e.lines.slice(2)){let p=el('p');p.textContent=line;detail.append(p)}narrative.append(detail)}
   const ahead=e.chapter===6&&['wait','road'].includes(e.variant)
@@ -16256,6 +16277,7 @@ function foundationBoard(pier=true,focus=''){
   for(const o of e.options)add(o.label,()=>{
    if(event('story449','choose636',{id:e.id,variant:e.variant,choice:o.id,...(['gen.travel','heritage.travel'].includes(e.id)?{strict65:true}:{})}))foundationBoard(pier);
   }).dataset.answer=o.id;
+  Inside68.effects(rows,M,s,e);
   if(e.chapter>=10){
    const f=s.foundation,contracts=M.econ229State(s).contracts
    const k=e.chapter===11&&f.done['again.offer']?.choice||Object.keys(contracts).find(h=>contracts[h].mode!=='units')||f.done['big.market'].choice
@@ -16980,6 +17002,7 @@ function businessHub(){
  add('Текущая глава',story72Continue)
  add('Завершить игровые сутки',endDay)
  add('Купить землю',()=>dev61Hub(),!contracts.length?primary:'')
+ add('Строительство',()=>dev62Portfolio())
  add('Недвижимость и инвестиции',property)
  add('Банк и финансы',money)
  const more=el('details');more.dataset.businessMore='true'
@@ -17202,6 +17225,7 @@ function roomStep(offset){
  const flags=roomFlags(id)
  show(id,'room',flags[(flags.findIndex(f=>f.id===currentRoom.id)+offset+flags.length)%flags.length].id)
 }
+interface68.routes({'Герой':profile,'Гардероб':wardrobeHub,'Гараж и транспорт':garageHub,'Обучение и навыки':educationHub,'Жильё':housingHub,'Карьера и смены':careerHub,'Личная жизнь':private68,'Личный распорядок':personalHub,'Меню':dashboard,'Настройки':settings68,'Задание на сегодня':tasks,'Сюжетная кампания':campaignHub,'Бизнес':businessHub,'Работа рядом':jobs637,'Работа':todayWork,'Встреча у причала':()=>foundationBoard(),'Изображение':options50,'Мои предприятия':firmPortfolio,'Финансы':money,'Апартаменты':property,'Сохранение и перенос':saveHub,'Личная история':personal632Board,'События жизни':daily634Board,'Приключения с Артёмом':adventure633Board,'Персонаж':look,'Купить землю':()=>dev61Hub()})
 const actions={
  ...ost.actions,
  wingPrev:()=>selectWing(wing<2?5:wing-1),wingNext:()=>selectWing(wing%5+1),wingAll:()=>selectWing(wing?0:1),
@@ -17304,8 +17328,9 @@ new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFi
 const office=$('rw229main')
 new MutationObserver(records=>{
  if(!document.body.classList.contains('rw57ledger'))return
- if(office.hidden){RW42.show();return}
+ if(office.hidden){RW42.show();interface68.resume();Inside68.finishOffice();return}
  if(records.some(r=>r.type==='childList')){
+   Inside68.office(office)
    const active=office.querySelector('[data-e229].active')
    if(active){
     const tabs=active.parentElement

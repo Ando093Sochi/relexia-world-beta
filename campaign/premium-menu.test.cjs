@@ -13,3 +13,13 @@ test('compact menu exposes important actions, preserves all other routes under e
  assert.doesNotMatch(source,/RELEXIA WORLD · 54\.7/);
  assert.match(html,/rows\.classList\.remove\('premium67','premium67menu'\)/);
 });
+
+test('six quick menu cards show distinct decorative icons with visible labels',()=>{
+ const source=html.match(/function menu\(\)\{[\s\S]*?\n\}\n\$\('face'\)\.onclick=look;/)?.[0];
+ assert.ok(source,'menu source');
+ const icons=source.match(/const quickIcons=\[([^\]]+)\]/)?.[1]?.match(/'[^']+'/g)||[];
+ assert.equal(icons.length,6);
+ assert.equal(new Set(icons).size,6);
+ assert.match(source,/top\.querySelectorAll\('button'\)\.forEach\(\(button,i\)=>button\.insertAdjacentHTML\('afterbegin',icon\(quickIcons\[i\]\)\)\)/);
+ assert.match(html,/\.premium67quick button \.ico\{[^}]*width:24px/);
+});

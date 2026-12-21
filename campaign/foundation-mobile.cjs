@@ -45,7 +45,20 @@ async function test(browser,route,width){
   },require('../play/mobile-release.json').variant);
   for(const name of ['','index.html','mobile-release.json','manifest.webmanifest','next.js','icon-192.png','icon-512.png','global.webp'])assert(cached.includes(name),name);
   await open();
+  assert.doesNotMatch(await phone.textContent(),/Артём|Денис|причал|Анна|Кристина|Максим|Давид|Сергей/);
+  if(route!=='helped')assert.doesNotMatch(await phone.textContent(),/Марин[аеуы]/);
+  await tap('[data-phone=close]');
+  await require('./introductions681.cjs')(page);
+  await open();
   if(route==='helped')await tap('[data-phone="reply-marina_followup-warm"]');
+  else{
+   assert.equal(await phone.locator('[data-phone^="choice-pier."]').count(),0);
+   assert.equal(await phone.locator('[data-phone="reply-artem_invite-accept"]').count(),1);
+   await tap('[data-phone=close]');
+   assert(await page.evaluate(()=>RELEXIA50.dispatch({t:'story449',kind:'personal632',id:'arrival',choice:'leave',day:1})));
+   await open();
+   if(route==="neutral")await tap('[data-phone="reply-marina_followup-warm"]');
+  }
   await tap('[data-phone="choice-pier.invite-'+(route==='broken'?'promise':'come')+'"]');
   if(route==='broken'){
    assert.match(await phone.textContent(),/Напоминание/);

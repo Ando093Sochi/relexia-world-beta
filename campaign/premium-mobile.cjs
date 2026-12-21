@@ -53,7 +53,7 @@ async function run(b,width,height){
  await tap('#cancel43');await go('tasks');await check('today');await tap('.u-lead');await check('opening')
  await p.goBack();await title('Задание на сегодня')
  await tap('#cancel43');await go('profile');await check('hero');await tap('.u-change')
- await p.waitForFunction(()=>document.querySelector('.u-edit canvas')?.width>0&&document.querySelector('.u-stage small')?.textContent!=='Загружаем 3D…'&&window.BABYLON?.EngineStore.LastCreatedScene?.meshes?.length>10)
+ await p.waitForSelector('.u-edit canvas[data-ready]')
  await check('editor')
  await row('Женщина');await row('Скулы');await row('Тело')
  await p.locator('[aria-label="Вес, кг"]').fill('137')
@@ -77,7 +77,7 @@ async function run(b,width,height){
  }finally{await ctx.close()}
 }
 ;(async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+ const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--disable-gpu']})
  try{
   for(const [w,h] of [[320,568],[360,740],[390,844],[412,915],[430,932]])if(!process.env.WIDTH||w===+process.env.WIDTH)await run(b,w,h)
  }finally{await b.close()}

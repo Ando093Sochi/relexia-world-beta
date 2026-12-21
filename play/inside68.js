@@ -148,7 +148,7 @@ function decorate(rows,title,M,s,fmt){
   const x=rows.querySelector('.u-profile')
   const ps=paras()
   if(x){x.querySelector('.u-meta').append(...ps);rows.prepend(x)}
-  const ordered=[['Жильё',6,M.life349Night(s)?'Ночь оплачена':life.homes.length?'Есть жильё':'Выбрать дом'],['Гардероб',16,M.life349Clothes[life.outfit].name],['Гараж и транспорт',17,life.car?M.life349Cars[life.car.id].name:'Гараж и поездки'],['Карьера и смены',20, s.career.role?M.careerRole(s.career.role).name:'Найти работу'],['Обучение и навыки',21,'Навыки'],['Личная жизнь',22,'Встречи'],['Личный распорядок',23,'Еда и отдых']]
+  const ordered=[['Жильё',6,M.life349Night(s)?'Ночь оплачена':life.homes.length?'Есть жильё':'Выбрать дом'],['Гардероб',16,M.life349Clothes[life.outfit].name],['Гараж и транспорт',17,life.car?M.life349Cars[life.car.id].name:'Гараж и поездки'],['Карьера и смены',20, s.career.role?M.careerRole(s.career.role).name:'Найти работу'],['Обучение и навыки',21,'Навыки'],['Личная жизнь',14,'Встречи'],['Личный распорядок',23,'Еда и отдых']]
   const items=ordered.map(([t,k,sub],i)=>make(t,k,['Жильё','Гардероб','Транспорт','Карьера','Обучение','Личная жизнь','Мой день'][i],sub))
   groups(rows,items.filter(Boolean))
  }else if(title==='Бизнес'){
@@ -205,7 +205,7 @@ function decorate(rows,title,M,s,fmt){
   fold(rows,stats,'Структура расходов и загрузка')
  }
  if(title==='Гостиничный портфель RELEXIA')fold(rows,paras().slice(3,6),'Итоги и номерной фонд')
- if(isConfirm&&!rows.querySelector('img,[role=img],.u-scene')){
+ if(isConfirm&&!rows.querySelector('img,[role=img],.u-scene,.u-preview')){
   const cover=art(match(title,24));cover.classList.add('u-scene');rows.prepend(cover)
  }
  const single=all(rows,':scope > button,:scope > details > div > button,:scope > details > button')
@@ -221,10 +221,16 @@ function decorate(rows,title,M,s,fmt){
   if(k==null&&!catalog&&!b.closest('.premium67group')){flush();continue}
   let old=b.firstChild?.nodeType===3?b.firstChild.textContent:text,part=old.split(' · '),name=part.shift(),sub=part.join(' · ')
   if(name==='Купить'&&sub){name=part.shift();sub=part.join(' · ')}
+  if(title==='Гардероб'&&name==='Внешность'){flush();b.classList.add('u-link');b.prepend(icon('settings'));continue}
   if(title==='Гардероб')k=({Повседневная:16,Курортная:14,Спортивная:31,Деловая:20,Внешность:15})[name]
   if(title==='Жильё')k=/гостиницу/.test(text)?'hotel':text.startsWith('Купить')?24:/снять|ночевать/i.test(text)?'room':27
   if(title==='Гараж и транспорт')k=/Внедорож/.test(text)?19:/маршрут/.test(text)?14:17
-  if(title==='Личная жизнь'&&text.startsWith('Друзья'))k=22
+  if(title==='Личная жизнь'){
+   if(text.startsWith('Друзья'))k='device'
+   else if(/телефон|свет на капоте/i.test(text))k=14
+   else if(/встреча|праздник|фестивал/i.test(text))k=13
+   else if(k==null)k='coast'
+  }
   if(/работа рядом|^работа$|обучение и навыки/i.test(title))k=match(text,21)
   if(title==='Настройки'||title==='Сохранение и перенос'||title==='Изображение')continue
   if(title==='Сюжетная кампания'&&text.startsWith('Начало новой жизни')){name='Моя история';k='coast'}
@@ -232,6 +238,7 @@ function decorate(rows,title,M,s,fmt){
   let compact=catalog&&b.parentNode===rows&&old.length<100&&!info
   if(!compact||block.length&&block.at(-1).nextElementSibling!==b)flush()
   card(b,k??[20,4,14,8][Math.abs(buttons.indexOf(b))%4],name,[sub,info].filter(Boolean).join(' · '),compact?'tile':'line')
+  if(b.preview681)display681(b)
   if(compact)block.push(b)
  }
  flush()
@@ -330,20 +337,43 @@ function actor(prefs,life){
  return a
 }
 function stage(){
- let zone=el('div','u-stage'),canvas=el('canvas')
- canvas.setAttribute('aria-label','Трёхмерный герой')
- zone.append(canvas,el('small','','Вращайте пальцем'));return zone
+ const zone=el('div','u-stage'),canvas=el('canvas')
+ canvas.setAttribute('aria-label','Образ героя')
+ zone.append(canvas);return zone
 }
-function profile(rows,prefs,life){
- const card=rows.querySelector('button'),banner=el('div','u-profile'),meta=el('div','u-meta'),scene=stage()
+function residence(life,s){
+ if(life.homes.includes(life.region))return life.repairs?.[life.region]?.furnished?3:2
+ return life.homeDay===s.day||s.journey330?.lastStay?.day===s.day?1:0
+}
+function scene681(rows,prefs,life,s,view={}){
+ const zone=stage()
+ zone.classList.add('u-preview')
+ if(view.title)zone.append(el('small','',view.title))
+ rows.prepend(zone)
+ const hero=actor(prefs,life)
+ Studio68.show(zone,hero,pal,false,{home:residence(life,s),car:life.car?.id,...view})
+ return zone
+}
+function profile(rows,prefs,life,s){
+ const card=rows.querySelector('button'),banner=el('div','u-profile'),meta=el('div','u-meta')
+ const scene=scene681(rows,prefs,life,s)
  card.classList.add('u-change');card.prepend(icon('settings'));meta.append(card);banner.append(scene,meta);rows.prepend(banner)
- requestAnimationFrame(()=>{if(scene.isConnected)Studio68.show(scene,actor(prefs,life),pal,true)})
+ const zoom=btn('',()=>card.click(),'u-touch')
+ zoom.setAttribute('aria-label','Изменить образ');scene.append(zoom)
+}
+function preview681(b,prefs,life,view){
+ b.preview681={a:actor(prefs,life),view}
+}
+function display681(b){
+ const {a,view}=b.preview681,zone=b.querySelector('.u-art')
+ zone.replaceChildren(el('canvas'));zone.classList.add('u-stage','u-'+view.mode)
+ Studio68.show(zone,a,pal,false,view)
 }
 function edit(rows,prefs,life,done){
  const a=actor(prefs,life),wrap=el('div','u-edit'),zone=stage(),fields=el('div','u-fields'),tabs=el('div','u-tabs'),footer=el('div','u-commit')
  rows.append(wrap);wrap.append(zone,tabs,fields,footer)
  let index=0,zoom=true
- const render=()=>Studio68.show(zone,a,pal,zoom)
+ const render=()=>Studio68.show(zone,a,pal,zoom,{mode:'studio'})
  const magnify=btn('',()=>{zoom=!zoom;render()},'u-zoom');magnify.setAttribute('aria-label','Изменить масштаб');magnify.append(icon('zoom'));zone.append(magnify)
  function options(label,key,choices){
   let line=el('div','u-options')
@@ -377,8 +407,8 @@ function edit(rows,prefs,life,done){
    options('Тон кожи','skin',['Светлый','Песочный','Медный','Каштан','Тёмный'])
   }else if(index===1){range('Рост, см','height',150,207);range('Вес, кг','weight',47,151);range('Мускулатура','muscle',0,100)}
   else if(index===2){
-   options('','style',['Короткие','Волны','Пучок','Длинные','Без волос'])
-   options('Цвет волос','hair',['Тёмные','Рыжие','Блонд','Чёрные','Седые']);options('Борода','beard',['Нет','Щетина','Густая'])
+   options('','style',['Короткие','Волны','Пучок','Длинные','Ёжик'])
+   options('Цвет волос','hair',['Тёмные','Рыжие','Блонд','Чёрные','Седые']);if(!a.sex)options('Борода','beard',['Нет','Щетина','Густая'])
   }else{
    fields.append(el('p','','На герое · '+['Повседневная одежда','Курортная одежда','Спортивная одежда','Деловая одежда'][a.outfit]))
    options('Цвет обуви','shoe',['Белый','Чёрный','Красный','Зелёный'])
@@ -475,7 +505,7 @@ function phone({go,close,paint}){
   }
   if(restore){const f=restore;restore=null;all(root,'details').forEach((e,i)=>e.open=!!f.expanded[i]);root.scrollTop=f.scroll}
  }
- return {render,back,visit,reset(){history=[];contacts=false;restore=null}}
+ return {render,back,visit,contacts(){contacts=true;go('messages')},reset(){history=[];contacts=false;restore=null}}
 }
 function hotel(b,x,src){
  card(b,'coast',x.name,[x.region,x.status].filter(Boolean).join(' · '),'line')
@@ -512,5 +542,34 @@ function office(root){
  for(let b of all(row,'button[data-e229^="tab-"]'))if(b!==active)b.prepend(art(photos[b.dataset.e229.slice(4)]||'coast'))
  root.scrollTop=officeScroll
 }
-return {menu,phone,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice}
+return {menu,phone,scene681,preview681,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice}
+})()
+
+// Presentation only. The journal and all original engine events stay replayable.
+const Meetings681=(()=>{
+ const names={marina:/Марин[аеуойы]/,artem:/Арт[её]м/,denis:/Денис/,anna:/Анн[аеуойы]/,max:/Максим(?![ал])/,kristina:/Кристин[аеуойы]/,sergey:/Серге[йеяю]/,david:/Давид/}
+ function met(s,id){
+  if(!Object.hasOwn(names,id))return true
+  const d=s.foundation?.done||{}
+  // The legacy invitation writes an empty Denis score before his own trail scene.
+  if(s.foundation?.npc?.[id]?.memory?.some(m=>id!=='denis'||m.id!=='adventure633.invitation'))return true
+  if(['marina','artem','denis'].includes(id)&&d['pier.meet'])return true
+  if(id==='marina')return !!s.personal632?.arrival
+  const photo=d['life.lens']&&d['life.lens'].choice!=='pass'
+  if(id==='artem')return !!(photo||s.adventure633?.invitation||d['friends.sea'])
+  if(id==='denis')return !!(photo||s.adventure633?.trail||d['friends.road'])
+  return false
+ }
+ const pier=s=>!!s.foundation?.done?.['pier.invite']||['marina','artem','denis'].every(id=>met(s,id))
+ const visible=(s,text)=>Object.keys(names).every(id=>!names[id].test(text)||met(s,id))
+ function inbox(s,M){
+  return M.phone389Inbox(s).filter(a=>{
+   if(a.ask?.id.startsWith('pier.')||/^(sent|ask)-pier\./.test(a.id))return pier(s)
+   if(a.id==='contact')return true // native regional channel already requires a completed meeting
+   if(a.storyId==='artem_invite')return met(s,'artem')
+   if(a.ask?.people?.some(id=>!met(s,id)))return false
+   return visible(s,[a.from,a.text,a.result,...(a.ask?.options||[]).map(o=>o.label)].join(' '))
+  })
+ }
+ return {met,pier,visible,inbox}
 })()

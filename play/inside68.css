@@ -183,3 +183,25 @@ body.rw57ledger #rw229main .u-ledger[open] .e229row{position:absolute;top:100%;l
 body.rw57ledger #rw229main#rw229main .u-ledger .e229row button{background:white;overflow:hidden;white-space:normal;padding:0 0 9px}
 body.rw57ledger #rw229main#rw229main .u-ledger .e229row button:not(:has(.u-art)){padding:9px}
 body.rw57ledger #rw229main .u-ledger .u-art{height:74px;margin-bottom:6px}
+
+/* 68.1 — the preview is a real layer composition from the save */
+#isle#isle .sheet.ui68 .u-profile{display:block;background:white}
+#isle#isle .sheet.ui68 .u-profile .u-stage,#isle#isle .sheet.ui68 .u-preview{width:100%;height:clamp(242px,39dvh,370px);border-radius:18px;background:#d3e6e4;flex:none}
+#isle#isle .sheet.ui68 .u-profile .u-meta{display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:12px;align-items:center}
+#isle#isle .sheet.ui68 .u-profile .u-meta p{font-size:13px!important;line-height:1.35!important}
+#isle#isle .sheet.ui68 .u-profile button.u-change{grid-area:1/2/3/3;width:auto!important;padding:9px!important}
+#isle#isle .sheet.ui68 button.u-touch{position:absolute;inset:0;background:transparent!important;box-shadow:none!important;border:none!important}
+#isle#isle .sheet.ui68 .u-stage canvas{touch-action:pan-y}
+#isle#isle .sheet.ui68 button .u-outfit{height:clamp(145px,24dvh,212px)}
+#isle#isle .sheet.ui68 button .u-car{height:clamp(145px,24dvh,200px)}
+#isle#isle .sheet.ui68 button:has(.u-outfit):disabled{opacity:1!important;outline:2px solid var(--sea)}
+#isle#isle .sheet.ui68 button:disabled>.u-outfit{opacity:1;filter:none}
+#isle#isle .sheet.ui68 .u-preview>small{left:10px;bottom:auto;top:10px;transform:none;font-weight:650;font-size:12px!important;color:#163b49!important}
+
+
+#rw389dialog#rw389dialog details.known681{background:#f4f9fa!important;border:0!important;padding:5px 10px!important}
+#rw389dialog#rw389dialog details.known681>summary{display:flex;align-items:center;gap:8px;list-style:none;padding:5px 0}
+#rw389dialog#rw389dialog details.known681>summary:before{content:var(--initial);background:linear-gradient(150deg,#19a090,#006e77);color:white;display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%}
+#rw389dialog#rw389dialog details.known681>summary:after{content:'⌄';margin-left:auto}
+#rw389dialog#rw389dialog details.known681[open]>summary:after{transform:rotate(180deg)}
+#isle#isle .sheet.ui68 button.u-card:has(.u-outfit):disabled{filter:none!important;opacity:1!important}

@@ -5,7 +5,7 @@ const path=require('node:path');
 const root=path.join(__dirname,'..','play');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const ui=fs.readFileSync(path.join(root,'inside68.js'),'utf8')
-test('3D editor retains all four legacy body profiles and validates old saves',()=>{
+test('Portrait editor retains all four legacy body profiles and validates old saves',()=>{
  assert.match(html,/function premiumBuild\(value\)/);
  const src=html.match(/function premiumBuild\(value\)\{[^\n]+\}/)[0];
  const normalize=Function(src+';return premiumBuild')();

@@ -64,7 +64,7 @@ function pen(g){
 function palette(a){
  const skin=skinTones[a.skin],hair=hairTones[a.hair],shoe=shoeTones[a.shoe]
  const female=!!a.sex
- const top=a.topColor||['#138eae','#ff7047','#1b365f','#303555'][a.outfit]
+ const top=a.topColor||(a.jacket?'#29798b':a.dress?'#e0435e':null)||['#138eae','#ff7047','#1b365f','#303555'][a.outfit]
  const pants=a.pantsColor||['#365987','#1d727f','#1d2948','#323555'][a.outfit]
  return {skin,hair,shoe,top,pants,female,blush:['#e77b62','#df6045','#cc5943','#ab5143','#ad5350'][a.skin],
   shade:['#f5a078','#e58355','#aa5538','#733b32','#4e2930'][a.skin],hairDark:tint(hair,-.47),
@@ -277,7 +277,7 @@ function legs(p,a,col,b,m){
     light(`M${z+3} 279Q${z+12} 276 ${z+10} 287L${z+5} ${knee-5}Z`,'#ffffff14')
    }
   })
-  if(shorts){
+  if(shorts&&!a.dress){
    path(`M0 238L${h-4} 236Q${h+5} 255 ${z+t+3} 299Q${z+2} 307 ${Math.max(1,z-t-3)} 302L0 274`,pants)
    line(`M3 296Q${z} 301 ${z+t} 293M${h-4} 253L${z+t-3} 294`,tint(pants,.3),1.8)
    line(`M${z-6} ${knee}q5 4 11 0`,shade)
@@ -299,7 +299,7 @@ function hand(p,a,col,wave){
   light('M-9 2Q-8 14 0 20L8 20Q0 26-6 19Z',shade)
   line('M-8 12L-7 7M-3 21L-4 15M4 23L3 15M10 19L9 14',SEAM,1.45)
  }
- if(a.watch){
+ if(a.watch&&p.g.getTransform().a>0){
   path('M-10-10H10L10-3L-10-2Z',INK)
   oval(2,-7,6,6,'#ffd262',INK,1.7);line('M2-10V-7L5-6',INK,1.2)
  }
@@ -342,7 +342,7 @@ function shirt(p,a,col,b,m){
  const {path,light,line,ramp,inside,local,oval}=p
  const {neck:n,shoulder:s,chest:c,hip:h,waist:w,fit,belly:d,fat}=b
  const {skin,shade,top,topShade}=col
- const f=a.sex,formal=a.outfit===3||a.jacket,sport=a.outfit===2,beach=a.outfit===1
+ const f=a.sex,formal=a.outfit===3,sport=a.outfit===2,beach=a.outfit===1
  const hem=245+d*.48,end=h+3+fat*4,mid=w+d*.18
  const neckY=134+m.breath,shoulderY=137+m.breath
  const side=k=>`C${k*(s-2)} 156 ${k*(c+6*f)} 168 ${k*c} 183C${k*(c-f*3)} 195 ${k*(mid+2)} 202 ${k*mid} 216Q${k*(mid+2)} 228 ${k*end} ${hem}`
@@ -367,6 +367,11 @@ function shirt(p,a,col,b,m){
    path(`M${c-25} 177l6-8 5 4 5-6 3 8Z`,'#fff2d6',INK,1.3)
    line(`M0 221L3 ${hem+12}`,INK)
    for(const y of [216,232])oval(3,y,2.3,2.3,'#e4b571',INK,1.4)
+  }else if(a.jacket){
+   light('M-112 177L1 200L112 177L112 214H-112Z','#ffba43')
+   path('M-27 128L0 166L27 128L21 123L0 138L-22 123Z',topShade)
+   line('M0 166V252M-30 230L-16 216M30 230L16 216',INK,2.4)
+   line('M-11 149L-14 177M11 149L14 177','#fff4d2',2.4)
   }else if(sport){
    light(`M${-c-7} 149L0 177L${c+6} 149V176L0 197L${-c-5} 174Z`,'#21caba')
    line(`M${-c} 169L0 193L${c} 169`,'#def5e9',2.8)
@@ -403,7 +408,7 @@ function shirt(p,a,col,b,m){
   }
  })
  if(a.dress){
-  path(`M${-end} ${hem-10}Q0 ${hem+1} ${end} ${hem-10}L${end+13} 315Q-8 329 ${-end-13} 315Z`,ramp(-end,240,end,300,topShade,top,tint(top,.15)))
+  path(`M${-end} ${hem-10}Q0 ${hem+1} ${end} ${hem-10}L${end+18} 315Q-8 329 ${-end-18} 315Z`,ramp(-end,240,end,300,topShade,top,tint(top,.15)))
   line(`M${-end-10} 309Q0 322 ${end+10} 309`,tint(top,.5),2.6)
  }
 }
@@ -489,7 +494,7 @@ function paint(c,a,view,images){
  back.scale(c.width/w,c.height/h);back.imageSmoothingQuality='high'
  if(mode==='thumb'||mode==='portrait'){
   back.fillStyle=pen(back).ramp(0,0,0,h,'#95e0dc','#fff1d2');back.fillRect(0,0,w,h)
- }else setting(pen(back),w,h,images[0],home,mode==='studio')
+ }else setting(pen(back),w,h,images[0],view.mountain&&!home?3:home,mode==='studio')
  if(!zoom&&car&&images[1]){
   const alone=mode==='car',cw=Math.min(w*(alone?.94:partner?.49:.66),h*(alone?1.18:.81))
   const dx=alone?(w-cw)/2:w*.99-cw,dy=h*(partner?.68:.84)
@@ -548,7 +553,7 @@ function show(zone,a,pal,zoom=false,options={}){
  const task={}
  jobs.set(c,task)
  const mini=['thumb','portrait'].includes(view.mode)
- const sources=Promise.all([mini?null:load('riviera'),view.car?load('motors'):null])
+ const sources=Promise.all([mini?null:load(view.atlas||(view.mountain&&!view.home?'interior':'riviera')),view.car?load('motors'):null])
  const render=()=>{
   cancelAnimationFrame(task.frame)
   task.frame=requestAnimationFrame(async()=>{

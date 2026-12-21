@@ -266,3 +266,15 @@ body.rw57ledger #rw229main .u-ledger .u-art{height:74px;margin-bottom:6px}
  #isle#isle .sheet.ui68 .u-edit{grid-template-rows:minmax(0,43%) auto minmax(0,1fr) auto}
 }
 
+
+#isle#isle .sheet.ui68 .r-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#isle#isle .sheet.ui68 .r-list .r-item{display:flex;flex-direction:column;justify-content:start;align-items:stretch;overflow:hidden;border-radius:14px!important;padding:0 0 7px!important;text-align:center;gap:4px;line-height:1.24;font-size:13px!important;background:#f1f8f6!important}
+#isle#isle .sheet.ui68 .r-list .u-stage{height:clamp(115px,20dvh,185px);width:100%}
+#isle#isle .sheet.ui68 .u-stage :is(button.r-enter,button.r-object){position:absolute;display:flex;gap:4px;align-items:center;justify-content:center;width:auto!important;min-height:42px!important;font-size:12px!important;background:#fffffff5!important;padding:8px 10px!important;box-shadow:0 3px 8px #18384033!important}
+#isle#isle .sheet.ui68 .u-stage button.r-enter{top:8px;right:9px;background:#066c69!important;color:white!important}
+#isle#isle .sheet.ui68 .r-left{top:56%;left:5px}
+#isle#isle .sheet.ui68 .r-right{top:27%;right:5px}
+#isle#isle .sheet.ui68 .r-fridge{top:60%;right:5px}
+#isle#isle .sheet.ui68 .r-catalog summary{padding:5px 4px;min-height:34px}
+#isle#isle .sheet.ui68 .u-card:disabled>.u-art.u-outfit{filter:none;opacity:1}
+

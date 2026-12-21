@@ -236,6 +236,10 @@ function decorate(rows,title,M,s,fmt){
   if(compact)block.push(b)
  }
  flush()
+ if(['Гардероб','Гараж и транспорт','Жильё'].includes(title)){
+  catalog(rows,title,M,s,by)
+  if(title==='Жильё')room(rows,M.life349State(s),s)
+ }
  // Keep checks, prices, deadlines and confirmations visible. Fold only redundant explanatory paragraphs.
  for(const p of paras()){
   if(p.children.length||p.dataset.foundation||p.dataset.storyScene||p.textContent.length<170||/RC|срок|штраф|обещан|оплат|потер|платёж|до конца|долг|риск|заверш|нельзя|нужно|осталось|−|%/i.test(p.textContent))continue
@@ -262,7 +266,7 @@ function menu({panel,rows,S,M,fmt,close}){
  modalBack=back
  function reset(){stack=[];active='';phoneOrigin=false;version++;Studio68.hide();sheet.classList.remove('ui68');arrow.hidden=true}
  function capture(){
-  return {name:active,content:Array.from(rows.childNodes),cls:rows.className,top:sheet.scrollTop,expanded:all(rows,'details').map(d=>d.open),style:sheet.classList.contains('ui68'),day:S().day}
+  return {name:active,content:Array.from(rows.childNodes),cls:rows.className,top:sheet.scrollTop,expanded:all(rows,'details').map(d=>d.open),style:sheet.classList.contains('ui68'),room:!!rows.querySelector('.r-inside'),day:S().day}
  }
  function restoreFrame(frame){
   if(!frame)return close()
@@ -310,6 +314,7 @@ function menu({panel,rows,S,M,fmt,close}){
     for(const b of all(rows,':scope > button'))if(stack.length&&['Назад','Назад к герою','Назад к бизнесу'].includes(b.textContent))b.hidden=true
    }
    if(restore)all(rows,'details').forEach((d,i)=>{if(i<restore.expanded.length)d.open=restore.expanded[i]})
+   if(restore?.room)rows.querySelector('.r-enter')?.click()
    sheet.scrollTop=restore?.top||0
   })
  }
@@ -319,11 +324,11 @@ function menu({panel,rows,S,M,fmt,close}){
 }
 const pal={skin:Studio68.skinTones,hair:Studio68.hairTones,shoe:Studio68.shoeTones,iris:Studio68.irisTones}
 const defaults={sex:0,face:0,age:26,height:178,weight:76,muscle:30,skin:1,hair:0,style:0,beard:1,shoe:0,extra:0,
- iris:0,eyes:0,brows:0,nose:0,lips:0,moustache:0,glasses:0,freckles:0}
+ iris:0,eyes:0,brows:0,nose:0,lips:0,moustache:0,glasses:0,freckles:0,cap:0,watch:0,dress:0,jacket:0}
 function restore(v){
  if(!v||typeof v!=='object')return null
  const out={...defaults},bounds={sex:[0,1],face:[0,2],age:[18,75],height:[150,207],weight:[47,151],muscle:[0,100],skin:[0,4],hair:[0,6],style:[0,5],beard:[0,2],shoe:[0,3],extra:[0,3],
-  iris:[0,5],eyes:[0,2],brows:[0,2],nose:[0,2],lips:[0,2],moustache:[0,2],glasses:[0,3],freckles:[0,1]}
+  iris:[0,5],eyes:[0,2],brows:[0,2],nose:[0,2],lips:[0,2],moustache:[0,2],glasses:[0,3],freckles:[0,1],cap:[0,1],watch:[0,1],dress:[0,1],jacket:[0,1]}
  for(let [k,[l,h]]of Object.entries(bounds))if(Number.isInteger(v[k])&&v[k]>=l&&v[k]<=h)out[k]=v[k]
  // Migrate old single-slot sunglasses to the independent glasses layer.
  if(out.extra===1){out.extra=0;out.glasses=3}
@@ -332,7 +337,7 @@ function restore(v){
 function actor(prefs,life){
  const a=restore(prefs.avatar68)||{...defaults,skin:[1,2,3,0][prefs.look[0]],hair:prefs.look[1],weight:[73,82,111,142][prefs.build]||76,muscle:prefs.build===0?61:27}
  a.outfit=Math.max(0,['basic','beach','sport','formal'].indexOf(life.outfit))
- return a
+ return costume(a,life)
 }
 function stage(){
  const zone=el('div','u-stage'),canvas=el('canvas')
@@ -369,7 +374,11 @@ function scene681(rows,prefs,life,s,view={}){
  if(view.title)zone.append(el('small','',view.title))
  rows.prepend(zone)
  const hero=actor(prefs,life)
- Studio68.show(zone,hero,pal,false,{home:residence(life,s),car:life.car?.id,emotion:feelings(s)[0],...view})
+ const home=residence(life,s)
+ const mountain=!home&&['armenia','mountain'].includes(life.region)
+ const scene={home,car:life.car?.id,emotion:feelings(s)[0],mountain,...view}
+ zone.model={hero,view:scene}
+ Studio68.show(zone,hero,pal,false,scene)
  return zone
 }
 function profile(rows,prefs,life,s){
@@ -417,6 +426,7 @@ function lifePanel(rows,M,s,paras,by){
   const b=i===7?x.querySelector('.u-change'):by(key)
   if(!b)return
   b.setAttribute('aria-label',key)
+  profileActions[key]=b
   b.className='r-tool'
   const img=el('i','r-pict')
   img.style.backgroundPosition=(i%4)*100/3+'% '+(i<4?0:100)+'%'
@@ -438,7 +448,8 @@ function display681(b){
 function edit(rows,prefs,life,done){
  const a=actor(prefs,life),wrap=el('div','u-edit'),zone=stage(),fields=el('div','u-fields'),tabs=el('div','u-tabs'),footer=el('div','u-commit')
  rows.append(wrap);wrap.append(zone,tabs,fields,footer)
- let index=0,zoom=false,emotion=0
+ let index=styling?4:0,zoom=false,emotion=0
+ if(styling)Object.assign(a,styling)
  const faces=[['smile','Улыбка'],['joy','Радость'],['surprise','Удивление'],['angry','Злость'],['sad','Грусть'],['tired','Усталость'],['talk','Разговор'],['hello','Приветствие'],['walk','Ходьба']]
  const render=()=>{
   const [pose,name]=faces[emotion]
@@ -532,6 +543,12 @@ function edit(rows,prefs,life,done){
     options('Усы','moustache',['Нет','Тонкие','Пышные'],true)
    }
   }else{
+   if(a.outfit===1){
+    options('Курортный образ','dress',['Шорты','Платье'])
+    options('Головной убор','cap',['Без кепки','Кепка'])
+   }
+   if(a.outfit===2)options('Спортивный образ','jacket',['Олимпийка','Ветровка'])
+   if(a.outfit===3)options('Часы','watch',['Без часов','Надеть часы'])
    options('Цвет обуви','shoe',['Белый','Чёрный','Красный','Зелёный'])
    options('Очки','glasses',['Нет','Оправа','Круглые','Тёмные'],true)
    options('Аксессуары','extra',['Нет',null,'Серьги','Цепочка'],true)
@@ -545,6 +562,115 @@ function edit(rows,prefs,life,done){
   done()
  },'u-save'));update()
 }
+
+// Optional cuts are local styling of the equipped set. No inventory or wallet writes.
+const sets=['basic','beach','sport','formal']
+const pieces=[
+ ['Футболка',0,{},false],['Рубашка',1,{dress:0},false],['Джинсы',0,{},false],['Брюки',3,{},false],
+ ['Шорты',1,{dress:0},false],['Платье',1,{dress:1},false],['Спортивный костюм',2,{jacket:0},false],
+ ['Курортный комплект',1,{dress:0},false],['Деловой костюм',3,{},false],['Ветровка',2,{jacket:1},false],
+ ['Кеды',0,{shoe:2},false],['Часы',3,{watch:1},false],['Очки',0,{glasses:3},true],
+ ['Украшения',0,{extra:3},true],['Кепка',1,{cap:1},true]
+]
+let styling=null
+function costume(hero,life){
+ const item={...hero}
+ if(life.outfit!=='beach'||!life.clothes?.includes('beach'))item.cap=item.dress=0
+ if(life.outfit!=='sport'||!life.clothes?.includes('sport'))item.jacket=0
+ if(life.outfit!=='formal'||!life.clothes?.includes('formal'))item.watch=0
+ return item
+}
+function catalog(rows,title,M,s,by){
+ const wear=title==='Гардероб',car=title==='Гараж и транспорт',life=M.life349State(s)
+ const details=el('details','r-catalog')
+ const group=el('div','r-list'),summary=el('summary','',wear?'Вещи и аксессуары':car?'Другие виды транспорта':'Виды жилья')
+ details.append(summary,el('small','',wear?'Цена указана за весь комплект. Фасон можно выбрать, когда комплект надет.':'Эскизы для просмотра. Купить их пока нельзя.'),group)
+ const first=rows.querySelector('.u-grid, .u-card')
+ if(first)first.before(details);else rows.append(details)
+ // Catalog thumbnails are allocated only when requested.
+ details.ontoggle=()=>{
+  if(!details.open||group.children.length)return
+  const items=wear?pieces:car?
+    [['Велосипед','bike'],['Скутер','scooter'],['Седан','sedan'],['Бизнес-класс','business'],['Спортивный','sport'],['Лимузин','executive']]:
+    [['Хостел',0],['Студия',1],['Пентхаус',2],['Вилла',3]]
+  const current=all(rows,'button').find(b=>b.preview681?.view.mode==='outfit')?.preview681.a
+  for(const [name,id,patch,close] of items){
+   const b=el(wear?'button':'div','r-item')
+   const stageBox=stage()
+   if(wear){
+    const target=all(rows,'button').find(t=>t.preview681?.a.outfit===id)
+    const kit=M.life349Clothes[sets[id]],owned=life.clothes.includes(sets[id]),on=life.outfit===sets[id]
+    const hero={...current,outfit:id,dress:0,cap:0,watch:0,jacket:0,...patch}
+    b.append(stageBox,el('strong','',name),el('small','',on?'Примерить':owned?'Надеть комплект':kit.price.toLocaleString('ru-RU')+' RC'))
+    b.type='button'
+    b.onclick=()=>{
+     if(on){
+      styling={...patch}
+      by('Внешность').click()
+      styling=null
+     }else{
+      target.click()
+      const zone=rows.querySelector('.u-preview')
+      if(zone){
+       Studio68.show(zone,hero,pal,false,{mode:'studio',home:residence(life,s)})
+       zone.querySelector('small').textContent='Примерка · '+name
+       const confirm=all(rows,'button').find(n=>/^Подтвердить/.test(n.textContent))
+      if(Object.keys(patch).length&&confirm){
+       zone.after(el('small','','После подтверждения комплекта «'+kit.name+'» можно сохранить фасон.'))
+       confirm.addEventListener('click',()=>{
+        if(RW39.life349State(RELEXIA50.snapshot()).outfit!==sets[id])return
+        const edit=all(rows,'button').find(n=>n.textContent==='Внешность')
+        if(!edit)return
+        styling={...patch}
+        try{edit.click()}finally{styling=null}
+       })
+      }
+      }
+     }
+    }
+    group.append(b)
+    Studio68.show(stageBox,hero,pal,close,{mode:'outfit'})
+   }else{
+    b.append(stageBox,el('strong','',name));group.append(b)
+    Studio68.show(stageBox,defaults,pal,false,car?{mode:'car',car:id}:{mode:'home',atlas:'estate',home:id})
+   }
+  }
+ }
+}
+function room(rows,life,s){
+ const home=residence(life,s)
+ if(!home)return
+ const zone=rows.querySelector('.u-preview')
+ if(!zone?.model)return
+ const {hero,view}=zone.model
+ const buttons=all(rows,'button')
+ const night=buttons.find(b=>/^(Ночевать дома|Снять жильё на сутки)/.test(b.textContent))
+ const order=buttons.find(b=>/^(Покраска|Панели|Кровать)/.test(b.textContent))
+ const wardrobe=profileActions['Гардероб'],day=profileActions['Личный распорядок']
+ const enter=btn('Войти',()=>toggle(!zone.classList.contains('r-inside')),'r-enter')
+ zone.append(enter)
+ function toggle(inside){
+  zone.classList.toggle('r-inside',inside)
+  enter.textContent=inside?'На улицу':'Войти'
+  all(zone,'.r-object').forEach(b=>b.remove())
+  Studio68.show(zone,hero,pal,false,inside?{mode:'room',atlas:'interior',home:home-1,emotion:feelings(s)[0]}:view)
+  if(!inside)return
+  const object=(key,name,target,pos)=>{
+   if(!target)return
+   const b=btn(name,()=>target.click(),'r-object '+pos)
+   b.prepend(icon(key));b.disabled=target.disabled
+   zone.append(b)
+  }
+  if(home===2){
+   if(order)object('settings',order.textContent.split(' · ')[0],order,'r-left')
+   else if(!night?.disabled)object('day','Ночлег',night,'r-left')
+  }else object('day',night?.disabled?'Оплачено':'Сон',night,'r-left')
+  object('work','Шкаф',wardrobe,'r-right')
+  if(home!==2)object('delivery','Еда',day,'r-fridge')
+ }
+}
+const profileActions={}
+
 
 function phone({go,close,paint}){
  let history=[],contacts=false,restore=null

@@ -42,3 +42,36 @@ test('3D body profiles change torso shape without changing face or height',()=>{
  assert.match(html,/heroBuild:premiumBuild\(prefs\.build\)/);
  assert.match(html,/premium67profilePortrait/);
 });
+
+test('body choice changes torso geometry in the actual 2D and 3D renderers without stretching the face',()=>{
+ const source=html.match(/function premiumBody67\(value\)\{[^\n]+\}/)?.[0];
+ assert.ok(source,'shared body proportions');
+ const resolve=Function(html.match(/function premiumBuild\(value\)\{[^\n]+\}/)[0]+source+';return premiumBody67')();
+ const all=[0,1,2,3].map(resolve);
+ assert.deepEqual(resolve(undefined),all[0]);
+ assert.ok(all.every((v,i)=>!i||v.torso>all[i-1].torso&&v.depth>all[i-1].depth));
+ const human=html.match(/function human\(x,y,k,v,walk=0,dir=1,staff=false\)\{[\s\S]*?\n\}\nfunction pane/)[0].split('\nfunction pane')[0];
+ const draw2=build=>{
+  const calls=[],v=[0,0,0,0],prefs={look:v,build},c={scale:(...a)=>calls.push(['scale',...a]),translate:()=>{}};
+  const capture=name=>(...a)=>calls.push([name,...a]);
+  Function('local','c','prefs','skins','hair','shirts','sin','ellipse','rect','path','premiumBody67',human+';human(0,0,1,prefs.look)')((x,y,k,fn)=>fn(),c,prefs,['skin'],['hair'],['shirt'],Math.sin,capture('ellipse'),capture('rect'),capture('path'),resolve);
+  return calls;
+ };
+ const small=draw2(0),large=draw2(3);
+ assert.deepEqual(small.filter(v=>v[0]==='scale'),large.filter(v=>v[0]==='scale'));
+ assert.deepEqual(small.find(v=>v[0]==='rect'&&v[2]===-80),large.find(v=>v[0]==='rect'&&v[2]===-80));
+ assert.ok(large.find(v=>v[0]==='rect'&&v[2]===-49)[3]>small.find(v=>v[0]==='rect'&&v[2]===-49)[3]);
+ const world=fs.readFileSync(path.join(root,'resort.js'),'utf8');
+ const person=world.match(/function person\(look,[\s\S]*?\n\}\nconst X=/)[0].split('\nconst X=')[0];
+ const draw3=build=>{
+  const calls=[],group=()=>({position:{set(){}},scaling:{setAll(){}}}),capture=(...a)=>calls.push(a);
+  Function('group','ball','tube','box','flush','disk','actors','white','dark','gold','slate','pi','build',person+";person(['skin','hair','coat',0],false,false,'',false,'regular',build)")(group,capture,()=>{},()=>{},()=>{},()=>{},[],'white','dark','gold','slate',Math.PI,build);
+  return calls;
+ };
+ const a=draw3(all[0]),b=draw3(all[3]);
+ assert.ok(b[0][3]>a[0][3]&&b[0][5]>a[0][5],'torso grows in width and depth');
+ assert.deepEqual(a.find(v=>v[1]===1.653),b.find(v=>v[1]===1.653),'same head geometry');
+ assert.match(html,/bodyBuild:premiumBody67\(prefs.build\)/);
+ assert.match(world,/person\(j.look,ex==='maid',false,'',ex==='maid','regular',j.bodyBuild\)/);
+ assert.match(html,/a.dataset.build=String\(premiumBuild\(prefs.build\)\)/);
+});

@@ -304,7 +304,7 @@ function hand(p,a,col,wave){
   oval(2,-7,6,6,'#ffd262',INK,1.7);line('M2-10V-7L5-6',INK,1.2)
  }
 }
-function arm(p,a,col,b,m,s){
+function arm(p,a,col,b,m,s,front=false){
  const {path,line,local,ramp,light,inside}=p
  const {arm:r,shoulder,fit,belly,fat}=b
  const {skin,shade,top,topShade}=col
@@ -316,12 +316,14 @@ function arm(p,a,col,b,m,s){
  const width=r*.63+3,angle=-.19-fat*.29-s*m.sway-ext*.49-bend*.78
  local((shoulder+1)*s,152+m.breath,angle*s,s,1,()=>{
   // Forearm, palm and sleeve pivot around the elbow.
-  local(0,52,-angle-.03+1.35*ext-bend*2.65+m.waveTilt*bend,1,1,()=>{
-   path(`M${-width} -6Q${-r-1} 11 -9 51L9 52Q${r+4} 12 ${width} -5Q0 -19 ${-width} -6Z`,ramp(-width,10,width,5,shadow,sleeve,tint(sleeve,.11)),INK,2.6)
+  if(front){local(0,52,-angle-.03+1.35*ext-bend*2.65+m.waveTilt*bend,1,1,()=>{
+   path(`M${-width} -6Q${-r-1} 11 -9 51L9 52Q${r+4} 12 ${width} -5Q0 -15 ${-width} -6Z`,ramp(-width,10,width,5,shadow,sleeve,tint(sleeve,.11)),null)
+   line(`M${-width} -3Q${-r-1} 11 -9 51M9 52Q${r+4} 12 ${width} -4`,INK,2.6)
    light(`M${-width+1} -5Q${-width-3} 19-8 48L-4 48Q${-width+1} 8 1 3Z`,shadow)
    local(0,53,.08,1+fat*.07,1+fat*.07,()=>hand(p,a,col,waving))
    if(long)path('M-11 39Q-2 43 11 40L11 49Q0 52-11 49Z',a.outfit===3?'#fff5ea':topShade,INK,2)
   })
+  return}
   const edge=r+fit*1.6
   const upper=path(`M${-r} 0Q${-edge-5} 31 ${-width} 54Q-1 60 ${width} 54C${edge+4} 45 ${edge+2*fit} 30 ${r} 4Q1-12 ${-r} 0Z`,sleeve,null)
   inside(upper,()=>{
@@ -428,6 +430,7 @@ function figure(p,a,x,feet,scale,time,action,still=false,flip=1,phase=0){
   portrait(()=>hairBack(p,a,col))
   arm(p,a,col,b,m,-1);arm(p,a,col,b,m,1)
   shirt(p,a,col,b,m)
+  arm(p,a,col,b,m,-1,true);arm(p,a,col,b,m,1,true)
   portrait(()=>head(p,a,col,b,m))
  })
 }
@@ -468,7 +471,7 @@ function motor(p,img,id,x,y,w){
 }
 function hit(zone,key,x,y,w,h){
  const b=zone.querySelector('[data-pick="'+key+'"]')
- if(b)Object.assign(b.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
+ if(b)for(const [key,value]of Object.entries({left:x,top:y,width:w,height:h}))b.style.setProperty(key,value+'px','important')
 }
 function paint(c,a,view,images){
  const {mode='profile',home=0,car='',zoom=false,partner,emotion='smile'}=view
@@ -500,7 +503,7 @@ function paint(c,a,view,images){
  const y=zoom?Math.max((a.style===2?18:10)*scale,(h-149*scale)*.32)+(433+b.leg)*scale:feet
  const duo=partner?Math.min(h/551,w/347):0
  if(!zoom){
-  if(car||partner)hit(zone,'home',0,0,w,h*.4)
+  hit(zone,'home',0,h-46,Math.min(w*.43,134),46)
   hit(zone,'hero',Math.max(0,x-extent*scale),Math.max(0,y-(436+b.leg)*scale),extent*2*scale,(444+b.leg)*scale)
   if(partner)hit(zone,'partner',w*.73-duo*78,feet-duo*441,duo*156,duo*441)
   if(!['home','car'].includes(mode))shade(pen(back),x,y-4*scale,extent*1.03*scale,15*scale)

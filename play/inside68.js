@@ -144,13 +144,7 @@ function decorate(rows,title,M,s,fmt){
  const by=t=>buttons.find(b=>b.textContent===t)
  const make=(label,pic,t,u,type)=>{let b=by(label);return b?card(b,pic,t,u,type):null}
  if(title==='Герой'){
-  const life=M.life349State(s)
-  const x=rows.querySelector('.u-profile')
-  const ps=paras()
-  if(x){x.querySelector('.u-meta').append(...ps);rows.prepend(x)}
-  const ordered=[['Жильё',6,M.life349Night(s)?'Ночь оплачена':life.homes.length?'Есть жильё':'Выбрать дом'],['Гардероб',16,M.life349Clothes[life.outfit].name],['Гараж и транспорт',17,life.car?M.life349Cars[life.car.id].name:'Гараж и поездки'],['Карьера и смены',20, s.career.role?M.careerRole(s.career.role).name:'Найти работу'],['Обучение и навыки',21,'Навыки'],['Личная жизнь',14,'Встречи'],['Личный распорядок',23,'Еда и отдых']]
-  const items=ordered.map(([t,k,sub],i)=>make(t,k,['Жильё','Гардероб','Транспорт','Карьера','Обучение','Личная жизнь','Мой день'][i],sub))
-  groups(rows,items.filter(Boolean))
+  lifePanel(rows,M,s,paras(),by);return
  }else if(title==='Бизнес'){
   const firms=M.biz379State(s)?.firms||[],contracts=Object.values(M.econ229State(s).contracts).filter(c=>!c.term||s.day<c.start+c.term)
   const ps=paras(),balance=el('div','u-wallet')
@@ -323,12 +317,16 @@ function menu({panel,rows,S,M,fmt,close}){
  function resume(){if(!suspended)return;let x=suspended;suspended=null;stack=x.stack;if(x.stamp!==JSON.stringify(S())){x.frame.stale=true;stack.forEach(q=>q.stale=true)}restoreFrame(x.frame)}
  return {begin,back,reset,suspend,resume,routes:r=>Object.assign(routes,r),invalidate:()=>{for(let f of stack)f.stale=true}}
 }
-const pal={skin:['#ffdbbb','#e3a680','#b87450','#78432e','#462921'],hair:['#342722','#8c5036','#deb875','#211e29','#c7c5c3'],shoe:['#f8f5e9','#262d40','#ae4633','#11766e']}
-const defaults={sex:0,face:0,age:26,height:178,weight:76,muscle:30,skin:1,hair:0,style:0,beard:1,shoe:0,extra:0}
+const pal={skin:Studio68.skinTones,hair:Studio68.hairTones,shoe:Studio68.shoeTones,iris:Studio68.irisTones}
+const defaults={sex:0,face:0,age:26,height:178,weight:76,muscle:30,skin:1,hair:0,style:0,beard:1,shoe:0,extra:0,
+ iris:0,eyes:0,brows:0,nose:0,lips:0,moustache:0,glasses:0,freckles:0}
 function restore(v){
  if(!v||typeof v!=='object')return null
- const out={...defaults},bounds={sex:[0,1],face:[0,2],age:[18,75],height:[150,207],weight:[47,151],muscle:[0,100],skin:[0,4],hair:[0,4],style:[0,4],beard:[0,2],shoe:[0,3],extra:[0,3]}
+ const out={...defaults},bounds={sex:[0,1],face:[0,2],age:[18,75],height:[150,207],weight:[47,151],muscle:[0,100],skin:[0,4],hair:[0,6],style:[0,5],beard:[0,2],shoe:[0,3],extra:[0,3],
+  iris:[0,5],eyes:[0,2],brows:[0,2],nose:[0,2],lips:[0,2],moustache:[0,2],glasses:[0,3],freckles:[0,1]}
  for(let [k,[l,h]]of Object.entries(bounds))if(Number.isInteger(v[k])&&v[k]>=l&&v[k]<=h)out[k]=v[k]
+ // Migrate old single-slot sunglasses to the independent glasses layer.
+ if(out.extra===1){out.extra=0;out.glasses=3}
  return out
 }
 function actor(prefs,life){
@@ -345,21 +343,89 @@ function residence(life,s){
  if(life.homes.includes(life.region))return life.repairs?.[life.region]?.furnished?3:2
  return life.homeDay===s.day||s.journey330?.lastStay?.day===s.day?1:0
 }
+function feelings(s){
+ const x=s.personal399
+ if(!x)return ['smile','В хорошем настроении']
+ if(x.energy<28)return ['tired','Мало сил']
+ if(x.food<24)return ['sad','Хочется есть']
+ if(x.mood<17)return ['angry','Всё раздражает']
+ if(x.mood<40)return ['sad','Грустно']
+ if(x.mood>=90)return ['joy','Отличный день']
+ return x.mood<60?['neutral','Спокойно']:['smile','Хорошее настроение']
+}
+let previous=null
+function reaction(s,life){
+ const now={cash:s.cash,day:s.day,bought:[life.car?.id,life.homes.length,life.clothes.length,life.outfit,life.repairs?.[life.region]?.furnished].join('/'),region:life.region}
+ const last=previous;previous=now
+ if(!last||last.day>s.day)return 'hello'
+ if(now.region!==last.region)return 'walk'
+ if(now.bought!==last.bought&&now.cash<=last.cash)return 'purchase'
+ if(now.cash>last.cash)return 'money'
+ return ''
+}
 function scene681(rows,prefs,life,s,view={}){
  const zone=stage()
  zone.classList.add('u-preview')
  if(view.title)zone.append(el('small','',view.title))
  rows.prepend(zone)
  const hero=actor(prefs,life)
- Studio68.show(zone,hero,pal,false,{home:residence(life,s),car:life.car?.id,...view})
+ Studio68.show(zone,hero,pal,false,{home:residence(life,s),car:life.car?.id,emotion:feelings(s)[0],...view})
  return zone
 }
 function profile(rows,prefs,life,s){
- const card=rows.querySelector('button'),banner=el('div','u-profile'),meta=el('div','u-meta')
- const scene=scene681(rows,prefs,life,s)
- card.classList.add('u-change');card.prepend(icon('settings'));meta.append(card);banner.append(scene,meta);rows.prepend(banner)
- const zoom=btn('',()=>card.click(),'u-touch')
- zoom.setAttribute('aria-label','Изменить образ');scene.append(zoom)
+ const change=rows.querySelector('button'),banner=el('div','u-profile'),meta=el('div','u-meta')
+ const pick=t=>all(rows,':scope>button').find(x=>x.textContent===t)
+ const [emotion,mood]=feelings(s),home=residence(life,s)
+ const scene=scene681(rows,prefs,life,s,{mode:'profile',action:reaction(s,life),emotion})
+ change.classList.add('u-change')
+ meta.append(change);banner.append(meta,scene);rows.prepend(banner)
+ scene.onclick=e=>{if(e.target===scene||e.target.tagName==='CANVAS')scene.querySelector('[data-pick=home]')?.click()}
+ const targets=[['home','Открыть жильё',pick('Жильё')],['hero','Изменить образ',change]]
+ if(life.car)targets.push(['car','Мой автомобиль',pick('Гараж и транспорт')])
+ for(const [key,name,target]of targets){
+  if(!target)continue
+  const touch=btn('',()=>target.click(),'u-touch')
+  touch.dataset.pick=key;touch.setAttribute('aria-label',name);scene.append(touch)
+ }
+ const status=el('div','r-status')
+ const chip=el('span','r-mood',mood)
+ chip.prepend(icon(emotion==='tired'?'charge':emotion==='sad'||emotion==='angry'?'personal':'day'))
+ status.append(chip)
+ if(s.personal399)for(const [k,key,name]of [['charge','energy','Энергия'],['delivery','food','Сытость'],['personal','mood','Настроение']]){
+  const n=el('span','',s.personal399[key])
+  n.prepend(icon(k));n.setAttribute('aria-label',name+' '+s.personal399[key]+' из 100');status.append(n)
+ }
+ else status.append(el('span','','День '+s.day))
+ const tag=el('span','r-home',['На прогулке','Ночь оплачена','Своё жильё','Дом обустроен'][home])
+ tag.prepend(icon(home?'home':'map'));scene.append(tag)
+ banner.append(status)
+}
+function lifePanel(rows,M,s,paras,by){
+ const x=rows.querySelector('.u-profile'),meta=x.querySelector('.u-meta')
+ const [name,level,count]=paras[0].textContent.split(' · ')
+ const [region,balance]=paras[1].textContent.split(' · ')
+ const title=rows.closest('.sheet').querySelector('.head h2')
+ title.textContent='Моя жизнь'
+ const info=el('span','r-info'),money=el('strong','r-money',balance)
+ info.append(el('strong','',name),el('span','',region+' · '+level))
+ money.prepend(el('i','', 'RC'));money.lastChild.textContent=balance.replace(/\s*RC$/,'')
+ meta.append(info,money)
+ paras.forEach(n=>n.remove());rows.prepend(x)
+ const dock=el('nav','r-nav')
+ const ordered=[['Гардероб','Гардероб'],['Жильё','Жильё'],['Гараж и транспорт','Гараж'],['Личная жизнь','Встречи'],['Карьера и смены','Карьера'],['Обучение и навыки','Учёба'],['Личный распорядок','Мой день'],['Внешность','Внешность']]
+ ordered.forEach(([key,label],i)=>{
+  const b=i===7?x.querySelector('.u-change'):by(key)
+  if(!b)return
+  b.setAttribute('aria-label',key)
+  b.className='r-tool'
+  const img=el('i','r-pict')
+  img.style.backgroundPosition=(i%4)*100/3+'% '+(i<4?0:100)+'%'
+  b.replaceChildren(img,el('span','',label))
+  dock.append(b)
+ })
+ x.after(dock)
+ const more=rows.querySelector(':scope>details')
+ if(more&&count)more.querySelector('summary').textContent='Ещё · '+count
 }
 function preview681(b,prefs,life,view){
  b.preview681={a:actor(prefs,life),view}
@@ -372,55 +438,110 @@ function display681(b){
 function edit(rows,prefs,life,done){
  const a=actor(prefs,life),wrap=el('div','u-edit'),zone=stage(),fields=el('div','u-fields'),tabs=el('div','u-tabs'),footer=el('div','u-commit')
  rows.append(wrap);wrap.append(zone,tabs,fields,footer)
- let index=0,zoom=true
- const render=()=>Studio68.show(zone,a,pal,zoom,{mode:'studio'})
- const magnify=btn('',()=>{zoom=!zoom;render()},'u-zoom');magnify.setAttribute('aria-label','Изменить масштаб');magnify.append(icon('zoom'));zone.append(magnify)
- function options(label,key,choices){
-  let line=el('div','u-options')
+ let index=0,zoom=false,emotion=0
+ const faces=[['smile','Улыбка'],['joy','Радость'],['surprise','Удивление'],['angry','Злость'],['sad','Грусть'],['tired','Усталость'],['talk','Разговор'],['hello','Приветствие'],['walk','Ходьба']]
+ const render=()=>{
+  const [pose,name]=faces[emotion]
+  mood.setAttribute('aria-label','Эмоция · '+name)
+  mood.querySelector('span').textContent=name
+  magnify.setAttribute('aria-pressed',zoom)
+  Studio68.show(zone,a,pal,zoom,{mode:'studio',emotion:pose})
+ }
+ const magnify=btn('',()=>{zoom=!zoom;render()},'u-zoom')
+ magnify.setAttribute('aria-label','Изменить масштаб');magnify.append(icon('zoom'))
+ const mood=btn('',()=>{emotion=(emotion+1)%faces.length;if(emotion>=7)zoom=false;render()},'r-expression')
+ mood.append(icon('day'),el('span'))
+ zone.append(magnify,mood)
+ function thumb(b,model,close=true){
+  const layer=stage();layer.setAttribute('aria-hidden','true')
+  b.prepend(layer)
+  Studio68.show(layer,model,pal,close,{mode:'thumb'})
+ }
+ function options(label,key,choices,pictures=false){
+  const line=el('div','u-options')
   if(label)fields.append(el('strong','',label))
+  if(pictures){line.classList.add('r-choices');line.style.setProperty('--cols',choices.length===6?3:choices.filter(Boolean).length)}
   fields.append(line)
   choices.forEach((name,i)=>{
-   let b=btn(name,()=>{
+   if(!name)return
+   const model={...a,[key]:i}
+   if(key==='sex'&&i!==a.sex){model.style=i?3:0;model.beard=model.moustache=0}
+   const b=btn(name,()=>{
     a[key]=i
-    if(key==='sex'){a.style=i?3:0;a.beard=0}
-    if(key==='shoe'||key==='extra')zoom=key==='extra'&&i!==0
+    if(key==='sex'){a.style=model.style;a.beard=model.beard;a.moustache=model.moustache}
+    if(key==='shoe')zoom=false
+    if(['extra','glasses'].includes(key))zoom=true
     update()
    })
+   b.dataset.feature=key;b.dataset.value=i;b.setAttribute('aria-label',name)
    b.setAttribute('aria-pressed',String(a[key]===i))
-   if(pal[key]){b.className='u-dot';b.style.setProperty('--color',pal[key][i]);b.setAttribute('aria-label',name);b.textContent=''}
+   if(pal[key]){b.className='u-dot';b.style.setProperty('--color',pal[key][i]);b.textContent=''}
+   if(pictures)thumb(b,model)
    line.append(b)
   })
  }
  function range(t,k,l,h){
-  let label=el('label','',t),v=el('b','',a[k]),i=el('input')
+  const label=el('label','',t),v=el('b','',a[k]),i=el('input')
   i.type='range';i.min=l;i.max=h;i.value=a[k];i.setAttribute('aria-label',t)
   label.append(v,i);fields.append(label)
-  i.oninput=()=>{a[k]=+i.value;v.textContent=i.value;render()}
+  i.oninput=()=>{
+   a[k]=+i.value;v.textContent=i.value;render()
+   if(['muscle','weight'].includes(k))for(const b of all(fields,'[data-build]')){
+    const [,w,m]=Studio68.presets[b.dataset.build]
+    b.setAttribute('aria-pressed',w===a.weight&&m===a.muscle)
+   }
+  }
+  i.onchange=update
+ }
+ function builds(){
+  const group=el('div','r-choices r-builds')
+  fields.append(group)
+  Studio68.presets.forEach(([name,weight,muscle],i)=>{
+   const b=btn(name,()=>{Object.assign(a,{weight,muscle});zoom=false;update()})
+   b.dataset.build=i;b.setAttribute('aria-label',name)
+   b.setAttribute('aria-pressed',weight===a.weight&&muscle===a.muscle)
+   thumb(b,{...a,weight,muscle},false)
+   group.append(b)
+  })
  }
  function update(){
+  const top=fields.scrollTop
   tabs.replaceChildren();fields.replaceChildren()
-  ;['Лицо','Тело','Волосы','Стиль'].forEach((label,i)=>{
-   let b=btn(label,()=>{index=i;zoom=i===0||i===2;fields.scrollTop=0;update()});tabs.append(b);b.setAttribute('aria-pressed',String(i===index))
+  ;['Образ','Тело','Черты','Волосы','Стиль'].forEach((label,i)=>{
+   const b=btn(label,()=>{index=i;zoom=i===2||i===3;fields.scrollTop=0;update()});tabs.append(b);b.setAttribute('aria-pressed',String(i===index))
   })
   if(index===0){
-   options('','sex',['Мужчина','Женщина']);options('','face',['Овал','Круг','Скулы']);range('Возраст','age',18,75)
+   options('','sex',['Мужчина','Женщина'],true)
+   range('Возраст','age',18,75)
    options('Тон кожи','skin',['Светлый','Песочный','Медный','Каштан','Тёмный'])
-  }else if(index===1){range('Рост, см','height',150,207);range('Вес, кг','weight',47,151);range('Мускулатура','muscle',0,100)}
-  else if(index===2){
-   options('','style',['Короткие','Волны','Пучок','Длинные','Ёжик'])
-   options('Цвет волос','hair',['Тёмные','Рыжие','Блонд','Чёрные','Седые']);if(!a.sex)options('Борода','beard',['Нет','Щетина','Густая'])
+   options('Форма лица','face',['Овал','Круг','Скулы'],true)
+  }else if(index===1){
+   builds();range('Рост, см','height',150,207);range('Вес, кг','weight',47,151);range('Мускулатура','muscle',0,100)
+  }else if(index===2){
+   options('Цвет глаз','iris',['Карие','Голубые','Зелёные','Серые','Тёмные','Янтарные'])
+   options('Глаза','eyes',['Круглые','Узкие','Миндальные'],true)
+   options('Брови','brows',['Дугой','Тонкие','Прямые'],true)
+   options('Нос','nose',['Маленький','Прямой','Широкий'],true)
+   options('Губы','lips',['Обычные','Узкие','Полные'],true)
+   options('Веснушки','freckles',['Нет','Есть'])
+  }else if(index===3){
+   options('','style',['Короткие','Кудри','Пучок','Длинные','Ёжик','Каре'],true)
+   options('Цвет волос','hair',['Шатен','Рыжие','Блонд','Чёрные','Седые','Вишня','Изумруд'])
+   if(!a.sex){
+    options('Борода','beard',['Нет','Щетина','Густая'],true)
+    options('Усы','moustache',['Нет','Тонкие','Пышные'],true)
+   }
   }else{
-   fields.append(el('p','','На герое · '+['Повседневная одежда','Курортная одежда','Спортивная одежда','Деловая одежда'][a.outfit]))
    options('Цвет обуви','shoe',['Белый','Чёрный','Красный','Зелёный'])
-   options('Аксессуары','extra',['Нет','Очки','Серьги','Цепочка'])
-   fields.append(el('small','','Сменить одежду можно в гардеробе героя.'))
+   options('Очки','glasses',['Нет','Оправа','Круглые','Тёмные'],true)
+   options('Аксессуары','extra',['Нет',null,'Серьги','Цепочка'],true)
   }
-  render()
+  fields.scrollTop=top;render()
  }
  footer.append(btn('Сохранить',()=>{
   prefs.avatar68=restore(a)
   prefs.build=a.weight>=128?3:a.weight>=100?2:a.muscle>=55?0:1
-  prefs.look=[[3,0,1,2,2][a.skin],[0,1,2,0,3][a.hair],[4,3,1,5][a.outfit],[0,1,2,1,0][a.style]]
+  prefs.look=[[3,0,1,2,2][a.skin],[0,1,2,0,3,1,0][a.hair],[4,3,1,5][a.outfit],[0,1,2,1,0,1][a.style]]
   done()
  },'u-save'));update()
 }

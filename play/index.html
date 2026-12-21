@@ -14818,17 +14818,28 @@ function saveHub(){
  add('К главному меню',dashboard)
 }
 function dashboard(){
- sheet('Меню','День '+S().day+' · '+M.life349Regions[today().region].name)
- add('Завершить день',endDay,primary)
- add('Купить землю',()=>dev61Hub())
- add('Сюжетная кампания',campaignHub)
- add('Путь к финалу',campaignRoad)
- add('Перенос сохранения',saveHub)
- add('Смартфон',()=>api.interact('phone'))
- add('Ускорить календарь',calendarAdvance)
- compactMore([
-  ['Штаб и сеть отелей',network547Board],['Недвижимость и ремонт',property],['Истории предпринимателя',saga60],['Вся сеть · 19 объектов',allDestinations],['Поездки между районами',travel],['Ранние сюжетные задания',()=>portal('story')],['Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);dashboard()}],['Мир и рабочие смены',leave],['Все разделы игры',()=>portal('all')]
- ],'Ещё','menu')
+ sheet('Меню','');rows.classList.add('premium67menu');
+ const top=el('div','premium67quick');rows.append(top);
+ const cards=[
+  ['Купить землю',()=>dev61Hub(),'build',primary],
+  ['Сюжетная кампания',campaignHub,'tasks',''],
+  ['Персонаж',profile,'premiumPerson',''],
+  ['Смартфон',()=>api.interact('phone'),'phone',''],
+  ['Перенос сохранения',saveHub,'premiumSave',''],
+  ['Завершить день',endDay,'premiumDay',primary]
+ ];
+ for(const [label,fn,key,cls] of cards){
+  const button=add(label,fn,cls,false,top);
+  button.insertAdjacentHTML('afterbegin',['build','tasks'].includes(key)?glyph(key,24):icon(key));
+  button.querySelector('svg').classList.add('ico');
+ }
+ const group=title=>{const d=el('details','premium67group'),head=el('summary');head.textContent=title;d.append(head);const body=el('div','premium67groupbody');d.append(body);rows.append(d);return body};
+ const business=group('Бизнес и недвижимость');
+ for(const [label,fn] of [['Штаб и сеть отелей',network547Board],['Недвижимость и ремонт',property],['Истории предпринимателя',saga60],['Вся сеть · 19 объектов',allDestinations]])add(label,fn,'',false,business);
+ const life=group('Жизнь и приключения');
+ for(const [label,fn] of [['Путь к финалу',campaignRoad],['Поездки между районами',travel],['Ранние сюжетные задания',()=>portal('story')],['Мир и рабочие смены',leave]])add(label,fn,'',false,life);
+ const settings=group('Настройки и другие разделы');
+ for(const [label,fn] of [['Ускорить календарь',calendarAdvance],['Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);dashboard()}],['Все разделы игры',()=>portal('all')]])add(label,fn,'',false,settings);
 }
 function chooseZone(){
  sheet(fullName(id))

@@ -384,7 +384,10 @@ function shirt(p,a,col,b,m){
    line('M0 155V253',topShade,2.4);for(let y of [174,195,216,237])oval(1,y,2.5,2.5,'#fff7e2',topShade)
   }else{
    // Embroidered sunset over a wave.
-   local(c*.5,168,0,.91,.91,()=>{
+   if(a.topColor) {
+    if(a.glasses)for(const y of [187,196,205])line('M-65 '+y+'Q0 '+(y+6)+' 65 '+y,'#ffc4df',3)
+    else path('M7 162H31V179L20 185L7 179Z',topShade,INK,1.4)
+   }else local(c*.5,168,0,.91,.91,()=>{
     oval(0,0,10,10,'#f9eee0',topShade,1.5)
     light('M-7 0A7 7 0 0 1 7 0Z','#fa8040')
     line('M-7 3Q-4 0 0 3T7 3M-4 6H4','#11657d',1.7)
@@ -407,6 +410,11 @@ function shirt(p,a,col,b,m){
    oval(0,156,4.6,5,'#ffbd42',INK,1.6)
   }
  })
+ if(a.camera){
+  line('M-25 135L-12 198H12L25 135',INK,5)
+  path('M-20 192H-10L-7 186H5L9 192H20V217H-20Z','#38455b')
+  oval(0,204,10,10,'#202039','#7baaca',2.4);oval(-3,201,3,3,'#9bdefb')
+ }
  if(a.dress){
   path(`M${-end} ${hem-10}Q0 ${hem+1} ${end} ${hem-10}L${end+18} 315Q-8 329 ${-end-18} 315Z`,ramp(-end,240,end,300,topShade,top,tint(top,.15)))
   line(`M${-end-10} 309Q0 322 ${end+10} 309`,tint(top,.5),2.6)
@@ -428,6 +436,12 @@ function motion(time,action,still,phase){
 }
 function figure(p,a,x,feet,scale,time,action,still=false,flip=1,phase=0){
  const b=tailor(a),col=palette(a),m=motion(time,action,still,phase)
+ if(phase){
+  m.pose=.14+.12*Math.cos(time*1.6)
+  m.nod+=.063
+  m.look=1.6+m.look*.42
+ }
+ if(action==='talk')m.look=2.1+m.look*.21
  p.local(x,feet-(433+b.leg+m.bounce*6)*scale,0,scale*flip,scale,()=>{
   legs(p,a,col,b,m)
   const moveX=m.turn+(m.tired?3:-2),moveY=m.breath+(m.tired?4:0)
@@ -504,13 +518,13 @@ function paint(c,a,view,images){
  const b=tailor(a),extent=Math.max(b.shoulder+b.arm+19,b.waist+10)
  const feet=h*.949
  const scale=zoom?Math.min(h/169,w/144):Math.min(h/(489+b.leg*.45)*(partner?.88:1),w/(extent*(partner?4.3:car?3.45:2.28)))
- const x=zoom?.5*w:partner?.28*w:car?Math.max(.24*w,extent*scale):w*.5
+ const x=zoom?.5*w:partner?.25*w:car?Math.max(.24*w,extent*scale):w*.5
  const y=zoom?Math.max((a.style===2?18:10)*scale,(h-149*scale)*.32)+(433+b.leg)*scale:feet
- const duo=partner?Math.min(h/551,w/347):0
+ const duo=partner?Math.min(h/551,w/355):0
  if(!zoom){
   hit(zone,'home',0,h-46,Math.min(w*.43,134),46)
   hit(zone,'hero',Math.max(0,x-extent*scale),Math.max(0,y-(436+b.leg)*scale),extent*2*scale,(444+b.leg)*scale)
-  if(partner)hit(zone,'partner',w*.73-duo*78,feet-duo*441,duo*156,duo*441)
+  if(partner)hit(zone,'partner',w*.73-duo*76,feet-duo*438,duo*152,duo*438)
   if(!['home','car'].includes(mode))shade(pen(back),x,y-4*scale,extent*1.03*scale,15*scale)
   if(partner)shade(pen(back),w*.73,feet-6*duo,95*duo,17*duo)
  }
@@ -520,8 +534,8 @@ function paint(c,a,view,images){
   g.drawImage(staticLayer,0,0,w,h)
   if(!['car','home'].includes(mode)){
    const action=view.action&&sec<2.1?view.action:emotion
-   if(partner)figure(p,partner,w*.73,feet-3,duo,sec+.39,view.partnerEmotion||'smile',still,-1,2.8)
-   figure(p,a,x,y,scale,sec,action,mini||still)
+   if(partner)figure(p,partner,w*.73,feet-3,duo,sec+.39,view.speaking&&sec%5<2?'talk':view.partnerEmotion||'smile',still,-1,2.8)
+   figure(p,a,x,y,scale,sec,view.speaking&&sec%5>2.65&&sec%5<4.2?'talk':action,mini||still)
    c.dataset.emotion=action
   }
   c.dataset.ready='true';c.dataset.look=[a.sex,a.outfit,home,car].join(':')

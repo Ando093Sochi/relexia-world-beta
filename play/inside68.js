@@ -78,25 +78,157 @@ function fold(rows,list,label='Подробнее'){
  let d=el('details','u-more');d.append(el('summary','',label));list[0].before(d);d.append(...list)
  return d
 }
-function scenic(rows,title){
+// Character sheets are presentation data. Never use a portrait to infer a contact,
+// relationship, account, job or unlocked action.
+const cast={
+ marina:{sex:1,face:2,age:27,style:3,hair:1,freckles:1,eyes:2,iris:2,brows:1,lips:2,weight:62,height:169,muscle:12,extra:2,outfit:1,dress:1,topColor:'#df5049'},
+ artem:{age:29,style:1,face:0,eyes:1,iris:1,beard:1,weight:72,height:182,muscle:37,outfit:0,topColor:'#dc7823',camera:true},
+ denis:{age:32,style:4,hair:3,face:2,skin:2,eyes:2,iris:4,beard:2,brows:2,weight:90,height:188,muscle:86,outfit:2,topColor:'#2b5259'},
+ anna:{sex:1,age:25,style:5,hair:3,face:1,freckles:1,skin:0,iris:5,eyes:0,brows:1,glasses:2,weight:80,height:164,muscle:23,extra:2,outfit:0,topColor:'#8a4cba',pantsColor:'#233858'},
+ max:{age:34,style:4,face:1,hair:2,skin:1,eyes:1,iris:3,brows:2,nose:2,weight:109,height:185,muscle:73,moustache:2,cap:1,outfit:0,topColor:'#31776b',pantsColor:'#444c62'},
+ kristina:{sex:1,age:30,style:2,hair:5,skin:2,face:2,eyes:2,iris:0,lips:2,extra:2,weight:66,height:182,muscle:50,outfit:3,topColor:'#a12757',pantsColor:'#5e2044'},
+ sergey:{age:59,hair:4,eyes:1,brows:1,skin:1,face:0,nose:1,iris:1,beard:0,glasses:1,weight:108,height:178,muscle:15,watch:1,outfit:3},
+ david:{age:42,style:1,face:2,hair:3,skin:3,eyes:1,iris:0,nose:2,beard:2,moustache:1,weight:85,height:179,muscle:75,outfit:2,topColor:'#953b25'}
+}
+function person(id){return {...defaults,beard:0,...cast[id]}}
+function companion(s){
+ const x=s.foundation
+ if(!x)return null
+ const rel=x.live65,alt=rel?.alt660,family=x.family642,d=x.done||{}
+ let id=null
+ if(alt?.status==='couple')id=alt.who
+ else if(alt?.status==='dating')return null
+ else if(family){
+  if(!['partner','married'].includes(family.status))return null
+  id=family.partnerId||'marina'
+ }else if(['couple','home'].includes(d['love.future']?.choice||d['love.status']?.choice))id='marina'
+ if(!id||!Object.hasOwn(cast,id)||!Meetings681.met(s,id))return null
+ if(id==='marina'&&(rel?.separated||rel?.noContact||x.flags?.['marina.space']||['space','solo','split','friend'].includes(d['again.home']?.choice)))return null
+ if(id!=='marina'&&alt&&alt.status!=='couple')return null
+ return id
+}
+function npcMood(s,id){
+ const x=s.foundation,r=x?.npc?.[id],l=x?.live65
+ const mood=l?.people?.[id]?.mood||0
+ const conflict=id==='marina'?l?.tension:l?.alt660?.who===id&&l.alt660.tension
+ if(r?.resentment>=3||mood<=-4)return 'angry'
+ if(conflict||mood<0||r?.resentment>0)return 'sad'
+ return mood>=4||r?.closeness>4?'joy':r?.trust<0?'neutral':'smile'
+}
+function playerLook(s){
+ let prefs=null
+ try{prefs=JSON.parse(localStorage.getItem('rw50-look')||localStorage.getItem('rw43-look'))}catch{}
+ if(!Array.isArray(prefs?.look))prefs={look:[0,0],build:0}
+ return actor(prefs,RW39.life349State(s))
+}
+function portrait(s,id,label){
+ const badge=stage()
+ badge.classList.add('r-portrait')
+ badge.dataset.person=id
+ badge.querySelector('canvas').setAttribute('aria-label',label||RW39.foundationView(s).profiles[id].name)
+ Studio68.show(badge,person(id),pal,true,{mode:'portrait',emotion:npcMood(s,id)})
+ return badge
+}
+let contactFocus='',answer=null
+function contactArt(root,s){
+ const v=RW39.foundationView(s)
+ const lookup=name=>Object.keys(cast).find(id=>v.profiles[id]?.name===name&&Meetings681.met(s,id))
+ for(const d of all(root,'.known681')){
+  const summary=d.querySelector('summary'),id=lookup(summary.textContent.split(' · ')[0])
+  if(!id)continue
+  summary.prepend(portrait(s,id,v.profiles[id].name))
+  if(contactFocus===id){d.open=true;d.parentNode.querySelector(':scope>summary').after(d)}
+ }
+ for(const d of all(root,'.social65')){
+  const header=d.querySelector('summary')
+  for(const p of all(d,':scope>p+p'))if(p.previousElementSibling.textContent.endsWith(p.textContent))p.remove()
+  if(header.textContent==='Личная жизнь · Анна и Кристина')header.textContent='Наши планы'
+ }
+ for(const name of all(root,'article strong, .social65>strong')){
+  const id=lookup(name.textContent.split(' · ')[0])
+  if(id)name.prepend(portrait(s,id,v.profiles[id].name))
+ }
+ if(contactFocus){
+  const pair=companion(s)
+  if(pair&&pair===contactFocus){
+   const social=all(root,'.social65').find(d=>d.querySelector('summary').textContent===(pair==='marina'?'Марина · наши планы':'Наши планы'))
+   if(social){social.open=true;root.prepend(social)}
+   root.scrollTop=0
+  }
+  contactFocus=''
+ }
+}
+function storyFrame(s,id,label){
+ const life=RW39.life349State(s)
+ const box=stage()
+ box.classList.add('u-scene','r-story')
+ if(id)box.dataset.person=id
+ box.setAttribute('role','img')
+ box.setAttribute('aria-label',label||'Моя история')
+ Studio68.show(box,playerLook(s),pal,false,{mode:'story',mountain:['mountain','armenia'].includes(life.region),emotion:feelings(s)[0],
+  partner:id?person(id):null,partnerEmotion:id&&npcMood(s,id),speaking:!!id})
+ return box
+}
+function speaker(e,s,v){
+ // Only the person in the current dialogue can make a first on-screen appearance.
+ const allowed=e.people.filter(id=>Object.hasOwn(cast,id))
+ for(const l of e.lines){
+  const who=allowed.find(id=>l.startsWith(v.profiles[id].name+' · '))
+  if(who)return who
+ }
+ return allowed.find(id=>Meetings681.met(s,id)&&e.lines.some(l=>l.includes(v.profiles[id].name)))||
+  (allowed.length===1&&Meetings681.met(s,allowed[0])?allowed[0]:null)
+}
+function response(rows,s){
+ const recent=answer;answer=null
+ if(!recent||s.foundation?.done?.[recent.id]?.choice!==recent.choice)return
+ const id=recent.person
+ if(!id||!Meetings681.met(s,id))return
+ const item=el('div','r-feedback')
+ const actual=s.foundation.history.findLast(h=>h.id===recent.id)
+ const delta=recent.delta||actual?.result
+ if(!delta)return
+ item.append(portrait(s,id),el('span','',delta))
+ item.setAttribute('role','status')
+ rows.prepend(item)
+}
+
+
+function illustrate(b,label,i){
+ const kind=[[/встреч|свидан|вместе|друж|люб|приду|улыб/i,'personal'],[/прогул|идём|поед|уед|поезд|дорог/i,'map'],
+  [/плат|руб|счёт|денег|RC/i,'wallet'],[/телефон|позвон|пишу/i,'phone'],[/завтра|сегодня|потом|позже|день/i,'day'],[/дом|останусь/i,'home']]
+   .find(([rx])=>rx.test(label))?.[1]||['messages','story','day','map'][i%4]
+ const band=b.querySelector('.u-art')
+ band.replaceChildren(icon(kind))
+ band.className='r-answer'
+ band.style.setProperty('--tone',['#d2f3ed','#ffecbc','#ffded9','#e1e6ff'][i%4])
+}
+function scenic(rows,title,s){
  const lines=all(rows,':scope > .premium67dialogue')
  for(const box of lines){
   let ps=all(box,'p'),statement=ps.findLast(x=>x.textContent.includes('?'))||ps.find(x=>x.textContent.includes(' · '))||ps[0]
   if(!statement)continue
+  const originalDetails=all(box,':scope>details')
   const shown=statement.textContent.split(/ · (.*)/s)
   const details=all(box,'p').filter(n=>n!==statement)
   box.replaceChildren()
   if(shown.length>1&&shown[0].length<38)box.append(el('strong','u-speaker',shown[0]),el('p','',shown[1]))
   else box.append(statement)
   if(details.length){box.append(...details);fold(box,details,'Весь разговор')}
+  box.append(...originalDetails)
   let prev=box.previousElementSibling
   if(!prev?.matches('img,[role=img]')){prev=art(match(box.dataset.scene68+' '+statement.textContent,'coast'));box.before(prev)}
   prev.classList.add('u-scene')
-  if(/Марина|Артём/.test(shown[0]))box.prepend(art(shown[0].includes('Марина')?12:15))
+  if(box.speaker68||box.dataset.scene68==='life.arrival'){
+   const pic=storyFrame(s,box.speaker68,box.dataset.scene68==='life.arrival'?'На набережной':shown[0])
+   if(!prev.matches('[aria-label^="Панорама комплекса"],[aria-label^="Грейс Рица"]'))prev.replaceWith(pic)
+   else box.before(pic)
+  }
  }
  const altPlots=rows.querySelector('[data-personal-story],[data-daily-encounter],[data-adventure-episode],[data-story-scene]')
  if(altPlots&&!lines.length){
-  const hero=art(title==='Личная история'?12:title.includes('Артём')?15:title.includes('События')?22:'coast')
+  const who=title==='Личная история'?'marina':title.includes('Артём')?'artem':null
+  const hero=who?storyFrame(s,who,title):art(title.includes('События')?22:'coast')
   hero.classList.add('u-scene');altPlots.before(hero)
  }
  let decisions=all(rows,':scope > button[data-answer]')
@@ -106,7 +238,9 @@ function scenic(rows,title){
   let img=match(b.textContent,[14,28,6,15,26,9,24][i%7])
   if(seen.has(img))img=[14,13,20,24,6,28,22,9,'coast'].find(k=>!seen.has(k))??img
   seen.add(img)
+  const plain=b.textContent
   card(b,img,b.textContent.replace(/^Хочу /,'').replace(/^./,m=>m.toUpperCase()),b.dataset.delta68)
+  if(rows.querySelector('.r-story'))illustrate(b,plain,i)
  }
  // Preserve option adjacency and prerequisites, including more than one conversation on a page.
  for(const item of decisions){
@@ -123,6 +257,11 @@ function scenic(rows,title){
 function effects(rows,M,s,e){
  const v=M.foundationView(s)
  for(let b of all(rows,'button[data-answer]').slice(-e.options.length)){
+  const box=all(rows,'[data-scene68]').find(n=>n.dataset.scene68===e.id)
+  if(box){
+   const id=box.speaker68=speaker(e,s,v)
+   b.addEventListener('click',()=>{answer={id:e.id,choice:b.dataset.answer,person:id,delta:b.dataset.delta68}},true)
+  }
   // Simulate exactly one choice against a detached copy, without dispatch or save writes.
   try{
    const next=M.step(structuredClone(s),{t:'story449',kind:'choose636',day:s.day,id:e.id,variant:e.variant,choice:b.dataset.answer,...(['gen.travel','heritage.travel'].includes(e.id)?{strict65:true}:{})})
@@ -131,7 +270,7 @@ function effects(rows,M,s,e){
    for(const [id,p]of Object.entries(after.promises))if(p.status==='open'&&!v.promises[id])parts.push('Обещание до дня '+p.due)
    for(const [who,r]of Object.entries(after.npc))for(const [k,t]of Object.entries({trust:'доверие',sympathy:'симпатия',romance:'романтика',respect:'уважение',resentment:'обида',closeness:'близость'})){
     const q=r[k]-(v.npc[who]?.[k]??0)
-    if(q)parts.push(v.profiles[who].name+' · '+t+' '+plus(q))
+    if(q&&(Meetings681.met(s,who)||e.lines.some(l=>l.includes(v.profiles[who].name))))parts.push(v.profiles[who].name+' · '+t+' '+plus(q))
    }
    if(parts.length)b.dataset.delta68=parts.join(' · ')
   }catch(error){b.dataset.delta68=error.message}
@@ -192,7 +331,8 @@ function decorate(rows,title,M,s,fmt){
   ch.forEach((b,i)=>card(b,['coast',28,20,26,'hotel','pool',15,25,27,9,8,13,24][i%13],b.textContent.replace(/^[○✓→] /,''),b.textContent.startsWith('✓')?'Завершено':b.textContent.startsWith('→')?'Сейчас':'Глава '+(i+1)))
   groups(rows,ch)
  }else if(title==='Персонаж')return
- scenic(rows,title)
+ scenic(rows,title,s)
+ response(rows,s)
  const isConfirm=buttons.some(b=>/^Подтвердить/.test(b.textContent))
  if(title.startsWith('Управление · ')){
   const stats=paras().filter(p=>/^(Модель объекта|Номерная модель|В составе расходов|Покрытие потребности)/.test(p.textContent))
@@ -385,12 +525,22 @@ function profile(rows,prefs,life,s){
  const change=rows.querySelector('button'),banner=el('div','u-profile'),meta=el('div','u-meta')
  const pick=t=>all(rows,':scope>button').find(x=>x.textContent===t)
  const [emotion,mood]=feelings(s),home=residence(life,s)
- const scene=scene681(rows,prefs,life,s,{mode:'profile',action:reaction(s,life),emotion})
+ const partner=companion(s)
+ const scene=scene681(rows,prefs,life,s,{mode:'profile',action:reaction(s,life),emotion,
+  partner:partner&&person(partner),partnerEmotion:partner&&npcMood(s,partner)})
  change.classList.add('u-change')
  meta.append(change);banner.append(meta,scene);rows.prepend(banner)
  scene.onclick=e=>{if(e.target===scene||e.target.tagName==='CANVAS')scene.querySelector('[data-pick=home]')?.click()}
  const targets=[['home','Открыть жильё',pick('Жильё')],['hero','Изменить образ',change]]
  if(life.car)targets.push(['car','Мой автомобиль',pick('Гараж и транспорт')])
+ if(partner){
+  const name=RW39.foundationView(s).profiles[partner].name
+  const goal={click:()=>{contactFocus=partner;RW330.openApp('contacts')}}
+  targets.push(['partner','Отношения · '+name,goal])
+  scene.dataset.partner=partner
+  const badge=btn(name,goal.click,'r-companion')
+  badge.prepend(icon('personal'));scene.append(badge)
+ }
  for(const [key,name,target]of targets){
   if(!target)continue
   const touch=btn('',()=>target.click(),'u-touch')
@@ -723,10 +873,11 @@ function phone({go,close,paint}){
     const people=all(root,'details').find(x=>x.firstChild.textContent==='Друзья и знакомые')
     if(people&&contacts){people.open=true;root.prepend(people)}
     contacts=false
+    contactArt(root,s)
     for(let article of all(root,'.p389card')){
      const name=article.querySelector('strong')
      if(!name)continue
-     name.prepend(el('span','u-initial',name.textContent.charAt(0)))
+     if(!name.querySelector('.r-portrait'))name.prepend(el('span','u-initial',name.textContent.charAt(0)))
      const answers=all(article,'button[data-phone^="choice-"],button[data-phone^="reply-"]')
      answers.forEach((b,i)=>{
       let pending=inbox.find(n=>n.ask&&b.dataset.phone.startsWith('choice-'+n.ask.id+'-'))
@@ -789,7 +940,7 @@ function office(root){
  for(let b of all(row,'button[data-e229^="tab-"]'))if(b!==active)b.prepend(art(photos[b.dataset.e229.slice(4)]||'coast'))
  root.scrollTop=officeScroll
 }
-return {menu,phone,scene681,preview681,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice}
+return {menu,phone,companion,scene681,preview681,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice}
 })()
 
 // Presentation only. The journal and all original engine events stay replayable.
@@ -808,7 +959,12 @@ const Meetings681=(()=>{
   return false
  }
  const pier=s=>!!s.foundation?.done?.['pier.invite']||['marina','artem','denis'].every(id=>met(s,id))
- const visible=(s,text)=>Object.keys(names).every(id=>!names[id].test(text)||met(s,id))
+ function visible(s,text){
+  // The old engine uses a shared section title containing both possible names.
+  // Check each actual option and its note. The neutral title is drawn by contactArt.
+  const body=text.replace(/^Личная жизнь · Анна и Кристина /,'')
+  return Object.keys(names).every(id=>!names[id].test(body)||met(s,id))
+ }
  function inbox(s,M){
   return M.phone389Inbox(s).filter(a=>{
    if(a.ask?.id.startsWith('pier.')||/^(sent|ask)-pier\./.test(a.id))return pier(s)

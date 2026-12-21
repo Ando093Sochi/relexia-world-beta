@@ -5,6 +5,8 @@ let frame=0
 function load(key){
  if(!images.has(key))images.set(key,new Promise((resolve,reject)=>{
   const img=new Image()
+  // Some preview hosts redirect artwork to a separate origin. Keep the tint layers readable.
+  if(/^https?:$/.test(location.protocol))img.crossOrigin='anonymous'
   img.onload=()=>resolve(img)
   img.onerror=()=>{images.delete(key);reject(Error(key))}
   img.src='art/'+key+'681.webp'

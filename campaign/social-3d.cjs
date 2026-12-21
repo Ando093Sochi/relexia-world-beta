@@ -8,6 +8,7 @@ async function run(b){
  page.on('pageerror',err=>errors.push(err.message))
  const fixture=JSON.parse(fs.readFileSync(process.env.SELF_QA_FIXTURE+'-family.json','utf8'))
  await page.addInitScript(f=>localStorage.setItem('rw50-portfolio-v1',JSON.stringify(f)),fixture)
+ await page.addInitScript(()=>localStorage.setItem('rw50-look',JSON.stringify({look:[0,0,0,3],audio:false,build:3})))
  await page.goto(new URL('?legacy=1',process.env.MOBILE_URL).href)
  const snapshot=()=>page.evaluate(()=>{
   const s=RELEXIA50.snapshot()
@@ -26,6 +27,8 @@ async function run(b){
  await page.locator('#rnLoad').waitFor({state:'hidden'})
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
  a.ok(await canvas.evaluate(c=>c.width>0&&c.height>0))
+ a.equal(await canvas.getAttribute('data-hero-build'),'3')
+ a.ok(Number(await canvas.getAttribute('data-hero-waist-ratio'))>1.2,'actual host mesh must widen')
  if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/family-3d-390.png'})
  await page.locator('#rnExit').tap()
  a.deepEqual(await snapshot(),before)

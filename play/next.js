@@ -964,6 +964,46 @@ function batch(){
   m.isPickable=false;m.freezeWorldMatrix();world.push(m)
  }
 }
+// HERO BODY PROFILE START
+function heroBodyPoint(x,y,z,build){
+ const b=Number.isInteger(build)&&build>=0&&build<=3?build:0;
+ if(b===0||y>=1.29||y<=.13)return [x,y,z];
+ const t=Math.max(0,Math.min(1,(1.29-y)/.13));
+ const foot=Math.max(0,Math.min(1,(y-.13)/.24));
+ const smooth=q=>q*q*(3-2*q);
+ const waist=Math.exp(-(((y-.94)/.28)**2)),shoulder=Math.exp(-(((y-1.13)/.22)**2));
+ const weight=smooth(t)*smooth(foot);
+ const sx=1+weight*([0,.045,.19,.35][b]*waist+[0,.025,.06,.09][b]*shoulder);
+ const sz=1+weight*([0,.08,.33,.62][b]*waist+[0,.015,.045,.08][b]*shoulder);
+ return [x*sx,y,z*sz];
+}
+// HERO BODY PROFILE END
+function shapeHost(r,value){
+ const b=Number.isInteger(value)&&value>=0&&value<=3?value:0;
+ if(!r.bodyBase)r.bodyBase=r.root.getChildMeshes().map(mesh=>{
+  const p=mesh.getVerticesData('position'),n=mesh.getVerticesData('normal');
+  return p&&n?{mesh,p:Float32Array.from(p),n:Float32Array.from(n)}:null;
+ }).filter(Boolean);
+ if(r.bodyBuild===b)return;
+ let waist=0,baseWaist=0;
+ for(const {mesh,p,n} of r.bodyBase){
+  const pos=new Float32Array(p.length),norm=new Float32Array(n.length);
+  for(let i=0;i<p.length;i+=3){
+   const x=p[i],y=p[i+1],z=p[i+2],q=heroBodyPoint(x,y,z,b);
+   pos.set(q,i);
+   if(y>.86&&y<1.06&&Math.abs(x)<.24){waist=Math.max(waist,Math.abs(q[0]));baseWaist=Math.max(baseWaist,Math.abs(x))}
+   if(b===0||y>=1.29||y<=.13){norm.set(n.subarray(i,i+3),i);continue}
+   const [sx,,sz]=heroBodyPoint(1,y,1,b);
+   const p1=heroBodyPoint(1,y+.0001,1,b),p0=heroBodyPoint(1,y-.0001,1,b);
+   const dsx=(p1[0]-p0[0])/.0002,dsz=(p1[2]-p0[2])/.0002;
+   const nx=n[i]/sx,nz=n[i+2]/sz,ny=n[i+1]-nx*x*dsx-nz*z*dsz;
+   const len=Math.hypot(nx,ny,nz)||1;
+   norm.set([nx/len,ny/len,nz/len],i);
+  }
+  if(b!==0||r.bodyBuild!==undefined){mesh.setVerticesData('position',pos,true);mesh.setVerticesData('normal',norm,true)}
+ }
+ r.bodyBuild=b;r.bodyWaistRatio=baseWaist?waist/baseWaist:1;
+}
 function build(){
  if(!loaded)return
  clearAssets()
@@ -995,6 +1035,9 @@ function build(){
  batch()
  bounce(x,z)
  playerRig=heroKind==='Host'?avatar:guides[heroKind]
+ shapeHost(avatar,playerRig===avatar?data.heroBuild:0);
+ canvas.dataset.heroBuild=String(playerRig===avatar?avatar.bodyBuild:0);
+ canvas.dataset.heroWaistRatio=String(playerRig===avatar?avatar.bodyWaistRatio:1);
  for(let r of [avatar,guides.Lexi,guides.Relex])r.root.setEnabled(r===playerRig)
  if(!baseShadow){baseShadow=plane(x,.012,z,1.18,.79,'shadow');baseShadow.rotation.x=P/2;world.pop()}
  function npc(r,X,Z,A,mode){

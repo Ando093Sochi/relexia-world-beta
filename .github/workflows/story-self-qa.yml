@@ -33,7 +33,7 @@ jobs:
           node campaign/social-mobile.cjs
           node campaign/continuation-mobile.cjs
           node mobile/test-install.cjs
-          if [[ "$GITHUB_REF_NAME" = premium-ui-67* ]]; then node campaign/premium-mobile.cjs; fi
+          if [[ "$GITHUB_REF_NAME" = premium-ui-67* ]]; then node campaign/premium-mobile.cjs; node campaign/social-3d.cjs; fi
   webkit:
     if: github.ref_name == 'story-social-65-complete' || github.ref_name == 'story-campaign-complete' || github.ref_name == 'premium-ui-67' || github.ref_name == 'premium-ui-67-compact-menu'
     runs-on: ubuntu-24.04

@@ -12165,11 +12165,11 @@ function dawn(){
 }
 const skins=['#f5bb85','#b76a4a','#754232','#ffe0c0'],hair=['#302534','#7c3e29','#db9140','#e8d0b1'],shirts=['#f16a48','#197382','#8269bf','#ffbf44','#f5eee1','#243953'];
 function human(x,y,k,v,walk=0,dir=1,staff=false){
- local(x,y,k,()=>{c.scale(dir*(v===prefs.look?[1,1.08,1.24,1.43][premiumBuild(prefs.build)]:1),1);let skin=skins[v[0]],h=hair[v[1]],shirt=shirts[v[2]],f=walk?sin(walk):0;
+ local(x,y,k,()=>{c.scale(dir,1);let skin=skins[v[0]],h=hair[v[1]],shirt=shirts[v[2]],f=walk?sin(walk):0,body=v===prefs.look?[1,1.08,1.24,1.43][premiumBuild(prefs.build)]:1;c.save();c.scale(1+(body-1)*.55,1);
  ellipse(0,0,24,6,'#162a4238');for(let i of [-1,1]){let a=i*(7+f*7),b=-5-Math.max(0,i*f*6);path([i*7,-26,a,b],'#273b50',10);rect(a-5,b-3,14,8,'#fcf3de',3)}
- c.translate(0,-Math.abs(f)*3);if(v[3]===1)rect(-22,-71,43,47,h,15)
- for(let i of [-1,1]){let a=i*(17-f*9);path([i*11,-42,a,-26],shirt,9);ellipse(a,-23,5,6,skin)}
- rect(-15,-49,30,30,shirt,9);rect(-12,-27,24,7,'#16253524',3);path([-7,-48,1,-39,8,-48],'#fffaee');if(staff){path([0,-44,-4,-34,0,-30,4,-34],'#b65936');rect(5,-40,8,4,'#ffcb71')}
+ c.restore();c.translate(0,-Math.abs(f)*3);if(v[3]===1)rect(-22,-71,43,47,h,15)
+ c.save();c.scale(body,1);for(let i of [-1,1]){let a=i*(17-f*9);path([i*11,-42,a,-26],shirt,9);ellipse(a,-23,5,6,skin)}
+ rect(-15,-49,30,30,shirt,9);rect(-12,-27,24,7,'#16253524',3);path([-7,-48,1,-39,8,-48],'#fffaee');if(staff){path([0,-44,-4,-34,0,-30,4,-34],'#b65936');rect(5,-40,8,4,'#ffcb71')}c.restore();
  ellipse(-17,-61,5,6,skin);ellipse(19,-61,5,6,skin);rect(-17,-80,37,35,skin,14);ellipse(0,-75,21,14,h);path([-20,-61,-20,-76,-8,-85,20,-78,19,-68,9,-74,-5,-69,-10,-70],h)
  if(v[3]===2){ellipse(-1,-87,12,10,h);rect(-11,-84,20,4,shirt,2)}
  if(v[3]===3){rect(-21,-88,42,18,shirt,10);rect(-20,-76,49,6,'#263f50',3);c.save();c.scale(dir,1);label('R',2*dir,-77,10,'#fff');c.restore()}
@@ -13679,7 +13679,7 @@ if(window.RitsaNext){
      return {...h,id,reg,region:M.life349Regions[reg].name,name:id==='ostrovsky'?'Островский':id==='ritsa'?'Грейс Рица':M.econ229Data[id].name}
     })
    return {sites,site:M.build289Ost(state),plan:{...plans()},rooms:rooms.map((r,i)=>({...r,...flags[i],type:M.ritsa250[r.category].name})),
-    key,regionName:M.life349Regions[today().region].name,walked:state.life349?.exploreDay===state.day,available:M.journey339Rooms(state,"ritsa").length,team:state.journey330?.path==="team",load:worldLoad53(state,'ritsa','lobby'),weather:today(),night,cash:fmt(state.cash),day:state.day}
+    key,heroBuild:premiumBuild(prefs.build),regionName:M.life349Regions[today().region].name,walked:state.life349?.exploreDay===state.day,available:M.journey339Rooms(state,"ritsa").length,team:state.journey330?.path==="team",load:worldLoad53(state,'ritsa','lobby'),weather:today(),night,cash:fmt(state.cash),day:state.day}
   },
   occupancy(id){return worldLoad53(S(),id,'lobby').guests},
   interact(name,id){
@@ -14637,7 +14637,8 @@ function profile(){
  const s=S(),life=M.life349State(s)
  sheet('Герой',player+' · '+M.level(s).name+' · Смен за карьеру '+careerTotal(s))
  para(M.life349Regions[life.region].name+' · '+fmt(s.cash))
- add('Внешность',look,primary)
+ const appearance=add('Внешность',()=>{premiumLookTab=0;look()},primary);appearance.classList.add('premium67profileCard');
+ const portrait=el('span','premium67profilePortrait');portrait.dataset.build=String(premiumBuild(prefs.build));portrait.setAttribute('aria-hidden','true');appearance.prepend(portrait);
  add('Личный распорядок',personalHub)
  add('Обучение и навыки',educationHub)
  add('Гараж и транспорт',garageHub)
@@ -17512,12 +17513,14 @@ html #rw389dialog .p389card,.rw57ledger #rw229main .e229card{border-color:#68819
 #isle:has(.premium67) .scrim .sheet{background:linear-gradient(145deg,#172b3b,#081521 60%);color:#f7f5ef;border:1px solid #bd9e633d;border-radius:22px 22px 0 0}
 #isle:has(.premium67) .scrim .sheet .head{background:#0d1d2b;border-bottom:1px solid #ad976a33}
 #isle .premium67{display:grid;gap:10px}
-#isle .premium67portrait,#isle .premium67mini,#isle #face[data-build]{background-image:url('art/hero-portraits.webp');background-repeat:no-repeat;background-size:200% 200%}
+#isle .premium67portrait,#isle .premium67mini,#isle .premium67profilePortrait,#isle #face[data-build]{background-image:url('art/hero-portraits.webp');background-repeat:no-repeat;background-size:200% 200%}
 #isle [data-build="0"]{background-position:0 0}
 #isle [data-build="1"]{background-position:100% 0}
 #isle [data-build="2"]{background-position:0 100%}
 #isle [data-build="3"]{background-position:100% 100%}
 #isle .premium67portrait{width:100%;aspect-ratio:4/3;max-height:36dvh;border-radius:15px;box-shadow:inset 0 -18px 34px #08152122}
+#isle .premium67profileCard{display:flex;align-items:center;gap:12px;min-height:84px;text-align:left}
+#isle .premium67profilePortrait{width:72px;height:60px;flex:none;border-radius:9px;display:block}
 #isle .premium67tabs,#isle .premium67builds,#isle .premium67swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 #isle .premium67tabs{grid-template-columns:1fr 1fr}
 #isle:has(.premium67) .scrim .sheet .premium67 button{min-width:0;padding:8px 4px;box-shadow:none;background:#203449;border:1px solid #ffffff1a;text-align:center;font-size:13px;border-radius:12px}

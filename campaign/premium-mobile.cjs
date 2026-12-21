@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
   await page.goto(process.env.MOBILE_URL,{waitUntil:'load',timeout:45000});
   await page.locator('#rw330dialog[open] [data-choice=guest]').tap();
   const before=await page.evaluate(()=>({day:RELEXIA50.snapshot().day,cash:RELEXIA50.snapshot().cash}));
-  await page.locator('#rwResort [data-a="profile"]').tap();
+  await page.locator('#rwResort .user[data-a="profile"]').tap();
   await page.locator('#isle .premium67profilePortrait').waitFor();
   await page.locator('#isle').getByRole('button',{name:'Внешность',exact:true}).tap();
   const editor=page.locator('#isle .premium67');

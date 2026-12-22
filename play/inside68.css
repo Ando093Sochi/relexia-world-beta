@@ -345,3 +345,76 @@ body.rw57ledger #rw229main .u-ledger .u-art{height:74px;margin-bottom:6px}
 #isle#isle .sheet.ui68 .q69-plain{background:white!important;color:#163545!important;border-radius:20px!important;padding:14px!important}
 #isle#isle .sheet.ui68 .q69 .q69-reaction+.q69-bubble{margin-top:0}
 #isle#isle .sheet.ui68 .q69 .q69-tools[hidden]{display:none!important}
+
+
+/* RELEXIA PREMIUM — approved navy/gold palette. Interior UI only.
+   Transferable to the later phone branch; no game state or map styles. */
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]){
+ --sea:#edc77b;--ink:#f6f3eb;--muted:#b7c8d8;--wash:#183344;
+ --premium-bg:#0d202f;--premium-panel:#142c3d;--premium-edge:#a98750;
+ --premium-button:linear-gradient(145deg,#244153,#132938 65%,#0b1c2a);
+ --premium-gold:linear-gradient(155deg,#ffe5a9,#e7b961 60%,#c68f3c);
+ color:var(--ink)!important;background:linear-gradient(160deg,#172e41,#091b29 80%)!important;
+ border:1px solid var(--premium-edge)!important;color-scheme:dark;box-shadow:0 -8px 36px #0007!important;
+}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) :is(.head,header,footer){
+ background:#102635f5!important;color:var(--ink)!important;border-bottom:1px solid #e8c67b42!important;
+}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) :is(h2,h3,.u-speaker){color:#f4d492!important}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) :is(details,article,.p389card,.premium67dialogue,.q69-plain,.u-profile,.u-wallet,.r-list .r-item){
+ background:var(--premium-panel)!important;border:1px solid #c8a86c55!important;color:var(--ink)!important;box-shadow:none!important;
+}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) :is(input:not([type=range]),select,textarea){
+ background:#0b1e2d!important;color:var(--ink)!important;border:1px solid #ad8c536e!important;
+}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) input[type=range]{accent-color:#e7bc70}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) button:not(.danger,.u-touch,.u-dot,.u-card,[data-pick]){
+ background:var(--premium-button)!important;color:#f7e3b5!important;border:1px solid #cda86a80!important;
+ box-shadow:inset 0 1px 0 #fff1!important;text-shadow:none!important;
+}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) button:is(.primary,.u-save,.u-change,[aria-pressed=true]):not(.u-dot,.u-touch,.danger){
+ background:var(--premium-gold)!important;color:#132231!important;border-color:#ffe4a5!important;font-weight:750!important;
+}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) button.u-card:not(.danger){
+ background:var(--premium-button)!important;color:var(--ink)!important;border:1px solid #cda86a91!important;
+ box-shadow:0 3px 10px #0003!important;border-radius:16px!important;
+}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) .u-cap{background:linear-gradient(150deg,#1d3748,#102331);color:var(--ink)!important}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) .u-cap small{color:#c3d0db!important}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) .u-art{background-color:#203749}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) .u-wallet{
+ background:linear-gradient(130deg,#183d50,#102332 80%)!important;border:1px solid #d5b370!important;
+}
+#isle#isle#isle .sheet.ui68 .u-wallet b,#isle#isle#isle .sheet.ui68 .r-info strong{color:#ffe0a2!important}
+#isle#isle#isle .sheet.ui68 .r-info{color:#c3d0db!important}
+#isle#isle#isle .sheet.ui68 .r-status .r-mood{color:#97dfbf!important}
+#isle#isle#isle .sheet.ui68 .r-nav button.r-tool{background:var(--premium-button)!important;color:#f5dba4!important}
+#isle#isle#isle .sheet.ui68 .q69-bubble{background:linear-gradient(145deg,#20394a,#102534)!important;color:#fff4db!important;border:1px solid #d2ad71!important;box-shadow:0 4px 14px #0005!important}
+#isle#isle#isle .sheet.ui68 .q69 strong.q69-name{background:#152c3e!important;color:#ffe0a2!important;border:1px solid #cda86a!important}
+#isle#isle#isle .sheet.ui68 .q69 .q69-choice.u-card{background:var(--premium-button)!important;color:#f6e5c4!important;border:1px solid #ba995f!important;box-shadow:0 3px 7px #0004!important;text-shadow:none!important;min-height:54px!important}
+#isle#isle#isle .sheet.ui68 .q69 .q69-choice.u-card:first-child{background:var(--premium-gold)!important;color:#142332!important;border-color:#ffe2a3!important}
+#isle#isle#isle .sheet.ui68 .q69 .q69-result,#isle#isle#isle .sheet.ui68 .r-feedback{background:#183c38!important;color:#b9f1d0!important;border:1px solid #74ab9155}
+#isle#isle#isle .sheet.ui68 .q69 .q69-reaction{background:#142c3df5!important;color:var(--ink)!important}
+#isle#isle#isle .sheet.ui68 .r-answer{background:#1b3b4e!important;color:#e8c985!important}
+#isle#isle#isle .sheet.ui68 .u-stage>small{background:#112635e6!important;color:#f8e4ba!important}
+#rw389dialog#rw389dialog#rw389dialog.u-home[open]{background:linear-gradient(#0b203460,#0a1c2ab8 65%,#081825ed),url(sochi.webp) center/cover!important}
+#rw389dialog#rw389dialog#rw389dialog.u-home #rw389balance{color:#ffe0a2!important}
+#rw389dialog#rw389dialog#rw389dialog.u-home .p389grid,#rw389dialog#rw389dialog#rw389dialog.u-home .u-dock{background:#102638d9!important;border:1px solid #e7c37b55}
+#rw389dialog#rw389dialog#rw389dialog.u-home :is(.p389grid,.u-dock) button{background:transparent!important;color:#fff2d6!important;border:0!important;box-shadow:none!important}
+#rw389dialog#rw389dialog#rw389dialog.u-home button.u-note{background:#122b3de8!important;color:#fff2d6!important}
+#rw389dialog#rw389dialog#rw389dialog details.known681{background:#142c3d!important}
+body.rw57ledger #rw229main#rw229main#rw229main{
+ background:#0d202f;color:#f6f3eb;color-scheme:dark;
+}
+body.rw57ledger #rw229main#rw229main#rw229main :is(h2,h3,h4,b,summary,strong){color:#f3d398}
+body.rw57ledger #rw229main#rw229main#rw229main small{color:#b7c8d8}
+body.rw57ledger #rw229main#rw229main#rw229main :is(.e229card,.e229metric,.u-ledger,.u-ledgerbar,.u-ledger .e229row){background:#142c3d;border-color:#a9875066;color:#f6f3eb}
+body.rw57ledger #rw229main#rw229main#rw229main .e229negative{color:#ffaaa2}
+body.rw57ledger #rw229main#rw229main#rw229main .e229warn{background:#47351e;color:#ffe1a0}
+body.rw57ledger #rw229main#rw229main#rw229main button{background:linear-gradient(145deg,#244153,#102331);color:#f7e3b5;border:1px solid #a9875080}
+body.rw57ledger #rw229main#rw229main#rw229main button.active{background:#edc77b;color:#142332}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open],body.rw57ledger #rw229main) button:focus-visible{outline:2px solid #ffe3a7;outline-offset:2px}
+:is(#isle#isle#isle .sheet.ui68,#rw389dialog#rw389dialog#rw389dialog[open]) button[hidden]{display:none!important}
+@media(max-width:355px){
+ #isle#isle#isle .sheet.ui68 .q69 .q69-choice.u-card{padding:9px 10px!important;overflow-wrap:anywhere}
+}

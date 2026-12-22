@@ -228,6 +228,16 @@ function storytelling(rows,title,s,f){
  const club=title==='Бизнес',open=title==='Мои дела'||!!$(f,'.q69-pair')||/^Задание №/.test(title)&&!f.dataset.who&&!body.dataset.foundation&&text.length<96&&buttons.length<=4
  const offer=stage.classList.contains('q69-photo')
  f.className+=' p70story'
+ // Mentor dialogue takes precedence over the generic interview and player overlays.
+ if(!offer&&!club&&(['lexi','relex'].includes(f.dataset.who)||['Лекси','Релекс'].includes(name))){
+  const pair=art('mentors')
+  pair.alt='Релекс и Лекси в холле «Грейс Рицы»'
+  pair.style.objectPosition='50% 0%'
+  stage.className='p70portrait'
+  stage.replaceChildren(pair)
+  buttons.forEach((b,i)=>b.prepend(icon(i?'day':'personal')))
+  return
+ }
  if(club||open&&!offer){
   const rail=div('p70rail')
   f.classList.add('p70screen',club?'p70business':'p70start')

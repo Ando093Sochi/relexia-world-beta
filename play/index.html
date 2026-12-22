@@ -16195,7 +16195,7 @@ function guide701(){
  function dialog(who,text,opts,place=2){
   sheet(sheetTitle)
   const tag=({lexi:'Лекси',relex:'Релекс',sergey:'Сергей',sofia:'София',marina:'Марина',denis:'Денис',artem:'Артём'})[who]||'«Грейс Рица»'
-  const body=Inside68.cinema(rows,s,{who,place,tag,lines:[text]})
+  const body=Inside68.cinema(rows,s,{who,place,tag,lines:Array.isArray(text)?text:[text]})
   for(const [i,[name,fn]] of opts.entries())Inside68.reply(add(name,fn,'',false,body),i)
  }
  function paidShift(role){
@@ -16215,7 +16215,7 @@ function guide701(){
   const line=g==='friends.sea'&&!r.contacts.artem?'У отеля фотограф убирает штатив. «Я Артём. Мы идём на набережную. Запишешь мой номер?»':g==='friends.road'&&!r.contacts.denis?'У машины Денис раскладывает карту. «Поедем в горы? Могу прислать маршрут, если обменяемся номерами».':scene.lines.join(' ')
   return dialog(who,line,scene.options.map(o=>[o.label,pick(scene,o)]),g==='life.lens'?3:1)
  }
- if(g==='welcome')return dialog('lexi','Адлер. Холл «Грейс Рицы». Я Лекси, а это Релекс. Ты с поезда? Оставь чемодан у нас. Пока ищешь жильё, покажем, как работает отель.',[['Познакомиться с наставниками',mentor('hello')]])
+ if(g==='welcome')return dialog('lexi',['Добро пожаловать в «Грейс Рицу»! Я Лекси, а это Релекс. С дороги? Оставь чемодан у стойки.','Релекс · Я покажу, как у нас всё устроено. Начнём с первого поручения, а потом поможем тебе с жильём.'],[['Познакомиться с наставниками',mentor('hello')]])
  if(g==='keys')return dialog('relex',r.retry?r.messages[0].text:'Гость приехал раньше времени. Горничная ещё в номере. Что предложишь ему у стойки?',[['Принять багаж и проверить номер',mentor('verify')],['Сразу выдать ключ',mentor('give')]])
  if(g==='rent')return dialog('lexi','Хорошо справился! За углом сдаётся квартира на сутки. Утром загляни к нам снова.',[['Снять на сутки · '+fmt(M.life349Housing(s).rent),run('life349','sleep')]],1)
  if(g==='walk')return dialog('relex','Гости путают вход со двором. Сделай снимок вывески со стороны моря. Там работает фотограф Артём.',[['Выйти к фасаду пешком',run('life349','explore',{kindOf:'walk'})]],3)

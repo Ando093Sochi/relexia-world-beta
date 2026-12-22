@@ -16,8 +16,8 @@ async function run(b,width,height,choice){
  const row=async name=>panel.getByRole('button',{name}).first().tap()
  const state=()=>p.evaluate(()=>RELEXIA50.snapshot())
  async function inspect(name){
-  const scene=panel.locator('.q69 canvas,.u-edit canvas,.u-profile canvas').first()
-  if(await scene.count())await p.waitForFunction(()=>document.querySelector('.q69 canvas,.u-edit canvas,.u-profile canvas')?.dataset.ready)
+  const scene=panel.locator('.p70img').first()
+  if(await scene.count())await scene.evaluate(img=>img.decode())
   await p.waitForTimeout(300)
   a.doesNotMatch(await panel.innerText(),/\b15\/15|[Гг]лав[ауы]\s|Весь разговор|Сюжетная кампания|Знакомства и доверие/)
   a.ok(await panel.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.ownerDocument.documentElement.scrollWidth<=innerWidth+1),name)
@@ -25,6 +25,7 @@ async function run(b,width,height,choice){
  }
  try{
   await p.goto(process.env.MOBILE_URL,{timeout:85000})
+  if(await p.getByRole("button",{name:"Продолжить",exact:true}).and(p.locator("#rw330dialog[open] [data-choice]")).count()) await p.locator("#rw330dialog[open] [data-choice]").tap()
   await tap('[data-choice=guest]')
   const initial=await state()
   const blocked=await p.evaluate(()=>{
@@ -85,6 +86,7 @@ async function run(b,width,height,choice){
   await tap('.u-save');await tap('#cancel43')
   const before=await state()
   await p.reload()
+  if(await p.getByRole("button",{name:"Продолжить",exact:true}).and(p.locator("#rw330dialog[open] [data-choice]")).count()) await p.locator("#rw330dialog[open] [data-choice]").tap()
   await go('profile')
   a.equal(await p.evaluate(()=>JSON.parse(localStorage['rw50-look']).avatar68.sex),1)
   a.equal((await state()).cash,before.cash)

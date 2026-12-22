@@ -12,6 +12,7 @@ async function run(browser,width){
  try{
   await page.addInitScript(({key,fixture})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events:fixture.events}))},{key,fixture})
   await page.goto(process.env.MOBILE_URL,{waitUntil:'load',timeout:60000})
+  if(await page.getByRole("button",{name:"Продолжить",exact:true}).and(page.locator("#rw330dialog[open] [data-choice]")).count()) await page.locator("#rw330dialog[open] [data-choice]").tap()
   const state=()=>page.evaluate(()=>RELEXIA50.snapshot())
   await page.waitForFunction(()=>window.RELEXIA50?.snapshot().foundation?.done['gen.end'])
   a.equal((await state()).cash,fixture.cash)
@@ -27,6 +28,7 @@ async function run(browser,width){
   await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:30000})
   await context.setOffline(true)
   const response=await page.reload({waitUntil:'load'});a.ok(response.fromServiceWorker())
+  if(await page.getByRole("button",{name:"Продолжить",exact:true}).and(page.locator("#rw330dialog[open] [data-choice]")).count()) await page.locator("#rw330dialog[open] [data-choice]").tap()
   const after=await state();a.equal(after.cash,before.cash);a.deepEqual(after.foundation,before.foundation)
   a.deepEqual(errors,[])
   console.log('Chromium chapter 15 / offline / save OK',width)

@@ -16,6 +16,7 @@ async function run(browser){
    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,events}))
   },events.slice(0,n))
   await page.goto(process.env.MOBILE_URL,{waitUntil:'load',timeout:60000})
+  if(await page.getByRole("button",{name:"Продолжить",exact:true}).and(page.locator("#rw330dialog[open] [data-choice]")).count()) await page.locator("#rw330dialog[open] [data-choice]").tap()
   const open=()=>page.locator('#rwResort [data-a="lifeStory"]').first().tap()
   const panel=page.locator('#isle .scrim'),state=()=>page.evaluate(()=>RELEXIA50.snapshot())
   const row=label=>panel.getByRole('button',{name:label}).first().tap()
@@ -40,6 +41,7 @@ async function run(browser){
   for(const id of ['price.end','gen.end','heritage.end'])a.ok(s.foundation.done[id])
   await page.waitForFunction(()=>navigator.serviceWorker.controller)
   await ctx.setOffline(true);a.ok((await page.reload()).fromServiceWorker())
+  if(await page.getByRole("button",{name:"Продолжить",exact:true}).and(page.locator("#rw330dialog[open] [data-choice]")).count()) await page.locator("#rw330dialog[open] [data-choice]").tap()
   a.deepEqual((await state()).foundation,s.foundation);a.deepEqual(errors,[])
   console.log('PASS 430 · scale.end → 13 → 14 → 15 → free play and offline restart')
  }finally{await ctx.close()}

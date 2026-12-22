@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="utf-8"><link rel="stylesheet" href="inside68.css"><script src="avatar68.js"></script><script src="inside68.js"></script><script>
+<head><meta charset="utf-8"><link rel="stylesheet" href="inside68.css"><script src="avatar68.js"></script><script src="inside68.js"></script><link rel="stylesheet" href="resort70.css"><script src="resort70.js"></script><script>
 const RW105=(()=>{
  let read=null,perform=null;const money=n=>n.toLocaleString('ru-RU')+' RC';
  const bind=(r,p)=>{read=r;perform=p};
@@ -12028,7 +12028,8 @@ else if(phoneTab==='bank'){text('Кредитный рейтинг '+v.score+'/1
 else if(phoneTab==='stay'){let hotels=M.phone389Hotels(s);if(!hotels.some(h=>h.id===phoneHotel))phoneHotel=hotels.find(h=>h.rooms.length)?.id||hotels[0]?.id||'';let h=hotels.find(h=>h.id===phoneHotel);phoneSelect(root,'Гостиница','hotel',hotels.map(h=>[h.id,h.name+' · '+h.rooms.length+' свободно']),phoneHotel,k=>{phoneHotel=k;phoneRoom=''});if(h&&!h.rooms.includes(phoneRoom))phoneRoom=h.rooms[0]||'';phoneSelect(root,'Номер','room',(h?.rooms||[]).map(r=>[r,r]),phoneRoom,k=>phoneRoom=k);let q=h&&phoneRoom?M.journey339Quote(s,h.id,phoneRoom):null;text(q===null?'Нет доступного номера': 'Ночь · '+fmt(q));button('Оплатить ночь','book',()=>phoneAct('roomStay',{hotel:phoneHotel,room:phoneRoom}),q===null||q>s.cash||M.life349Night(s));if(x.lastStay?.day===s.day)text('Сегодня оплачено: '+M.econ229Data[x.lastStay.hotel].name+' · '+(x.lastStay.room||'номер'));text('Только текущие сутки; учитывается доступность и уже оплаченная ночь.','small');}
 else if(phoneTab==='ride'||phoneTab==='map'){text('Текущий регион: '+M.life349Regions[w.region].name);if(!s.life349)button('Включить путешествия','travel-start',()=>phoneAct('life-start'));else{let opts=Object.entries(M.life349Regions).filter(([id])=>id!==s.life349.region).map(([id,r])=>[id,r.name]);if(!opts.some(a=>a[0]===phoneTo))phoneTo=opts[0][0];phoneSelect(root,'Куда','destination',opts,phoneTo,k=>phoneTo=k);phoneSelect(root,'Транспорт','mode',[['taxi','Такси / трансфер'],['bus','Автобус'],['car','Личная машина']],phoneMode,k=>phoneMode=k);let q=M.life349Travel(s,phoneTo,phoneMode);text(q?q.km+' игровых км · '+fmt(q.cost):'Выбери маршрут');button('Поехать','ride',()=>phoneAct('life-travel',{to:phoneTo,mode:phoneMode}),!q?.ready);text('Одна поездка за сутки; нельзя уехать после оплаты ночи.','small');}if(phoneTab==='map')button('Открыть карту гостиниц','city-map',()=>{phoneClose();B().navigate('map')});}
 else if(phoneTab==='delivery'){if(x.lastStay?.day!==s.day||!x.lastStay.room){text('Для заказа гостиничных услуг сначала оплати номер.');button('Найти отель','to-stay',()=>phoneGo('stay'));}else{let h=x.lastStay; text(M.econ229Data[h.hotel].name+' · '+h.room);for(let k of M.journey339Offers(s,h.hotel)){let a=M.journey339Services[k];button(a.name+' · '+fmt(a.price),'service-'+k,()=>phoneAct('service',{service:k}),h.services.includes(k)||s.cash<a.price);}text('Услуги существующей гостиницы. Гостевой набор — доставка в номер; отдельной курьерской службы пока нет.','small');}}
-else if((phoneTab==='property'||phoneTab==='business')&&!Story69.business(s)){button('Посмотреть вакансии','jobs637',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-jobs'))});button('Мой счёт','bank',()=>phoneGo('bank'))}
+else if(phoneTab==='property'&&!Story69.business(s)){button('Выбрать жильё','myhome',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-housing'))});button('Найти отель','to-stay',()=>phoneGo('stay'))}
+else if(phoneTab==='business'&&!Story69.business(s)){button('Посмотреть вакансии','jobs637',()=>{phoneClose(true);window.dispatchEvent(new Event('rw-jobs'))});button('Мой счёт','bank',()=>phoneGo('bank'))}
 else if(phoneTab==='property'){text('Игровой реестр · цены и предложения условные.');for(let r of M.registry252Rows(s)){let c=node('article');c.className='p389card';c.append(node('strong',r.name),node('p','Фонд '+r.total+' · твои '+r.owned+' · в УК '+r.managed));let catalog=r.project?[]:M.registry252Catalog(r.id);if(catalog.length)c.append(node('small','Базовая цена от '+fmt(Math.min(...catalog.map(v=>v.price)))));phoneBtn(c,'Открыть предложения','property-'+r.id,()=>phonePortal(r.project?'registry':'hotel',r.id));root.append(c);}portal('Весь портфель','portfolio','portfolio');text('Сделки требуют прежних условий допуска. Реальные предложения находятся в карточках объектов.','small');}
 else if(phoneTab==='work'){text(x.path==='team'?'Ты в команде Лекси и Релекса.':'Ты отдыхающий. Вступить в команду можно бесплатно.');if(x.path==='guest')button('Вступить в команду','join',()=>{phoneClose();choose('team')});else{button('Открыть профессии','career',()=>{phoneClose();B().navigate('career')});button('Поручения наставников','mentor',()=>phoneGo('messages'));button('Отправиться отдыхать','guest',()=>{phoneClose();choose('guest')});}text('Смена пути не сбрасывает накопления и карьеру.','small');}
 else if(phoneTab==='business'){let z=s.biz379;text('Предприятий '+(z?.firms.length||0)+' · результат '+fmt(z?.total.net||0));if(z)for(let f of z.firms)text(M.biz379Types[f.type].name+' · '+fmt(f.earned));button('Управлять предприятиями','firms',()=>{phoneClose();biz379Expanded=true;refresh();phoneJump('biz-panel')});portal('Гостиничный портфель','hotel-portfolio','portfolio');portal('Управляющая компания','network','network');portal('Туризм','tour','tour');portal('Строительство','build','build');}
@@ -12278,6 +12279,7 @@ const icon=id=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="current
 const art={};for(let id of ['lexi','relex']){let im=art[id]=new Image(),svg=$(id);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="'+(id==='lexi'?360:380)+'" viewBox="'+svg.getAttribute('viewBox')+'">'+svg.innerHTML+'</svg>')}
 let choices=[...intro.querySelectorAll('[data-choice]')];intro.innerHTML='<canvas id="dawn"></canvas><div class="arrival"><div class="s1">БОЛЬШОЙ СОЧИ</div><h1 id="rw330title">RELEXIA<span>WORLD</span></h1><div class="duo">'+host('lexi')+host('relex')+'</div><div class="talk"><p><b>Лекси</b>　Пойдём к морю? Покажу набережную и наши отели.</p><p><b>Релекс</b>　Хочешь поработать в отеле? Выбирай смену и получай RC.</p><footer><span>На счёте</span><strong id="rw330budget">'+fmt(S().cash)+'</strong></footer></div><div class="paths"></div><div class="foot">Роль можно сменить в игре. RC — игровая валюта.</div></div>';
 choices.forEach((b,i)=>{let guest=b.dataset.choice==='guest';b.innerHTML=icon(guest?'bed':'jobs')+(guest?'Хочу отдыхать':'Иду в команду')+'<small>'+(guest?'Выбрать номер':'Взять задание')+'</small>';intro.querySelector('.paths').append(b);b.addEventListener('click',()=>{resetScene();sound(true)})})
+Resort70.launch(intro,choices,S)
 root.innerHTML='<canvas id="coast" tabindex="0" aria-label="Перемещение касанием, стрелками или WASD. Клавиша E для действия"></canvas><div id="spots"></div><div class="hud"><button id="face" aria-label="Внешность"><canvas width="104" height="112"></canvas></button><button id="when"></button><button id="purse"></button></div><div id="notice43" hidden>Автозапись остановлена. Сохрани копию в меню.</div><div class="note"></div><button class="hint" id="guide"></button><div class="dock"></div><div class="pop" hidden role="status"></div><div class="scrim" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="head"><h2 id="sheetTitle"></h2><button aria-label="Закрыть" id="cancel43">×</button></div><div class="rows"></div></div></div>'
 const canvas=$('coast'),panel=root.querySelector('.scrim'),rows=root.querySelector('.rows'),pop=root.querySelector('.pop'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let prefs={look:[0,0,0,3],audio:true,build:0},scene='street',hotel='ritsa',floor=1,night=false,atDay=0,player={x:170,y:442,dir:1,step:0},goal=null,spots=[],keys=new Set(),drag=null,st=0,ac,timer,disposed=false,prev,mainAction,anim=0,frame=0,lastActive=false,base=el('canvas'),vw,vh,scale,dx,dy,D,backDirty=true,entrance=0;
@@ -13662,7 +13664,7 @@ function premiumBuild(value){return Number.isInteger(value)&&value>=0&&value<=3?
 function premiumSyncPortrait(){const avatar=document.getElementById('rwResort')?.shadowRoot?.querySelector('.user i');if(avatar)avatar.dataset.build=String(premiumBuild(prefs.build))}
 function look(){
  sheet('Персонаж','')
- Inside68.edit(rows,prefs,M.life349State(S()),()=>{
+ Resort70.edit(rows,prefs,M.life349State(S()),()=>{
    remember();sync();premiumSyncPortrait();interface68.back();toast('Внешность сохранена')
  })
 }
@@ -14139,6 +14141,7 @@ function art([name,i],cls=''){
  const attr=photo?'':';--cols:'+cols+';--x:'+((i%cols)*100/(cols-1))+'%;--y:'+Math.floor(i/cols)*100+'%'
  return '<span class="art '+(photo?'photo ':'')+cls+'"><i style="--image:var(--rw57-'+name+')'+attr+'"></i></span>'
 }
+Resort70.registerFacade(key=>sites[key]?.[5].front?art(sites[key][5].front):'')
 let id='',zone='front',currentRoom=null,serviceArea='',previousDay=0
 let player='Андраник'
 try{player=localStorage.getItem('rw57-display')||player}catch{}
@@ -14895,7 +14898,7 @@ function saveHub(){
  add('К главному меню',dashboard)
 }
 function settings68(){
- sheet('Настройки','RELEXIA WORLD · Интерфейс 69.0')
+ sheet('Настройки','RELEXIA WORLD · Интерфейс 70.0')
  add('Перенос сохранения',saveHub)
  add('Графика',options50)
  add('Звук · '+(prefs.audio?'включён':'выключен'),()=>{prefs.audio=!prefs.audio;remember();sound(true);settings68()})
@@ -16098,6 +16101,7 @@ function dailyLinks637(s,v){
 
 window.addEventListener('rw-life',lifeStory)
 window.addEventListener('rw-jobs',jobs637)
+window.addEventListener('rw-housing',housing637)
 function tripLinks638(s,v,e){
  const x=s.foundation,t=x.trip,d=x.done,r=today().region
  if(!t)return

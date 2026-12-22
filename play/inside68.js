@@ -122,6 +122,12 @@ function playerLook(s){
  return actor(prefs,RW39.life349State(s))
 }
 function portrait(s,id,label){
+ const shot=Resort70.portrait(id,['angry','sad'].includes(npcMood(s,id)))
+ if(shot){
+  shot.classList.add('r-portrait')
+  shot.setAttribute('aria-label',label||RW39.foundationView(s).profiles[id].name)
+  return shot
+ }
  const badge=stage()
  badge.classList.add('r-portrait')
  badge.dataset.person=id
@@ -287,11 +293,11 @@ function effects(rows,M,s,e){
 // All panels use live state. Nothing here awards money or advances the journal.
 function cinema(rows,s,{place=0,who,tag,lines=[],emotion='smile',label,photo}){
  const frame=el('section','q69'),box=stage(),body=el('div','q69-body')
- rows.append(frame);frame.append(box,body)
+ rows.append(frame);frame.append(box,body);Object.assign(frame.dataset,{place,who:who||''})
  const local=['adler','central','resort','mountain','armenia','gagra','gudauta','sukhum','machara','tuapse'].indexOf(who)
  const partner=local>=0?{...defaults,local,who,outfit:0,sex:+[0,2,4,6,8].includes(local),dress:+[0,2,4,6,8].includes(local),weight:69,topColor:place===3?'#ae2342':'#16777e'}:cast[who]?person(who):null
  if(photo){box.replaceChildren(photo);box.classList.add('q69-photo')}
- else Studio68.show(box,playerLook(s),pal,false,{mode:'cinema',place,partner,emotion,partnerEmotion:emotion==='sad'||emotion==='joy'?emotion:partner&&cast[who]?npcMood(s,who):emotion})
+ else if(!window.ResortArt70)Studio68.show(box,playerLook(s),pal,false,{mode:'cinema',place,partner,emotion,partnerEmotion:emotion==='sad'||emotion==='joy'?emotion:partner&&cast[who]?npcMood(s,who):emotion})
  const where=RW39.life349Regions[RW39.life349State(s).region].name
  box.append(el('span','q69-loc',where+'  ·  День '+s.day),el('span','q69-cash',s.cash.toLocaleString('ru-RU')+' RC'))
  const bubble=el('div','q69-bubble'),name=el('strong','q69-name'),text=el('div','q69-text')
@@ -490,7 +496,7 @@ function menu({panel,rows,S,M,fmt,close}){
  let stack=[],active='',version=0,returning=null,routes={},suspended=null
  const arrow=btn('Назад',back,'u-back');arrow.prepend(icon('back'));head.prepend(arrow)
  modalBack=back
- function reset(){stack=[];active='';phoneOrigin=false;version++;Studio68.hide();sheet.classList.remove('ui68');arrow.hidden=true}
+ function reset(){Resort70.reset(panel);stack=[];active='';phoneOrigin=false;version++;Studio68.hide();sheet.classList.remove('ui68');arrow.hidden=true}
  function capture(){
   return {name:active,content:Array.from(rows.childNodes),cls:rows.className,top:sheet.scrollTop,expanded:all(rows,'details').map(d=>d.open),style:sheet.classList.contains('ui68'),room:!!rows.querySelector('.r-inside'),day:S().day}
  }
@@ -502,7 +508,7 @@ function menu({panel,rows,S,M,fmt,close}){
   if(frame.stale||frame.day!==S().day)return back()
   Studio68.hide();version++;panel.hidden=false;active=caption.textContent=frame.name
   sheet.classList.toggle('ui68',frame.style);arrow.hidden=false
-  rows.className=frame.cls;rows.replaceChildren(...frame.content);sheet.scrollTop=frame.top
+  rows.className=frame.cls;rows.replaceChildren(...frame.content);sheet.scrollTop=frame.top;Resort70.reset(panel);if(frame.style){panel.classList.add('p70');Resort70.chrome(panel,S(),frame.name==='Бизнес'?'business':'profile',close)}
  }
  function back(){
   if(phoneOrigin&&stack.length===phoneOrigin.depth){
@@ -527,7 +533,7 @@ function menu({panel,rows,S,M,fmt,close}){
   if(stack.length>25)stack.shift()
   const restore=cache||returning;returning=null
   active=title;Studio68.hide()
-  sheet.classList.remove('ui68');arrow.hidden=false
+  Resort70.reset(panel);sheet.classList.remove('ui68');arrow.hidden=false
   guard()
   const tick=++version
   queueMicrotask(()=>{
@@ -536,6 +542,7 @@ function menu({panel,rows,S,M,fmt,close}){
    if(!protectedView){
     sheet.classList.add('ui68')
     decorate(rows,title,M,S(),fmt)
+    Resort70.decorate(rows,title,S(),close)
     // Retain context-specific return actions. Avoid a second plain Back.
     for(const b of all(rows,':scope > button'))if(stack.length&&['Назад','Назад к герою','Назад к бизнесу'].includes(b.textContent))b.hidden=true
    }
@@ -613,7 +620,7 @@ function scene681(rows,prefs,life,s,view={}){
  const denied=!!rows.querySelector(':scope>button:disabled')&&!!view.title&&['Примерка','Предпросмотр'].includes(view.title)
  const scene={home,car:life.car?.id,emotion:feelings(s)[0],mountain,...(denied?{action:'fail'}:{}),...view}
  zone.model={hero,view:scene}
- Studio68.show(zone,hero,pal,false,scene)
+ if(!window.ResortArt70)Studio68.show(zone,hero,pal,false,scene)
  return zone
 }
 function profile(rows,prefs,life,s){
@@ -696,7 +703,7 @@ function preview681(b,prefs,life,view){
 function display681(b){
  const {a,view}=b.preview681,zone=b.querySelector('.u-art')
  zone.replaceChildren(el('canvas'));zone.classList.add('u-stage','u-'+view.mode)
- Studio68.show(zone,a,pal,false,view)
+ if(!window.ResortArt70)Studio68.show(zone,a,pal,false,view)
 }
 function edit(rows,prefs,life,done){
  const a=actor(prefs,life),wrap=el('div','u-edit'),zone=stage(),fields=el('div','u-fields'),tabs=el('div','u-tabs'),footer=el('div','u-commit')
@@ -899,7 +906,7 @@ function room(rows,life,s){
   zone.classList.toggle('r-inside',inside)
   enter.textContent=inside?'На улицу':'Войти'
   all(zone,'.r-object').forEach(b=>b.remove())
-  Studio68.show(zone,hero,pal,false,inside?{mode:'room',atlas:'interior',home:home-1,emotion:feelings(s)[0]}:view)
+  if(!window.ResortArt70||inside)Studio68.show(zone,hero,pal,false,inside?{mode:'room',atlas:'interior',home:home-1,emotion:feelings(s)[0]}:view)
   if(!inside)return
   const object=(key,name,target,pos)=>{
    if(!target)return
@@ -955,7 +962,7 @@ function phone({go,close,paint}){
    for(const [i,[id,_,label]] of apps.entries()){
     let b=grid.querySelector('[data-phone=app-'+id+']')
     if(!b)continue
-    if(!Story69.business(s)&&['business','property'].includes(id)){b.remove();continue}
+    // Early tabs route to available accounts, housing and jobs only.
     b.replaceChildren(icon(id),el('span','',({property:'Жильё',wallet:'Чеки',personal:'Жизнь',messages:'Чаты'})[id]||label));b.style.setProperty('--t',colors[i])
     if(id==='messages'&&unread.length)b.firstChild.append(el('b','u-badge',unread.length))
    }
@@ -998,6 +1005,7 @@ function phone({go,close,paint}){
     }
    }
   }
+  Resort70.phone(d,root,tab,s,go)
   if(restore){const f=restore;restore=null;all(root,'details').forEach((e,i)=>e.open=!!f.expanded[i]);root.scrollTop=f.scroll}
  }
  return {render,back,visit,contacts(){contacts=true;go('messages')},reset(){history=[];contacts=false;restore=null}}
@@ -1039,19 +1047,12 @@ function office(root){
  root.scrollTop=officeScroll
 }
 function localContact(root,p,town){
- const local=['adler','central','resort','mountain','armenia','gagra','gudauta','sukhum','machara','tuapse'].indexOf(p.region)
  const summary=el('summary','',p.name+' · '+town),d=el('details','known681')
- if(local>=0){
-  const badge=stage()
-  badge.classList.add('r-portrait')
-  badge.querySelector('canvas').setAttribute('aria-label',p.name)
-  summary.prepend(badge)
-  Studio68.show(badge,{...defaults,local,who:p.region,outfit:0},pal,true,{mode:'portrait',partner:null})
- }
+ summary.style.setProperty('--initial',JSON.stringify(p.name.charAt(0)))
  d.append(summary,el('p','','Познакомились в день '+p.metDay))
  root.append(d)
 }
-return {cinema,localContact,reply,menu,phone,companion,scene681,preview681,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice}
+return {icon,cinema,localContact,reply,menu,phone,companion,scene681,preview681,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice}
 })()
 
 // Presentation only. The journal and all original engine events stay replayable.

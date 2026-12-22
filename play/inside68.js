@@ -962,6 +962,7 @@ function phone({go,close,paint}){
    for(const [i,[id,_,label]] of apps.entries()){
     let b=grid.querySelector('[data-phone=app-'+id+']')
     if(!b)continue
+    if(s.route701&&RW39.route701(s)!=='open'&&(['property','business','bank'].includes(id)||!s.career.shifts&&['map','ride','delivery','stay','personal'].includes(id))){b.remove();continue}
     // Early tabs route to available accounts, housing and jobs only.
     b.replaceChildren(icon(id),el('span','',({property:'Жильё',wallet:'Чеки',personal:'Жизнь',messages:'Чаты'})[id]||label));b.style.setProperty('--t',colors[i])
     if(id==='messages'&&unread.length)b.firstChild.append(el('b','u-badge',unread.length))
@@ -1059,6 +1060,7 @@ return {icon,cinema,localContact,reply,menu,phone,companion,scene681,preview681,
 const Meetings681=(()=>{
  const names={marina:/Марин[аеуойы]/,artem:/Арт[её]м/,denis:/Денис/,anna:/Анн[аеуойы]/,max:/Максим(?![ал])/,kristina:/Кристин[аеуойы]/,sergey:/Серге[йеяю]/,david:/Давид/}
  function met(s,id){
+  if(s.route701&&['marina','artem','denis','sergey','sofia'].includes(id))return !!s.route701.contacts[id]
   if(!Object.hasOwn(names,id))return true
   const d=s.foundation?.done||{}
   // The legacy invitation writes an empty Denis score before his own trail scene.
@@ -1078,6 +1080,7 @@ const Meetings681=(()=>{
   return Object.keys(names).every(id=>!names[id].test(body)||met(s,id))
  }
  function inbox(s,M){
+  if(s.route701&&M.route701(s)!=='open')return s.route701.messages.map(m=>({...m,mentor:true,read:!!m.read}))
   return M.phone389Inbox(s).map(a=>({...a,text:Story69.prose(a.text),result:Story69.prose(a.result),ask:a.ask&&Story69.clean(a.ask)})).filter(a=>{
    if(a.ask?.id.startsWith('pier.')||/^(sent|ask)-pier\./.test(a.id))return pier(s)
    if(a.id==='contact')return true // native regional channel already requires a completed meeting
@@ -1093,7 +1096,7 @@ const Meetings681=(()=>{
 // original rules so restoring a pre-69 journal cannot silently erase progress.
 const Story69=(()=>{
  function owns(s){return Object.keys(s.econ229?.contracts||{}).length>0}
- function business(s){return !!(owns(s)||s.biz379?.firms?.length||s.campaign73?.done||s.foundation?.done?.['money.start']||s.build289&&Object.keys(s.build289.projects||{}).length)}
+ function business(s){if(s.route701)return RW39.route701(s)==="open";return !!(owns(s)||s.biz379?.firms?.length||s.campaign73?.done||s.foundation?.done?.['money.start']||s.build289&&Object.keys(s.build289.projects||{}).length)}
  function hotels(s){return !!(owns(s)||s.campaign76?.done||s.campaign77||s.foundation?.done?.['big.direction']||s.foundation?.done?.['big.market']||s.foundation?.done?.['ind.end'])}
  function can(s,n){
   if(s['campaign'+n])return true

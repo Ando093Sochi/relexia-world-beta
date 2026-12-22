@@ -20,13 +20,13 @@ function route701(s){
  if(!c.shifts)return s.day<r.due?'tomorrow':s.day>r.due?'missed':'shift'
  if(!r.sofia)return 'sofia'
  if(!d['friends.sea'])return 'friends.sea'
- if(!d['friends.road'])return 'friends.road'
  if(!r.denis)return 'denis'
+ if(!d['friends.road'])return 'friends.road'
  if(!d['friends.circle'])return s.day<d['friends.sea'].day+2?'experience':'friends.circle'
  if(!d['money.start'])return 'money.start'
  if(!d['money.audit'])return s.day<=d['money.start'].day?'experience':'money.audit'
  if(!d['money.path'])return 'money.path'
- if(c.shifts<3)return 'experience'
+ if((c.counts.admin||0)<8)return 'experience'
  if(!s.personal399.skills.business)return 'lead'
  if(!r.promotion)return 'promotion'
  if(!c.counts.manager)return 'manager'
@@ -34,7 +34,7 @@ function route701(s){
 }
 function qualified701(s,role){
  const course=Object.keys(personal399Courses).find(k=>personal399Courses[k].roles.includes(role))
- return !!s.personal399?.skills[course]&&(role!=='manager'||s.career.shifts>=3&&s.route701.promotion)
+ return !!s.personal399?.skills[course]&&(role!=='manager'||s.career.counts.admin>=8&&s.route701.promotion)
 }
 function guard701(s,e){
  const r=s.route701,g=route701(s),t=e.t,k=e.kind
@@ -46,6 +46,10 @@ function guard701(s,e){
    check(!r&&!s.journey330?.path&&s.day===1&&e.choice==='guest')
    step(s,{t:'journey330',kind:'choose',day:s.day,path:'guest'})
    s.route701={contacts:{},messages:[]};return true
+  }
+  if(k==='read'){
+   const note=r?.messages.find(m=>m.id===e.choice)
+   check(note&&!note.read);note.read=true;return true
   }
   check(r&&g===k)
   const options={welcome:['hello'],keys:['verify','give'],practice:['clean','dirty'],interview:['accept'],missed:['again'],sofia:['help','decline'],denis:['share','decline'],promotion:['accept']}
@@ -102,10 +106,11 @@ function after701(s,e){
   if(e.kind==='personal632'&&e.id==='arrival')r.contacts.marina=e.choice==='help'
   if(e.kind==='choose636'){
    if(e.id==='life.lens')r.contacts.artem=e.choice!=='pass'
-   if(e.id==='friends.sea'&&e.choice!=='no')r.contacts.marina=true
-   if(e.id==='friends.road'&&e.choice!=='no')r.contacts.artem=true
+   if(e.id==='friends.sea'&&e.choice!=='no')r.contacts.artem=true
+   if(e.id==='friends.road'&&e.choice!=='no')r.contacts.denis=true
   }
  }
+ if(e.t==='shift44'&&[3,8].includes(s.career.counts.admin)&&e.role==='admin')r.messages.unshift({from:'Релекс',text:'Поздравляю! Теперь ты '+careerRank(s.career.counts.admin)+'. Проверь новую ставку перед сменой.',day:s.day,id:'mentor-'+r.messages.length})
  if(e.t==='day'&&!s.career.shifts&&s.day===r.due+1)r.messages.unshift({from:'Лекси',text:'Смена пропущена. Позвони Сергею через задание, чтобы выбрать новый день.',day:s.day,id:'mentor-'+r.messages.length})
- if(e.t.startsWith('shift')&&s.career.shifts===1)r.messages.unshift({from:'Релекс',text:'Отличная первая смена! Загляни в холл, гостье нужна помощь с багажом.',day:s.day,id:'mentor-'+r.messages.length})
+ if(e.t.startsWith('shift')&&s.career.counts.admin===1&&s.career.shifts===1)r.messages.unshift({from:'Релекс',text:'Отличная первая смена! Загляни в холл, гостье нужна помощь с багажом.',day:s.day,id:'mentor-'+r.messages.length})
 }

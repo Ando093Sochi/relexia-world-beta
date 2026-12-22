@@ -80,15 +80,19 @@ function guard701(s,e){
  }else if(t==='story449'){
   if(k==='choose636'){
    const id=e.id
-   if(!s.foundation?.done?.['money.path']){
+   if(g!=='open'){
     check(id===g||s.career.shifts>0&&(/^(friends|money)\./.test(id)&&!['friends.sea','friends.circle','friends.road','money.start','money.audit','money.path'].includes(id)))
    }
+   if(['friends.meet','friends.deadline','friends.invite'].includes(id))check(r.contacts.marina)
    if(id.startsWith('pier.'))check(r.contacts.marina&&r.contacts.artem&&r.contacts.denis)
   }else if(k==='personal632')check(e.id==='arrival'?g==='marina':!!r.contacts.marina)
   else if(k==='adventure633'||k==='message635')check(k==='adventure633'||e.id==='artem_invite'?r.contacts.artem:r.contacts.marina)
   else if(k==='read636')check(r.welcome)
   else if(k==='daily634')check(s.career.shifts>0)
-  else if(k==='social65')check(s.career.shifts>0)
+  else if(k==='social65'){
+   check(g==='open')
+   for(const who of ['marina','artem','denis','sergey','sofia'])if(e.id.split('.').includes(who))check(r.contacts[who])
+  }
   else check(g==='open')
  }else if(t==='life349'){
   check(s.career.shifts>0||k==='sleep'&&g==='rent'||k==='explore'&&g==='walk'&&e.kindOf==='walk')
@@ -103,13 +107,21 @@ function after701(s,e){
  const r=s.route701
  if(!r)return
  if(e.t==='story449'){
-  if(e.kind==='personal632'&&e.id==='arrival')r.contacts.marina=e.choice==='help'
+  const note=(from,text)=>r.messages.unshift({from,text,day:s.day,id:'mentor-'+r.messages.length})
+  if(e.kind==='personal632'&&e.id==='arrival'){
+   r.contacts.marina=e.choice==='help'
+   if(r.contacts.marina)note('Марина','Это Марина с набережной. Спасибо за телефон! Теперь у тебя есть мой номер.')
+  }
   if(e.kind==='choose636'){
-   if(e.id==='life.lens')r.contacts.artem=e.choice!=='pass'
+   if(e.id==='life.lens'){
+    r.contacts.artem=e.choice!=='pass'
+    if(r.contacts.artem)note('Артём','Это Артём, фотограф. Отправь мне снимки вывески, когда вернёшься в отель.')
+   }
    if(e.id==='friends.sea'&&e.choice!=='no')r.contacts.artem=true
    if(e.id==='friends.road'&&e.choice!=='no')r.contacts.denis=true
   }
  }
+ if(e.t==='shift44'&&e.role==='manager'&&s.career.counts.manager===1)r.messages.unshift({from:'Релекс',text:'Смена закрыта. Теперь в разделе «Бизнес» можно сравнить проекты. Сначала посчитай затраты, потом выбирай площадку.',day:s.day,id:'mentor-'+r.messages.length})
  if(e.t==='shift44'&&[3,8].includes(s.career.counts.admin)&&e.role==='admin')r.messages.unshift({from:'Релекс',text:'Поздравляю! Теперь ты '+careerRank(s.career.counts.admin)+'. Проверь новую ставку перед сменой.',day:s.day,id:'mentor-'+r.messages.length})
  if(e.t==='day'&&!s.career.shifts&&s.day===r.due+1)r.messages.unshift({from:'Лекси',text:'Смена пропущена. Позвони Сергею через задание, чтобы выбрать новый день.',day:s.day,id:'mentor-'+r.messages.length})
  if(e.t.startsWith('shift')&&s.career.counts.admin===1&&s.career.shifts===1)r.messages.unshift({from:'Релекс',text:'Отличная первая смена! Загляни в холл, гостье нужна помощь с багажом.',day:s.day,id:'mentor-'+r.messages.length})

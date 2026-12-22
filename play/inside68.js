@@ -1080,14 +1080,15 @@ const Meetings681=(()=>{
   return Object.keys(names).every(id=>!names[id].test(body)||met(s,id))
  }
  function inbox(s,M){
-  if(s.route701&&M.route701(s)!=='open')return s.route701.messages.map(m=>({...m,mentor:true,read:!!m.read}))
-  return M.phone389Inbox(s).map(a=>({...a,text:Story69.prose(a.text),result:Story69.prose(a.result),ask:a.ask&&Story69.clean(a.ask)})).filter(a=>{
+  const notes=(s.route701?.messages||[]).map(m=>({...m,mentor:true,read:!!m.read}))
+  if(s.route701&&M.route701(s)!=='open')return notes
+  return notes.concat(M.phone389Inbox(s).map(a=>({...a,text:Story69.prose(a.text),result:Story69.prose(a.result),ask:a.ask&&Story69.clean(a.ask)})).filter(a=>{
    if(a.ask?.id.startsWith('pier.')||/^(sent|ask)-pier\./.test(a.id))return pier(s)
    if(a.id==='contact')return true // native regional channel already requires a completed meeting
    if(a.storyId==='artem_invite')return met(s,'artem')
    if(a.ask?.people?.some(id=>!met(s,id)))return false
    return visible(s,[a.from,a.text,a.result,...(a.ask?.options||[]).map(o=>o.label)].join(' '))
-  })
+  }))
  }
  return {met,pier,visible,inbox}
 })()
@@ -1099,6 +1100,7 @@ const Story69=(()=>{
  function business(s){if(s.route701)return RW39.route701(s)==="open";return !!(owns(s)||s.biz379?.firms?.length||s.campaign73?.done||s.foundation?.done?.['money.start']||s.build289&&Object.keys(s.build289.projects||{}).length)}
  function hotels(s){return !!(owns(s)||s.campaign76?.done||s.campaign77||s.foundation?.done?.['big.direction']||s.foundation?.done?.['big.market']||s.foundation?.done?.['ind.end'])}
  function can(s,n){
+  if(s.route701&&RW39.route701(s)!=='open')return false
   if(s['campaign'+n])return true
   if(n===72)return hotels(s)
   if(n===73)return !!(s.foundation?.done?.['life.arrival']||business(s)||Object.values(s.career?.counts||{}).some(v=>v>0))

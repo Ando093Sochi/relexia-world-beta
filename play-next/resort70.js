@@ -300,7 +300,7 @@ function decorate(rows,title,s,close){
  chrome(root,s,section,close)
  if(title==='Где жить?'&&$(rows,'.u-grid')){
   const m=model(s),v=div('p70rent')
-  v.append(art(m.female?'bank':m.idx===5?'walk':'youth'),div('p70rentTitle','Выбери жильё'))
+  v.append(art('room'),div('p70rentTitle','Выбери жильё на ночь'))
   rows.prepend(v)
  }
  if(title==='Герой')life(rows,s)

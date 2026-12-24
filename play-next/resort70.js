@@ -391,6 +391,12 @@ function launch(intro,buttons,S){
  const face=$(intro,'.arrival')
  if(!face||!first)return
  first.textContent=resume?'Продолжить':'Играть'
+ // Let the map initialize, then put the story in front instead of dropping a
+ // first-time player on a menu. Existing advanced saves still resume normally.
+ first.addEventListener('click',()=>setTimeout(()=>{
+  const x=S()?.route701?.employment702;
+  if(x&&!x.finished&&x.revision===5&&['001','002','004'].includes(x.id))window.dispatchEvent(new Event('rw-life'));
+ },450));
  if(resume){
   first.onclick=null
   first.addEventListener('click',()=>intro.close())

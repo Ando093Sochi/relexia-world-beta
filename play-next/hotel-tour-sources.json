@@ -1,0 +1,620 @@
+{
+  "imperial": {
+    "stars": 5,
+    "source": "https://grace-hotels.ru/about-imperial",
+    "scenes": {
+      "front": {
+        "path": "art/tours/imperial-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/707_1274x528_1eb.jpg",
+        "caption": "Экстерьер DJI_0320.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "lobby": {
+        "path": "art/tours/imperial-lobby.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/770_1274x528_1eb.jpg",
+        "caption": "Интерьер отеля 64.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "room": {
+        "path": "art/tours/imperial-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/imperial/nomera/standart_(2korpus)/amd-210421-164357-0359-hdr_900x554_2fe.webp",
+        "caption": "Улучшенный стандарт (Корпус 2)",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/imperial-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/669_1274x528_1eb.jpg",
+        "caption": "Ресторан kbh07539-hdr-kopiya-resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "pool": {
+        "path": "art/tours/imperial-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/1863_1274x528_1eb.jpg",
+        "caption": "Бассейн 251230 Grace Imperial 022.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "spa": {
+        "path": "art/tours/imperial-spa.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/imperial/ob_otele/spa-(3-of-41)_850x534_8ed.webp",
+        "caption": "СПА-центр Цветок Одиссея",
+        "width": 850,
+        "height": 534
+      },
+      "gym": {
+        "path": "art/tours/imperial-gym.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/745_1274x528_1eb.jpg",
+        "caption": "Тренажерный зал AMD-210421-160413-0053-HDR.JPG",
+        "width": 1200,
+        "height": 497
+      },
+      "kids": {
+        "path": "art/tours/imperial-kids.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/755_1274x835.034_d29.jpg",
+        "caption": "Детская комната playroom-(7-of-10).jpg",
+        "width": 1200,
+        "height": 496
+      }
+    }
+  },
+  "nebug": {
+    "stars": 4,
+    "source": "https://grace-hotels.ru/about-nebug-calipso",
+    "scenes": {
+      "front": {
+        "path": "art/tours/nebug-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/850_1274x528_1eb.jpg",
+        "caption": "Экстерьер 74.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "reception": {
+        "path": "art/tours/nebug-reception.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/855_1274x528_1eb.jpg",
+        "caption": "Интерьер 123.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "lobby": {
+        "path": "art/tours/nebug-lobby.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/854_1274x528_1eb.jpg",
+        "caption": "Интерьер 127.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "room": {
+        "path": "art/tours/nebug-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/nebug/standart/1_900x554_2fe.webp",
+        "caption": "Стандарт",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/nebug-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/858_1274x528_1eb.jpg",
+        "caption": "Ресторан 157.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "pool": {
+        "path": "art/tours/nebug-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/1478_1274x528_1eb.jpg",
+        "caption": "Бассейн басик 3.png",
+        "width": 1200,
+        "height": 497
+      },
+      "spa": {
+        "path": "art/tours/nebug-spa.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/1472_1274x528_1eb.jpg",
+        "caption": "Спа-центр 4 (7).png",
+        "width": 1200,
+        "height": 497
+      }
+    }
+  },
+  "nairi": {
+    "stars": 0,
+    "source": "https://grace-hotels.ru/about-nairi",
+    "scenes": {
+      "front": {
+        "path": "art/tours/nairi-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/826_1274x528_1eb.jpg",
+        "caption": "Экстерьер u68a1959.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "lobby": {
+        "path": "art/tours/nairi-lobby.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/828_1274x528_1eb.jpg",
+        "caption": "Интерьер u68a1916.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "room": {
+        "path": "art/tours/nairi-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/nairi/delux_kuhnya/-36_900x554_2fe.webp",
+        "caption": "Делюкс с кухней",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/nairi-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/842_1274x528_1eb.jpg",
+        "caption": "Кафе amd-200702-165158-0060-hdr.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "pool": {
+        "path": "art/tours/nairi-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/817_1274x528_1eb.jpg",
+        "caption": "Бассейн amd-200702-181555-0543-hdr (1).jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "spa": {
+        "path": "art/tours/nairi-spa.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/834_1274x528_1eb.jpg",
+        "caption": "Сауна amd-210213-094114-0041-hdr.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "grounds": {
+        "path": "art/tours/nairi-grounds.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/812_1274x528_1eb.jpg",
+        "caption": "Территория 240130-grace-nairi-118.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "kids": {
+        "path": "art/tours/nairi-kids.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/822_1274x528_1eb.jpg",
+        "caption": "Детский уголок amd-200702-180021-0492-hdr.jpg",
+        "width": 1200,
+        "height": 497
+      }
+    }
+  },
+  "cruise": {
+    "stars": 3,
+    "source": "https://grace-hotels.ru/about-cruise",
+    "scenes": {
+      "front": {
+        "path": "art/tours/cruise-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/617_1274x528_1eb.jpg",
+        "caption": "Экстерьер kruiz-fasad-1920x1280-(1).jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "reception": {
+        "path": "art/tours/cruise-reception.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/628_1274x528_1eb.jpg",
+        "caption": "Интерьер 3v3a0294.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "lobby": {
+        "path": "art/tours/cruise-lobby.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/626_1274x528_1eb.jpg",
+        "caption": "Интерьер amd-220110-141526-0791-hdr.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "room": {
+        "path": "art/tours/cruise-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/cruise/standart/637780402852153989-8664ccb0-9d6d-45f2-8073-20f87cac9a88_900x554_2fe.webp",
+        "caption": "СТАНДАРТ С БАЛКОНОМ",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/cruise-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/607_1274x528_1eb.jpg",
+        "caption": "Ресторан img-6569-redakt-redakt.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "pool": {
+        "path": "art/tours/cruise-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/631_1274x528_1eb.jpg",
+        "caption": "СПА amd-220110-123406-0278-hdr.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "spa": {
+        "path": "art/tours/cruise-spa.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/632_1387.0406504065x864.91927710843_a45.jpg",
+        "caption": "СПА 3v3a0818.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "grounds": {
+        "path": "art/tours/cruise-grounds.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/610_1274x528_1eb.jpg",
+        "caption": "Аэрарий 33.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "kids": {
+        "path": "art/tours/cruise-kids.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/615_1274x528_1eb.jpg",
+        "caption": "Детский уголок amd-220110-142143-0842-hdr.jpg",
+        "width": 1200,
+        "height": 497
+      }
+    }
+  },
+  "paraiso": {
+    "stars": 4,
+    "source": "https://grace-hotels.ru/about-hotel-el-paraiso",
+    "scenes": {
+      "front": {
+        "path": "art/tours/paraiso-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/1291_1274x528_1eb.jpg",
+        "caption": "Экстерьер 06.png",
+        "width": 1200,
+        "height": 497
+      },
+      "reception": {
+        "path": "art/tours/paraiso-reception.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/794_1274x528_1eb.jpg",
+        "caption": "Интерьер 119-resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "lobby": {
+        "path": "art/tours/paraiso-lobby.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/795_1274x528_1eb.jpg",
+        "caption": "Интерьер 116-resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "room": {
+        "path": "art/tours/paraiso-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/EL_PARAISO/standard_sb_more/211-resized_900x554_2fe.webp",
+        "caption": "Стандарт с балконом с видом на море",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/paraiso-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/807_1274x528_1eb.jpg",
+        "caption": "Ресторан img-6643-resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "pool": {
+        "path": "art/tours/paraiso-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/782_1274x528_1eb.jpg",
+        "caption": "Бассейн 161-resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "spa": {
+        "path": "art/tours/paraiso-spa.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/787_1274x528_1eb.jpg",
+        "caption": "СПА-комплекс 180-resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "conference": {
+        "path": "art/tours/paraiso-conference.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/801_1274x528_1eb.jpg",
+        "caption": "Конференц-зал 199-resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "banquet": {
+        "path": "art/tours/paraiso-banquet.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/2386_1274x528_1eb.jpg",
+        "caption": "Банкетный зал 30627f0a-b6f6-4311-a76a-6163d2fb1834 1.jpg",
+        "width": 1200,
+        "height": 497
+      }
+    }
+  },
+  "forum": {
+    "stars": 4,
+    "source": "https://grace-forum.com/",
+    "scenes": {
+      "front": {
+        "path": "art/tours/forum-front.webp",
+        "url": "https://grace-forum.com/uploads/gallery/ext/91.jpg",
+        "caption": "ext",
+        "width": 1024,
+        "height": 683
+      },
+      "reception": {
+        "path": "art/tours/forum-reception.webp",
+        "url": "https://grace-forum.com/uploads/gallery/int/115.jpg",
+        "caption": "int",
+        "width": 1200,
+        "height": 800
+      },
+      "room": {
+        "path": "art/tours/forum-room.webp",
+        "url": "https://grace-forum.com/assets/components/phpthumbof/cache/20.6ce2946207021f0271784f1cb42a0a57.jpg",
+        "caption": "Стандарт",
+        "width": 624,
+        "height": 550
+      },
+      "restaurant": {
+        "path": "art/tours/forum-restaurant.webp",
+        "url": "https://grace-forum.com/uploads/gallery/rest/127.jpg",
+        "caption": "Ресторан",
+        "width": 1200,
+        "height": 800
+      },
+      "pool": {
+        "path": "art/tours/forum-pool.webp",
+        "url": "https://grace-forum.com/uploads/gallery/spa/165.jpg",
+        "caption": "СПА",
+        "width": 1200,
+        "height": 800
+      },
+      "spa": {
+        "path": "art/tours/forum-spa.webp",
+        "url": "https://grace-forum.com/uploads/gallery/spa/176.jpg",
+        "caption": "СПА",
+        "width": 1200,
+        "height": 802
+      }
+    }
+  },
+  "aqua": {
+    "stars": 4,
+    "source": "https://grace-hotels.ru/about-aqua-villa",
+    "scenes": {
+      "front": {
+        "path": "art/tours/aqua-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/195_1274x528_1eb.jpg",
+        "caption": "Экстерьер KBH02786_resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "room": {
+        "path": "art/tours/aqua-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/aqua_villa/standardbalcony/mg-5_900x554_2fe.webp",
+        "caption": "Стандарт с балконом",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/aqua-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/226_1274x528_1eb.jpg",
+        "caption": "Ресторан",
+        "width": 1200,
+        "height": 498
+      },
+      "pool": {
+        "path": "art/tours/aqua-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/249_1274x528_1eb.jpg",
+        "caption": "Бассейн -26.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "spa": {
+        "path": "art/tours/aqua-spa.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/1509_1274x528_1eb.jpg",
+        "caption": "СПА «Цветок Одиссея» KBH08450 копия.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "gym": {
+        "path": "art/tours/aqua-gym.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/245_1274x528_1eb.jpg",
+        "caption": "Тренажерный зал KBH04227 копия.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "tennis": {
+        "path": "art/tours/aqua-tennis.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/199_1274x528_1eb.jpg",
+        "caption": "Теннис KBH02559_resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "kids": {
+        "path": "art/tours/aqua-kids.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/205_1274x528_1eb.jpg",
+        "caption": "Детская комната KBH02810_resized.jpg",
+        "width": 1200,
+        "height": 498
+      }
+    }
+  },
+  "blacksea": {
+    "stars": 3,
+    "source": "https://grace-hotels.ru/about-grace-black-sea",
+    "scenes": {
+      "front": {
+        "path": "art/tours/blacksea-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/25/2034_1274x528_1eb.jpg",
+        "caption": "Фасад 8.png",
+        "width": 1200,
+        "height": 497
+      },
+      "room": {
+        "path": "art/tours/blacksea-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/blacksea/rooms/standartsb/dsc01347-hdr_900x554_2fe.webp",
+        "caption": "Стандарт с балконом",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/blacksea-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/25/2377_1274x528_1eb.jpg",
+        "caption": "Ресторан и бар DSC01520_resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "pool": {
+        "path": "art/tours/blacksea-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/25/2323_1274x528_1eb.jpg",
+        "caption": "Подогреваемый бассейн DSC02506.jpg",
+        "width": 1200,
+        "height": 497
+      },
+      "grounds": {
+        "path": "art/tours/blacksea-grounds.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/25/2368_1274x528_1eb.jpg",
+        "caption": "Территория DSC01422_resized.jpg",
+        "width": 1200,
+        "height": 498
+      }
+    }
+  },
+  "breeze": {
+    "stars": 3,
+    "source": "https://grace-hotels.ru/about-breeze",
+    "scenes": {
+      "front": {
+        "path": "art/tours/breeze-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/resourceimages/1971/2-resized_1277x528_a64.jpeg",
+        "caption": "Экстерьер Экстерьер",
+        "width": 1200,
+        "height": 496
+      },
+      "room": {
+        "path": "art/tours/breeze-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/breeze/standart-dbl/img-9438-kopiya-resized_900x554_2fe.webp",
+        "caption": "Стандарт с балконом и видом на море",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/breeze-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/resourceimages/1972/kbh01273-kopiya-resized_1277x528_a64.jpeg",
+        "caption": "Ресторан",
+        "width": 1200,
+        "height": 497
+      },
+      "pool": {
+        "path": "art/tours/breeze-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/resourceimages/1970/kbh07002-kopiya-resized_1277x528_a64.jpeg",
+        "caption": "Бассейн",
+        "width": 1200,
+        "height": 496
+      }
+    }
+  },
+  "glamping": {
+    "stars": 0,
+    "source": "https://grace-hotels.ru/about-glamping",
+    "scenes": {
+      "front": {
+        "path": "art/tours/glamping-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/27/2227_1274x528_1eb.jpg",
+        "caption": "Экстерьер тихий берег (13).jpeg",
+        "width": 1200,
+        "height": 497
+      },
+      "room": {
+        "path": "art/tours/glamping-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/tikhkiy-bereg/chalet/dsc01700_900x554_2fe.webp",
+        "caption": "Шале",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/glamping-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/27/2222_1274x528_1eb.jpg",
+        "caption": "Ресторан тихий берег (8).jpeg",
+        "width": 1200,
+        "height": 497
+      },
+      "pool": {
+        "path": "art/tours/glamping-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/27/2174_1274x528_1eb.jpg",
+        "caption": "Подогреваемый бассейн DSC06121.JPG",
+        "width": 1200,
+        "height": 497
+      }
+    }
+  },
+  "don": {
+    "stars": 3,
+    "source": "https://grace-hotels.ru/about-tikhii-don",
+    "scenes": {
+      "front": {
+        "path": "art/tours/don-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/26/2053_1274x528_1eb.jpg",
+        "caption": "Фасад 3.png",
+        "width": 1200,
+        "height": 497
+      },
+      "reception": {
+        "path": "art/tours/don-reception.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/26/2069_1274x528_1eb.jpg",
+        "caption": "Ресепшн DSC09059_resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "lobby": {
+        "path": "art/tours/don-lobby.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/26/2070_1274x528_1eb.jpg",
+        "caption": "Ресепшн DSC09064_resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "room": {
+        "path": "art/tours/don-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/tikhkiy-don/2-x-standard/dsc09014-resized_900x554_2fe.webp",
+        "caption": "Стандарт двухкомнатный с балконом",
+        "width": 900,
+        "height": 554
+      },
+      "grounds": {
+        "path": "art/tours/don-grounds.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/26/2057_1274x528_1eb.jpg",
+        "caption": "Территория 5.png",
+        "width": 1200,
+        "height": 497
+      }
+    }
+  },
+  "faors": {
+    "stars": 3,
+    "source": "https://grace-hotels.ru/about-faors",
+    "scenes": {
+      "front": {
+        "path": "art/tours/faors-front.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/10/474_1274x528_1eb.jpg",
+        "caption": "Экстерьер KBH03864 копия_resized (1).jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "lobby": {
+        "path": "art/tours/faors-lobby.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/10/487_1274x528_1eb.jpg",
+        "caption": "Интерьер KBH03537 копия_resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "room": {
+        "path": "art/tours/faors-room.webp",
+        "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/faors/otel/Junior2_more/kbh03767-kopiya-resized_900x554_2fe.webp",
+        "caption": "Джуниор с балконом и видом на море",
+        "width": 900,
+        "height": 554
+      },
+      "restaurant": {
+        "path": "art/tours/faors-restaurant.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/10/462_1274x528_1eb.jpg",
+        "caption": "Ресторан KBH03849 копия_resized.jpg",
+        "width": 1200,
+        "height": 498
+      },
+      "pool": {
+        "path": "art/tours/faors-pool.webp",
+        "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/10/455_1274x528_1eb.jpg",
+        "caption": "Бассейн KBH00683 копия 2_resized (1).jpg",
+        "width": 1200,
+        "height": 498
+      }
+    }
+  }
+}

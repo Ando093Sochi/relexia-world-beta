@@ -28,7 +28,7 @@
   for(const [k,value] of Object.entries(after.answers)){
    if(typeof value==='boolean'&&before.answers[k]!==value)return value?'good':'bad';
   }
-  if(before.option){if(before.option.rep<0||before.option.risk>0)return 'bad';return before.option.rep>0?'good':'tap'}
+  if(before.option){const timing=r.career7014?.shift?.timeline7047?.resolved?.[e.choice.split(':')[0]];if(timing?.late||before.option.rep<0||before.option.risk>0)return 'bad';return before.option.rep>0?'good':'tap'}
   if(e.t==='life7017'&&e.kind==='colleague7045')return e.choice.endsWith('|dismiss')?'bad':e.choice.endsWith('|team')?'good':'tap';
   if(e.t==='marketing708'&&e.kind==='review')return e.choice==='profit'?'good':'bad';
   if(e.t==='legal7011'&&e.kind==='action'&&/^choose:/.test(e.choice)){

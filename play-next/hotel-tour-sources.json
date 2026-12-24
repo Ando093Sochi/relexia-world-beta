@@ -8,56 +8,72 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/707_1274x528_1eb.jpg",
         "caption": "Экстерьер DJI_0320.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/imperial-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "lobby": {
         "path": "art/tours/imperial-lobby.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/770_1274x528_1eb.jpg",
         "caption": "Интерьер отеля 64.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/imperial-lobby.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/imperial-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/imperial/nomera/standart_(2korpus)/amd-210421-164357-0359-hdr_900x554_2fe.webp",
         "caption": "Улучшенный стандарт (Корпус 2)",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/imperial-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/imperial-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/669_1274x528_1eb.jpg",
         "caption": "Ресторан kbh07539-hdr-kopiya-resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/imperial-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/imperial-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/1863_1274x528_1eb.jpg",
         "caption": "Бассейн 251230 Grace Imperial 022.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/imperial-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "spa": {
         "path": "art/tours/imperial-spa.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/imperial/ob_otele/spa-(3-of-41)_850x534_8ed.webp",
         "caption": "СПА-центр Цветок Одиссея",
         "width": 850,
-        "height": 534
+        "height": 534,
+        "gamePath": "art/game-tours/imperial-spa.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "gym": {
         "path": "art/tours/imperial-gym.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/745_1274x528_1eb.jpg",
         "caption": "Тренажерный зал AMD-210421-160413-0053-HDR.JPG",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/imperial-gym.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "kids": {
         "path": "art/tours/imperial-kids.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/17/755_1274x835.034_d29.jpg",
         "caption": "Детская комната playroom-(7-of-10).jpg",
         "width": 1200,
-        "height": 496
+        "height": 496,
+        "gamePath": "art/game-tours/imperial-kids.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },
@@ -70,49 +86,63 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/850_1274x528_1eb.jpg",
         "caption": "Экстерьер 74.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nebug-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "reception": {
         "path": "art/tours/nebug-reception.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/855_1274x528_1eb.jpg",
         "caption": "Интерьер 123.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nebug-reception.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "lobby": {
         "path": "art/tours/nebug-lobby.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/854_1274x528_1eb.jpg",
         "caption": "Интерьер 127.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nebug-lobby.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/nebug-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/nebug/standart/1_900x554_2fe.webp",
         "caption": "Стандарт",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/nebug-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/nebug-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/858_1274x528_1eb.jpg",
         "caption": "Ресторан 157.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nebug-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/nebug-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/1478_1274x528_1eb.jpg",
         "caption": "Бассейн басик 3.png",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nebug-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "spa": {
         "path": "art/tours/nebug-spa.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/19/1472_1274x528_1eb.jpg",
         "caption": "Спа-центр 4 (7).png",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nebug-spa.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },
@@ -125,56 +155,72 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/826_1274x528_1eb.jpg",
         "caption": "Экстерьер u68a1959.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nairi-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "lobby": {
         "path": "art/tours/nairi-lobby.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/828_1274x528_1eb.jpg",
         "caption": "Интерьер u68a1916.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nairi-lobby.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/nairi-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/nairi/delux_kuhnya/-36_900x554_2fe.webp",
         "caption": "Делюкс с кухней",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/nairi-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/nairi-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/842_1274x528_1eb.jpg",
         "caption": "Кафе amd-200702-165158-0060-hdr.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nairi-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/nairi-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/817_1274x528_1eb.jpg",
         "caption": "Бассейн amd-200702-181555-0543-hdr (1).jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nairi-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "spa": {
         "path": "art/tours/nairi-spa.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/834_1274x528_1eb.jpg",
         "caption": "Сауна amd-210213-094114-0041-hdr.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nairi-spa.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "grounds": {
         "path": "art/tours/nairi-grounds.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/812_1274x528_1eb.jpg",
         "caption": "Территория 240130-grace-nairi-118.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nairi-grounds.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "kids": {
         "path": "art/tours/nairi-kids.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/16/822_1274x528_1eb.jpg",
         "caption": "Детский уголок amd-200702-180021-0492-hdr.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/nairi-kids.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },

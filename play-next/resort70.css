@@ -1129,3 +1129,8 @@ html body #rw330dialog#rw330dialog .arrival .paths button:first-child{color:#151
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .p70 .sheet.ui68 .rw703[data-employment="011"] .rw703grid button.role small{color:#24536a!important;opacity:1!important;font-size:13px!important;font-weight:600!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .p70 .sheet.ui68 .rw703:is([data-employment="005"],[data-employment="006"],[data-employment="007"],[data-employment="008"],[data-employment="009"]) > button.rw703btn:nth-of-type(2){background:#e2f8ed!important;color:#13573f!important;border-color:#94dab8!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .p70 .sheet.ui68 .rw703:is([data-employment="005"],[data-employment="006"],[data-employment="007"],[data-employment="008"],[data-employment="009"]) > button.rw703btn:nth-of-type(3){background:#fff0cd!important;color:#6b4714!important;border-color:#eccb82!important}
+
+/* 70.29 new regular shifts: choose then perform; don't reveal results in draft. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .p70 .sheet.ui68 .rw7022 button.rw70162choice.rw7029selected{background:#daf5e9!important;border:2px solid #269975!important;box-shadow:0 0 0 2px #b6e5d2!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .p70 .sheet.ui68 .rw7022 button.rw70162choice[aria-pressed="true"] .rw70162chevron::before{content:"✓";font-weight:900;color:#116c47}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .p70 .sheet.ui68 .rw7022 button.rw7029confirm:disabled{opacity:.6!important;filter:saturate(.5)}

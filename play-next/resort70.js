@@ -7,7 +7,7 @@ const $=(n,q)=>n.querySelector(q), list=(n,q)=>Array.from(n.querySelectorAll(q))
 function node(t,c,text){const n=document.createElement(t);n.className=c;if(text!=null)n.textContent=text;return n}
 const div=(c,t)=>node('div',c,t)
 function button(c,t,fn){const b=node('button',c,t);b.type='button';b.onclick=fn;return b}
-function art(key,c=''){const im=new Image();im.className='p70img '+c;im.alt='';im.src='art/p70-'+key+'.webp';return im}
+function art(key,c=''){const im=new Image();im.className='p70img '+c;im.alt='';im.src=key==='mentors'?'art/p70-mentors7040.webp':'art/p70-'+key+'.webp';return im}
 const fmt=n=>n.toLocaleString('ru-RU')+' RC'
 const icon=k=>Inside68.icon(k)
 const live=()=>RELEXIA50.snapshot()
@@ -57,12 +57,13 @@ function chrome(root,s,section,close){
  let shell=$(root,':scope>.p70chrome')
  if(!shell){shell=div('p70chrome');shell.attachShadow({mode:'open'});root.append(shell)}
  const shadow=shell.shadowRoot,header=$(target,'.top').parentElement.cloneNode(true),nav=$(target,'nav').cloneNode(true)
- const style=node('style','',$(target,'style').textContent+`
+ const style=node('style','',Array.from(target.querySelectorAll('style'),x=>x.textContent).join('\n')+`
  :host{inset:0!important;position:absolute!important;z-index:7!important;pointer-events:none;background:transparent!important}
  header,nav{position:absolute!important;left:0;right:0;width:100%;pointer-events:auto}
  header{top:0;height:var(--upper)!important;display:flex;flex-direction:column;justify-content:center;padding:0!important}
- .top{height:59%!important;min-height:0!important;gap:3px!important;padding-top:1px!important;padding-bottom:0!important}
- .clock{height:41%!important;min-height:0!important;padding:0 6px!important}
+ .ui7040brand{height:22px!important;min-height:22px!important;flex:0 0 22px}
+ .top{height:auto!important;flex:1 1 auto;min-height:0!important;gap:3px!important;padding-top:1px!important;padding-bottom:0!important}
+ .clock{height:25px!important;flex:0 0 25px;min-height:0!important;padding:0 6px!important}
  .user i{border-radius:50%;overflow:hidden;width:clamp(30px,10vw,43px)!important;height:auto!important;aspect-ratio:1;background-size:cover!important;position:relative}
  .user span{min-width:0}.user b{font-size:clamp(10px,2.9vw,13px)!important;line-height:1.15;white-space:normal!important;overflow-wrap:anywhere}
  .center strong{font-size:clamp(9px,2.8vw,13px)!important}
@@ -76,15 +77,19 @@ function chrome(root,s,section,close){
  const id=$(header,'.user i'),m=model(s)
  const im=figure(m).firstChild
  im.style.cssText='position:absolute;width:795%;height:auto;max-width:none;left:'+(-50-m.idx%4*199)+'%;top:'+((m.idx<4?0:-1)*(m.female?795:378)-(m.female?134:4))+'%'
- id.replaceChildren(im)
+ if(id.dataset.starter!=='true')id.replaceChildren(im)
  list(nav,'button').forEach(b=>b.classList.toggle('gold',b.dataset.a===section))
  shadow.replaceChildren(style,header,nav)
- shadow.onclick=e=>{
-  const k=e.target.closest('button')?.dataset.a
+ const navigate=e=>{
+  const k=e.composedPath().find(n=>n?.matches?.('button[data-a]'))?.dataset.a
   if(!k)return
-  close()
-  if(k!=='map')$(target,'[data-a="'+k+'"]')?.click()
+  e.preventDefault();e.stopPropagation()
+  if(typeof target.host.routeAction7040==='function')target.host.routeAction7040(k)
+  else{close();if(k!=='map')$(target,'[data-a="'+k+'"]')?.click()}
  }
+ // Bind to new cloned nodes, not an unsupported ShadowRoot onclick property.
+ header.addEventListener('click',navigate)
+ nav.addEventListener('click',navigate)
 }
 function landscape(parent,s,m,kind='arrival'){
  const field=div('p70land')
@@ -296,7 +301,7 @@ function decorate(rows,title,s,close){
  const sheet=rows.closest('.sheet'),root=sheet.parentElement
  root.classList.add('p70')
  const f=$(rows,':scope>.q69')
- const section=title==='Бизнес'||/Бухгалтерия|Капитал|предпри/i.test(title)?'business':f?'tasks':'profile'
+ const section=rows.dataset.ui7040Hub|| (title==='Бизнес'||/Бухгалтерия|Капитал|предпри/i.test(title)?'business':f?'tasks':'profile')
  chrome(root,s,section,close)
  if(title==='Где жить?'&&$(rows,'.u-grid')){
   const m=model(s),v=div('p70rent')
@@ -307,6 +312,7 @@ function decorate(rows,title,s,close){
  else if(title==='Гардероб')wardrobe(rows,s)
  else if(title==='Работа рядом')jobList(rows,s)
  else if(f)storytelling(rows,title,s,f)
+ if(rows.dataset.ui7040Hub==='tasks'&&f){for(const b of list(f,'button.q69-choice')){const k=tileKind(b.getAttribute('aria-label')||b.textContent);b.style.setProperty('--ui7040taskart','url(art/p70-'+k+'.webp)')}}
  for(const v of list(rows,'.u-preview')){
   const ctx=v.model
   if(!ctx)continue

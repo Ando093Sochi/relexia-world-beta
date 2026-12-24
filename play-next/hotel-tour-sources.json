@@ -545,35 +545,45 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/25/2034_1274x528_1eb.jpg",
         "caption": "Фасад 8.png",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/blacksea-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/blacksea-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/blacksea/rooms/standartsb/dsc01347-hdr_900x554_2fe.webp",
         "caption": "Стандарт с балконом",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/blacksea-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/blacksea-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/25/2377_1274x528_1eb.jpg",
         "caption": "Ресторан и бар DSC01520_resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/blacksea-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/blacksea-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/25/2323_1274x528_1eb.jpg",
         "caption": "Подогреваемый бассейн DSC02506.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/blacksea-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "grounds": {
         "path": "art/tours/blacksea-grounds.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/25/2368_1274x528_1eb.jpg",
         "caption": "Территория DSC01422_resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/blacksea-grounds.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },
@@ -628,28 +638,36 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/27/2227_1274x528_1eb.jpg",
         "caption": "Экстерьер тихий берег (13).jpeg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/glamping-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/glamping-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/tikhkiy-bereg/chalet/dsc01700_900x554_2fe.webp",
         "caption": "Шале",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/glamping-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/glamping-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/27/2222_1274x528_1eb.jpg",
         "caption": "Ресторан тихий берег (8).jpeg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/glamping-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/glamping-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/27/2174_1274x528_1eb.jpg",
         "caption": "Подогреваемый бассейн DSC06121.JPG",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/glamping-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },
@@ -662,35 +680,45 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/26/2053_1274x528_1eb.jpg",
         "caption": "Фасад 3.png",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/don-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "reception": {
         "path": "art/tours/don-reception.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/26/2069_1274x528_1eb.jpg",
         "caption": "Ресепшн DSC09059_resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/don-reception.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "lobby": {
         "path": "art/tours/don-lobby.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/26/2070_1274x528_1eb.jpg",
         "caption": "Ресепшн DSC09064_resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/don-lobby.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/don-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/tikhkiy-don/2-x-standard/dsc09014-resized_900x554_2fe.webp",
         "caption": "Стандарт двухкомнатный с балконом",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/don-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "grounds": {
         "path": "art/tours/don-grounds.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/26/2057_1274x528_1eb.jpg",
         "caption": "Территория 5.png",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/don-grounds.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },
@@ -703,35 +731,45 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/10/474_1274x528_1eb.jpg",
         "caption": "Экстерьер KBH03864 копия_resized (1).jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/faors-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "lobby": {
         "path": "art/tours/faors-lobby.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/10/487_1274x528_1eb.jpg",
         "caption": "Интерьер KBH03537 копия_resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/faors-lobby.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/faors-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/faors/otel/Junior2_more/kbh03767-kopiya-resized_900x554_2fe.webp",
         "caption": "Джуниор с балконом и видом на море",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/faors-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/faors-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/10/462_1274x528_1eb.jpg",
         "caption": "Ресторан KBH03849 копия_resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/faors-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/faors-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/10/455_1274x528_1eb.jpg",
         "caption": "Бассейн KBH00683 копия 2_resized (1).jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/faors-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   }

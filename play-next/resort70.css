@@ -1161,3 +1161,10 @@ html body #rw330dialog#rw330dialog .arrival .paths button:first-child{color:#151
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7032early .rw7027image{width:100%;height:auto;max-height:none;aspect-ratio:3/2;object-fit:cover;object-position:50% 32%;background:#e6edf0}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7032early .rw7027image[alt="Найти жильё"]{aspect-ratio:5/4;object-position:50% 68%}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7032early .rw7032note{font:500 13px/1.35 system-ui!important;color:#28566b!important;background:#fff!important;padding:10px;border:1px solid #d5e7ee;border-radius:10px;margin:6px 0 0!important}
+
+/* 70.41: readable foregrounds on shared dark story cards. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7027 .rw7027story {background:#152d41!important;color:#fff6e3!important;border-color:#b69a6a!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7027 .rw7027story :is(p,.rw7027receipt,.rw7027prompt,.rw7027wallet,.rw7027wallet span,.rw7027wallet b) {color:#fff6e3!important;opacity:1!important;text-shadow:none!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7027 .rw7027story .rw7027line>b {color:#ffdc91!important;opacity:1!important;text-shadow:none!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7027 .rw7027story .rw7027wallet {border-color:#b69a6a80!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7032early .rw7027image[alt="Найти жильё"] {object-position:50% 12%!important}

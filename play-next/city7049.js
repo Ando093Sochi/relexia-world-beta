@@ -14,6 +14,8 @@
  function clock(s){
   const c=s.route701?.career7014, z=s.route701?.life7017?.social, v=z?.visit7024;
   if(v?.day===s.day&&Number.isFinite(v.minute))return Math.min(1439,v.minute);
+  const employment=s.route701?.employment702;
+  if(s.day===1&&employment&&!employment.finished&&['001','002','004'].includes(employment.id))return Math.min(1439,540+(employment.intro?.elapsed??(employment.id==='001'?0:employment.id==='002'?35:40)));
   if(s.life349?.homeDay===s.day||s.journey330?.lastStay?.day===s.day||z?.outing?.day===s.day&&z.outing.finished)return 22*60;
   if(c?.phase==='work'&&c.shift?.day===s.day&&Number.isFinite(c.shift.timeline7047?.elapsed))return Math.min(1439,9*60+c.shift.timeline7047.elapsed);
   if(z?.outing?.day===s.day)return [600,900,1260][z.outing.period]??600;

@@ -1203,3 +1203,40 @@ html body #rw330dialog#rw330dialog .arrival .paths button:first-child{color:#151
 #isle#isle#isle .rw7044Office .rwLive7042Room{object-fit:cover!important;object-position:center 39%!important}
 #isle#isle#isle .rw7044Office .rw704tag{font-size:11px!important;right:6px!important;top:6px!important;padding:5px 7px!important;max-width:49%!important}
 #isle#isle#isle .rw7044Office .rw704tag b{font-size:clamp(11px,3vw,14px)!important}
+
+/* Interactive workplace surfaces: touch-first, never submit a draft on inspection. */
+.rw7045hint{display:block;color:inherit;opacity:.83;margin:4px 0 8px;font-size:12px}
+.rw7045ticket{display:grid;gap:8px;padding:10px;border-radius:13px;background:rgba(42,115,134,.13);border:1px solid rgba(84,149,166,.56);margin:8px 0}
+.rw7045ticketInfo{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.rw7045ticketInfo small{opacity:.88;font-size:12px}
+.rw7045calendarRoom{border:1px solid rgba(84,149,166,.45);padding:4px;border-radius:10px}
+#isle#isle#isle#isle .p70 .sheet.ui68 .rw7045calendar button.rw7045cell{border-radius:7px!important;min-height:40px!important;min-width:0!important;width:100%!important;padding:0!important;margin:0!important;font-size:15px!important;text-align:center!important}
+#isle#isle#isle#isle .p70 .sheet.ui68 .rw7045calendar button.rw7045cell.free{background:#217957!important;color:#fff!important}
+#isle#isle#isle#isle .p70 .sheet.ui68 .rw7045calendar button.rw7045cell.busy{background:#a43e45!important;color:#fff!important}
+#isle#isle#isle#isle .p70 .sheet.ui68 .rw7045chosen{outline:2px solid #11aaca!important;outline-offset:-2px;}
+.rw7045conflict{color:#d34a51;font-size:13px}.rw7045available{color:#23956a;font-size:13px}
+.rw7045cargo{width:72px;height:58px;object-fit:cover;float:left;border-radius:8px}
+.rw7045delivery .rw7045ticketInfo{grid-template-columns:72px minmax(0,1fr);align-items:center}
+.rw7045delivery .rw7045cargo{grid-row:span 2}
+.rw7045deliveryActions,.rw7045inspectionGrid{display:grid;gap:7px}
+.rw7045inspectionGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#isle#isle#isle#isle .p70 .sheet.ui68 button.rw7045inspectTile{display:grid!important;gap:3px!important;white-space:normal!important;text-align:left!important;min-width:0!important;padding:9px!important;margin:0!important;min-height:60px!important;overflow-wrap:anywhere}
+.rw7045inspectTile small{white-space:normal;overflow-wrap:anywhere;font-size:12px}
+.rw7045managerActions{display:grid;gap:7px}.rw7045managerActions[hidden]{display:none!important}
+
+/* 70.45 integrated role motion and a tappable inspection route; preserve all hotel source assets. */
+#isle#isle#isle#isle .rw7045PurchaseScene{height:clamp(180px,29dvh,245px)!important;max-height:245px!important;aspect-ratio:auto!important}
+#isle#isle#isle#isle .rw7045PurchaseScene.rw7091strip{height:clamp(155px,24dvh,190px)!important;max-height:190px!important}
+#isle .rw7045PurchaseScene .rwLive7042Room{object-position:center 40%!important}
+#isle .rw7045PurchaseScene .rw7091stageTag{z-index:3!important}
+#isle#isle#isle#isle .rw7045ManagerHead{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important}
+#isle#isle#isle#isle .rw7045ManagerScene{height:clamp(135px,24dvh,182px)!important;aspect-ratio:auto!important;overflow:hidden!important}
+#isle#isle#isle#isle .rw7045ManagerArt{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 40%!important;max-height:none!important;border-radius:inherit!important}
+#isle .rw7045Route{display:grid;gap:5px;padding:7px;background:#dbe5e3;border-radius:9px;color:#1a394e}
+#isle .rw7045Route small{font:700 12px/1.25 system-ui!important;color:#1a394e!important}
+#isle .rw7045Blocked{display:grid;gap:3px;background:#674043;border:1px solid #ce9b8a;color:#fff3e4;padding:8px;border-radius:9px}
+#isle .rw7045Blocked small{color:#fff3e4!important}
+#isle .rw7045Colleague{border-left:3px solid #9db9c6}
+#isle .rw7045Concerned{border-left-color:#e9aa86}
+#isle .rw7045Pleased{border-left-color:#7dd5ab}
+@media(prefers-reduced-motion:no-preference){#isle .rw7045Colleague .rw7019bubble{animation:rw7045Speech .24s ease-out both}@keyframes rw7045Speech{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}}

@@ -1195,3 +1195,11 @@ html body #rw330dialog#rw330dialog .arrival .paths button:first-child{color:#151
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7043cartHint,#isle#isle#isle#isle#isle#isle .rw7043careerHint{font:600 12px/1.3 system-ui!important;margin:0!important;padding:5px 0!important;color:#d6e3ee!important;background:transparent!important}
 #isle#isle#isle#isle#isle#isle .rw7043mode{font:700 12px/1.2 system-ui!important;padding:7px 9px!important;border-radius:8px!important;background:#244d52!important;color:#e8ffec!important}
 #isle#isle#isle#isle#isle#isle .rw7043mode.independent{background:#283b55!important;color:#ffe7b0!important}
+
+/* 70.44: booking office one coherent scene, with the camera focused around both speakers. */
+#isle#isle#isle .rw7044Office{width:100%!important;overflow:hidden!important}
+#isle#isle#isle .rw7044Office:not(.compact){height:auto!important;aspect-ratio:4/3!important;max-height:370px!important}
+#isle#isle#isle .rw708office[data-office706="work"] .rw7044Office.compact,#isle#isle#isle .rw708office[data-office706="tour"] .rw7044Office.compact{height:clamp(170px,26dvh,218px)!important;aspect-ratio:auto!important}
+#isle#isle#isle .rw7044Office .rwLive7042Room{object-fit:cover!important;object-position:center 39%!important}
+#isle#isle#isle .rw7044Office .rw704tag{font-size:11px!important;right:6px!important;top:6px!important;padding:5px 7px!important;max-width:49%!important}
+#isle#isle#isle .rw7044Office .rw704tag b{font-size:clamp(11px,3vw,14px)!important}

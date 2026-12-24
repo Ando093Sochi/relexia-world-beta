@@ -233,63 +233,81 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/617_1274x528_1eb.jpg",
         "caption": "Экстерьер kruiz-fasad-1920x1280-(1).jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/cruise-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "reception": {
         "path": "art/tours/cruise-reception.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/628_1274x528_1eb.jpg",
         "caption": "Интерьер 3v3a0294.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/cruise-reception.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "lobby": {
         "path": "art/tours/cruise-lobby.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/626_1274x528_1eb.jpg",
         "caption": "Интерьер amd-220110-141526-0791-hdr.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/cruise-lobby.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/cruise-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/cruise/standart/637780402852153989-8664ccb0-9d6d-45f2-8073-20f87cac9a88_900x554_2fe.webp",
         "caption": "СТАНДАРТ С БАЛКОНОМ",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/cruise-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/cruise-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/607_1274x528_1eb.jpg",
         "caption": "Ресторан img-6569-redakt-redakt.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/cruise-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/cruise-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/631_1274x528_1eb.jpg",
         "caption": "СПА amd-220110-123406-0278-hdr.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/cruise-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "spa": {
         "path": "art/tours/cruise-spa.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/632_1387.0406504065x864.91927710843_a45.jpg",
         "caption": "СПА 3v3a0818.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/cruise-spa.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "grounds": {
         "path": "art/tours/cruise-grounds.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/610_1274x528_1eb.jpg",
         "caption": "Аэрарий 33.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/cruise-grounds.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "kids": {
         "path": "art/tours/cruise-kids.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/14/615_1274x528_1eb.jpg",
         "caption": "Детский уголок amd-220110-142143-0842-hdr.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/cruise-kids.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },
@@ -302,63 +320,81 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/1291_1274x528_1eb.jpg",
         "caption": "Экстерьер 06.png",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/paraiso-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "reception": {
         "path": "art/tours/paraiso-reception.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/794_1274x528_1eb.jpg",
         "caption": "Интерьер 119-resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/paraiso-reception.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "lobby": {
         "path": "art/tours/paraiso-lobby.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/795_1274x528_1eb.jpg",
         "caption": "Интерьер 116-resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/paraiso-lobby.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/paraiso-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/EL_PARAISO/standard_sb_more/211-resized_900x554_2fe.webp",
         "caption": "Стандарт с балконом с видом на море",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/paraiso-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/paraiso-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/807_1274x528_1eb.jpg",
         "caption": "Ресторан img-6643-resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/paraiso-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/paraiso-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/782_1274x528_1eb.jpg",
         "caption": "Бассейн 161-resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/paraiso-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "spa": {
         "path": "art/tours/paraiso-spa.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/787_1274x528_1eb.jpg",
         "caption": "СПА-комплекс 180-resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/paraiso-spa.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "conference": {
         "path": "art/tours/paraiso-conference.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/801_1274x528_1eb.jpg",
         "caption": "Конференц-зал 199-resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/paraiso-conference.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "banquet": {
         "path": "art/tours/paraiso-banquet.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/18/2386_1274x528_1eb.jpg",
         "caption": "Банкетный зал 30627f0a-b6f6-4311-a76a-6163d2fb1834 1.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/paraiso-banquet.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },
@@ -371,42 +407,54 @@
         "url": "https://grace-forum.com/uploads/gallery/ext/91.jpg",
         "caption": "ext",
         "width": 1024,
-        "height": 683
+        "height": 683,
+        "gamePath": "art/game-tours/forum-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "reception": {
         "path": "art/tours/forum-reception.webp",
         "url": "https://grace-forum.com/uploads/gallery/int/115.jpg",
         "caption": "int",
         "width": 1200,
-        "height": 800
+        "height": 800,
+        "gamePath": "art/game-tours/forum-reception.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/forum-room.webp",
         "url": "https://grace-forum.com/assets/components/phpthumbof/cache/20.6ce2946207021f0271784f1cb42a0a57.jpg",
         "caption": "Стандарт",
         "width": 624,
-        "height": 550
+        "height": 550,
+        "gamePath": "art/game-tours/forum-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/forum-restaurant.webp",
         "url": "https://grace-forum.com/uploads/gallery/rest/127.jpg",
         "caption": "Ресторан",
         "width": 1200,
-        "height": 800
+        "height": 800,
+        "gamePath": "art/game-tours/forum-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/forum-pool.webp",
         "url": "https://grace-forum.com/uploads/gallery/spa/165.jpg",
         "caption": "СПА",
         "width": 1200,
-        "height": 800
+        "height": 800,
+        "gamePath": "art/game-tours/forum-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "spa": {
         "path": "art/tours/forum-spa.webp",
         "url": "https://grace-forum.com/uploads/gallery/spa/176.jpg",
         "caption": "СПА",
         "width": 1200,
-        "height": 802
+        "height": 802,
+        "gamePath": "art/game-tours/forum-spa.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },
@@ -419,56 +467,72 @@
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/195_1274x528_1eb.jpg",
         "caption": "Экстерьер KBH02786_resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/aqua-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/aqua-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/aqua_villa/standardbalcony/mg-5_900x554_2fe.webp",
         "caption": "Стандарт с балконом",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/aqua-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/aqua-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/226_1274x528_1eb.jpg",
         "caption": "Ресторан",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/aqua-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/aqua-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/249_1274x528_1eb.jpg",
         "caption": "Бассейн -26.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/aqua-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "spa": {
         "path": "art/tours/aqua-spa.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/1509_1274x528_1eb.jpg",
         "caption": "СПА «Цветок Одиссея» KBH08450 копия.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/aqua-spa.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "gym": {
         "path": "art/tours/aqua-gym.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/245_1274x528_1eb.jpg",
         "caption": "Тренажерный зал KBH04227 копия.jpg",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/aqua-gym.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "tennis": {
         "path": "art/tours/aqua-tennis.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/199_1274x528_1eb.jpg",
         "caption": "Теннис KBH02559_resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/aqua-tennis.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "kids": {
         "path": "art/tours/aqua-kids.webp",
         "url": "https://grace-hotels.ru/assets/cache_gallery/gallery/7/205_1274x528_1eb.jpg",
         "caption": "Детская комната KBH02810_resized.jpg",
         "width": 1200,
-        "height": 498
+        "height": 498,
+        "gamePath": "art/game-tours/aqua-kids.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },
@@ -522,28 +586,36 @@
         "url": "https://grace-hotels.ru/assets/cache_image/assets/resourceimages/1971/2-resized_1277x528_a64.jpeg",
         "caption": "Экстерьер Экстерьер",
         "width": 1200,
-        "height": 496
+        "height": 496,
+        "gamePath": "art/game-tours/breeze-front.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "room": {
         "path": "art/tours/breeze-room.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/uploads/images/hotels/breeze/standart-dbl/img-9438-kopiya-resized_900x554_2fe.webp",
         "caption": "Стандарт с балконом и видом на море",
         "width": 900,
-        "height": 554
+        "height": 554,
+        "gamePath": "art/game-tours/breeze-room.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "restaurant": {
         "path": "art/tours/breeze-restaurant.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/resourceimages/1972/kbh01273-kopiya-resized_1277x528_a64.jpeg",
         "caption": "Ресторан",
         "width": 1200,
-        "height": 497
+        "height": 497,
+        "gamePath": "art/game-tours/breeze-restaurant.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       },
       "pool": {
         "path": "art/tours/breeze-pool.webp",
         "url": "https://grace-hotels.ru/assets/cache_image/assets/resourceimages/1970/kbh07002-kopiya-resized_1277x528_a64.jpeg",
         "caption": "Бассейн",
         "width": 1200,
-        "height": 496
+        "height": 496,
+        "gamePath": "art/game-tours/breeze-pool.webp",
+        "renderStyle": "RELEXIA WORLD · стилизованная игровая реконструкция по официальной фотографии"
       }
     }
   },

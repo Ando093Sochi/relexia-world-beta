@@ -1107,7 +1107,12 @@ const Story69=(()=>{
   if(e?.t!=='story449')return true
   const n=/(7[2-9]|8[0-4])$/.exec(e.kind)
   if(n&&!can(s,+n[1]))return false
-  if(e.kind==='personal632'&&e.id==='arrival')return !!(s.foundation?.done?.['life.arrival']&&s.life349?.exploreDay&&s.life349.region==='adler')
+  if(e.kind==='personal632'&&e.id==='arrival'){
+   // The guided campaign already decides when a meeting is available.
+   // A previous regional trip must not block the displayed choices in a cafe.
+   if(s.route701)return RW39.route701(s)==='marina';
+   return !!(s.foundation?.done?.['life.arrival']&&s.life349?.exploreDay&&s.life349.region==='adler');
+  }
   if(e.kind==='adventure633'||e.kind==='message635'&&e.id==='artem_invite')return Meetings681.met(s,'artem')
   if(e.kind==='choose636'&&String(e.id).startsWith('pier.'))return Meetings681.pier(s)
   if(e.kind==='start60'&&!business(s))return false

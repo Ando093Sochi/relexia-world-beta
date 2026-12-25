@@ -31,6 +31,7 @@ function sceneFor({id='',title='',who='',place=0,text='',phone=false,shifts=0}={
  const label=String(title),words=(label+' '+String(text).slice(0,320)).toLowerCase();
  let key=exact[id];
  if(id==='life.lens'||label.startsWith('Свет на капоте'))key='meeting';
+ if(id==='personal632.arrival')key='date';
  if(id==='life.day'||label==='Планы на остаток дня')key='phone';
  // Messages show the phone, even when the subject is travel or business.
  // Some "phone" flags also encode a subsequent personal scene, so require a message clue.

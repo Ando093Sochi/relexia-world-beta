@@ -13,7 +13,7 @@ assert.equal(sceneFor({id:'heritage.end',who:'relex'}).key,'final');
 assert.equal(sceneFor({id:'gen.house',who:'lexi'}).key,'home');
 assert.equal(sceneFor({id:'big.model',who:'lexi'}).key,'bank');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),r=fs.readFileSync(path.join(root,'resort70.js'),'utf8');
-for(const file of ['story-scene7066.js','motion7066.js','motion7066.css']){assert(html.includes(file+'?v='+(file==='motion7066.css'?'7066':'7079')));assert(sw.includes(file+'?v='+(file==='motion7066.css'?'7066':'7079')))}
+for(const file of ['story-scene7066.js','motion7066.js','motion7066.css']){assert(html.includes(file+'?v='+(file==='motion7066.css'?'7066':'7080')));assert(sw.includes(file+'?v='+(file==='motion7066.css'?'7066':'7080')))}
 assert(r.includes('if(offer)'));assert(r.includes('body.dataset.foundation'));
 console.log('PASS contextual scenes, exact mappings, approved hotel photos, release wiring');
 const vm=require('node:vm');

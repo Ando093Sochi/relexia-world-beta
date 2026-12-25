@@ -487,9 +487,48 @@ addEventListener('popstate',()=>{
  else if(document.querySelector('#isle .scrim:not([hidden])'))modalBack?.()
  if(document.querySelector('#rw389dialog[open],#isle .scrim:not([hidden])'))guard()
 })
+// 70.80 — retain the exact working position while a native action redraws the same task.
+// A different screen or a deliberate queue/case transition still starts at the top.
+const workScroll7080=(()=>{
+ function root(rows){return rows.querySelector('.rw702scene')}
+ function key(area){
+  if(!area)return '';
+  const d=area.dataset||{},phase=d.phase||d.office706||'';
+  if(d.employment&&/^022(?:$|-work-)/.test(d.employment))return 'employment:'+d.employment;
+  if(!d.office706||['hub','life','arrival','result','finished','tour'].includes(phase)||area.classList.contains('rw7017'))return '';
+  return 'office:'+d.office706+':'+phase+':'+(d.scrollPane||'');
+ }
+ function signature(b){
+  if(!b)return '';
+  return b.dataset?.scrollKey?'key:'+b.dataset.scrollKey:b.dataset?.maidAction?'maid:'+b.dataset.maidAction:b.getAttribute('aria-label')?'aria:'+b.getAttribute('aria-label'):'text:'+b.textContent.trim().replace(/\s+/g,' ');
+ }
+ function capture(rows,sheet,panel,trigger){
+  const area=root(rows),k=key(area);if(!k)return null;
+  const elements=[sheet,rows,panel,...(()=>{const a=[];let x=rows.parentElement;while(x&&x!==panel){a.push(x);x=x.parentElement}return a})()];
+  const holders=[...new Set(elements)].filter(Boolean).map(e=>({e,top:e.scrollTop}));
+  const primary=holders.find(h=>h.top>0)||holders.find(h=>h.e.scrollHeight>h.e.clientHeight+3&&/auto|scroll/.test(getComputedStyle(h.e).overflowY))||holders[0];
+  const anchor=trigger?.area===area&&area.contains(trigger.button)?trigger.button:null;
+  const sig=signature(anchor),matches=sig?[...area.querySelectorAll('button')].filter(b=>signature(b)===sig):[];
+  return {key:k,holders,primary,anchor:sig?{signature:sig,index:matches.indexOf(anchor),y:anchor.getBoundingClientRect().top,focused:document.activeElement===anchor}:null};
+ }
+ function restore(saved,rows,focus=false){
+  const area=root(rows);if(!saved||key(area)!==saved.key)return false;
+  for(const h of saved.holders)if(h.e.isConnected)h.e.scrollTop=h.top;
+  const a=saved.anchor,holder=saved.primary?.e;
+  if(a&&holder?.isConnected){
+   const fresh=[...area.querySelectorAll('button')].filter(b=>signature(b)===a.signature)[a.index];
+   if(fresh){const delta=fresh.getBoundingClientRect().top-a.y;if(Math.abs(delta)>1)holder.scrollTop+=delta;if(focus&&a.focused&&!fresh.disabled)fresh.focus({preventScroll:true})}
+  }
+  return true;
+ }
+ return {root,key,signature,capture,restore};
+})();
 function menu({panel,rows,S,M,fmt,close}){
  const sheet=panel.querySelector('.sheet'),head=sheet.querySelector('.head'),caption=head.querySelector('h2')
- let stack=[],active='',version=0,returning=null,routes={},suspended=null
+ let stack=[],active='',version=0,returning=null,routes={},suspended=null,workTrigger=null,workInteraction=0;
+ // Input cancels late scroll corrections: never drag the player back after they scroll/tap.
+ for(const name of ['pointerdown','touchstart','wheel','keydown'])panel.addEventListener(name,()=>{workInteraction++},{capture:true,passive:true});
+ rows.addEventListener('click',ev=>{const b=ev.target?.closest?.('button'),area=workScroll7080.root(rows);workInteraction++;workTrigger=b&&area?.contains(b)?{area,button:b}:null},{capture:true});
  const arrow=btn('Назад',back,'u-back');arrow.prepend(icon('back'));head.prepend(arrow)
  modalBack=back
  function reset(){Resort70.reset(panel);stack=[];active='';phoneOrigin=false;version++;Studio68.hide();sheet.classList.remove('ui68');arrow.hidden=true}
@@ -517,7 +556,7 @@ function menu({panel,rows,S,M,fmt,close}){
  }
  function begin(title){
   panel.parentElement.scrollLeft=0;panel.scrollLeft=0
-  const previous=active,cache=returning
+  const previous=active,cache=returning;const hold=!panel.hidden&&previous===title&&!cache?workScroll7080.capture(rows,sheet,panel,workTrigger):null,interaction=workInteraction;workTrigger=null;
   returning=null
   if(panel.hidden)stack=[]
   if(!cache&&previous&&previous!==title){
@@ -534,7 +573,14 @@ function menu({panel,rows,S,M,fmt,close}){
   const tick=++version
   queueMicrotask(()=>{
    if(version!==tick||panel.hidden)return
-   if(rows.querySelector('.rw702scene')){sheet.classList.add('ui68');panel.classList.add('p70');Resort70.chrome(panel,S(),'tasks',close);sheet.scrollTop=0;return}
+   if(rows.querySelector('.rw702scene')){
+    sheet.classList.add('ui68');panel.classList.add('p70');Resort70.chrome(panel,S(),'tasks',close);
+    if(!hold||!workScroll7080.restore(hold,rows,true)){sheet.scrollTop=restore?.top||0;rows.scrollTop=0;return}
+    // Restoring after the synchronous build and then after layout/video metadata prevents
+    // both the legacy microtask reset and delayed Android layout from changing the viewport.
+    const settle=()=>{if(version===tick&&!panel.hidden&&workInteraction===interaction)workScroll7080.restore(hold,rows)};
+    requestAnimationFrame(()=>{settle();requestAnimationFrame(settle)});setTimeout(settle,90);setTimeout(settle,180);return
+   }
    const protectedView=title==='Купить землю'||!!rows.querySelector('[data-dev63],[data-dev71],[data-land-id],.rw71hero,.rw71growth,.rw71regions,.rw57rooms,.rw57stock,.rw57row,.rw71landcard')
    if(!protectedView){
     sheet.classList.add('ui68')
@@ -546,7 +592,7 @@ function menu({panel,rows,S,M,fmt,close}){
    if(restore)all(rows,'details').forEach((d,i)=>{if(i<restore.expanded.length)d.open=restore.expanded[i]})
    if(restore?.room)rows.querySelector('.r-enter')?.click()
    sheet.scrollTop=restore?.top||0
-  })
+  });return !!hold
  }
  function suspend(){if(!panel.hidden&&active)suspended={stack:stack.slice(),frame:capture(),stamp:JSON.stringify(S())}}
  function resume(){if(!suspended)return;let x=suspended;suspended=null;stack=x.stack;if(x.stamp!==JSON.stringify(S())){x.frame.stale=true;stack.forEach(q=>q.stale=true)}restoreFrame(x.frame)}

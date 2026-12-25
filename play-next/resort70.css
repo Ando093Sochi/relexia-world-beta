@@ -1828,3 +1828,6 @@ html body #rw139main .r13room button{font-size:12px!important;line-height:1.25}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7079devGrid button small{font-weight:550!important;color:#526b77!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7079development .rw7048HeroWords strong{font:800 clamp(15px,4.2vw,18px)/1.2 system-ui!important;overflow-wrap:normal!important;word-break:normal!important;color:#163d50!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7079development .rw7079devTile img{max-width:100%!important;min-width:0!important}
+/* Native task redraws set scroll position explicitly; prevent browser anchor re-selection. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet:has(.rw702scene[data-office706]:not(.rw7017)),#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet:has(.rw702scene[data-employment^="022"]){overflow-anchor:none!important;scroll-behavior:auto!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet:has(.rw702scene[data-office706]:not(.rw7017)) .rows,#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet:has(.rw702scene[data-employment^="022"]) .rows{overflow-anchor:none!important;scroll-behavior:auto!important}

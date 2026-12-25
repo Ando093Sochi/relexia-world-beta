@@ -1740,3 +1740,9 @@ html body #rw139main .r13room button{font-size:12px!important;line-height:1.25}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7074care button.rw7074choice>span{font-size:12px!important;line-height:1.3!important;color:#3e5967!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7074care button.rw7074choice:disabled{background:#e1e9ee!important;border-color:#aabdc6!important;opacity:1!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7074care button.rw7074choice:disabled>:is(strong,small,span){color:#405560!important;opacity:1!important}
+/* 70.77: location and whole scene in the daily itinerary, never a cropped bedroom. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7077location{display:grid;gap:3px;padding:12px 14px;background:#d6f4ec!important;border:1px solid #88c7bb;border-radius:12px;color:#15394a!important;overflow-wrap:anywhere}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7077location :is(strong,small){color:#15394a!important;opacity:1!important;text-shadow:none!important;line-height:1.35!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7077routineScene{position:relative;overflow:hidden;border-radius:14px;background:#142b36;line-height:0}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7077routineScene>.rw7061art{display:block;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;aspect-ratio:auto!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7077routineScene>.rwLive7042Canvas{inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important}

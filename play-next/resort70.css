@@ -1172,7 +1172,6 @@ html body #rw330dialog#rw330dialog .arrival .paths button:first-child{color:#151
 /* 70.42 Live cinematic illustrations retain their existing layout and accessible text. */
 
 #isle .rwLive7042Canvas{position:absolute!important;display:block!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;pointer-events:none;z-index:2;background:transparent!important;border:none!important;box-shadow:none!important}
-#isle .rwLive7042Toggle{position:absolute!important;left:8px!important;top:8px!important;z-index:4;display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border-radius:12px!important;border:1px solid #ffffff80!important;background:#0a1b29bd!important;color:#fff6e3!important;font:800 16px/1 system-ui!important;box-shadow:none!important}
 #isle .rwLive7042Integrated{height:auto!important;aspect-ratio:4/3!important;max-height:350px!important}
 #isle .rwLive7042Integrated.compact{height:clamp(138px,22dvh,205px)!important;aspect-ratio:auto!important}
 #isle .rwLive7042Integrated:before{display:none!important}
@@ -1554,7 +1553,6 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p389card{background
 
 /* 70.64: genuine local motion loop in the approved Artём and Denis scene. */
 #isle#isle#isle#isle .rw7063stage .rwLive7042Canvas{inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:inherit!important;z-index:1!important}
-#isle#isle#isle#isle .rw7063stage .rwLive7042Toggle{left:auto!important;right:8px!important;top:8px!important;z-index:4!important;background:#102e41e6!important;color:#fff4d8!important;border:1px solid #fff9!important;min-height:44px!important;width:44px!important}
 #isle#isle#isle#isle .rw7063stage .rw7063sceneTag{z-index:3!important}
 
 /* 70.65: immediate dialogue receipt and explicit goodbye, before the next scene. */
@@ -1668,3 +1666,22 @@ html body #rw139main .r13room button{font-size:12px!important;line-height:1.25}
 /* A speaker belongs to the dialogue, not as a silhouette pasted over the hotel. */
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema strong.rw7066speakerBadge{display:inline-flex!important;align-items:center!important;gap:7px!important;vertical-align:middle}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7066speakerAvatar{position:relative!important;display:inline-block!important;flex:0 0 32px!important;width:32px!important;height:32px!important;overflow:hidden!important;border-radius:50%!important;margin:0!important}
+
+/* 70.67: the IMAGE sets the scene's aspect ratio. Full panel width, no letterboxing,
+   no cut-off heads or hotel architecture, no stretching. Navigation and thumbnails
+   retain their own sizing. Portraits use a taller (scrollable) panel, not empty sides. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet :is(.rw7063stage:has(>.rw7063sceneArt),.rw7027stage,.rw703frame:has(>img),.rw7025frame,.rwLive7042Integrated,.rw704stage.rw706workroom:has(>.rw704location),.rw70162scene:has(>:is(.rw70162casePic,.rw7045ManagerArt))){
+ position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ aspect-ratio:auto!important;overflow:hidden!important;isolation:isolate;line-height:0;padding:0!important;}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet :is(.rw7063stage,.rw7027stage,.rw703frame,.rw7025frame,.rwLive7042Integrated,.rw704stage.rw706workroom,.rw70162scene) > :is(img.rw7063sceneArt,img.rw7027image,img.rw703sceneart,img.rw703smallart,img.rw7025photo,img.rwLive7042Room,img.rw704location,img.rw70162casePic,img.rw7045ManagerArt){
+ display:block!important;position:relative!important;inset:auto!important;width:100%!important;height:auto!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;border:0!important;border-radius:inherit!important;background:none!important;
+ transform:none!important;filter:none!important;}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet :is(.rw703frame,.rw7027stage,.rw7025frame,.rwLive7042Integrated)::before{display:none!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet :is(.rw7063stage,.rw7027stage,.rw703frame,.rw7025frame,.rwLive7042Integrated,.rw70162scene)>.rwLive7042Canvas{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:fill!important;object-position:center!important;
+ border-radius:inherit!important;z-index:2!important;background:transparent!important;}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet :is(.rw702scene:not(.rw702cards)>.rw702art,.rw7024scene>.rw7018scene,.rw7017panel>.rw7018scene,.rw7019appointment>.rw7018scene,.rw7061art){width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;background:none!important}
+/* Keep labels above animation, preserve the pre-existing accessibility names. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet :is(.rw7063sceneTag,.rw704tag,.q69-loc,.q69-cash){z-index:3!important;line-height:1.2}
+#isle .rwLive7042Toggle{display:none!important;visibility:hidden!important;pointer-events:none!important}

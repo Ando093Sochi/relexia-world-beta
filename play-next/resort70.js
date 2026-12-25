@@ -254,7 +254,11 @@ function storytelling(rows,title,s,f){
   return
  }
  f.classList.add('rw7063cinema');
- if(offer){f.classList.add('p70deal');stage.classList.add('rw7063stage');return}
+ if(offer){f.classList.add('p70deal');stage.classList.add('rw7063stage');
+  // Protected hotel and development art is a real image, not a crop of a CSS background.
+  const source=$(stage,'[role=img]'),match=source?.style.backgroundImage.match(/^url\(["']?([^)"']+)["']?\)$/);
+  if(match&&/^(?:art\/ost-overview|photos\/(?:hall|front|standard))\.webp$/.test(match[1])){const photo=node('img','p70img rw7063sceneArt');photo.src=match[1];photo.alt=source.getAttribute('aria-label')||'Объект';source.replaceWith(photo)}
+  return}
  const who=f.dataset.who,place=+f.dataset.place,mentor=['lexi','relex'].includes(who)||['Лекси','Релекс'].includes(name);
  stage.className='p70portrait rw7063stage';
  const selected=window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts});

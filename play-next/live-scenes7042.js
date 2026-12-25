@@ -2,7 +2,7 @@
 'use strict';
 // Local silent motion loops, decoded by the browser (no third-party services).
 // Original image remains in-flow for layout, accessibility and a no-motion fallback.
-const available=new Set(['e702-002','e702-003','e702-005','e702-008','e702-010','live7042-maid','office7044-welcome','office7044-desk','office7045-purchase','hotel7045-manager','lens7064','lens7065','motion7066-mentors','motion7066-phone','motion7066-service','motion7066-date','motion7066-lidia-talk','motion7066-lidia-order','motion7066-lidia-walk','motion7066-marina','marina7070-intro','marina7070-help','marina7070-leave','motion7066-park','motion7066-nightsea','motion7066-cafe','motion7066-bar','motion7066-room','motion7066-accounts','motion7066-directors','motion7066-garden','motion7066-coast','motion7066-ost','motion7066-imperial','motion7066-housing','motion7066-arrival','motion7066-interview']);
+const available=new Set(['e702-002','e702-003','e702-005','e702-008','e702-010','live7042-maid','office7044-welcome','office7044-desk','office7045-purchase','hotel7045-manager','lens7064','lens7065','motion7066-mentors','motion7066-phone','day7071-lexi','day7071-relex','motion7066-service','motion7066-date','motion7066-lidia-talk','motion7066-lidia-order','motion7066-lidia-walk','motion7066-marina','marina7070-intro','marina7070-help','marina7070-leave','motion7066-park','motion7066-nightsea','motion7066-cafe','motion7066-bar','motion7066-room','motion7066-accounts','motion7066-directors','motion7066-garden','motion7066-coast','motion7066-ost','motion7066-imperial','motion7066-housing','motion7066-arrival','motion7066-interview']);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let active=null;
 function attach(img,key){

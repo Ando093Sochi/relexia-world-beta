@@ -23,6 +23,10 @@ try{
     let next=M.step(structuredClone(before),e);
     a.equal(next.personal632.arrival.choice,choice);a.equal(!!next.route701.contacts.marina,choice==='help');a.equal(next.cash,before.cash);a.notEqual(M.route701(next),'marina');a.equal(gate.allow(next,e),false,'cannot repeat completed scene');
     a.equal(JSON.stringify(next),JSON.stringify(M.replay([...journal,e])));
+    a.equal(M.route701(next),'tomorrow','after meeting wait until morning');
+    const tomorrow=M.step(structuredClone(next),{t:'day',day:next.day});
+    a.equal(tomorrow.day,next.day+1);a.equal(M.route701(tomorrow),'life.plan');
+    a.equal(JSON.stringify(tomorrow),JSON.stringify(M.replay([...journal,e,{t:'day',day:next.day}])));
     const source=html.slice(html.indexOf('const rw7065ReplyKey='),html.indexOf('function guide701(){'));
     const store=new Map(),storage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
     const load=()=>vm.runInNewContext(source+';({guide7068MarinaReceipt,guide7065Pending,guide7065Remember,guide7065Acknowledge})',{M,localStorage:storage});

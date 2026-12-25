@@ -20,7 +20,7 @@ const themes={
 };
 const exact={};
 function use(key,ids){for(const id of ids.split(' '))exact[id]=key}
-use('arrival','life.arrival');use('room','life.keys');use('city','life.city life.plan trip.home heritage.city');
+use('arrival','life.arrival');use('room','life.keys');use('city','life.city trip.home heritage.city');
 use('meeting','life.lens');use('phone','life.day test.alarm test.slot');use('sea','friends.sea pier.meet sea.off sea.balance sea.future price.rest price.friends heritage.friends heritage.evening');
 use('road','friends.road trip.depart trip.south trip.ab trip.end test.road love.escape again.regions gen.travel heritage.travel');
 use('date','love.album love.signal love.meet love.values love.status love.trust love.circle love.future gen.proposal gen.wedding');use('work','money.start money.path love.shift self.career');use('home','love.house self.home self.search self.repair self.end dark.home again.home price.home gen.house gen.addition gen.firstyears gen.school gen.character gen.conflict gen.tradition');
@@ -30,6 +30,9 @@ use('land','scale.land');use('construction','scale.project scale.ost scale.site 
 function sceneFor({id='',title='',who='',place=0,text='',phone=false,shifts=0,choice=''}={}){
  const label=String(title),words=(label+' '+String(text).slice(0,320)).toLowerCase();
  let key=exact[id];
+ if(id==='guided701.tomorrow')return {key:'phone',asset:'day7071-lexi.webp',caption:'Видеозвонок Лекси · конец дня'};
+ if(id==='life.plan')return {key:'phone',asset:'day7071-relex.webp',caption:'Видеозвонок Релекса · утро'};
+ // If a guided mentor has no explicit location, don't show unrelated restaurant service just because a shift was completed.
  if(id==='life.lens'||label.startsWith('Свет на капоте'))key='meeting';
  // The first meeting happens from the public promenade, not inside a restaurant.
  if(id==='personal632.arrival'||id==='life.sketch'){
@@ -58,7 +61,7 @@ function sceneFor({id='',title='',who='',place=0,text='',phone=false,shifts=0,ch
   else if(/^(trip|test)/.test(id))key='road';
   else if(/^(love|extra13|price)/.test(id))key='dinner';
  }
- if(!key)key=who==='marina'?'date':place===1?'home':place===2?(shifts?'work':['lexi','relex'].includes(who)?'mentors':'interview'):place===11?'deal':place===4?'dinner':place===3?'sea':place===6?'land':place===5?'arrival':'city';
+ if(!key)key=who==='marina'?'date':place===1?'home':place===2?(['lexi','relex'].includes(who)?'mentors':shifts?'work':'interview'):place===11?'deal':place===4?'dinner':place===3?'sea':place===6?'land':place===5?'arrival':'city';
  if(key==='sea'&&/вечер|ночь|сумерк/.test(words))return {key,asset:'week7018-nightsea.webp',caption:'Набережная · вечер'};
  if(key==='road'&&/гор[ыа]|полян|горн|хребет/.test(words))return {key:'mountain',asset:themes.mountain[0],caption:themes.mountain[1]};
  const [asset,caption]=themes[key];return {key,asset,caption};
@@ -183,7 +186,14 @@ const planReplies={
  'extra9.reserve':'Релекс · Чем больше обязательств, тем внимательнее к резерву.',
  'extra9.strategy':'Лекси · Главное, чтобы рост не разрушил то, что уже работает.'
 };
-function responseLines(h){const result=String(h?.result||'').split('\n').filter(Boolean),generic=result.some(r=>r.startsWith('Выбрано · ')),line=replyLines[h.id+':'+h.choice]||(generic?planReplies[h.id]:null);
+const morningReplies=Object.freeze({
+ career:'Релекс · Посмотри в телефоне предложения смен.',
+ business:'Релекс · Познакомься с Сергеем, он подскажет, как начать.',
+ travel:'Релекс · Артём собирает компанию в горы.',
+ people:'Релекс · Сегодня местные встречаются у перил на набережной.',
+ wait:'Релекс · Не торопись. Тут и одному есть чем заняться.'
+});
+function responseLines(h){if(h?.id==='life.plan'&&morningReplies[h.choice])return [morningReplies[h.choice]];const result=String(h?.result||'').split('\n').filter(Boolean),generic=result.some(r=>r.startsWith('Выбрано · ')),line=replyLines[h.id+':'+h.choice]||(generic?planReplies[h.id]:null);
  // Generic "selected" is already shown in the player's answer receipt.
  if(line)return [line,...(generic?result.filter(r=>!r.startsWith('Выбрано · ')):result)];
  const names={lexi:'Лекси',relex:'Релекс',sergey:'Сергей',marina:'Марина',artem:'Артём',denis:'Денис',max:'Максим',anna:'Анна',kristina:'Кристина',david:'Давид'};

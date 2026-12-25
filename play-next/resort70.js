@@ -257,12 +257,12 @@ function storytelling(rows,title,s,f){
  if(offer){f.classList.add('p70deal');stage.classList.add('rw7063stage');return}
  const who=f.dataset.who,place=+f.dataset.place,mentor=['lexi','relex'].includes(who)||['Лекси','Релекс'].includes(name);
  stage.className='p70portrait rw7063stage';
- const sceneKey=title==='Свет на капоте'?'lens7063':mentor?'mentors':who==='marina'?(place===4?'date':'marina'):place===1?'flat':place===2?(m.shifts?'service':'interview'):place===11?'deal':place===4?'dinner':place===3?'friends':place===6?'garden':place===5?'arrival':'walk';
- const background=art(sceneKey,'rw7063sceneArt');background.alt=title==='Свет на капоте'?'Артём с камерой и Денис у автомобиля на набережной':mentor?'Лекси и Релекс':'Локация разговора';stage.replaceChildren(background);
- if(sceneKey==='lens7063'||mentor||['service','interview','date','marina'].includes(sceneKey))stage.classList.add('rw7063fullArt');
- if(sceneKey!=='lens7063'&&!mentor&&who!=='marina'){const face=portrait(who,/неприят|обид|подв[её]л|сердит|злюсь|тревож|отказ|ссора/i.test(text));if(face){const chip=div('rw7063faceCard');chip.append(face,node('span','',name||who));stage.append(chip);stage.classList.add('rw7063context')}}
- const marker=div('rw7063sceneTag',title==='Свет на капоте'?'Набережная · встреча':mentor?'Наставники':place===2||place===11?'Работа и бизнес':'Событие дня');stage.append(marker);
- if(sceneKey==='lens7063')window.RWLive7042?.attach(background,'lens7064');
+ const sceneKey=title.startsWith('Свет на капоте')?'lens7065':title==='Планы на остаток дня'?'phone':mentor?'mentors':who==='marina'?(place===4?'date':'marina'):place===1?'flat':place===2?(m.shifts?'service':'interview'):place===11?'deal':place===4?'dinner':place===3?'friends':place===6?'garden':place===5?'arrival':'walk';
+ const background=art(sceneKey,'rw7063sceneArt');background.alt=title.startsWith('Свет на капоте')?'Артём с камерой и Денис у автомобиля на набережной':sceneKey==='phone'?'Герой читает сообщение Лекси на смартфоне':mentor?'Лекси и Релекс':'Локация разговора';stage.replaceChildren(background);
+ if(sceneKey==='lens7065'||mentor||['service','interview','date','marina','phone'].includes(sceneKey))stage.classList.add('rw7063fullArt');
+ if(sceneKey!=='lens7065'&&!mentor&&who!=='marina'){const face=portrait(who,/неприят|обид|подв[её]л|сердит|злюсь|тревож|отказ|ссора/i.test(text));if(face){const chip=div('rw7063faceCard');chip.append(face,node('span','',name||who));stage.append(chip);stage.classList.add('rw7063context')}}
+ const marker=div('rw7063sceneTag',title.startsWith('Свет на капоте')?'Набережная · встреча':sceneKey==='phone'?'Сообщение Лекси':mentor?'Наставники':place===2||place===11?'Работа и бизнес':'Событие дня');stage.append(marker);
+ if(sceneKey==='lens7065')window.RWLive7042?.attach(background,'lens7065');
 }
 
 function decorate(rows,title,s,close){
@@ -379,6 +379,8 @@ function launch(intro,buttons,S){
  }
 }
 function portrait(id,sad=false){
+ // The first-meeting portraits use the same approved ordinary characters, not the former muscular render.
+ if(!sad&&['artem','denis'].includes(id)){const p=node('span','p70face'),im=art('lens7065'),left=id==='artem'?250:650,top=id==='artem'?25:35,side=230;im.style.cssText='width:'+(1152/side*100)+'%!important;height:'+(768/side*100)+'%!important;left:'+(-left/side*100)+'%!important;top:'+(-top/side*100)+'%!important';p.dataset.person=id;p.append(im);return p}
  const ids=['marina','artem','denis','anna','max','kristina','sergey','david']
  let i=ids.indexOf(id)
  if(i<0)return null

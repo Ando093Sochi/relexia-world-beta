@@ -1362,3 +1362,16 @@ html body #rw330dialog#rw330dialog .arrival .paths button:first-child{color:#151
  #isle .rw7014[data-work-case] .rw7043careerHint{padding:0!important}
  #isle .rw7014[data-work-case] .rw7029confirm:not(:disabled){position:sticky;bottom:0;z-index:2;box-shadow:0 -4px 14px #071b2b99!important}
 }
+
+/* 70.59: living reservation dialogue, full playable office composition. */
+#isle#isle#isle#isle .rw7059Booking[data-office706="work"] .rw7044Office.compact{height:auto!important;aspect-ratio:4/3!important;max-height:none!important}
+#isle#isle#isle#isle .rw7059Booking .rw7044Office .rwLive7042Room{object-fit:contain!important;object-position:center!important}
+#isle .rw7059Talk{border-color:#6f9eae!important;background:linear-gradient(135deg,#22485c,#152d40)!important;animation:rw7059Reveal .25s ease-out}
+#isle .rw7059Talk .rw708requestWords span{font-size:clamp(14px,3.8vw,16px)!important;line-height:1.35!important;color:#fff4df!important}
+#isle .rw7059Talk .rw708requestWords small{color:#b0f2df!important;font-size:12px!important}
+#isle .rw7059You{justify-self:end;max-width:90%;display:grid;gap:3px;padding:8px 11px;background:#233d52;border:1px solid #71899b;border-radius:12px 12px 3px 12px;color:#e4f0f8;font:500 13px/1.3 system-ui}
+#isle .rw7059You small{font-weight:750;color:#efd08c!important}
+#isle .rw7059Prompt{color:#ffe8b5!important;font-size:14px!important}
+#isle#isle#isle#isle .rw7059Booking .rw7059Replies .rw703btn{text-align:left!important;justify-items:start!important;font-size:clamp(13px,3.7vw,15px)!important;line-height:1.3!important;padding:10px 12px!important;min-height:44px!important}
+@keyframes rw7059Reveal{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#isle .rw7059Talk{animation:none}}

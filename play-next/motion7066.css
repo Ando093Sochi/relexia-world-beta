@@ -1,0 +1,6 @@
+/* New native scene controls use the existing accessible pause/play button. */
+#isle .rwMotion7066Native{position:relative}
+#isle .rwMotion7066Native .rwLive7042Toggle{min-width:36px;min-height:36px}
+@media (prefers-reduced-motion:reduce){
+ #isle [data-rw-motion]{animation:none!important;transition:none!important}
+}

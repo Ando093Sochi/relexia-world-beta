@@ -1562,3 +1562,109 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p389card{background
 #isle#isle#isle#isle#isle .rw7065receipt small{color:#287180!important;font:700 11px/1.2 system-ui!important}
 #isle#isle#isle#isle#isle .rw7065receipt strong{color:#164257!important;font:750 14px/1.25 system-ui!important}
 #isle#isle#isle#isle#isle .rw7065contactNote{background:#e2fae9!important;color:#215d42!important;border:1px solid #93d9af!important;border-radius:10px!important;padding:8px 10px!important;margin:0!important;font:600 12px/1.3 system-ui!important}
+
+/* 70.66: finish the non-story screens with the same readable seaside palette.
+   Scoped to smartphone, finance ledger and established business/development panels.
+   Map, hotel scene canvases, status colours, disabled state and data UI remain intact. */
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-home){
+  background:#e9f7fb!important;color:#163d50!important
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-home) #rw389body{
+  min-width:0!important;overflow-wrap:anywhere;overscroll-behavior:contain
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-home) :is(.p389card,.p70ledger,.p389card:has(.p70sender)){
+  background:#f7fdff!important;border:1px solid #a6d2e0!important;color:#163d50!important;border-radius:14px!important;
+  box-shadow:0 2px 6px #16445b12!important
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-home) :is(.p389card,.p70ledger) > :is(h2,h3,h4,p,small,strong,summary,.p70info){
+  color:#174459!important;text-shadow:none!important;font-family:system-ui!important
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] :is(button,input,select){
+  min-width:0;max-width:100%;overflow-wrap:anywhere;text-overflow:clip;white-space:normal;
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] :is(input,select){
+  min-height:46px!important;font:500 16px/1.3 system-ui!important;background:#fff!important;color:#173b4a!important;border:1px solid #9acbd8!important
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-home) button:not(:disabled):not(.danger):not(.primary):not(.p70gold):not(.p70poster):not(.p70card):not(.p70sender):not([aria-pressed=true]){
+  min-height:46px!important;font-family:system-ui!important;background:#e1f6ff!important;border:1px solid #89c9e0!important;color:#16455b!important;
+  box-shadow:0 2px 0 #b5dee955!important;border-radius:11px!important;text-shadow:none!important
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] :is(header,footer,.u-dock) button:not(:disabled):not(.danger){
+  min-height:46px!important;box-shadow:none!important;color:#f8feff!important;background:#23576d!important;border-color:#76adc2!important;
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] :is(button.p70gold,button.primary):not(:disabled):not(.danger){
+  background:#ffd46e!important;color:#173b4a!important;border-color:#efb94d!important;font-family:system-ui!important
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p389grid button{min-height:84px!important;font-family:system-ui!important}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p389grid button strong{font:750 12px/1.25 system-ui!important}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70sender[aria-expanded=false]{
+  background:#e0f6ff!important;border:1px solid #88c7de!important;color:#16455b!important
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70sender .p70snippet{color:inherit!important;font-size:13px!important;white-space:normal!important;overflow-wrap:anywhere}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70sender[aria-expanded=true]{background:#d7f5e9!important;color:#16543d!important}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70contact>p{
+  background:#e6f4fb!important;color:#173b4a!important;border:1px solid #b1dbe8!important
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70balance{
+  max-width:calc(100% - 24px);min-width:min(55%,220px);padding:9px 16px;white-space:normal!important;font-family:system-ui!important
+}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70balance b{font:800 clamp(21px,6.6vw,32px)/1.15 system-ui!important;overflow-wrap:anywhere}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] button.p70poster div{font:800 clamp(20px,5vw,25px)/1.2 system-ui!important}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70poster span{font-family:system-ui!important}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70accounts{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70accounts button{font:700 12px/1.2 system-ui!important;padding:7px 3px!important;min-height:58px!important}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70bank img{object-fit:cover!important;object-position:70% 50%!important}
+html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70poster img{object-fit:contain!important;object-position:right center!important}
+
+/* Finance and legacy department panels are independent DOM surfaces, not .sheet content. */
+html body :is(#rw139main,#rw149main,#rw159main,#rw229main){
+  --ink:#163d50;--muted:#306176;--accent:#087b80;
+  background:#e9f7fb!important;color:#163d50!important;border-color:#a6d2e0!important;
+  font:500 15px/1.4 system-ui!important;overflow-wrap:anywhere!important
+}
+html body :is(#rw139main,#rw149main,#rw159main,#rw229main) :is(h2,h3,h4){
+  font-family:system-ui!important;color:#174459!important;text-shadow:none!important
+}
+html body :is(#rw139main,#rw149main,#rw159main,#rw229main) :is(.r13card,.r14card,.r15panel,.e229card,.e229metric:not(.e229negative)){
+  background:#f7fdff!important;border:1px solid #a6d2e0!important;border-radius:13px!important;color:#174459!important;min-width:0
+}
+html body :is(#rw139main,#rw149main,#rw159main,#rw229main) :is(.r13card,.r14card,.r15panel,.e229card) > :is(p,small,b,strong){
+  color:#26586c!important;font-family:system-ui!important;line-height:1.4!important
+}
+html body :is(#rw139main,#rw149main,#rw159main,#rw229main) :is(input,select){
+  font:500 16px/1.3 system-ui!important;min-height:46px!important;max-width:100%;min-width:0;background:#fff!important;color:#173b4a!important;border:1px solid #9acbd8!important;border-radius:10px!important;
+}
+html body :is(#rw139main,#rw149main,#rw159main,#rw229main) :is(button,select){
+  min-height:46px!important;max-width:100%;font-family:system-ui!important;overflow-wrap:anywhere!important
+}
+html body :is(#rw139main,#rw149main,#rw159main,#rw229main) button:not(:disabled):not(.active):not(.selected):not(.primary):not(.danger):not(.bad):not(.r14primary):not(.r15major):not([aria-pressed=true]){
+  background:#e1f6ff!important;color:#16455b!important;border-color:#89c9e0!important;border-radius:10px!important
+}
+html body :is(#rw139main,#rw149main,#rw159main,#rw229main) :is(button.active,button.selected,button.primary,button.r14primary,button.r15major):not(:disabled):not(.danger){
+  background:#ffd46e!important;color:#173b4a!important;border-color:#efb94d!important
+}
+html body :is(#rw139main,#rw149main,#rw159main,#rw229main) :is(.r13row,.r14row,.r15row,.e229row){min-width:0;flex-wrap:wrap}
+html body.rw57ledger #rw229main{background:#e9f7fb!important;color:#163d50!important}
+html body.rw57ledger #rw229main > p + .e229row{
+  position:sticky;flex-wrap:wrap!important;overflow-x:visible!important;background:#e9f7fb!important;border-bottom:1px solid #a6d2e0;
+}
+html body.rw57ledger #rw229main .e229row button{white-space:normal!important;flex:1 1 124px!important}
+html body.rw57ledger #rw229main :is(.e229card,.e229metric) :is(b,strong,small):not(.e229negative):not(.e229warn){color:#174459!important}
+html body.rw57ledger #rw229main .e229negative{color:#9e2929!important}
+html body.rw57ledger #rw229main .e229warn{color:#7b490c!important;background:#fff2cf!important}
+@media(max-width:360px){
+  html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p70accounts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html #rw139main .r13room{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* Preserve operational status emphasis on light surfaces. */
+html body #rw159main :is(.r15hud,.r15near,small){color:#26586c!important}
+html body #rw159main .r15msg{color:#80500f!important}
+html body #rw139main .r13notice.r13error{background:#fce8df!important;color:#903620!important}
+html body #rw149main .r14bad{color:#a63c30!important}
+html body #rw229main :is(.e229warn,.e229negative) :is(b,strong,small){color:inherit!important}
+html body #rw139main .r13room button{font-size:12px!important;line-height:1.25}
+
+/* A speaker belongs to the dialogue, not as a silhouette pasted over the hotel. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema strong.rw7066speakerBadge{display:inline-flex!important;align-items:center!important;gap:7px!important;vertical-align:middle}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7066speakerAvatar{position:relative!important;display:inline-block!important;flex:0 0 32px!important;width:32px!important;height:32px!important;overflow:hidden!important;border-radius:50%!important;margin:0!important}

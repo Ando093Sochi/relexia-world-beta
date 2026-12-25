@@ -82,8 +82,8 @@ function fold(rows,list,label='Подробнее'){
 // relationship, account, job or unlocked action.
 const cast={
  marina:{sex:1,face:2,age:27,style:3,hair:1,freckles:1,eyes:2,iris:2,brows:1,lips:2,weight:62,height:169,muscle:12,extra:2,outfit:1,dress:1,topColor:'#df5049'},
- artem:{age:29,style:1,hair:1,face:2,eyes:1,iris:1,glasses:1,brows:1,nose:2,freckles:1,weight:64,height:185,muscle:20,outfit:0,topColor:'#d46825',pantsColor:'#3c4d48',shoe:1,camera:true},
- denis:{age:32,style:4,hair:3,face:2,skin:2,eyes:2,iris:4,beard:2,brows:2,weight:90,height:188,muscle:86,outfit:2,topColor:'#2b5259'},
+ artem:{age:24,style:1,hair:1,face:2,eyes:1,iris:1,glasses:1,brows:1,nose:2,freckles:1,weight:64,height:185,muscle:20,outfit:0,topColor:'#d46825',pantsColor:'#3c4d48',shoe:1,camera:true},
+ denis:{age:24,style:4,hair:3,face:2,skin:2,eyes:2,iris:4,beard:1,brows:2,weight:71,height:181,muscle:17,outfit:0,topColor:'#2b5259'},
  anna:{sex:1,age:25,style:5,hair:3,face:1,freckles:1,skin:0,iris:5,eyes:0,brows:1,glasses:2,weight:80,height:164,muscle:23,extra:2,outfit:0,topColor:'#8a4cba',pantsColor:'#233858'},
  max:{age:34,style:4,face:1,hair:2,skin:1,eyes:1,iris:3,brows:2,nose:2,weight:109,height:185,muscle:73,moustache:2,cap:1,outfit:0,topColor:'#31776b',pantsColor:'#444c62'},
  kristina:{sex:1,age:30,style:2,hair:5,skin:2,face:2,eyes:2,iris:0,lips:2,extra:2,weight:66,height:182,muscle:50,outfit:3,topColor:'#a12757',pantsColor:'#5e2044'},
@@ -304,10 +304,16 @@ function cinema(rows,s,{place=0,who,tag,lines=[],emotion='smile',label,photo}){
  if(label)bubble.append(label)
  bubble.append(name,text);body.append(bubble)
  // Keep complete context available, without fake looping “Дальше” screens.
- const speech=[...new Set(lines.filter(Boolean))].map(l=>{const pair=l.match(/^([^·]{1,23}) · (.+)$/s);return {speaker:pair?.[1]||'',line:(pair?pair[2]:l).trim()}});
- name.textContent=speech.find(q=>q.speaker)?.speaker||tag||'';name.classList.toggle('q69-wide',name.textContent.length>22);
+ const named=new Set(['Лекси','Релекс','Артём','Денис','Марина','Сергей','Максим','Анна','Виктор','Давид','Кристина','Никита','София','Прораб','Лидия',...Object.values(RW39.foundationView(s).profiles||{}).map(p=>p.name)]);
+ // A middot in a financial report is punctuation, not a character's name.
+ const speech=[...new Set(lines.filter(Boolean))].map(l=>{const pair=l.match(/^([^·]{1,23}) · (.+)$/s);const known=pair&&named.has(pair[1].trim());return {speaker:known?pair[1].trim():'',line:(known?pair[2]:l).trim()}});
+ const firstSpeaker=speech.find(q=>q.speaker)?.speaker;
+ name.textContent=firstSpeaker||(named.has(tag)?tag:tag==='Итог выбора'?tag:'Ситуация');name.classList.toggle('q69-wide',name.textContent.length>22);
  const write=(parent,q)=>{const p=el('p','rw7063line');if(q.speaker&&q.speaker!==name.textContent)p.append(el('strong','rw7063speaker',q.speaker+': '));p.append(document.createTextNode(q.line));parent.append(p)};
- if(speech.length<=3){speech.forEach(q=>write(text,q))}else{write(text,speech[0]);const extra=el('details','rw7063dialogMore');extra.append(el('summary','','Ещё '+(speech.length-2)+' реплики'));speech.slice(1,-1).forEach(q=>write(extra,q));text.append(extra);write(text,speech.at(-1))}
+ // Never hide spoken turns; fold only consecutive extra factual narration.
+ if(speech.length<=5){speech.forEach(q=>write(text,q))}else{
+  let i=0;while(i<speech.length){if(i===0||i===speech.length-1||speech[i].speaker){write(text,speech[i++]);continue}let j=i;while(j<speech.length-1&&!speech[j].speaker)j++;if(j-i===1){write(text,speech[i]);i=j;continue}const extra=el('details','rw7063dialogMore');extra.append(el('summary','','Подробности · '+(j-i)));speech.slice(i,j).forEach(q=>write(extra,q));text.append(extra);i=j}
+ }
  if(speech.length===0)text.hidden=true;
  text.setAttribute('aria-live','polite');
 
@@ -334,7 +340,7 @@ function chat(rows,M,s,e){
  const place=e.id==='life.arrival'?5:e.id==='friends.max'?10:e.id==='life.lens'?10:/trail|mountain|hike/.test(e.id)?6:/gallery|friends.meet|sketch|show/.test(e.id)?9:/plan|project|finance|bank|deal|debt|office/.test(e.id)?11:/keys|home|house|quiet|sleep/.test(e.id)?1:/interview|shift|work|office|money|hotel|deal|market|big\.|again\.|scale\./.test(e.id)?2:/party|wedding|birthday|festival/.test(e.id)?3:/cafe|table|love|coffee|life.city/.test(e.id)?4:0
  const lines=e.id==='life.arrival'&&e.variant==='train'?['Релекс · С приездом! Какие планы на сегодня?',...e.lines.slice(0,2)]:e.lines
  const body=cinema(rows,s,{who,place,tag:e.title,lines,photo:spot,label:title,emotion:/fight|conflict|dark\.|clash|debt|fail|crisis/.test(e.id)?'sad':'smile'})
- Object.assign(body.dataset,title.dataset);title.remove()
+ Object.assign(body.dataset,title.dataset);body.dataset.storyPhone=e.phone?'1':'0';title.remove()
  if(prev){
   const receipt=M.foundationView(s).history.findLast(h=>h.id===prev.id)
   if(receipt?.result){

@@ -14,6 +14,6 @@ const seen=[],fixtures={};let nChoices=0;for(let n=0;n<9;n++){
 }
 assert.equal(new Set(seen).size,9);assert.equal(seen[1],'Ранний заезд');assert.equal(seen[8],'Потерянный ключ');assert.equal(JSON.stringify(s),JSON.stringify(M.replay(events)));
 for(const name of ['ask','check','wrong','ok','family','family-key','handover','phone']){for(const file of ['art/desk7073-'+name+'.webp','art/live7042/desk7073-'+name+'.mp4'])assert(fs.statSync(path.join(root,file)).size>50000);const video=fs.readFileSync(path.join(root,'art/live7042/desk7073-'+name+'.mp4'));assert(video.includes(Buffer.from('avc1'))&&video.indexOf(Buffer.from('moov'))<video.indexOf(Buffer.from('mdat'))&&!video.includes(Buffer.from('mp4a')));}
-assert(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('const first=["./desk7073.js?v=7074"'));
+assert(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('const first=["./desk7073.js?v=7075"'));
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(fixtures));
 console.log('PASS 9 distinct paid admin shifts in legal journal, '+nChoices+' choice classifications, all checkpoints reloaded, 8 silent fast-start clips, duplicate salary rejected');

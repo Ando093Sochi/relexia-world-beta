@@ -1746,3 +1746,13 @@ html body #rw139main .r13room button{font-size:12px!important;line-height:1.25}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7077routineScene{position:relative;overflow:hidden;border-radius:14px;background:#142b36;line-height:0}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7077routineScene>.rw7061art{display:block;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;aspect-ratio:auto!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7077routineScene>.rwLive7042Canvas{inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important}
+/* 70.78: short contextual conversations at real hotel workstations. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7078speech{display:grid!important;gap:4px;padding:12px 14px;border:1px solid #8fc1d0;border-radius:14px;background:#eefaff!important;color:#163d50!important;overflow-wrap:anywhere;line-height:1.35!important;margin:6px 0!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7078speech :is(p,small,span){color:#163d50!important;text-shadow:none!important;opacity:1!important;line-height:1.35!important;margin:0!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7078speech small{font-weight:800!important;color:#226d79!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7078speech.rw7078hero{background:#e5f7f1!important;border-color:#82bcae!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7078speech.rw7078good{background:#dcf7e9!important;border-color:#86c9a1!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7078speech.rw7078warn{background:#fff0d9!important;border-color:#d6a86e!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7078speech.rw7078warn small{color:#8f4e19!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7078request{display:grid!important;gap:3px;padding:10px 12px;border:1px solid #9cbcc9;border-radius:12px;background:#dcebf1!important;color:#163d50!important;overflow-wrap:anywhere;line-height:1.35!important;margin:6px 0!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7078request :is(strong,small,span){color:#163d50!important;text-shadow:none!important;opacity:1!important;line-height:1.35!important}

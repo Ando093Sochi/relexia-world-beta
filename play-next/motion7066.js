@@ -4,6 +4,7 @@
 (function(global){
 'use strict';
 const clips=Object.freeze({
+ 'olga7072':'olga7072','friends7072':'friends7072','sofia7072':'sofia7072','sketch7072':'sketch7072',
  'p70-mentors7040':'motion7066-mentors','p70-phone':'motion7066-phone','day7071-lexi':'day7071-lexi','day7071-relex':'day7071-relex',
  'p70-service':'motion7066-service','p70-date':'motion7066-date',
  'marina7070-intro':'marina7070-intro','marina7070-help':'marina7070-help','marina7070-leave':'marina7070-leave',

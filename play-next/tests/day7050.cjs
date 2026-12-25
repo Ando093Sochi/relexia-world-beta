@@ -7,7 +7,7 @@ function fixture(role){
 }
 const choose=q=>q.choices.slice().sort((a,b)=>(b.rep-b.risk*20)-(a.rep-a.risk*20))[0];
 
-const roles=['admin','maid','houseman','tech','booking','marketing','purchase','accounts','legal','waiter','cook','hr','security','manager','director','ceo'];
+const roles=['admin','maid','houseman','tech','booking','marketing','purchase','accounts','legal','waiter','cook','hr','security','manager','director','ceo','spa'];
 for(const role of roles){
  const s=fixture(role),events=[],seen=new Set();const apply=(kind,choice)=>{const e={t:'career7014',day:s.day,kind,choice};M.step(s,e);events.push(e)};
  for(let d=0;d<7;d++){
@@ -33,7 +33,7 @@ for(const role of roles){
  const replay=fixture(role);for(const e of events)M.step(replay,e);assert.equal(JSON.stringify(replay),JSON.stringify(s));
  console.log(role,seen.size+' distinct catalogue cases, 7 full shifts');
 }
-console.log('PASS full-day shifts, break, no catalog repetitions, journal replay, 16 professions');
+console.log('PASS full-day shifts, break, no catalog repetitions, journal replay, 17 professions');
 if(process.argv[2]){
  const s=fixture('booking');M.step(s,{t:'career7014',day:s.day,kind:'start',choice:'daily50:booking'});
  const initial=structuredClone(s),sh=s.route701.career7014.shift;

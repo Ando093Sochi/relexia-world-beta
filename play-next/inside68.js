@@ -341,7 +341,7 @@ function chat(rows,M,s,e){
  const lines=e.id==='life.arrival'&&e.variant==='train'?['Релекс · С приездом! Какие планы на сегодня?',...e.lines.slice(0,2)]:e.lines
  const body=cinema(rows,s,{who,place,tag:e.title,lines,photo:spot,label:title,emotion:/fight|conflict|dark\.|clash|debt|fail|crisis/.test(e.id)?'sad':'smile'})
  Object.assign(body.dataset,title.dataset);body.dataset.storyPhone=e.phone?'1':'0';title.remove()
- if(prev){
+ if(prev&&prev.id===e.id){
   const receipt=M.foundationView(s).history.findLast(h=>h.id===prev.id)
   if(receipt?.result){
    const flash=el('div','q69-result q69-reaction',receipt.result)

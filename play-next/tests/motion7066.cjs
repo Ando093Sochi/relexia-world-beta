@@ -2,7 +2,7 @@ const {readFileSync}=require('node:fs'),path=require('node:path'),vm=require('no
 const root=path.join(__dirname,'..'),src=readFileSync(path.join(root,'motion7066.js'),'utf8'),live=readFileSync(path.join(root,'live-scenes7042.js'),'utf8');
 const sandbox={};vm.runInNewContext(src,sandbox);
 const motion=sandbox.RWSceneMotion7066;
-assert.equal(Object.keys(motion.clips).length,27);
+assert.equal(Object.keys(motion.clips).length,31);
 for(const [art,clip] of Object.entries(motion.clips)){
  assert.equal(motion.clipFor('https://site.test/art/'+art+'.webp?v=7066'),clip);
  const picture=readFileSync(path.join(root,'art',art==='imperial-front'?'game-tours/imperial-front.webp':art+'.webp'));assert(picture.length>1000);
@@ -39,4 +39,4 @@ callback([{target:el,isIntersecting:true,intersectionRatio:1}]);pref.matches=tru
 pref.matches=false;prefHandler();frames.shift()();assert.equal(animation.playState,'paused');
 el.isConnected=false;body.querySelectorAll=()=>[];observer();frames.shift()();assert.equal(animation.playState,'idle');
 assert(!src.includes('setInterval('));
-console.log('PASS 27 original-art silent native clips, 13 presentation families, button exclusions, intersection/background/preference/removal safeguards');
+console.log('PASS 31 original-art silent native clips, 13 presentation families, button exclusions, intersection/background/preference/removal safeguards');

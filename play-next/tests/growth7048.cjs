@@ -19,7 +19,7 @@ function fixtureEvents(role){
  const dev=()=>M.career7048View(s),promo=()=>M.career7048Promotion(s,role),hub=()=>apply('hub','hub');
  return {s,events,apply,shift,dev,promo,hub}
 }
-const roles=['admin','maid','houseman','tech','booking','marketing','purchase','accounts','legal','waiter','cook','hr','security','manager','director','ceo'];
+const roles=['admin','maid','houseman','tech','booking','marketing','purchase','accounts','legal','waiter','cook','hr','security','manager','director','ceo','spa'];
 for(const role of roles){
  const f=fixtureEvents(role);const sh=f.shift();assert(sh.developmentGain.points>0);assert(f.dev().roles[role].points===sh.developmentGain.points);assert.equal(M.career7016RankLevel(f.s,role),0);assert.equal(f.promo().ready,false);assert(M.career7048Questions(f.s,role,1).length===3);
 }

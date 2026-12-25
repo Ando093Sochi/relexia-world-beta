@@ -30,6 +30,20 @@ use('land','scale.land');use('construction','scale.project scale.ost scale.site 
 function sceneFor({id='',title='',who='',place=0,text='',phone=false,shifts=0,choice=''}={}){
  const label=String(title),words=(label+' '+String(text).slice(0,320)).toLowerCase();
  let key=exact[id];
+ if(id.startsWith('love.')&&['lexi','relex'].includes(who))return {key:key||'phone',asset:'day7071-'+who+'.webp',caption:'Видеозвонок · '+(who==='lexi'?'Лекси':'Релекс')};
+ if(who==='marina'&&id!=='personal632.arrival'&&id!=='life.sketch'){
+  if(phone||['love.signal','love.meet','friends.invite','friends.deadline','friends.notice'].includes(id))return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · Марина'};
+  if(['love.album','love.values','love.status','love.trust','love.budget','love.circle','love.future','friends.sketch','friends.gallery','friends.sorry','friends.meet'].includes(id))return {key:'date',asset:'sketch7072.webp',caption:'Разговор с Мариной'};
+ }
+ if(id==='guided701.sofia')return {key:'hotel',asset:'sofia7072.webp',caption:'Грейс Рица · холл'};
+ if(['friends.table','friends.birthday'].includes(id)&&!phone&&!/кафе/.test(words))return {key:'sea',asset:'friends7072.webp',caption:'Разговор с Артёмом'};
+ if(['friends.invite','friends.deadline','friends.notice','friends.sorry','friends.meet'].includes(id)&&phone)return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · Марина'};
+ if(['money.receipt','money.after','friends.circle','sea.off','sea.balance','sea.future'].includes(id)&&['lexi','relex'].includes(who))return {key:key||'mentors',asset:who==='lexi'?'day7071-lexi.webp':'day7071-relex.webp',caption:'Видеозвонок · '+(who==='lexi'?'Лекси':'Релекс')};
+ if(['guided701.denis','friends.sea','friends.road','friends.debate'].includes(id)||id==='life.lens'&&who){
+  return {key:key||'meeting',asset:'friends7072.webp',caption:'Набережная · Артём и Денис'};
+ }
+ if(['guided701.experience','guided701.lead','guided701.study','guided701.promotion','guided701.manager','guided701.walk'].includes(id))key='mentors';
+ if(['guided701.interview','guided701.join','guided701.missed','guided701.shift'].includes(id))key='phone';
  if(id==='guided701.tomorrow')return {key:'phone',asset:'day7071-lexi.webp',caption:'Видеозвонок Лекси · конец дня'};
  if(id==='life.plan')return {key:'phone',asset:'day7071-relex.webp',caption:'Видеозвонок Релекса · утро'};
  // If a guided mentor has no explicit location, don't show unrelated restaurant service just because a shift was completed.

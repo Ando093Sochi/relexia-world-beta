@@ -35,8 +35,8 @@ function run(role,wait=false,mode='daily47'){
  const qa=fixture(role);M.step(qa,{t:'career7014',day:qa.day,kind:'start',choice:'daily47:'+role});
  return {estimate,timing,salary:sh.paid,initial,qa};
 }
-const roles=['admin','maid','houseman','tech','booking','marketing','purchase','accounts','legal','waiter','cook','hr','security','manager','director','ceo'];
+const roles=['admin','maid','houseman','tech','booking','marketing','purchase','accounts','legal','waiter','cook','hr','security','manager','director','ceo','spa'];
 let data={};for(const role of roles){let on=run(role),late=run(role,true);assert(late.estimate.cost>on.estimate.cost);assert(late.estimate.rep<on.estimate.rep);assert(late.salary<=on.salary);data[role]=on.qa;console.log(role,on.initial.plan.length+' tasks',on.timing.elapsed+'min',on.timing.late+' late',late.timing.late+' after waiting');}
 run('booking',false,'daily45');run('maid',false,'daily17');
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(data));
-console.log('PASS 16 professions: simultaneous tasks, timed arrivals, deadlines, waiting loss, replay, one salary, legacy modes.');
+console.log('PASS 17 professions: simultaneous tasks, timed arrivals, deadlines, waiting loss, replay, one salary, legacy modes.');

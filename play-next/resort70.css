@@ -1375,3 +1375,24 @@ html body #rw330dialog#rw330dialog .arrival .paths button:first-child{color:#151
 #isle#isle#isle#isle .rw7059Booking .rw7059Replies .rw703btn{text-align:left!important;justify-items:start!important;font-size:clamp(13px,3.7vw,15px)!important;line-height:1.3!important;padding:10px 12px!important;min-height:44px!important}
 @keyframes rw7059Reveal{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){#isle .rw7059Talk{animation:none}}
+
+/* 70.60 — clickable native housing offers, no placeholder illustrations. */
+#isle .rw7060housing{display:grid;gap:10px;min-width:0}
+#isle .rw7060overview{display:grid;gap:4px;padding:12px;border:1px solid #6b8ca5;border-radius:13px;background:#1a3b50;color:#fff4df}
+#isle .rw7060overview strong{color:#ffe7ab!important;font-size:16px!important}
+#isle .rw7060overview small{color:#e0f2ed!important;font-size:13px!important}
+#isle .rw7060grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#isle#isle#isle#isle .rw7060card{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:4px!important;align-content:start!important;min-width:0!important;padding:5px 5px 10px!important;border-radius:14px!important;background:#173247!important;border:1px solid #637b8e!important;text-align:left!important;box-shadow:none!important;overflow:hidden!important}
+#isle .rw7060photo{width:100%;aspect-ratio:1;background:url('art/estate682.webp') 0 0/200% 200% no-repeat;border-radius:10px;overflow:hidden}
+#isle .rw7060card strong{padding:1px 5px;font:800 clamp(14px,4vw,17px)/1.2 system-ui!important;color:#fff4df!important}
+#isle .rw7060card small{padding:0 5px;font:600 clamp(11px,3.2vw,13px)/1.3 system-ui!important;color:#cce5f1!important;overflow-wrap:anywhere!important;white-space:normal!important}
+#isle .rw7060detail{display:grid;gap:10px;min-width:0;border:1px solid #587790;background:#142e44;border-radius:14px;padding:9px;color:#fff4df}
+#isle .rw7060detail .rw7060photo{max-width:370px;justify-self:center}
+#isle .rw7060note{font:500 13px/1.35 system-ui!important;color:#d4e4ed!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#isle .rw7060sum{font:800 21px/1.15 system-ui!important;color:#ffdfa0!important}
+#isle .rw7060offer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;background:#254358;border:1px solid #5b7f96;border-radius:12px}
+#isle .rw7060offerCopy{min-width:0;display:grid;gap:4px;color:#fff4df}
+#isle .rw7060offerCopy b{font-size:17px!important;color:#ffe1a0!important;overflow-wrap:anywhere}
+#isle .rw7060offerCopy small{font-size:12px!important;color:#d0dfeb!important;overflow-wrap:anywhere}
+#isle#isle#isle#isle .rw7060btn,#isle#isle#isle#isle .rw7060resume{min-height:44px!important;padding:8px 11px!important;font:800 14px/1.2 system-ui!important;background:#e8bc65!important;color:#162638!important;border-radius:10px!important}
+#isle .rw7060warn{font-size:13px!important;color:#ffd2b5!important}

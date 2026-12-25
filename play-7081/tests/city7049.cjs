@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'), C=require('../city7049.js'), fs=require('node:fs');
+const s={day:1,career:{day:0,shifts:0}}, sunny={weather:'sun',cal:{month:7}};
+const morning=C.profile(s,sunny,'high',[{open:true,capacity:27,occupied:15},{open:false,capacity:99,occupied:90}]);
+assert.equal(morning.label,'09:00');assert.equal(morning.vehicles,5);assert.equal(morning.pedestrians,6);assert.equal(morning.occupancy,56);assert.equal(morning.boats,1);
+const late=C.profile({...s,life349:{homeDay:1}},sunny,'high');assert(late.night);assert.equal(late.vehicles,2);assert.equal(late.boats,0);
+const rain=C.profile(s,{...sunny,weather:'rain'},'low');assert.equal(rain.vehicles,2);assert.equal(rain.pedestrians,2);assert.equal(rain.boats,0);
+const work=structuredClone(s);work.route701={career7014:{phase:'work',shift:{day:1,timeline7047:{elapsed:111}}}};assert.equal(C.profile(work,sunny).label,'10:51');
+const dating=structuredClone(s);dating.route701={life7017:{social:{visit7024:{day:1,minute:1265,phase:'talk'}}}};assert.equal(C.profile(dating,sunny).label,'21:05');
+assert.equal(C.profile({...s,day:2,route701:dating.route701},sunny).label,'09:00');
+assert.equal((C.markup(morning).match(/animateMotion/g)||[]).length,morning.vehicles+morning.pedestrians+morning.boats);
+assert(!C.markup(morning,true).includes('animateMotion'));
+assert(C.markup(late).includes('opacity=".32"'));assert(C.badge(morning).includes('Загрузка 56%'));
+const before=JSON.stringify(work);C.profile(work,sunny);assert.equal(JSON.stringify(work),before);
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');assert(html.includes('City7049.markup(city,reduce)'));assert(html.includes('City7049.badge(city)'));
+console.log('city7049: game clock, weather, traffic, occupation, rendering and read-only model tests passed');

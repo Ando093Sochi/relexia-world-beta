@@ -1,0 +1,267 @@
+/* Contextual cinematic backgrounds: match the event, not merely its speaker.
+ * The native hotel offer/photo remains authoritative and is never replaced. */
+(function(g){
+'use strict';
+const themes={
+ meeting:['p70-lens7065.webp','Набережная · встреча'],
+ mentors:['p70-mentors7040.webp','Наставники · знакомство'],
+ phone:['p70-phone.webp','Переписка'], home:['room68.webp','Дом и быт'],
+ sea:['week7018-park.webp','Свободное время'], road:['coast.webp','Путешествие'],
+ mountain:['game-tours/imperial-front.webp','Красная Поляна · поездка'],
+ work:['p70-service.webp','Рабочая смена'], office:['office7044-welcome.webp','Офис · разговор'],
+ deal:['office706-directors.webp','Деловая встреча'], bank:['office706-accounts.webp','Финансы и решения'],
+ hotel:['hotel7045-manager.webp','Управление отелем'], property:['room68.webp','Недвижимость'],
+ construction:['ost-overview.webp','Комплекс «Островский» · проект'],
+ land:['p70-garden.webp','Участок и развитие'], date:['week7018-cafe.webp','Личная встреча'],
+ dinner:['week7018-bar.webp','Общение'], family:['room68.webp','Дом · семья'],
+ arrival:['p70-arrival.webp','Приезд в Сочи'], city:['week7018-park.webp','Город · прогулка'],
+ room:['e702-020.webp','Жильё'], final:['week7018-nightsea.webp','Итоги пути'],
+ interview:['p70-interview.webp','Собеседование']
+};
+const exact={};
+function use(key,ids){for(const id of ids.split(' '))exact[id]=key}
+use('arrival','life.arrival');use('room','life.keys');use('city','life.city trip.home heritage.city');
+use('meeting','life.lens');use('phone','life.day test.alarm test.slot');use('sea','friends.sea pier.meet sea.off sea.balance sea.future price.rest price.friends heritage.friends heritage.evening');
+use('road','friends.road trip.depart trip.south trip.ab trip.end test.road love.escape again.regions gen.travel heritage.travel');
+use('date','love.album love.signal love.meet love.values love.status love.trust love.circle love.future gen.proposal gen.wedding');use('bank','money.start money.path');use('work','love.shift self.career');use('home','love.house self.home self.search self.repair self.end dark.home again.home price.home gen.house gen.addition gen.firstyears gen.school gen.character gen.conflict gen.tradition');
+use('bank','money.audit self.audit self.priority self.expense self.bank self.credit self.bills self.reserve self.plan love.budget big.model big.fund big.results big.risk dark.news dark.audit dark.plan dark.decision dark.check again.report scale.finance scale.portfolio price.audit gen.budget gen.earn gen.capital heritage.audit heritage.fund heritage.crisis heritage.inheritance');
+use('deal','big.offer big.talk big.market big.direction big.meeting big.negotiate big.partner big.deal big.invest again.offer again.terms again.meeting again.next price.offer price.betrayal heritage.deal');use('hotel','big.inspect big.team big.open big.client big.fix scale.network scale.manage price.delegate gen.business gen.transfer heritage.manager');use('office','big.end dark.offer again.improve again.end scale.route scale.company scale.group scale.rivals scale.end price.overload price.conflict price.community price.priority gen.project gen.next heritage.project heritage.brand heritage.international heritage.mentor');
+use('land','scale.land');use('construction','scale.project scale.ost scale.site scale.sales');use('family','gen.talk gen.council gen.end heritage.legacy');use('final','price.end heritage.path heritage.collection heritage.choice heritage.end');
+// Pick a staged conversation using the actual first line. An event's people list
+// describes relationships and can differ from the speaker of a given variant.
+const cast81={Лекси:'lexi',Релекс:'relex',Марина:'marina',Сергей:'sergey',Артём:'artem',Денис:'denis',Давид:'david',Анна:'anna',Максим:'max',Кристина:'kristina'};
+function sceneFor(input={}){
+ const {id='',title='',text='',phone=false,choice=''}=input;
+ const speaker=String(text).match(/(?:^|\n)(Лекси|Релекс|Марина|Сергей|Артём|Денис|Давид|Анна|Максим|Кристина) · /);
+ const who=cast81[speaker?.[1]]||input.who||'';
+ const base=priorScene({...input,who});
+ const shot=(asset,caption,key=base.key)=>({key,asset:'story81-'+asset+'.webp',caption});
+ const facts=(title+' '+text).toLowerCase();
+ const tutor=who==='lexi'||who==='relex',name=who==='lexi'?'Лекси':'Релекс';
+ if(!id||id==='life.plan'||id==='life.lens'||id==='life.sketch'||id==='personal632.arrival'||['guided701.welcome','guided701.sofia','guided701.tomorrow','scale.ost'].includes(id))return base;
+ if(tutor&&(/^money\./.test(id)&&!['money.receipt','money.after'].includes(id)||base.key==='bank'||/финансов|расход|бюджет|выручк|подушк|капитал|прибыл|плат[её]ж|стоимость|кредит/.test(title.toLowerCase()))){
+  return shot('budget-'+who,id==='money.start'?name+' · личный бюджет':name+' · разбор финансов',id==='money.start'||id==='money.path'?'bank':base.key)
+ }
+ if(id==='guided701.denis')return shot('road','Денис · маршрут поездки');
+ if(id==='friends.meet'&&/рам[ауы]|рулетк|левый угол/.test(facts))return shot('frames','Марина · выставка у моря');
+ if(id==='friends.table')return /кафе|за столом/.test(facts)?shot('cafe','Артём · за кадром'):shot('artem','Артём · у воды');
+ if(id==='friends.road')return shot('route','Артём и Денис · маршрут в горы');
+ if(id==='friends.sea'&&!/без камеры|вдвоём/.test(facts))return shot('sunset','Вечер на набережной');
+ if(['friends.sea','friends.debate','pier.meet'].includes(id))return base;
+ if(id==='gen.end'&&/семья растёт/.test(facts))return shot('family','Семья · дома');
+ if(id==='gen.budget'&&/марина · /.test(facts))return shot('bills','Марина · семейный бюджет');
+ if(tutor){
+  if(['life.arrival','life.day','life.city','life.keys'].includes(id)||base.asset.startsWith('day7071-'))return base;
+  if(['guided701.keys','guided701.practice','guided701.study','guided701.lead','guided701.experience','guided701.manager'].includes(id)||['work','office','hotel','interview','mentors'].includes(base.key))return shot('desk-'+who,name+' · работа в отеле')
+  if(['construction','land'].includes(base.key)&&/островск/.test(facts))return base;
+  return {key:base.key,asset:'day7071-'+who+'.webp',caption:name+' · связь с наставником'}
+ }
+ if(who==='marina'){
+  if(base.asset==='e702-020.webp'||base.asset==='sketch7072.webp'||base.key==='phone')return base;
+  if(/бюджет|спор|ссор|обид|долг|расход|ревност|разрыв|конфликт|расста|не готов/.test(facts))return shot('bills','Марина · серьёзный разговор')
+  if(/ребёнок|ребенка|ребёнка|с сыном|с дочерью/.test(facts)&&!/(без|нет) реб|ученик/.test(facts))return shot('family','Семья · дома')
+  return shot('marina','Марина · встреча')
+ }
+ if(who==='sergey'&&!/^guided701\.(interview|missed|join)$/.test(id))return shot('sergey','Сергей · разговор о работе');
+ if(who==='artem'){
+  if(['price.promise','friends.table','friends.birthday'].includes(id))return base;
+  if(/горн|в гор|поход|на троп|полян|перевал|ущель/.test(facts))return shot('hike','Артём · в горах')
+  if(/ссор|тревог|неприят|не успе|подв[её]л|обид|отказ|не могу/.test(facts))return {key:base.key,asset:'friends7072.webp',caption:'Артём · разговор'}
+  return shot('artem','Артём · встреча')
+ }
+ if(who==='denis')return /поездк|дорог|путешеств|маршрут|машин|троп|поход/.test(facts)||/^trip\./.test(id)?shot('road','Денис · в пути'):shot('denis','Денис · обсуждение планов');
+ const guest={anna:'Анна',kristina:'Кристина',max:'Максим',david:'Давид'}[who];
+ return guest?shot(who,guest+' · разговор'):base
+}
+function priorScene({id='',title='',who='',place=0,text='',phone=false,shifts=0,choice=''}={}){
+ const label=String(title),words=(label+' '+String(text).slice(0,320)).toLowerCase();
+ let key=exact[id];
+ if(who==='marina'&&id!=='personal632.arrival'&&id!=='life.sketch'){
+  if((phone&&!['love.values','love.trust','love.status'].includes(id))||['love.signal','love.meet','friends.invite','friends.deadline','friends.notice'].includes(id))return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · Марина'};
+  if(['love.album','love.values','love.status','love.trust','love.budget','love.circle','love.future','friends.sketch','friends.gallery','friends.sorry','friends.meet'].includes(id))return {key:'date',asset:'sketch7072.webp',caption:'Разговор с Мариной'};
+ }
+ if(id==='guided701.sofia')return {key:'hotel',asset:'sofia7072.webp',caption:'Грейс Рица · холл'};
+ if(['friends.table','friends.birthday'].includes(id)&&!phone&&!/кафе/.test(words))return {key:'sea',asset:'friends7072.webp',caption:'Разговор с Артёмом'};
+ if(['friends.invite','friends.deadline','friends.notice','friends.sorry','friends.meet'].includes(id)&&phone)return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · Марина'};
+ if(['money.receipt','money.after','friends.circle','sea.off','sea.balance','sea.future'].includes(id)&&['lexi','relex'].includes(who))return {key:key||'mentors',asset:who==='lexi'?'day7071-lexi.webp':'day7071-relex.webp',caption:'Видеозвонок · '+(who==='lexi'?'Лекси':'Релекс')};
+ if(['guided701.denis','friends.sea','friends.road','friends.debate'].includes(id)||id==='life.lens'&&who){
+  return {key:key||'meeting',asset:'friends7072.webp',caption:'Набережная · Артём и Денис'};
+ }
+ if(['guided701.experience','guided701.lead','guided701.study','guided701.promotion','guided701.manager','guided701.walk'].includes(id))key='mentors';
+ if(['guided701.interview','guided701.join','guided701.missed','guided701.shift'].includes(id))key='phone';
+ if(id==='guided701.tomorrow')return {key:'phone',asset:'day7071-lexi.webp',caption:'Видеозвонок Лекси · конец дня'};
+ if(id==='life.plan')return {key:'phone',asset:'day7071-relex.webp',caption:'Видеозвонок Релекса · утро'};
+ // If a guided mentor has no explicit location, don't show unrelated restaurant service just because a shift was completed.
+ if(id==='life.lens'||label.startsWith('Свет на капоте'))key='meeting';
+ // The first meeting happens from the public promenade, not inside a restaurant.
+ if(id==='personal632.arrival'||id==='life.sketch'){
+  const beat=id==='personal632.arrival'&&['help','leave'].includes(choice)?choice:'intro';
+  return {key:'date',asset:'marina7070-'+beat+'.webp',caption:'Набережная · Марина'};
+ }
+ if(id==='life.day'||label==='Планы на остаток дня')key='phone';
+ // Messages show the phone, even when the subject is travel or business.
+ // Some "phone" flags also encode a subsequent personal scene, so require a message clue.
+ if(phone&&/сообщен|переписк|звонок|телефон|пишет|прислал|смс/.test(words))key='phone';
+ if(!key&&id){
+  if(/сообщен|переписк|звонок|телефон|прислал/.test(words))key='phone';
+  else if(/островск/.test(words))key='construction';
+  else if(/договор|сделк|переговор|партн[её]р|предпринимат/.test(label.toLowerCase()))key='deal';
+  else if(/бюджет|кредит|долг|банк|прибыл|расход|финанс|аудит|капитал|инвест/.test(label.toLowerCase()))key='bank';
+  else if(/отел|гостиниц|персонал|команд|смен|управлен|сотрудник/.test(label.toLowerCase()))key='hotel';
+  else if(/строй|земл|участок|проект|ремонт/.test(label.toLowerCase()))key='land';
+  else if(/семь|реб[её]н|школ|дом|жил|поколен/.test(label.toLowerCase()))key='family';
+  else if(/поезд|путешеств|маршрут|дорог|абхаз|полян|гор[ыа]/.test(label.toLowerCase()))key='road';
+  else if(/свидан|отношен|любов|ревност|поцел|марин/.test(label.toLowerCase()))key='date';
+  else if(/friend|pier|sea|event13|relationship13|appointment13|extra7/.test(id))key='sea';
+  else if(/^(big|scale|extra9|extra12|again|extra11)/.test(id))key='office';
+  else if(/^(self|dark|extra8|extra10)/.test(id))key='bank';
+  else if(/^(gen|extra14)/.test(id))key='family';
+  else if(/^(heritage|extra15)/.test(id))key='final';
+  else if(/^(trip|test)/.test(id))key='road';
+  else if(/^(love|extra13|price)/.test(id))key='dinner';
+ }
+ if(!key)key=who==='marina'?'date':place===1?'home':place===2?(['lexi','relex'].includes(who)?'mentors':shifts?'work':'interview'):place===11?'deal':place===4?'dinner':place===3?'sea':place===6?'land':place===5?'arrival':'city';
+ if((id.startsWith('love.')||key==='dinner'||key==='date')&&['lexi','relex'].includes(who))return {key:key||'phone',asset:'day7071-'+who+'.webp',caption:'Видеозвонок · '+(who==='lexi'?'Лекси':'Релекс')};
+ if((key==='date'||key==='dinner')&&['artem','denis'].includes(who))return {key,asset:'friends7072.webp',caption:'Набережная · Артём и Денис'};
+ if((!who||id==='gen.proposal')&&key==='date'&&/самостоятельная жизнь|полная самостоятельность|ради чего сейчас/.test(words))return {key,asset:'e702-020.webp',caption:'Дома · личные планы'};
+ if(key==='sea'&&/вечер|ночь|сумерк/.test(words))return {key,asset:'week7018-nightsea.webp',caption:'Набережная · вечер'};
+ if(key==='road'&&/гор[ыа]|полян|горн|хребет/.test(words))return {key:'mountain',asset:themes.mountain[0],caption:themes.mountain[1]};
+ const [asset,caption]=themes[key];return {key,asset,caption};
+}
+// Small, authored conversational endings for terse mechanical outcomes.
+// These are presentation only: the native journal result follows verbatim.
+const replyLines={
+ 'pier.reply.print:yes':'Денис · Отлично. Пусть и этот кадр останется на память.',
+ 'pier.reply.repair:yes':'Артём · Тогда у маяка. Там больше не потеряем друг друга.',
+ 'pier.reply.timer:yes':'Марина · Хорошо, не будем спешить. Снимем, когда будет настроение.',
+ 'test.side.artem:end':'Артём · Понял. Не буду тебя отвлекать, поговорим в другой раз.',
+ 'test.side.denis:end':'Денис · Ясно, попробую разобраться сам. Пока.',
+ 'test.risk:no':'Денис · Разумно. Лучше оставить деньги на непредвиденные расходы.',
+ 'test.past:yes':'Артём · Договорились. Главное, предупреждай, если планы поменяются.',
+ 'trip.depart:skip':'Релекс · Не горит. Горы никуда не денутся, разберёмся в другой раз.',
+ 'trip.resort:slow':'Релекс · Вот и правильно. Просто отдохни, без дел и телефона.',
+ 'trip.help:go':'Спасибо, теперь понятно, куда идти. Увидимся!',
+ 'trip.business:no':'Сергей · Тогда отдыхай. Деловые вопросы оставим на рабочее время.',
+ 'trip.home:home':'Релекс · С возвращением! Разложи билеты и чеки, потом решишь, куда двигаться дальше.',
+ 'trip.end:solo':'Лекси · Теперь выбираешь сам. Город и новые маршруты открыты.',
+ 'dark.end:next':'Релекс · Завтра начнём с того, что ещё можем изменить. Не с пустых обещаний.',
+ 'again.meeting:no':'Денис · Понимаю. Не стоит подписывать то, что тебе не подходит.',
+ 'extra11.boss:help':'Сергей · Спасибо, выручил. С остальным уже справлюсь.',
+ 'extra13.groupinvite:decline':'Лекси · Хорошо. Отказаться честно лучше, чем дать обещание и пропасть.',
+ 'gen.character:practical':'Лекси · Тогда попробуйте что-то сделать вместе, а не только читать учебники.',
+ 'gen.character:social':'Лекси · Начните с общения: пусть человек сам решает, чем хочет помогать.',
+ 'gen.conflict:listen':'Лекси · Вот так и учатся доверять друг другу. Сначала услышать, потом решать.',
+ 'extra14.materials:later':'Денис · Не торопимся. Сначала проверь, что действительно понадобится.',
+ 'extra14.schoolgoal:later':'Лекси · Хорошо, вернёмся к этому, когда будет время и желание.',
+ 'heritage.fund:hold':'Релекс · Резерв даёт свободу выбора. Не обязательно вкладывать всё сразу.',
+ 'extra15.risk:review':'Релекс · Сначала сверим цифры. Обязательства всё равно остаются.',
+ 'heritage.end:free':'Лекси · Помнишь, как ты только приехал в Сочи? Ты сам выбрал, каким будет твой путь. Теперь живи дальше так, как решил.',
+ 'price.overload:review':'Лекси · Работа никуда не денется. Давай разберём, что действительно требует твоего внимания, а что может подождать.',
+ 'price.overload:rest':'Лекси · Иногда самый полезный шаг — отложить телефон и спокойно отдохнуть.',
+ 'price.truth:honest':'Лекси · Договорились. Оставь время на то, о чём потом не захочешь жалеть.',
+ 'test.alarm:no':'Денис · Понял, не переживай. Буду искать другой вариант, спасибо, что предупредил.',
+ 'test.slot:alone':'Лекси · Хорошо, что сказал заранее. Не нужно разрывать себя между всеми сразу.',
+ 'trip.end:friends':'Лекси · Хорошие друзья — это тоже часть жизни. Главное, находить время друг для друга.',
+ 'love.shift:rest':'Сергей · Ладно, поищу подмену. Отдохни, если сегодня не можешь выйти.',
+ 'price.rest:off':'Релекс · Оставь на сегодня рабочие звонки. Пройдись, подыши, вернёшься к задачам свежим.',
+
+};
+const planReplies={
+ 'love.meet':'Лекси · Пусть встреча будет такой, как вам удобно. Не обязательно тратить деньги, чтобы поговорить.',
+ 'love.escape':'Лекси · Главное, чтобы вы оба отдыхали, а не выполняли очередное поручение.',
+ 'love.house':'Марина · Спасибо, что говоришь прямо. Жильё и границы лучше обсуждать до переезда.',
+ 'love.budget':'Релекс · Спокойнее, когда каждый понимает, кто за что платит. Не обещайте больше, чем можете.',
+ 'self.audit':'Лекси · Хорошо. Прежде чем ставить новую цель, разберись с тем, что уже есть.',
+ 'self.priority':'Релекс · Выбери то, что сейчас важнее. На всё остальное оставь запас.',
+ 'self.home':'Лекси · Посмотри условия и остаток денег. Выбор жилья ещё не означает оплату.',
+ 'self.search':'Релекс · Сравни реальные варианты, а не только красивую фотографию.',
+ 'self.deal':'Лекси · Решение должно быть твоим. Подпись и оплата идут только после проверки.',
+ 'self.repair':'Максим · Сначала смета, потом инструмент. Не берись за ремонт вслепую.',
+ 'self.auto':'Максим · Считай не только цену машины, но бензин, обслуживание и время.',
+ 'self.expense':'Релекс · Запланированные расходы лучше отделить от денег на каждый день.',
+ 'self.bank':'Релекс · Свободные деньги и резерв — не одно и то же. Посмотри условия, прежде чем переводить.',
+ 'self.credit':'Релекс · Никто не заставляет брать кредит. Сначала оцени, потянешь ли платежи.',
+ 'self.bills':'Лекси · Пусть бытовые расходы будут понятны, а помощь — добровольной.',
+ 'self.career':'Сергей · Хорошее решение — то, которое соответствует твоему опыту и силам. Дальше проверим на практике.',
+ 'self.reserve':'Релекс · Теперь ориентир есть. Отдельно проверь, хватит ли денег на обязательные расходы.',
+ 'self.plan':'Лекси · Выбрал направление. Не пытайся покупать всё одновременно.',
+ 'extra8.view':'Лекси · Удобство района проверяй не только на карте, но и по ежедневным поездкам.',
+ 'extra8.units':'Релекс · Сравни оба показателя, прежде чем выбирать апартаменты.',
+ 'extra8.rent':'Сергей · Тогда уточни срок и условия, а платить будем только после подтверждения.',
+ 'extra8.cheap':'Лекси · Хорошо. Главное — понимать стоимость ночлега и дороги.',
+ 'extra8.quote':'Максим · Сначала определим объём работ. Тогда смета не станет сюрпризом.',
+ 'extra8.material':'Максим · Запомнил твой вариант. Перед покупкой сравни стоимость и срок работ.',
+ 'extra8.bed':'Максим · Прежде чем принять доставку, проверь комплектность.',
+ 'extra8.finish':'Лекси · Главное, чтобы дома тебе было удобно отдыхать.',
+ 'extra8.move':'Артём · Начнём с самого важного, остальное никуда не денется.',
+ 'extra8.car':'Максим · Оба показателя важны: дешёвая машина может дорого обходиться в эксплуатации.',
+ 'extra8.route':'Максим · Сверь цену и время дороги перед отправлением.',
+ 'extra8.service':'Максим · Проверь результат обслуживания, прежде чем снова выезжать.',
+ 'extra8.failure':'Максим · Если машина неисправна, лучше не рисковать. Доберёмся безопасным способом.',
+ 'extra8.deposit':'Релекс · Оставь доступные средства на непредвиденные траты.',
+ 'extra8.load':'Релекс · Платёж не должен лишить тебя денег на жизнь.',
+ 'extra8.pay':'Релекс · Проверь остаток и выписку, прежде чем считать долг закрытым.',
+ 'extra8.no':'Лекси · Не нужно обновлять вещи только потому, что есть возможность.',
+ 'extra8.income':'Сергей · Сначала базовые расходы, потом всё остальное.',
+ 'extra8.study':'Сергей · Навык появляется на практике. Выбирай следующую задачу по своим силам.',
+ 'extra8.family':'Лекси · Бытовые расходы нужно учитывать, даже когда хочется помочь другому.',
+ 'extra8.review':'Лекси · Оставь деньги на эту цель и не забывай про обязательства.',
+ 'extra8.firm':'Сергей · Знать выручку недостаточно; сравни её с затратами.',
+ 'big.talk':'Денис · Хорошо. Проверим цифры до того, как рисковать своими деньгами.',
+ 'big.market':'Релекс · Теперь сравни спрос, сезон и расходы именно в этой локации.',
+ 'big.direction':'Лекси · Не всякий путь требует владеть гостиницей. Проверь, какие возможности доступны сейчас.',
+ 'big.inspect':'Артём · Осмотр — это ещё не сделка. Сначала собери факты об объекте.',
+ 'big.model':'Релекс · Расчёт — ориентир, а не гарантия прибыли. Оставь место для ошибок.',
+ 'big.negotiate':'Денис · Не спешим соглашаться. Проговорим цену, срок и условия выхода.',
+ 'big.fund':'Релекс · Выбирай источник денег после расчёта обязательств. Ничего автоматически не списывается.',
+ 'big.deal':'Денис · Двигаемся без лишнего риска. Договор оформляется отдельно, когда ты готов.',
+ 'big.team':'Анна · Покажу порядок работы. Самое важное — не обещать гостю то, чего не можешь выполнить.',
+ 'big.open':'Сергей · Правильно, начинаем с конкретной проверки. Тогда меньше проблем у гостей.',
+ 'big.client':'Сергей · Верно. Сначала журнал и факты, потом разговор с клиентом.',
+ 'big.results':'Релекс · Посмотрим, что принёс реальный результат, а не только красивый оборот.',
+ 'big.risk':'Анна · Разберём причину, а не будем сразу искать виноватого.',
+ 'big.invest':'Денис · Выбор записан. Любая покупка, погашение или вклад требуют отдельного подтверждения.',
+ 'big.end':'Лекси · Теперь у тебя есть опыт. Выбирай следующий шаг сам, а не потому, что так принято.',
+ 'extra9.victor':'Денис · Оба условия важны. Без ясной стоимости и срока не подписывай договор.',
+ 'extra9.visit':'Артём · Смотри внимательно: фотография не заменяет осмотр всего объекта.',
+ 'extra9.rivals':'Лекси · Сравним, что гость реально получает за свои деньги.',
+ 'extra9.season':'Денис · Учти именно этот сезон, а не среднюю цену за год.',
+ 'extra9.rate':'Сергей · Тариф зависит от спроса. Проверяй дату и загрузку.',
+ 'extra9.cost':'Релекс · Эту статью разберём отдельно. В мелких расходах часто теряется прибыль.',
+ 'extra9.estate':'Лекси · Сверь цены, площади и условия сделки. Лишнего брать не нужно.',
+ 'extra9.owner':'Денис · Такие условия лучше закреплять в договоре, а не на словах.',
+ 'extra9.choice':'Релекс · Любой из этих вариантов имеет риск. Сначала проверим деньги и условия.',
+ 'extra9.fund':'Лекси · Резерв нужен даже тогда, когда появился хороший проект.',
+ 'extra9.pay':'Релекс · Комиссии и проценты надо считать до получения денег.',
+ 'extra9.draft':'Денис · Чёткий договор заранее защищает обе стороны.',
+ 'extra9.liability':'Релекс · Внимательно проверь обязательства и сроки перед новым займом.',
+ 'extra9.hire':'Сергей · Человека выбирают под задачу, а не просто закрывают вакансию.',
+ 'extra9.manager':'Сергей · Хороший управляющий знает не только итоги дня, но и людей.',
+ 'extra9.ads':'Денис · Отделяй оборот от денег, которые остаются после комиссии.',
+ 'extra9.service':'Сергей · Тут важна реальная работа с гостем, а не галочка в отчёте.',
+ 'extra9.food':'Анна · Данные кухни сверяем с тем, что есть на самом деле.',
+ 'extra9.spa':'Анна · Услуга должна быть доступна гостю в обещанное время.',
+ 'extra9.linen':'Релекс · Прачечную лучше считать по факту, иначе расходы поползут.',
+ 'extra9.land':'Денис · Участок надо оценить до расчёта строительства.',
+ 'extra9.build':'Релекс · Сначала параметры проекта, потом ориентир по бюджету.',
+ 'extra9.report':'Релекс · Не смешивай результат договора и движение денег.',
+ 'extra9.reserve':'Релекс · Чем больше обязательств, тем внимательнее к резерву.',
+ 'extra9.strategy':'Лекси · Главное, чтобы рост не разрушил то, что уже работает.'
+};
+const morningReplies=Object.freeze({
+ career:'Релекс · Посмотри в телефоне предложения смен.',
+ business:'Релекс · Познакомься с Сергеем, он подскажет, как начать.',
+ travel:'Релекс · Артём собирает компанию в горы.',
+ people:'Релекс · Сегодня местные встречаются у перил на набережной.',
+ wait:'Релекс · Не торопись. Тут и одному есть чем заняться.'
+});
+function responseLines(h){if(h?.id==='life.plan'&&morningReplies[h.choice])return [morningReplies[h.choice]];const result=String(h?.result||'').split('\n').filter(Boolean),generic=result.some(r=>r.startsWith('Выбрано · ')),line=replyLines[h.id+':'+h.choice]||(generic?planReplies[h.id]:null);
+ // Generic "selected" is already shown in the player's answer receipt.
+ if(line)return [line,...(generic?result.filter(r=>!r.startsWith('Выбрано · ')):result)];
+ const names={lexi:'Лекси',relex:'Релекс',sergey:'Сергей',marina:'Марина',artem:'Артём',denis:'Денис',max:'Максим',anna:'Анна',kristina:'Кристина',david:'Давид'};
+ const who=names[h.people?.[0]];if(who&&result.length===1&&/^(Посмотрим|Оставим|Сравни|Проверь|Запишем|Выполни|Давай|Начн[её]м|Разбер[её]м)(?:[ ,.!?]|$)/i.test(result[0]))return [who+' · '+result[0]];
+ return result}
+
+
+const api=Object.freeze({sceneFor,themes,exact,responseLines});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof window!=='undefined'?window:globalThis);

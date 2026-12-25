@@ -1,0 +1,11 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const h=fs.readFileSync(require('path').resolve(__dirname,'../index.html'),'utf8');
+const start=h.indexOf('function activeResume7057('),end=h.indexOf('function storyHint(',start),resume=vm.runInNewContext(h.slice(start,end)+';activeResume7057');
+const s={day:5,route701:{career7014:{phase:'hub'},life7017:{social:{contacts:[{id:'olga',first:'Ольга'}],visit7024:{day:5,phase:'talk',contact:'olga'}}}}};
+assert.equal(resume(s).key,'visit');assert.match(resume(s).line,/Ольга/);
+s.route701.life7017.social.visit7024.phase='done';assert.equal(resume(s),null);
+s.route701.life7017.social.visit7024.phase='talk';s.route701.life7017.social.visit7024.day=4;assert.equal(resume(s),null);
+s.route701.career7014.phase='work';assert.equal(resume(s).key,'shift');
+s.route701.career7014.phase='hub';s.route701.career7014.development7048={interview:{status:'active'}};assert.equal(resume(s).key,'promotion');
+assert.equal(resume({day:1}),null);assert.match(h,/resume\?\.key==='visit'[^\n]+return guide7017Life\(\)/);assert.match(h,/resume\?\.key==='promotion'\)return guideDevelopment7048\(\)/);
+console.log('PASS: active shift, old/new visit, promotion labels and routing, no false positive for completed/older event');

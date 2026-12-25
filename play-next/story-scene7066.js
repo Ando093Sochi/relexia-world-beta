@@ -27,12 +27,15 @@ use('date','love.album love.signal love.meet love.values love.status love.trust 
 use('bank','money.audit self.audit self.priority self.expense self.bank self.credit self.bills self.reserve self.plan love.budget big.model big.fund big.results big.risk dark.news dark.audit dark.plan dark.decision dark.check again.report scale.finance scale.portfolio price.audit gen.budget gen.earn gen.capital heritage.audit heritage.fund heritage.crisis heritage.inheritance');
 use('deal','big.offer big.talk big.market big.direction big.meeting big.negotiate big.partner big.deal big.invest again.offer again.terms again.meeting again.next price.offer price.betrayal heritage.deal');use('hotel','big.inspect big.team big.open big.client big.fix scale.network scale.manage price.delegate gen.business gen.transfer heritage.manager');use('office','big.end dark.offer again.improve again.end scale.route scale.company scale.group scale.rivals scale.end price.overload price.conflict price.community price.priority gen.project gen.next heritage.project heritage.brand heritage.international heritage.mentor');
 use('land','scale.land');use('construction','scale.project scale.ost scale.site scale.sales');use('family','gen.talk gen.council gen.end heritage.legacy');use('final','price.end heritage.path heritage.collection heritage.choice heritage.end');
-function sceneFor({id='',title='',who='',place=0,text='',phone=false,shifts=0}={}){
+function sceneFor({id='',title='',who='',place=0,text='',phone=false,shifts=0,choice=''}={}){
  const label=String(title),words=(label+' '+String(text).slice(0,320)).toLowerCase();
  let key=exact[id];
  if(id==='life.lens'||label.startsWith('Свет на капоте'))key='meeting';
  // The first meeting happens from the public promenade, not inside a restaurant.
- if(id==='personal632.arrival'||id==='life.sketch')return {key:'date',asset:'p70-marina.webp',caption:'Набережная · Марина'};
+ if(id==='personal632.arrival'||id==='life.sketch'){
+  const beat=id==='personal632.arrival'&&['help','leave'].includes(choice)?choice:'intro';
+  return {key:'date',asset:'marina7070-'+beat+'.webp',caption:'Набережная · Марина'};
+ }
  if(id==='life.day'||label==='Планы на остаток дня')key='phone';
  // Messages show the phone, even when the subject is travel or business.
  // Some "phone" flags also encode a subsequent personal scene, so require a message clue.

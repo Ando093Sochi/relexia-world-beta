@@ -261,7 +261,7 @@ function storytelling(rows,title,s,f){
   return}
  const who=f.dataset.who,place=+f.dataset.place,mentor=['lexi','relex'].includes(who)||['Лекси','Релекс'].includes(name);
  stage.className='p70portrait rw7063stage';
- const selected=window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts});
+ const selected=window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts,choice:body.dataset.storyChoice||''});
  const sceneKey=selected?.key||'city';
  const background=node('img','p70img rw7063sceneArt');background.src='art/'+(selected?.asset||'p70-walk.webp');background.alt=selected?.caption||'Локация разговора';stage.replaceChildren(background);
  if(['meeting','mentors','work','interview','date','phone','office','hotel','construction'].includes(sceneKey))stage.classList.add('rw7063fullArt');

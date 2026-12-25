@@ -36,11 +36,17 @@ try{
  const legacy=structuredClone(M.replay(fixtures['go-adler']));delete legacy.route701;
  a.equal(gate.allow(legacy,{t:'story449',kind:'personal632',id:'arrival'}),true);legacy.life349.region='central';a.equal(gate.allow(legacy,{t:'story449',kind:'personal632',id:'arrival'}),false);
  a.ok(!html.includes('Лекси просила проверить скамейку'));
- a.equal(require('../story-scene7066.js').sceneFor({id:'personal632.arrival',who:'marina',text:'Телефон найден'}).asset,'p70-marina.webp');
- a.match(html,/По дороге обратно к жилью ты идёшь вдоль набережной/);
+ a.equal(require('../story-scene7066.js').sceneFor({id:'personal632.arrival',who:'marina',text:'Телефон найден'}).asset,'marina7070-intro.webp');
+ a.match(html,/Ты возвращаешься домой по набережной/);
  a.match(html,/\{id:'personal632.arrival',phone:false\}/);
  a.equal(require('../story-scene7066.js').sceneFor({id:'personal632.arrival',who:'marina',title:'Знакомство с Мариной',text:'Телефон',phone:false}).caption,'Набережная · Марина');
- const w={};vm.runInNewContext(fs.readFileSync(path.join(root,'motion7066.js'),'utf8'),{window:w});a.equal(w.RWSceneMotion7066.clipFor('art/p70-marina.webp'),'motion7066-marina');
+ const w={};vm.runInNewContext(fs.readFileSync(path.join(root,'motion7066.js'),'utf8'),{window:w});a.equal(w.RWSceneMotion7066.clipFor('art/marina7070-intro.webp'),'marina7070-intro');
+ for(const choice of ['help','leave']){
+  const scene=require('../story-scene7066.js').sceneFor({id:'personal632.arrival',who:'marina',choice});
+  a.equal(scene.asset,'marina7070-'+choice+'.webp');
+  a.equal(w.RWSceneMotion7066.clipFor('art/'+scene.asset),'marina7070-'+choice);
+ }
+ a.match(html,/body.dataset.storyChoice=h.choice/);
  if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(fixtures));
  console.log('PASS both Marina choices, both preceding answers, Adler + central actual travel, saved response, no double reward, no repeated scene, old gate preserved');
 } finally {fs.rmSync(tmp,{recursive:true,force:true})}

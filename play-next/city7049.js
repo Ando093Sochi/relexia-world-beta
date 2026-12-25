@@ -11,7 +11,7 @@
   walkUp:'M 351 786 Q 313 758 277 746 T 181 699 Q 142 678 121 657 T 83 599',
   sea:'M -20 610 Q 13 624 31 635 T 73 674 Q 97 692 140 720 T 190 770'
  };
- function clock(s){
+ function clockBase(s){
   const c=s.route701?.career7014, z=s.route701?.life7017?.social, v=z?.visit7024;
   if(v?.day===s.day&&Number.isFinite(v.minute))return Math.min(1439,v.minute);
   const employment=s.route701?.employment702;
@@ -27,6 +27,7 @@
   if(s.career?.day===s.day&&s.career.shifts>0||c?.history?.some(h=>h.day===s.day&&h.pay>0))return 18*60;
   return 9*60;
  }
+ function clock(s){const base=clockBase(s),d=s.personal399?.care7074,r=s.life349?.routine7061;if(d?.day===s.day&&r?.day!==s.day)return Math.min(1439,base+(d.earlyMins||0));return base}
  const time=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
  function profile(s,t={},quality='auto',load=[]){
   const minute=clock(s),night=minute>=20*60||minute<6*60,peak=minute>=7*60&&minute<10*60||minute>=17*60&&minute<20*60;

@@ -23,7 +23,7 @@ function model(s,fit,sex,pose){
  const index=outfits.indexOf(fit||life.outfit),heavy=(a.weight||0)>=120
  const late=owner&&years>=15&&shifts>=20
  const suit=heavy&&owner?7:late?(years>=22&&shifts>=120?7:6):5
- const expression=pose??mood(),female=sex??a.sex??0
+ const well=RW39.personal399State(s),expression=pose??(well.food<=24||well.energy<=24||well.mood<=25?2:mood()),female=sex??a.sex??0
  const idx=index===3?suit:index===1?4:index===2?1:expression===2?2:expression
  return {idx,age,shifts,female,expression,index,late,suit}
 }
@@ -71,7 +71,7 @@ function chrome(root,s,section,close){
  nav button{min-height:0!important;height:100%!important;padding:1px!important;gap:3px!important}
  @media(max-height:650px){header .clock{display:none!important}.top{height:100%!important}nav svg{height:18px}}
  `)
- const money=$(header,'.wallet b');money.textContent=s.cash.toLocaleString('ru-RU')
+ refreshCare(s,header);const money=$(header,'.wallet b');money.textContent=s.cash.toLocaleString('ru-RU')
  money.style.fontSize=money.textContent.length>11?'11px':'15px'
  $(header,'.wallet').setAttribute('aria-label','Кошелёк '+fmt(s.cash))
  const id=$(header,'.user i'),m=model(s)
@@ -90,6 +90,12 @@ function chrome(root,s,section,close){
  // Bind to new cloned nodes, not an unsupported ShadowRoot onclick property.
  header.addEventListener('click',navigate)
  nav.addEventListener('click',navigate)
+}
+function refreshCare(s,only){
+ const p=RW39.personal399State(s),view=document.getElementById('rwResort')?.shadowRoot,roots=only?[only]:[view,...Array.from(document.querySelectorAll('.p70chrome'),x=>x.shadowRoot)].filter(Boolean);
+ for(const root of roots)for(const [id,k,t] of [['careFood','food','Сытость'],['careRest','energy','Энергия'],['careMood','mood','Настроение']])for(const b of root.querySelectorAll('[data-a="'+id+'"]')){
+  const v=p[k];b.classList.toggle('low',v<=35&&v>15);b.classList.toggle('critical',v<=15);b.setAttribute('aria-label',t+' '+v+' из 100');b.querySelector('b').textContent=v;b.querySelector('i').style.setProperty('--v',v+'%')
+ }
 }
 function landscape(parent,s,m,kind='arrival'){
  const field=div('p70land')
@@ -122,7 +128,11 @@ function life(rows,s){
   const n=div('p70stat'),bar=node('progress','');bar.max=100;bar.value=num
   n.append(icon(g),div('',t),node('b','',num),bar);stats.append(n)
  }
- const world=landscape(screen,s,m)
+ const world=landscape(screen,s,m);
+ if(!m.female&&m.index!==3&&m.index!==1&&m.age<30&&p.food<=24){world.replaceChildren(art('hungry7074','p70scene'))}
+ for(const [k,v] of [['food',p.food],['energy',p.energy],['mood',p.mood]]){const i=['food','energy','mood'].indexOf(k),tile=stats.children[i];tile.classList.toggle('care7074Low',v<=35);tile.classList.toggle('care7074Critical',v<=15);tile.setAttribute('role','button');tile.tabIndex=0;const route=()=>document.getElementById('rwResort')?.routeAction7040(k==='food'?'careFood':k==='energy'?'careRest':'careMood');tile.onclick=route;tile.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();route()}}}
+ if(p.food<=35||p.energy<=35||p.mood<=35){const msg=div('care7074Bubble',p.food<=35?'Я жрать хочу!':p.energy<=35?'Надо передохнуть…':'Что-то настроение упало…');world.append(msg)}
+
  screen.dataset.outfit=state.outfit
  if(companion)get(3).dataset.pick='partner'
  if(state.car){get(2).dataset.pick='car';get(2).dataset.vehicle=state.car.id}
@@ -402,6 +412,6 @@ function portrait(id,sad=false){
  p.append(im)
  return p
 }
-return {portrait,registerFacade:fn=>{facade=fn},launch,decorate,edit,reset,chrome,phone}
+return {portrait,registerFacade:fn=>{facade=fn},launch,decorate,edit,reset,chrome,phone,refreshCare}
 })()
 

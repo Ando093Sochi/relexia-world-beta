@@ -43,7 +43,13 @@ function sceneFor(input={}){
   return shot('budget-'+who,id==='money.start'?name+' · личный бюджет':name+' · разбор финансов',id==='money.start'||id==='money.path'?'bank':base.key)
  }
  if(id==='guided701.denis')return shot('road','Денис · маршрут поездки');
- if(['friends.sea','friends.road','friends.debate','pier.meet'].includes(id))return base;
+ if(id==='friends.meet'&&/рам[ауы]|рулетк|левый угол/.test(facts))return shot('frames','Марина · выставка у моря');
+ if(id==='friends.table')return /кафе|за столом/.test(facts)?shot('cafe','Артём · за кадром'):shot('artem','Артём · у воды');
+ if(id==='friends.road')return shot('route','Артём и Денис · маршрут в горы');
+ if(id==='friends.sea'&&!/без камеры|вдвоём/.test(facts))return shot('sunset','Вечер на набережной');
+ if(['friends.sea','friends.debate','pier.meet'].includes(id))return base;
+ if(id==='gen.end'&&/семья растёт/.test(facts))return shot('family','Семья · дома');
+ if(id==='gen.budget'&&/марина · /.test(facts))return shot('bills','Марина · семейный бюджет');
  if(tutor){
   if(['life.arrival','life.day','life.city','life.keys'].includes(id)||base.asset.startsWith('day7071-'))return base;
   if(['guided701.keys','guided701.practice','guided701.study','guided701.lead','guided701.experience','guided701.manager'].includes(id)||['work','office','hotel','interview','mentors'].includes(base.key))return shot('desk-'+who,name+' · работа в отеле')

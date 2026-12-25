@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="utf-8"><link rel="stylesheet" href="inside68.css?v=7081-scenes"><script src="avatar68.js?v=7081-scenes"></script><script src="inside68.js?v=7081-scenes"></script><link rel="stylesheet" href="resort70.css?v=7081-scenes"><link rel="stylesheet" href="motion7066.css?v=7066"><script src="live-scenes7042.js?v=7080"></script><script src="desk7073.js?v=7080"></script><script src="motion7066.js?v=7080"></script><script src="story-scene7066.js?v=7081"></script><script src="feedback7046.js?v=7047"></script><script src="resort70.js?v=7081-scenes"></script><script src="city7049.js?v=7080"></script><script>
+<head><meta charset="utf-8"><link rel="stylesheet" href="inside68.css?v=7081-scenes"><script src="avatar68.js?v=7081-scenes"></script><script src="inside68.js?v=7081-scenes"></script><link rel="stylesheet" href="resort70.css?v=7081-scenes"><link rel="stylesheet" href="motion7066.css?v=7066"><script src="live-scenes7042.js?v=7081"></script><script src="desk7073.js?v=7080"></script><script src="motion7066.js?v=7081"></script><script src="story-scene7066.js?v=7081"></script><script src="feedback7046.js?v=7047"></script><script src="resort70.js?v=7081-scenes"></script><script src="city7049.js?v=7080"></script><script>
 const RW105=(()=>{
  let read=null,perform=null;const money=n=>n.toLocaleString('ru-RU')+' RC';
  const bind=(r,p)=>{read=r;perform=p};
@@ -20570,7 +20570,8 @@ function guide703(){
   const roomReady=['ready','occupied'].includes(a.rooms[p.departing.room].status);
   bar.replaceChildren(stat('ВЫЕЗД',(+a.departed)+'/1'),stat('ЗАЕЗД',arr+'/2'),stat('ЗАМЕЧАНИЯ',String(v.mistakes||0)));
   const meter=node('div','rw703meter'),fill=node('span');fill.style.width=Math.round((+a.departed+arr+Number(roomReady)+Number(a.ready))/5*100)+'%';meter.append(fill);root.append(meter);
-  if(rev5)roleHero('Первая смена · Рица',true);else root.append(scene('022','Кабинет администратора',true));
+  const firstDesk=rev5?node('figure','firstDesk81'):null;
+  if(firstDesk)root.append(firstDesk);else root.append(scene('022','Кабинет администратора',true));
   if(v.feedback)say('Релекс',v.feedback,'warn');
   const tabs=node('div','rw703tabs rw707admintabs');root.append(tabs);const tasks=node('div','rw703tasks rw707adminbody');root.append(tasks);
   let selected=window.rw703Tab||(!a.departed?'out':!roomReady?'rooms':arr<2?(g.find(q=>!q.key)?.id||'a'):'audit');
@@ -20590,7 +20591,18 @@ function guide703(){
    z.append(copy);return z};
   const next=(label,k)=>button(label,()=>show(k),'primary',tasks);
   const note=(line)=>tasks.append(node('div','rw707adminnote',line));
-  function show(key){selected=key;window.rw703Tab=key;tasks.replaceChildren();tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===key));
+  function show(key){selected=key;window.rw703Tab=key;
+   if(firstDesk){
+    const [image,description]={
+     out:['story81-checkout','Расчёт при выезде'],
+     rooms:['story81-inspection','Приёмка номера после уборки'],
+     a:['story81-irina','Заселение Ирины'],
+     b:['desk7073-check','Заселение Армана'],
+     audit:['story81-audit','Сверка кассы с Релексом']
+    }[key]||['story81-checkout','Выезд гостя'];
+    firstDesk.replaceChildren(picture('art/'+image+'.webp',description,'firstDeskArt81'),node('figcaption','','Грейс Рица · '+description));
+   }
+   tasks.replaceChildren();tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===key));
    if(key==='out'){
     title('Выезд · '+p.departing.room);note('Гость: «Такси скоро подъедет. Проверьте оплату, пожалуйста».');
     receipt([['Проживание',dates(p.departing.from,p.departing.to)],['Счёт',money(p.departing.total)],['Внесено',money(p.departing.paid)]]);
@@ -21087,8 +21099,8 @@ function guide708Marketing(){
  }
  if(v.phase==='budget'){
   speak(v.feedback||'Распредели средства. Можно оставить часть в резерве. Смотри, как меняется прогноз.');
-  root.append(body);const headline=n('div','rw708roomBadge',h.name+' · '+o.name);body.append(headline);
-  const p=v.preview;const g=grid(body,'metrics');g.append(stat('БЮДЖЕТ',fmt(p.spend)),stat('ОСТАЛОСЬ',fmt(p.remaining)));
+  root.append(body);const headline=n('div','rw708roomBadge',h.name+' · '+o.name+' · Бюджет '+fmt(v.preview.spend+v.preview.remaining));body.append(headline);
+  const p=v.preview;const g=grid(body,'metrics');g.append(stat('ВЫДЕЛЕНО',fmt(p.spend)),stat('ОСТАЛОСЬ',fmt(p.remaining)));
   for(const ch of v.channels){const r=p.rows.find(z=>z.id===ch.id),row=n('div','mk708channel'),left=n('div','mk708channelText');left.append(n('strong','',ch.name),n('small','',ch.desc+' · прогноз '+r.bookings+' брон.'));
    const controls=n('div','mk708controls');btn('−','allocate',ch.id+':-','',controls,v.allocation[ch.id]===0).setAttribute('aria-label','Уменьшить '+ch.name);controls.append(n('b','',fmt(v.allocation[ch.id])));btn('+','allocate',ch.id+':+','',controls,p.remaining<1000).setAttribute('aria-label','Увеличить '+ch.name);row.append(img('art/marketing708-'+ch.id+'.svg',ch.name,'mk708icon'),left,controls);body.append(row)}
   body.append(n('small','rw703muted','Прогноз · после переменных затрат, без постоянных расходов'));summary(p,body);
@@ -21315,6 +21327,10 @@ function career7029ChoiceOrder(q,day,role){
  for(const ch of key){h=Math.imul(h^ch.codePointAt(0),16777619)>>>0}
  const a=q.choices.slice();for(let i=a.length-1;i>0;i--){const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]];h=Math.imul(h^i,16777619)>>>0}return a
 }
+function shifts81(count){
+ const n=Number(count)||0;
+ return n+' '+(n%100>=11&&n%100<=14?'смен':n%10===1?'смена':[2,3,4].includes(n%10)?'смены':'смен');
+}
 function openCareer7014(prefer){
  const s=S(),v=M.career7014View(s);if(v){if(prefer)window.rw7014Role=prefer;return guide7014Career()}
  if(M.career7014CanOpen(s)&&event('career7014','open',{choice:'hub'})){if(prefer)window.rw7014Role=prefer;return guide7014Career()}
@@ -21421,7 +21437,7 @@ function guide7014Career(){
   for(const g of groups)btn(g,()=>{window.rw7014Role=null;window.rw7014Group=g;guide7014Career()},'rw7091quiet'+(g===group?' selected':''),tabs);
   const list=n('div','rw7014roleList');root.append(list);
   const listed=available.filter(id=>v.roles[id].group===group).sort((a,b)=>a===preferred?-1:b===preferred?1:0);for(const id of listed){
-   const rr=v.roles[id],st=v.stats[id],b=btn('',()=>{window.rw7014Role=id;go('start','daily50:'+id)},'rw7014job',list,!canShift(id));const txt=n('div','rw7014jobText');txt.append(n('strong','',rr.name),n('small','',!canShift(id)&&life&&!life.access[id]?.ok?life.access[id].reason:st.trained?st.rank+' · '+(st.daily||0)+' смен':'Первая смена'));const pay=n('div','rw7014jobPay');pay.append(n('strong','',fmt(st.pay)),n('small','','за смену'));b.append(img('art/'+(hotel7078Roles[id]?hotel7078Roles[id].poster+'.webp':office7075RoleArt[id]?office7075RoleArt[id]+'.webp':id==='booking'?'office7044-desk.webp':rr.art),rr.name,'rw7014jobPic'),txt,pay,n('span','rw7091arrow','›'));b.setAttribute('aria-label',rr.name+' · '+fmt(st.pay)+' за смену')
+   const rr=v.roles[id],st=v.stats[id],b=btn('',()=>{window.rw7014Role=id;go('start','daily50:'+id)},'rw7014job',list,!canShift(id));const txt=n('div','rw7014jobText');txt.append(n('strong','',rr.name),n('small','',!canShift(id)&&life&&!life.access[id]?.ok?life.access[id].reason:st.trained?st.rank+' · '+shifts81(st.daily):'Первая смена'));const pay=n('div','rw7014jobPay');pay.append(n('strong','',fmt(st.pay)),n('small','','за смену'));b.append(img('art/'+(hotel7078Roles[id]?hotel7078Roles[id].poster+'.webp':office7075RoleArt[id]?office7075RoleArt[id]+'.webp':id==='booking'?'office7044-desk.webp':rr.art),rr.name,'rw7014jobPic'),txt,pay,n('span','rw7091arrow','›'));b.setAttribute('aria-label',rr.name+' · '+fmt(st.pay)+' за смену')
   }
   const anchor=root.querySelector('.rw7016queue,.rw7016network,.rw7091bar,.rw7079teaser');if(anchor){for(const node of [root.querySelector('.rw7022current'),root.querySelector('.rw7014intern'),header,tabs,list])if(node)root.insertBefore(node,anchor)}
   btn('Продолжить жизнь',()=>{if(life){window.rw7017Panel='life';window.rw7017Tab='week';guide7017Life()}else go('leave','life')},'rw7091quiet rw7091cta');
@@ -21430,7 +21446,7 @@ function guide7014Career(){
  const a=v.work,t=v.stats[active.id],percent=Math.round(100*a.done/active.plan.length),timeline=v.timeline,clock=m=>{const n=540+m;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
  const top=n('div','rw70162shift'),shiftText=n('div','rw70162shiftLabel');shiftText.append(n('span','',active.mode==='intern'?'Стажировка':active.live?'Смена · День '+active.day:'Рабочая смена'),n('strong','',fmt(v.phase==='result'?active.paid:t.pay)));const prog=n('div','rw70162shiftProgress');prog.append(n('span','','Выполнено'),n('strong','',a.done+' / '+active.plan.length));top.append(shiftText,prog);root.append(top);
  if(v.phase==='result'){
-  const badge=n('div','rw70101report');badge.append(n('small','','Получена зарплата'),n('strong','','+'+fmt(active.paid)),n('span','',t.rank+' · '+t.shifts+' смен'));root.append(badge);
+  const badge=n('div','rw70101report');badge.append(n('small','','Получена зарплата'),n('strong','','+'+fmt(active.paid)),n('span','',t.rank+' · '+shifts81(t.shifts)));root.append(badge);
   const metrics=n('div','rw70101split');metrics.append(status('Репутация',t.rep+' / 100'),status('Результат смены',fmt(a.net)));root.append(metrics);
   const table=n('div','rw7091summary');line(table,'Доход / экономия',fmt(a.benefit));line(table,'Расходы',fmt(a.cost));line(table,'Вопросы на контроле',a.risk);root.append(table);
   if(timeline){line(table,'Время завершения',clock(timeline.elapsed));line(table,'Заданий с просрочкой',timeline.late);if(timeline.fullDay7050){line(table,'Перерыв',timeline.break7050?'30 мин':'Без перерыва');if(timeline.elapsed>480)line(table,'После смены',(timeline.elapsed-480)+' мин')}}
@@ -21639,7 +21655,7 @@ if(crop?.position){const im=n('div','rw7017portrait');im.style.backgroundImage='
   b(track,v.dayKind==='off'?'Сегодня выходной · узнать о профессиях':'Выбрать профессию',work,'primary',v.dayKind==='off');
 
   const order=[['admin','Отель'],['booking','Головной офис'],['manager','Управляющий'],['director','Директор'],['ceo','Генеральный директор']];
-  for(const [id,title] of order){const st=c.stats[id],access=v.access[id],box=n('div','rw7017careerRow');box.append(n('strong','',title),n('span','',id==='admin'||id==='booking'?('Опыт: '+st.daily+' смен'):st.unlocked&&access.ok?'Доступно · '+st.daily+' смен':access.reason||'Сначала стажировка'));track.append(box)}
+  for(const [id,title] of order){const st=c.stats[id],access=v.access[id],box=n('div','rw7017careerRow');box.append(n('strong','',title),n('span','',id==='admin'||id==='booking'?('Опыт: '+shifts81(st.daily)):st.unlocked&&access.ok?'Доступно · '+shifts81(st.daily):access.reason||'Сначала стажировка'));track.append(box)}
   return
  }
  if(tab==='family'){
@@ -22981,7 +22997,7 @@ function investmentBoard(share=50){
  const need=(label,target,shortfall,days)=>{
   const gap=Math.max(0,Math.ceil(Number(shortfall)||0))
   const shifts=gap===0?0:savings>0?Math.ceil(gap/savings):null
-  const line=para(label+' · цель '+fmt(target)+' · Не хватает '+fmt(gap)+' · '+(shifts===null?'нет накоплений для прогноза':shifts===0?'цель достигнута':shifts+' смен при выбранном сценарии'))
+  const line=para(label+' · цель '+fmt(target)+' · Не хватает '+fmt(gap)+' · '+(shifts===null?'нет накоплений для прогноза':shifts===0?'цель достигнута':shifts81(shifts)+' при выбранном сценарии'))
   line.dataset.savingsTarget=gap
   line.dataset.shifts=shifts===null?'unavailable':shifts
  }

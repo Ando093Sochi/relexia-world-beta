@@ -1685,3 +1685,6 @@ html body #rw139main .r13room button{font-size:12px!important;line-height:1.25}
 /* Keep labels above animation, preserve the pre-existing accessibility names. */
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet :is(.rw7063sceneTag,.rw704tag,.q69-loc,.q69-cash){z-index:3!important;line-height:1.2}
 #isle .rwLive7042Toggle{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+/* The visit budget sits on a pale card, even inside the navy sheet. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet .rw7024summary small{color:#224337!important}

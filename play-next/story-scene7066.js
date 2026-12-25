@@ -30,9 +30,8 @@ use('land','scale.land');use('construction','scale.project scale.ost scale.site 
 function sceneFor({id='',title='',who='',place=0,text='',phone=false,shifts=0,choice=''}={}){
  const label=String(title),words=(label+' '+String(text).slice(0,320)).toLowerCase();
  let key=exact[id];
- if(id.startsWith('love.')&&['lexi','relex'].includes(who))return {key:key||'phone',asset:'day7071-'+who+'.webp',caption:'Видеозвонок · '+(who==='lexi'?'Лекси':'Релекс')};
  if(who==='marina'&&id!=='personal632.arrival'&&id!=='life.sketch'){
-  if(phone||['love.signal','love.meet','friends.invite','friends.deadline','friends.notice'].includes(id))return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · Марина'};
+  if((phone&&!['love.values','love.trust','love.status'].includes(id))||['love.signal','love.meet','friends.invite','friends.deadline','friends.notice'].includes(id))return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · Марина'};
   if(['love.album','love.values','love.status','love.trust','love.budget','love.circle','love.future','friends.sketch','friends.gallery','friends.sorry','friends.meet'].includes(id))return {key:'date',asset:'sketch7072.webp',caption:'Разговор с Мариной'};
  }
  if(id==='guided701.sofia')return {key:'hotel',asset:'sofia7072.webp',caption:'Грейс Рица · холл'};
@@ -76,6 +75,9 @@ function sceneFor({id='',title='',who='',place=0,text='',phone=false,shifts=0,ch
   else if(/^(love|extra13|price)/.test(id))key='dinner';
  }
  if(!key)key=who==='marina'?'date':place===1?'home':place===2?(['lexi','relex'].includes(who)?'mentors':shifts?'work':'interview'):place===11?'deal':place===4?'dinner':place===3?'sea':place===6?'land':place===5?'arrival':'city';
+ if((id.startsWith('love.')||key==='dinner'||key==='date')&&['lexi','relex'].includes(who))return {key:key||'phone',asset:'day7071-'+who+'.webp',caption:'Видеозвонок · '+(who==='lexi'?'Лекси':'Релекс')};
+ if((key==='date'||key==='dinner')&&['artem','denis'].includes(who))return {key,asset:'friends7072.webp',caption:'Набережная · Артём и Денис'};
+ if((!who||id==='gen.proposal')&&key==='date'&&/самостоятельная жизнь|полная самостоятельность|ради чего сейчас/.test(words))return {key,asset:'e702-020.webp',caption:'Дома · личные планы'};
  if(key==='sea'&&/вечер|ночь|сумерк/.test(words))return {key,asset:'week7018-nightsea.webp',caption:'Набережная · вечер'};
  if(key==='road'&&/гор[ыа]|полян|горн|хребет/.test(words))return {key:'mountain',asset:themes.mountain[0],caption:themes.mountain[1]};
  const [asset,caption]=themes[key];return {key,asset,caption};

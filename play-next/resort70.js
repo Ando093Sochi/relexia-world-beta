@@ -259,14 +259,14 @@ function storytelling(rows,title,s,f){
   const source=$(stage,'[role=img]'),match=source?.style.backgroundImage.match(/^url\(["']?([^)"']+)["']?\)$/);
   if(match&&/^(?:art\/ost-overview|photos\/(?:hall|front|standard))\.webp$/.test(match[1])){const photo=node('img','p70img rw7063sceneArt');photo.src=match[1];photo.alt=source.getAttribute('aria-label')||'Объект';source.replaceWith(photo)}
   return}
- const who=f.dataset.who,place=+f.dataset.place,mentor=['lexi','relex'].includes(who)||['Лекси','Релекс'].includes(name);
+ const speakerId=({Лекси:'lexi',Релекс:'relex',Марина:'marina',Артём:'artem',Денис:'denis',Анна:'anna',Максим:'max',Кристина:'kristina',Сергей:'sergey',Давид:'david'})[name];
+ const who=speakerId||f.dataset.who,place=+f.dataset.place,mentor=['lexi','relex'].includes(who)||['Лекси','Релекс'].includes(name);
  stage.className='p70portrait rw7063stage';
  const selected=window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts,choice:body.dataset.storyChoice||''});
  const sceneKey=selected?.key||'city';
  const background=node('img','p70img rw7063sceneArt');background.src='art/'+(selected?.asset||'p70-walk.webp');background.alt=selected?.caption||'Локация разговора';stage.replaceChildren(background);
  if(['meeting','mentors','work','interview','date','phone','office','hotel','construction'].includes(sceneKey))stage.classList.add('rw7063fullArt');
  // A separate speaker badge identifies the actual actor without pasting a cutout into the scene.
- const speakerId=({Лекси:'lexi',Релекс:'relex',Марина:'marina',Артём:'artem',Денис:'denis',Анна:'anna',Максим:'max',Кристина:'kristina',Сергей:'sergey',Давид:'david'})[name];
  const nameBadge=$(body,'.q69-name'),face=speakerId&&portrait(speakerId,/неприят|обид|подв[её]л|сердит|злюсь|тревож|отказ|ссора/i.test(text));
  if(face&&nameBadge){face.classList.add('rw7066speakerAvatar');face.setAttribute('aria-hidden','true');nameBadge.classList.add('rw7066speakerBadge');nameBadge.prepend(face)}
  stage.append(div('rw7063sceneTag',selected?.caption||'Событие дня'));stage.dataset.storyScene=sceneKey;

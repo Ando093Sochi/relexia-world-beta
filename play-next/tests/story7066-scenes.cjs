@@ -25,3 +25,7 @@ const {responseLines}=require('../story-scene7066.js');
 for(const e of ev)for(const v of e.variants){variants++;const s=sceneFor({id:e.id,title:e.title,who:e.people[0],text:v.lines.join(' '),phone:e.phone});assert(fs.existsSync(path.join(root,'art',s.asset)),e.id);for(const o of v.options){answers++;assert(o.label&&o.label.trim());assert(typeof o.result==='function'||(typeof o.result==='string'&&o.result.trim()),e.id+' '+o.id);if(typeof o.result==='string'){const shown=responseLines({id:e.id,choice:o.id,result:o.result}).join('\n');if(e.id==='life.plan'){const expected={career:/предложения смен/,business:/Сергеем/,travel:/Артём.*горы/,people:/перил.*набережной/,wait:/не торопись/i};assert.match(shown,/^Релекс · /);assert.match(shown,expected[o.id]);}else assert(shown.includes(o.result),e.id+' native result');}}}
 assert.equal(ev.length,579);assert.equal(variants,775);assert.equal(answers,1583);
 console.log('PASS '+ev.length+' scenes, '+variants+' variants and '+answers+' choices have valid artwork and recorded outcomes');
+assert.equal(sceneFor({id:'price.promise',who:'artem'}).asset,'friends7072.webp');
+assert.equal(sceneFor({id:'love.album',who:'lexi'}).asset,'day7071-lexi.webp');
+assert.equal(sceneFor({id:'love.circle',who:'marina'}).asset,'sketch7072.webp');
+assert.equal(sceneFor({id:'gen.proposal',who:'marina',text:'Отношения: самостоятельная жизнь'}).asset,'e702-020.webp');

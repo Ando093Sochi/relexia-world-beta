@@ -1727,3 +1727,16 @@ html body #rw139main .r13room button{font-size:12px!important;line-height:1.25}
 
 #isle#isle#isle#isle#isle .rw708office .rw7075Office>:is(.rw704tag,.rw7091stageTag){display:none!important}
 #isle#isle#isle#isle#isle .rw7014 .rw7075DailyScene[data-aspect=legacy]{aspect-ratio:4/3!important}
+
+/* 70.76: care cards use an explicit light surface and high-contrast hierarchy. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7074care button.rw7074choice {
+ display:grid!important;grid-template-columns:1fr!important;gap:4px!important;min-height:0!important;
+ padding:10px 12px!important;margin:0!important;text-align:left!important;white-space:normal!important;
+ background:#f5fbfb!important;color:#15394a!important;border:1px solid #91b9c9!important;
+ box-shadow:0 2px 0 #b8d7e255!important;opacity:1!important;transition:none!important;
+}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7074care button.rw7074choice>strong{font-size:15px!important;line-height:1.25!important;font-weight:800!important;color:#15394a!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7074care button.rw7074choice>small{font-size:13px!important;line-height:1.3!important;font-weight:700!important;color:#176247!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7074care button.rw7074choice>span{font-size:12px!important;line-height:1.3!important;color:#3e5967!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7074care button.rw7074choice:disabled{background:#e1e9ee!important;border-color:#aabdc6!important;opacity:1!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7074care button.rw7074choice:disabled>:is(strong,small,span){color:#405560!important;opacity:1!important}

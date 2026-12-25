@@ -1551,3 +1551,8 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog[open] .p389card{background
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw708office .rw703tasks{gap:7px!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw703 .rw703speech .rw703words p{font-size:clamp(13px,3.8vw,15px)!important;line-height:1.35!important}
 @media(prefers-reduced-motion:reduce){#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw703 .rw703speech,#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw708office .rw704stage.rw706officeStage>.rw704location{animation:none!important}}
+
+/* 70.64: genuine local motion loop in the approved Artём and Denis scene. */
+#isle#isle#isle#isle .rw7063stage .rwLive7042Canvas{inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:inherit!important;z-index:1!important}
+#isle#isle#isle#isle .rw7063stage .rwLive7042Toggle{left:auto!important;right:8px!important;top:8px!important;z-index:4!important;background:#102e41e6!important;color:#fff4d8!important;border:1px solid #fff9!important;min-height:44px!important;width:44px!important}
+#isle#isle#isle#isle .rw7063stage .rw7063sceneTag{z-index:3!important}

@@ -262,6 +262,7 @@ function storytelling(rows,title,s,f){
  if(sceneKey==='lens7063'||mentor||['service','interview','date','marina'].includes(sceneKey))stage.classList.add('rw7063fullArt');
  if(sceneKey!=='lens7063'&&!mentor&&who!=='marina'){const face=portrait(who,/неприят|обид|подв[её]л|сердит|злюсь|тревож|отказ|ссора/i.test(text));if(face){const chip=div('rw7063faceCard');chip.append(face,node('span','',name||who));stage.append(chip);stage.classList.add('rw7063context')}}
  const marker=div('rw7063sceneTag',title==='Свет на капоте'?'Набережная · встреча':mentor?'Наставники':place===2||place===11?'Работа и бизнес':'Событие дня');stage.append(marker);
+ if(sceneKey==='lens7063')window.RWLive7042?.attach(background,'lens7064');
 }
 
 function decorate(rows,title,s,close){

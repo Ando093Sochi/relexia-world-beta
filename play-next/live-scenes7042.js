@@ -2,7 +2,7 @@
 'use strict';
 // Local silent motion loops, decoded by the browser (no third-party services).
 // Original image remains in-flow for layout, accessibility and a no-motion fallback.
-const available=new Set(['e702-002','e702-003','e702-005','e702-008','e702-010','live7042-maid','office7044-welcome','office7044-desk','office7045-purchase','hotel7045-manager']);
+const available=new Set(['e702-002','e702-003','e702-005','e702-008','e702-010','live7042-maid','office7044-welcome','office7044-desk','office7045-purchase','hotel7045-manager','lens7064']);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let active=null;
 function attach(img,key){

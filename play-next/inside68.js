@@ -303,24 +303,14 @@ function cinema(rows,s,{place=0,who,tag,lines=[],emotion='smile',label,photo}){
  const bubble=el('div','q69-bubble'),name=el('strong','q69-name'),text=el('div','q69-text')
  if(label)bubble.append(label)
  bubble.append(name,text);body.append(bubble)
- const speech=[...new Set(lines.filter(Boolean))].flatMap(l=>{
-  const pair=l.match(/^([^·]{1,23}) · (.+)$/s)
-  const phrase=pair?pair[2]:l
-  let parts=[],chunk=''
-  for(const sentence of (phrase.match(/[^.!?]+[.!?]+(?:\s|$)|.+$/g)||[phrase])){
-   if(chunk&&(chunk+sentence).length>115){parts.push(chunk);chunk=''}
-   chunk+=sentence
-  }
-  return [...parts,chunk].map(t=>[pair?.[1]||tag,t.trim()])
- })
- let i=0
- function speak(){const [n,t]=speech[i]||[tag,''];name.textContent=n;text.textContent=t;name.classList.toggle('q69-wide',n.length>22)}
- speak()
- if(speech.length>1){
-  const next=btn('',()=>{i=(i+1)%speech.length;speak();update()},'q69-next')
-  const update=()=>next.textContent=i<speech.length-1?'Дальше  ›':'Повторить  ↺'
-  update();bubble.append(next)
- }
+ // Keep complete context available, without fake looping “Дальше” screens.
+ const speech=[...new Set(lines.filter(Boolean))].map(l=>{const pair=l.match(/^([^·]{1,23}) · (.+)$/s);return {speaker:pair?.[1]||'',line:(pair?pair[2]:l).trim()}});
+ name.textContent=speech.find(q=>q.speaker)?.speaker||tag||'';name.classList.toggle('q69-wide',name.textContent.length>22);
+ const write=(parent,q)=>{const p=el('p','rw7063line');if(q.speaker&&q.speaker!==name.textContent)p.append(el('strong','rw7063speaker',q.speaker+': '));p.append(document.createTextNode(q.line));parent.append(p)};
+ if(speech.length<=3){speech.forEach(q=>write(text,q))}else{write(text,speech[0]);const extra=el('details','rw7063dialogMore');extra.append(el('summary','','Ещё '+(speech.length-2)+' реплики'));speech.slice(1,-1).forEach(q=>write(extra,q));text.append(extra);write(text,speech.at(-1))}
+ if(speech.length===0)text.hidden=true;
+ text.setAttribute('aria-live','polite');
+
  return body
 }
 function reply(b,idx){
@@ -329,7 +319,7 @@ function reply(b,idx){
  const meta=b.dataset.delta68
  const span=el('span','',txt)
  if(meta)span.append(el('small','',meta))
- b.replaceChildren(span,el('b','','›'))
+ b.replaceChildren(el('span','rw7063index',String(idx+1)),span,el('b','','›'))
  return b
 }
 function chat(rows,M,s,e){

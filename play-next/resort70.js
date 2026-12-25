@@ -230,30 +230,16 @@ function storytelling(rows,title,s,f){
  const body=$(f,'.q69-body'),stage=$(f,'.u-stage'),m=model(s)
  const text=$(body,'.q69-text')?.textContent||'',name=$(body,'.q69-name')?.textContent
  const buttons=list(f,'.q69-choice')
- const club=title==='Бизнес',open=title==='Мои дела'||!!$(f,'.q69-pair')||/^Задание №/.test(title)&&!f.dataset.who&&!body.dataset.foundation&&text.length<96&&buttons.length<=4
+ const club=title==='Бизнес'
  const offer=stage.classList.contains('q69-photo')
  f.className+=' p70story'
- // Mentor dialogue takes precedence over the generic interview and player overlays.
- if(!offer&&!club&&(['lexi','relex'].includes(f.dataset.who)||['Лекси','Релекс'].includes(name))){
-  const pair=art('mentors')
-  pair.alt='Релекс и Лекси в холле «Грейс Рицы»'
-  pair.style.objectPosition='50% 0%'
-  stage.className='p70portrait'
-  stage.replaceChildren(pair)
-  buttons.forEach((b,i)=>b.prepend(icon(i?'day':'personal')))
-  return
- }
- if(club||open&&!offer){
+ // The old cinematic crop stretched square avatar atlases behind the speech panel.
+ // All regular conversations now use a compact, complete composition, never a pasted hero silhouette.
+ if(!offer&&club){
   const rail=div('p70rail')
   f.classList.add('p70screen',club?'p70business':'p70start')
-  if(club){
-   const key=m.late&&m.suit===7&&!m.female?'office':m.female?'bank':Story69.business(s)?'proposal':'interview'
-   const view=div('p70biz');view.append(art(key))
-   stage.replaceWith(view)
-  }else{
-   stage.remove()
-   landscape(f,s,m,/ваканс|смену/i.test(text)&&!!s.foundation?.done?.['life.arrival']?'shift':'arrival')
-  }
+  const key=m.late&&m.suit===7&&!m.female?'office':m.female?'bank':Story69.business(s)?'proposal':'interview'
+  const view=div('p70biz');view.append(art(key));stage.replaceWith(view)
   const bubble=$(f,'.q69-bubble')
   if($(f,'.q69-pair'))$(bubble,'.q69-name').textContent='Новая жизнь'
   f.prepend(bubble)
@@ -267,36 +253,17 @@ function storytelling(rows,title,s,f){
   f.after(body)
   return
  }
- if(offer){f.classList.add('p70deal');return}
- let who=f.dataset.who,place=+f.dataset.place,photo
- const success=/Спасибо|[Оо]бменяемся|[Нн]ашёлся/.test(text)
- const meet=who==='marina'&&/телефон|[Нн]ашёлся|Понимаю\. По/.test(text)
- const festival=place===3&&body.dataset.dailyLife
- const guest=portrait(who,/неприят|обид|подв[её]л|сердит|злюсь|тревож|отказ|ссора/i.test(text))
- if(guest&&who!=='marina'&&!festival)photo=guest
- else if(meet||festival){
-  const pane=div('p70two'),im=art('talk')
-  im.style.left=success?'-100%':'0';im.style.top=festival?'-100%':'0'
-  pane.append(im);photo=pane
-  if(m.female||m.index!==0)pane.classList.add('p70reverse')
- }else if(who==='marina')photo=art(m.female?'marina':m.late?'evening':m.index===0?'marina':'date')
- else if(who==='adler')photo=art('friends')
- else if(place===1)photo=art('flat')
- else if(place===2)photo=art(m.shifts?'service':'interview')
- else if(place===11)photo=art('deal')
- else if(place===4)photo=art('dinner')
- else if(place===3)photo=art('friends')
- else photo=art(place===6?'garden':'bank')
- stage.replaceChildren(photo)
- stage.className='p70portrait'
- if(photo.tagName==='IMG'&&['marina'].indexOf(who)<0){
-  photo.classList.add('p70soft')
-  if(!m.female&&place===2)stage.replaceChildren(art(m.shifts?'service':'interview'))
-  else if(!who&&m.idx===5&&!m.female)stage.replaceChildren(art('walk'))
-  else stage.append(figure(m,m.idx,true))
- }
- buttons.forEach((b,i)=>b.prepend(icon(i?'day':'personal')))
+ f.classList.add('rw7063cinema');
+ if(offer){f.classList.add('p70deal');stage.classList.add('rw7063stage');return}
+ const who=f.dataset.who,place=+f.dataset.place,mentor=['lexi','relex'].includes(who)||['Лекси','Релекс'].includes(name);
+ stage.className='p70portrait rw7063stage';
+ const sceneKey=title==='Свет на капоте'?'lens7063':mentor?'mentors':who==='marina'?(place===4?'date':'marina'):place===1?'flat':place===2?(m.shifts?'service':'interview'):place===11?'deal':place===4?'dinner':place===3?'friends':place===6?'garden':place===5?'arrival':'walk';
+ const background=art(sceneKey,'rw7063sceneArt');background.alt=title==='Свет на капоте'?'Артём с камерой и Денис у автомобиля на набережной':mentor?'Лекси и Релекс':'Локация разговора';stage.replaceChildren(background);
+ if(sceneKey==='lens7063'||mentor||['service','interview','date','marina'].includes(sceneKey))stage.classList.add('rw7063fullArt');
+ if(sceneKey!=='lens7063'&&!mentor&&who!=='marina'){const face=portrait(who,/неприят|обид|подв[её]л|сердит|злюсь|тревож|отказ|ссора/i.test(text));if(face){const chip=div('rw7063faceCard');chip.append(face,node('span','',name||who));stage.append(chip);stage.classList.add('rw7063context')}}
+ const marker=div('rw7063sceneTag',title==='Свет на капоте'?'Набережная · встреча':mentor?'Наставники':place===2||place===11?'Работа и бизнес':'Событие дня');stage.append(marker);
 }
+
 function decorate(rows,title,s,close){
  const sheet=rows.closest('.sheet'),root=sheet.parentElement
  root.classList.add('p70')

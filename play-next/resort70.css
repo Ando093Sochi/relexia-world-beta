@@ -1340,3 +1340,25 @@ html body #rw330dialog#rw330dialog .arrival .paths button:first-child{color:#151
 #isle .rw7048InterviewResult small{font-size:12px}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7048Entry{background:#1d5148!important;color:#ecffe9!important;border-color:#8ecdb0!important;min-height:46px!important}
 #isle .rw7048InterviewBtn:disabled{opacity:.6}
+
+/* 70.54: make the case, not its dashboard, occupy the phone screen. */
+#isle .rw7054CaseClock{padding:7px 10px;gap:5px 8px;align-items:center}
+#isle .rw7054CaseClock .rw7050Progress{height:4px}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7054CaseClock .rw7047Stamp strong{font-size:24px!important}
+#isle .rw7054CaseClock .rw7047Stats{gap:2px}
+#isle .rw7054CaseClock .rw7054Queue{min-height:44px!important;min-width:108px;padding:5px 9px!important;margin:0!important}
+#isle .rw7054CaseClock .rw7047Stats small{text-align:right}
+#isle .rw7014[data-work-case] .rw7047CaseTime{gap:6px;padding:6px 8px;margin:2px 0}
+#isle .rw7014[data-work-case] .rw7047CaseTime b{white-space:nowrap;font-size:13px}
+#isle .rw7014[data-work-case] .rw7047CaseTime small{font-size:11px}
+#isle .rw7014[data-work-case] .rw7054TwoFacts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#isle .rw7014[data-work-case] .rw7054TwoFacts .rw70162fact{grid-template-columns:minmax(0,1fr);gap:2px}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .rw7014[data-work-case] .rw7054TwoFacts .rw70162fact dd{text-align:left}
+@media(max-width:430px){
+ #isle .rw7014[data-work-case] .rw70162case{padding:8px;gap:5px}
+ #isle .rw7014[data-work-case] .rw70162caseHead:not(.rw7045ManagerHead){grid-template-columns:clamp(80px,24vw,102px) minmax(0,1fr);gap:8px}
+ #isle .rw7014[data-work-case] .rw7091body{gap:6px}
+ #isle .rw7014[data-work-case] .rw70162prompt{margin:0!important;padding:0!important}
+ #isle .rw7014[data-work-case] .rw7043careerHint{padding:0!important}
+ #isle .rw7014[data-work-case] .rw7029confirm:not(:disabled){position:sticky;bottom:0;z-index:2;box-shadow:0 -4px 14px #071b2b99!important}
+}

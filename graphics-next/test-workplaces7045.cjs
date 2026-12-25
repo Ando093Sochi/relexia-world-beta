@@ -15,7 +15,7 @@ const accepted=rooms.map(r=>M.step(s,{t:'office706',kind:'action',day:s.day,choi
 const purchaseModel=M.purchase709View; s.route701.purchase709={phase:'plan',trace:[],paid:0,feedback:'',mistakes:0};
 const purchase=purchaseModel(s);s.route701.purchase709={phase:'receiving',trace:['select:linen:b','select:amenity:b','select:clean:b','defer:decor','order'],paid:0,feedback:'',mistakes:0};const receiving=purchaseModel(s);
 const extract=(x,next)=>html.slice(html.indexOf('function '+x+'('),html.indexOf('function '+next+'('));
-const code=[extract('guide706Office','guide708Marketing'),extract('guide709Purchase','guide7010Accounts'),extract('career7029ChoiceOrder','openCareer7014'),extract('guide7014Career','guide7017Life')].join('\n');
+const code=[extract('activeResume7057','storyHint'),extract('guide706Office','guide708Marketing'),extract('guide709Purchase','guide7010Accounts'),extract('career7029ChoiceOrder','openCareer7014'),extract('guide7014Career','guide7017Life')].join('\n');
 
 class E{
 constructor(t,c=''){this.tagName=t;this.cls=new Set(c.split(/\s+/).filter(Boolean));this.children=[];this.dataset={};this.style={setProperty(){}};this.attrs={};this._text='';this.disabled=false;this.hidden=false;this.classList={add:(...c)=>c.forEach(x=>this.cls.add(x)),toggle:(c,b)=>b?this.cls.add(c):this.cls.delete(c),contains:c=>this.cls.has(c)}}

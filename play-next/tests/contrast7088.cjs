@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const f=require('../contrast7088.js');
+const p=f.parse;
+const reportFg=p('rgb(255, 250, 236)'),reportBg=p('rgb(244, 250, 251)');
+assert(f.ratio(reportFg,reportBg)<1.1,'reproduced white on white');
+assert(f.ratio(f.choose(reportFg,[reportBg]),reportBg)>=4.5);
+const contacts=p('rgb(233, 247, 251)');assert(f.ratio(f.choose(reportFg,[contacts]),contacts)>=4.5);
+const dark=p('#18384b');assert.equal(f.choose(reportFg,[dark]),null,'preserve already readable light text');
+assert.equal(f.choose(p('#174459'),[reportBg]),null,'preserve existing readable dark text');
+assert(f.ratio(f.choose(p('#174459'),[dark]),dark)>=4.5);
+assert.deepEqual(p('rgba(10, 20, 30, 0.4)'),[10,20,30,.4]);assert.deepEqual(p('rgb(10 20 30 / 40%)'),[10,20,30,.4]);
+assert.deepEqual(f.blend(p('rgba(255,255,255,.5)'),p('#000000')).map(Math.round),[128,128,128,1]);
+const pale=p('#e9f7fb'),white=p('#fff');assert(f.choose(white,[pale,reportBg]));
+const black=p('#000');assert.equal(f.choose(white,[black,white]),null,'do not guess contrasting color for uncovered photos');
+assert.equal(f.choose(p('rgba(0,0,0,0)'),[white]),null,'intentional transparent text is excluded');
+console.log('PASS screenshot 1.01:1, pale contacts, both themes, gradients, transparent overlays and preserved valid colors');

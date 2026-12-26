@@ -1,0 +1,80 @@
+/* Compact fitting room and independent shop cards. Scope to the shop only. */
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090{
+ --ink:#15394a;--muted:#456171;--metal:#f0c46c;display:grid;gap:12px;padding:10px 10px 24px!important;
+ width:100%;min-width:0;background:#f0f7f8!important;color:#15394a!important;box-sizing:border-box;font:600 13px/1.26 system-ui,sans-serif;
+}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 button{appearance:none;min-height:44px!important;height:auto!important;line-height:1.2!important;text-shadow:none!important;border-radius:12px!important;font:700 12px/1.2 system-ui,sans-serif!important;padding:8px!important;margin:0!important;box-shadow:none!important;touch-action:manipulation}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#0b283b;color:#ffe4a0;border-radius:12px}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090brand{display:grid;gap:3px}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090brand small{font-size:9px!important;color:#d9bd80!important;letter-spacing:.08em}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090brand strong{font-size:17px!important;color:#fff4d6!important;letter-spacing:.03em}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090balance{color:#ffe0a0!important;font-size:12px;font-weight:800;text-align:right}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090fitting{display:grid;grid-template-columns: minmax(0,1.05fr) minmax(0,1fr);gap:8px;align-items:stretch}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090avatar{position:relative;min-height:245px;height:clamp(245px,35dvh,335px);overflow:hidden;background:linear-gradient(165deg,#fbf2de,#dfdac9);border-radius:14px;border:1px solid #c5d5d9;}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090avatar canvas{display:block;width:100%!important;height:100%!important;max-height:none!important;margin:0!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090badge{position:absolute;top:7px;left:8px;padding:4px 7px;border-radius:8px;background:#18384b;color:#fff3d4!important;font-size:9px;letter-spacing:.04em;z-index:2}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090detail{display:flex;flex-direction:column;justify-content:center;gap:5px;border:1px solid #c6d9df;background:#fff!important;padding:8px;border-radius:14px;color:#15394a!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090pic{background:linear-gradient(150deg,#fff,#e7eef0);border-radius:10px;overflow:hidden;width:100%;height:86px;display:grid;place-items:center}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090pic svg{display:block;width:100%;height:100%;max-width:145px;max-height:100%}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090detail .w7090pic{height:94px}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090label,#isle#isle#isle#isle#isle#isle#isle#isle .w7090reason{color:#456171!important;font-size:11px!important;line-height:1.18}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090itemname{font-size:16px!important;color:#15394a!important;line-height:1.12}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090price{font-size:16px!important;font-weight:900;color:#11604a!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090buy{background:linear-gradient(180deg,#ffe6a5,#edb957)!important;color:#132b38!important;border:1px solid #d5ab52!important;font-weight:900!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090buy:disabled{background:#e2ebed!important;color:#46616c!important;opacity:1!important;border-color:#c7d7da!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090quiet{background:#e3eff2!important;color:#15394a!important;border:1px solid #b6cfd8!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090tab{color:#183d4e!important;background:#fff!important;border:1px solid #b8d0d9!important;padding:6px 3px!important;font-size:11px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090tab[aria-pressed=true]{color:#fff3d3!important;background:#123d51!important;border:1px solid #b59c64!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090filter{display:flex;align-items:center;gap:5px}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090count{color:#123d51!important;flex:1;font-size:13px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090filter button{min-height:38px!important;background:#e6f0f2!important;color:#15394a!important;border:1px solid #bfd4dc!important;padding:5px 7px!important;font-size:11px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090filter button[aria-pressed=true]{background:#e9c779!important;color:#173545!important;border-color:#be9b52!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090card{text-align:left!important;display:grid!important;grid-template-rows:86px auto 1fr auto;gap:4px;background:white!important;color:#163c50!important;border:1px solid #c5d8de!important;min-height:150px!important;align-content:start}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090card[aria-pressed=true]{border:2px solid #c39b47!important;background:#fff8e9!important;padding:7px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090card strong{font-size:13px!important;color:#163c50!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090cardprice{font-size:13px;font-weight:800;color:#12654d!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090empty{grid-column:1/-1;color:#456171!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090notice{font-size:11px!important;color:#476374!important;line-height:1.25;margin:0!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#isle#isle#isle#isle#isle#isle#isle#isle .p70actor.w7090profile{width:53%;mask-image:none;overflow:hidden}
+#isle#isle#isle#isle#isle#isle#isle#isle .p70actor.w7090profile canvas{display:block;width:100%!important;height:100%!important;max-height:none!important}
+/* Fit the whole shop in the phone: the product grid itself scrolls, so trying
+   on a watch at the bottom never hides the avatar or the purchase button. */
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090{
+ height:calc(var(--room) - 12px)!important;min-height:450px!important;display:grid!important;
+ grid-template-rows:auto minmax(0,clamp(170px,25dvh,214px)) auto auto minmax(105px,1fr) auto;
+ gap:6px;padding:8px!important;overflow:hidden!important;
+}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090bar{padding:5px 8px;min-height:42px}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090brand strong{font-size:15px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090avatar{height:100%!important;min-height:0!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090detail{height:100%;padding:5px;gap:3px;justify-content:center;overflow:auto}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090detail .w7090pic{height:clamp(38px,6.6dvh,58px);flex-shrink:0}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090itemname{font-size:14px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090price{font-size:13px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090buy{min-height:39px!important;padding:5px 3px!important;font-size:11px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090remove{min-height:30px!important;padding:3px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090tabs{gap:4px}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090tab{min-height:39px!important;text-align:center!important;justify-content:center!important;align-items:center!important;padding:3px 1px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090filter{display:grid!important;grid-template-columns:minmax(0,1fr) max-content max-content!important;gap:4px;align-items:center}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090filter button{width:auto!important;min-width:0!important;min-height:34px!important;max-width:none!important;margin:0!important;text-align:center!important;padding:5px 7px!important;color:#16394b!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090count{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px!important;overflow-wrap:normal}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090grid{min-height:0;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y!important;align-content:start;scrollbar-width:thin;padding:1px 2px 6px}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090card{grid-template-rows:55px auto auto auto;gap:3px;min-height:123px!important;padding:5px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090card[aria-pressed=true]{padding:4px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090grid .w7090pic{height:55px}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090card strong{font-size:12px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090notice{font-size:10px!important;text-align:center}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090footer{grid-column:1/-1}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090{position:relative}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090zoom{position:relative;display:block!important;flex-shrink:0;min-height:0!important;border:none!important;background:transparent!important;padding:0!important;overflow:hidden!important;width:100%!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090magnify{position:absolute;right:4px;bottom:3px;background:#11384b;color:#fff4d7!important;border-radius:6px;padding:3px 4px;font-size:12px;line-height:1}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090loupe{position:absolute;inset:8px;z-index:10;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;background:#fff!important;border:2px solid #c7a55c;border-radius:14px;padding:15px;box-shadow:0 12px 30px #102f4555}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090loupe .w7090pic{height:clamp(150px,33dvh,270px);width:100%;max-width:320px}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090loupe .w7090pic svg{max-width:100%;height:100%}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090loupe .w7090quiet{width:100%}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090profileBackdrop{background:linear-gradient(150deg,#d9e8e7,#b6c8c8 64%,#5f8590)!important}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090profile canvas{background:transparent!important}

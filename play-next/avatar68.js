@@ -62,12 +62,12 @@ function pen(g){
  return {g,path,line,light,oval,ramp,local,inside}
 }
 function palette(a){
- const skin=skinTones[a.skin],hair=hairTones[a.hair],shoe=shoeTones[a.shoe]
+ const skin=a.wardrobeFace7090?'#dca482':skinTones[a.skin],hair=hairTones[a.hair],shoe=a.shoeColor||shoeTones[a.shoe]
  const female=!!a.sex
  const top=a.topColor||(a.jacket?'#29798b':a.dress?'#e0435e':null)||['#e9dfed','#ff7047','#1b365f','#303555'][a.outfit]
  const pants=a.pantsColor||['#365987','#1d727f','#1d2948','#323555'][a.outfit]
  return {skin,hair,shoe,top,pants,female,blush:['#e77b62','#df6045','#cc5943','#ab5143','#ad5350'][a.skin],
-  shade:['#f5a078','#e58355','#aa5538','#733b32','#4e2930'][a.skin],hairDark:tint(hair,-.47),
+  shade:a.wardrobeFace7090?'#aa7053':['#f5a078','#e58355','#aa5538','#733b32','#4e2930'][a.skin],hairDark:tint(hair,-.47),
   shine:tint(hair,.24),topShade:tint(top,-.28),pantsShade:tint(pants,-.38)}
 }
 function hairBack(p,a,col){
@@ -244,11 +244,13 @@ function head(p,a,col,b,m){
 
 function footwear(p,a,col){
  const {path,light,line,ramp,oval}=p
- const formal=a.outfit===3&&!a.shoe,shoe=formal?'#5c3940':col.shoe
+ const formal=a.wardrobe7090?a.shoeStyle==='loafer':a.outfit===3&&!a.shoe,shoe=a.wardrobe7090?col.shoe:formal?'#5c3940':col.shoe
  path('M-14-17Q-7-10 9-17Q17-17 20-9C28-7 38-5 37 6Q35 11-2 10L-15 9Q-19 0-14-17Z',ramp(1,-16,11,8,tint(shoe,.2),shoe,tint(shoe,-.17)))
- path('M-16 2Q5 6 36 2Q39 5 36 10Q23 14-16 10Z',formal?'#372636':'#fff4dc',INK,2.1)
- if(!formal){
-  light('M-14-11L-3-7L10-10L-3 0L-14-4Z',a.outfit===2?'#22e2c1':col.top)
+ path('M-16 2Q5 6 36 2Q39 5 36 10Q23 14-16 10Z',a.wardrobe7090?a.shoeAccent:formal?'#372636':'#fff4dc',INK,2.1)
+ if(a.wardrobe7090&&a.shoeStyle==='boot')path('M-15-17V-27H13L17-9Z',shoe,INK,2);
+ if(a.wardrobe7090&&a.shoeStyle==='sandal')line('M-10-10L4 3M5-13L18 2',a.shoeAccent,4);
+ else if(!formal){
+  light('M-14-11L-3-7L10-10L-3 0L-14-4Z',a.wardrobe7090?a.shoeAccent:a.outfit===2?'#22e2c1':col.top)
   line('M6-9L14-13M10-6L18-10M15-4L21-7',tint(shoe,-.52),1.9)
   oval(-8,-8,2,2,'#ffb341')
  }
@@ -258,7 +260,7 @@ function legs(p,a,col,b,m){
  const {path,line,light,local,ramp,inside}=p
  const {hip:h,thigh:t,calf:k,leg,fit}=b
  const {pants,pantsShade,skin,shade}=col
- const sport=a.outfit===2,shorts=a.outfit===1||a.shorts
+ const sport=a.wardrobe7090?a.legsStyle==='track':a.outfit===2,shorts=a.wardrobe7090?a.legsStyle==='shorts':a.outfit===1||a.shorts
  const ankle=410+leg,knee=335+leg*.46
  const x=h*.54+7+fit*3,z=x*.89
  // Continuous pelvic yoke prevents seams when the legs articulate.
@@ -273,7 +275,7 @@ function legs(p,a,col,b,m){
   inside(cloth,()=>{
    light(`M0 248L${h+6} 248L${h} 265Q${z} 255 ${z-t*.58} 276L${z} ${knee-4}L${z-8} ${knee+6}L${z+5} ${knee+2}Q${foot-6} ${knee+6} ${foot-3} ${bottom+3}H-5Z`,shorts?shade:pantsShade)
    if(!shorts){
-    line(`M${h-5} 265Q${z+t} 289 ${z+k-4} ${knee}L${foot+k-4} ${bottom}`,sport?'#38cfbf':'#ffffff53',sport?3.5:1.55)
+    line(`M${h-5} 265Q${z+t} 289 ${z+k-4} ${knee}L${foot+k-4} ${bottom}`,sport?(a.legsAccent||'#38cfbf'):'#ffffff53',sport?3.5:1.55)
     line(`M${z+3} ${knee-2}l-9-5M${foot-9} ${bottom-13}l14 5`,pantsShade)
     light(`M${z+3} 279Q${z+12} 276 ${z+10} 287L${z+5} ${knee-5}Z`,'#ffffff14')
    }
@@ -300,16 +302,20 @@ function hand(p,a,col,wave){
   light('M-9 2Q-8 14 0 20L8 20Q0 26-6 19Z',shade)
   line('M-8 12L-7 7M-3 21L-4 15M4 23L3 15M10 19L9 14',SEAM,1.45)
  }
- if(a.watch&&p.g.getTransform().a>0){
+ if(a.wardrobe7090&&a.watchItem&&p.g.getTransform().a>0){
+  const w=a.watchItem;path('M-10-10H10L10-2L-10-2Z',w.color,INK,1);
+  if(['digital','square','rugged'].includes(w.shape)){path('M-6-12H7V0H-6Z',w.accent,w.color,2);line('M-3-7H4M-3-4H3','#24353b',1.3)}else{oval(1,-6,6.6,6.6,w.accent,w.color,2);line('M1-10V-6L4-4','#fff0c7',1.4)}
+ }else if(a.watch&&p.g.getTransform().a>0){
   path('M-10-10H10L10-3L-10-2Z',INK)
   oval(2,-7,6,6,'#ffd262',INK,1.7);line('M2-10V-7L5-6',INK,1.2)
  }
+ if(a.braceletItem&&p.g.getTransform().a<0){const j=a.braceletItem;path('M-10-8H10V-3H-10Z',j.color,INK,1.2);line('M-8-6H8',j.accent,1.5)}
 }
 function arm(p,a,col,b,m,s,front=false){
  const {path,line,local,ramp,light,inside}=p
  const {arm:r,shoulder,fit,belly,fat}=b
  const {skin,shade,top,topShade}=col
- const long=a.outfit===2||a.outfit===3||a.jacket
+ const long=a.wardrobe7090?!['tee','polo','linen'].includes(a.topStyle):a.outfit===2||a.outfit===3||a.jacket
  const waving=s===1&&m.wave>0
  const bend=waving?m.wave:0
  const sleeve=long?top:skin,shadow=long?topShade:shade
@@ -335,7 +341,7 @@ function arm(p,a,col,b,m,s,front=false){
   const l=r+4
   path(`M${-l} -12Q${l-3} -26 ${l-1} 2L${l+1} 22Q2 28 ${-l} 24Z`,ramp(-l,22,l,-7,topShade,top,tint(top,.16)))
   if(!long)line(`M${-l} 18Q0 21 ${l} 17`,a.outfit===1?'#fff2c9':tint(top,-.32),2.1)
-  if(a.outfit===2)line(`M6-13Q${l-6} -9 ${l-5} 20M${r-4} 26L${width-3} 49`,'#37d6c6',3)
+  if(a.outfit===2)line(`M6-13Q${l-6} -9 ${l-5} 20M${r-4} 26L${width-3} 49`,a.topAccent||'#37d6c6',3)
  })
 }
 
@@ -369,18 +375,20 @@ function shirt(p,a,col,b,m){
    line(`M0 221L3 ${hem+12}`,INK)
    for(const y of [216,232])oval(3,y,2.3,2.3,'#e4b571',INK,1.4)
   }else if(a.shirt){
-   path('M-26 128L0 145L-14 158L-34 134Z','#fffdf8',topShade,1.8);
-   path('M26 128L0 145L14 158L34 134Z','#fffdf8',topShade,1.8);
+   path('M-26 128L0 145L-14 158L-34 134Z',a.wardrobe7090?tint(top,.12):'#fffdf8',topShade,1.8);
+   path('M26 128L0 145L14 158L34 134Z',a.wardrobe7090?tint(top,.12):'#fffdf8',topShade,1.8);
    line('M0 146V'+(hem+2),topShade,2.1);
    for(const y of [159,181,203,225,247])if(y<hem)oval(2,y,2,2,'#e1ddc8',topShade,1);
+  }else if(a.wardrobe7090&&a.polo){
+   path('M-24 128L0 147L-15 157L-28 132Z',topShade,INK,1.6);path('M24 128L0 147L15 157L28 132Z',topShade,INK,1.6);line('M0 148V177',topShade,2);for(let y of [159,171])oval(2,y,2,2,a.topAccent,topShade,1);
   }else if(a.jacket){
-   light('M-112 177L1 200L112 177L112 214H-112Z','#ffba43')
+   if(!a.wardrobe7090)light('M-112 177L1 200L112 177L112 214H-112Z','#ffba43')
    path('M-27 128L0 166L27 128L21 123L0 138L-22 123Z',topShade)
    line('M0 166V252M-30 230L-16 216M30 230L16 216',INK,2.4)
    line('M-11 149L-14 177M11 149L14 177','#fff4d2',2.4)
   }else if(sport){
-   light(`M${-c-7} 149L0 177L${c+6} 149V176L0 197L${-c-5} 174Z`,'#21caba')
-   line(`M${-c} 169L0 193L${c} 169`,'#def5e9',2.8)
+   light(`M${-c-7} 149L0 177L${c+6} 149V176L0 197L${-c-5} 174Z`,a.wardrobe7090?tint(top,.06):'#21caba')
+   line(`M${-c} 169L0 193L${c} 169`,a.topAccent||'#def5e9',2.8)
    line(`M0 143V${hem+4}`,INK,4);line('M0 150V169','#f7eee2',2)
    line(`M${-end+10} 212l14 12M${end-10} 212l-14 12`,INK,2.6)
   }else if(beach){
@@ -391,7 +399,8 @@ function shirt(p,a,col,b,m){
   }else{
    // Embroidered sunset over a wave.
    if(a.topColor) {
-    if(a.glasses)for(const y of [187,196,205])line('M-65 '+y+'Q0 '+(y+6)+' 65 '+y,'#ffc4df',3)
+    if(a.wardrobe7090){if(a.topStyle==='tee')line('M-22 146Q0 161 22 146',topShade,1.5)}
+    else if(a.glasses)for(const y of [187,196,205])line('M-65 '+y+'Q0 '+(y+6)+' 65 '+y,'#ffc4df',3)
     else path('M7 162H31V179L20 185L7 179Z',topShade,INK,1.4)
    }else local(c*.5,168,0,.91,.91,()=>{
     oval(0,0,10,10,'#f9eee0',topShade,1.5)
@@ -410,6 +419,7 @@ function shirt(p,a,col,b,m){
   if(beach||formal)for(const k of [-1,1])local(0,0,0,k,1,()=>{
    path(`M${n+1} 124L${n+11} 135L${n+4} 155L0 145Z`,formal?'#fffaf3':tint(top,.23),INK,1.9)
   })
+  if(a.chainItem){const j=a.chainItem;line(`M${-n-3} 131Q0 177 ${n+3} 131`,j.color,j.shape==='thick'?4:2.6);line(`M${-n-3} 131Q0 177 ${n+3} 131`,j.accent,.8)}
   if(a.extra===3){
    line(`M${-n-3} 131Q0 178 ${n+3} 131`,'#79522e',4)
    line(`M${-n-3} 131Q0 178 ${n+3} 131`,'#ffde72',2.4)
@@ -444,6 +454,19 @@ function motion(time,action,still,phase){
 // by appearance, never by animation frame or time.
 const art69={},cache69=new Map()
 function face69(p,a,col,b,m){
+ const young=a.wardrobeFace7090&&art69['wardrobe7090-face'];
+ if(young){
+  p.g.save();p.g.translate(0,20);p.g.scale(.85,.85);
+  const {path,line,oval}=p;
+  p.g.drawImage(young,-59,10,118,118);
+  const lens=a.glassesItem;if(lens){const c=lens.color,f=lens.accent;for(const [x,y,rx] of [[10,62,12],[31,60,10]]){if(lens.shape==='round'||lens.shape==='aviator')oval(x,y,rx,8,f+'b5',c,1.6);else path(`M${x-rx} ${y-7}h${rx*2}v12q-10 5-${rx*2} 0Z`,f+'b5',c,1.6)}line('M19 58Q22 54 25 57M-2 57L-20 53',c,1.7)}
+  const hat=a.headItem;if(hat){const c=hat.color;
+    if(hat.shape==='beanie'){path('M-43 45Q-52 10-19 1Q18-7 35 27L35 44Z',c,INK,1.7);path('M-43 38Q-9 24 35 33V43Q-7 39-43 48Z',tint(c,.12),INK,1.5)}
+    else if(hat.shape==='bucket'||hat.shape==='fedora'){path('M-33 42L-31 13Q-5 0 25 12L35 39Z',c,INK,1.7);path('M-50 38Q-7 27 42 37L53 45Q10 51-50 48Z',c,INK,1.5)}
+    else{path('M-42 44Q-43 11-11 5Q25 1 36 31L35 42Z',c,INK,1.7);path('M-43 40Q-2 27 38 32Q65 33 53 43Q38 48-43 47Z',tint(c,.12),INK,1.4);line('M-10 7Q5 16 6 31',hat.accent,1.2)}
+  }
+  p.g.restore();return;
+ }
  const guest=a.who!=null,local=a.local!=null
  const style=a.style||0,act=!!a.sex?style===3:style===0&&a.beard!==0
  const key=local?'locals69':guest?(m.sad||m.angry||m.tired?'concern69':'faces69'):act?'moods69':'hair69'
@@ -544,7 +567,7 @@ function load(key){
   if(/^https?:$/.test(location.protocol))img.crossOrigin='anonymous'
   img.onload=()=>{art69[key]=img;resolve(img)}
   img.onerror=()=>{images.delete(key);resolve(null)}
-  img.src='art/'+key+(key.endsWith('69')?'.webp':'682.webp')
+  img.src='art/'+key+(key==='wardrobe7090-face'||key.endsWith('69')?'.webp':'682.webp')
  }))
  return images.get(key)
 }
@@ -597,15 +620,17 @@ function paint(c,a,view,images){
  if(!w||!h)return
  const d=clamp(window.devicePixelRatio,1.6,2.15)
  c.width=Math.round(w*d);c.height=Math.round(h*d)
- const g=c.getContext('2d',{alpha:false})
+ const g=c.getContext('2d',{alpha:!!view.transparent})
  g.scale(c.width/w,c.height/h)
  const p=pen(g),still=matchMedia('(prefers-reduced-motion: reduce)').matches
  const mini=['outfit','car','home','thumb','portrait'].includes(mode)
  const staticLayer=document.createElement('canvas')
  staticLayer.width=c.width;staticLayer.height=c.height
- const back=staticLayer.getContext('2d',{alpha:false})
+ const back=staticLayer.getContext('2d',{alpha:!!view.transparent})
  back.scale(c.width/w,c.height/h);back.imageSmoothingQuality='high'
- if(mode==='thumb'||mode==='portrait'){
+ if(mode==='wardrobe7090'){
+  if(!view.transparent){back.fillStyle=pen(back).ramp(0,0,w,h,'#f8f2e5','#dce7e5');back.fillRect(0,0,w,h);back.fillStyle='#b9cac866';back.fillRect(0,h*.91,w,h*.09);back.strokeStyle='#ffffff65';back.lineWidth=1;for(let i=1;i<4;i++){back.beginPath();back.moveTo(w*i/4,0);back.lineTo(w*i/4,h*.91);back.stroke()}}
+ }else if(mode==='thumb'||mode==='portrait'){
   back.fillStyle=pen(back).ramp(0,0,0,h,'#95e0dc','#fff1d2');back.fillRect(0,0,w,h)
  }else if(view.place!=null&&art69.scenes69)scenery(back,view.place>=6&&art69.places69||art69.scenes69,view.place%6,w,h)
  else setting(pen(back),w,h,images[0],view.mountain&&!home?3:home,mode==='studio')
@@ -631,7 +656,7 @@ function paint(c,a,view,images){
  const start=performance.now()
  function draw(now){
   const sec=(now-start)*.001
-  g.drawImage(staticLayer,0,0,w,h)
+  if(view.transparent)g.clearRect(0,0,w,h);g.drawImage(staticLayer,0,0,w,h)
   if(mode==='cinema'){
    const k=Math.min(h/239,w/(partner?303:187)),top=Math.max(h*.116,h-k*236)
    figure(p,a,w*(partner?.256:.48),top+(433+b.leg)*k,k,sec,emotion==='joy'?emotion:sec%6>4.5?'talk':emotion,still)
@@ -674,7 +699,7 @@ function show(zone,a,pal,zoom=false,options={}){
  delete c.dataset.missing
  jobs.set(c,task)
  const mini=['thumb','portrait'].includes(view.mode)
- const sources=Promise.all([mini?null:load(view.atlas||(view.mountain&&!view.home?'interior':'riviera')),view.car?load('motors'):null,load('moods69'),load('hair69'),partnerArt(a.local!=null?{partner:a}:view),view.place!=null?load('scenes69'):null,view.place>=6?load('places69'):null,view.partner||a.who?load('concern69'):null])
+ const sources=Promise.all([mini?null:load(view.atlas||(view.mountain&&!view.home?'interior':'riviera')),view.car?load('motors'):null,load('moods69'),load('hair69'),partnerArt(a.local!=null?{partner:a}:view),view.place!=null?load('scenes69'):null,view.place>=6?load('places69'):null,view.partner||a.who?load('concern69'):null,a.wardrobeFace7090?load('wardrobe7090-face'):null])
  const render=()=>{
   cancelAnimationFrame(task.frame)
   task.frame=requestAnimationFrame(async()=>{

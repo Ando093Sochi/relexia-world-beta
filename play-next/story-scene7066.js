@@ -302,7 +302,7 @@ const starterMornings7089=Object.freeze([
  {asset:'care7074-sleep.webp',clip:'care7074-sleep',caption:'Утро · новый день',who:null,place:1,starterOnly:true,line:'Сутки закончились. Теперь можешь продолжить.'}
 ]);
 function morningFor(s,phase='receipt'){
- const starter=(s.life349?.outfit||'basic')==='basic';
+ const eq=s.life349?.wardrobe7090?.equipped;const starter=(s.life349?.outfit||'basic')==='basic'&&(!eq||eq.top==='top-starter'&&eq.legs==='legs-starter'&&eq.shoes==='shoe-starter'&&['watch','glasses','head','chain','bracelet'].every(k=>!eq[k]));
  // Existing saves keep their outfit and region; no region-specific café fallback.
  const pool=starter?starterMornings7089:neutralMornings7089;
  const day=Math.max(2,Number(s.day)||2),at=(day-2+(phase==='plan'?3:0))%pool.length;

@@ -366,7 +366,7 @@ function chat(rows,M,s,e){
 }
 
 function decorate(rows,title,M,s,fmt){
- if(rows.querySelector(':scope>.q69,[data-housing7060],[data-garage7061]'))return
+ if(rows.querySelector(':scope>.q69,[data-housing7060],[data-garage7061],[data-wardrobe7090]'))return
  const script=rows.querySelector('[data-scene68]')?.script69
  if(script)return chat(rows,M,s,script)
 

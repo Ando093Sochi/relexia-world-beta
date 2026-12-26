@@ -24,8 +24,9 @@ function model(s,fit,sex,pose){
  const late=owner&&years>=15&&shifts>=20
  const suit=heavy&&owner?7:late?(years>=22&&shifts>=120?7:6):5
  const well=RW39.personal399State(s),expression=pose??(well.food<=24||well.energy<=24||well.mood<=25?2:mood()),female=sex??a.sex??0
- const idx=index===4?(female?4:8):index===3?suit:index===1?2:index===2?1:expression===1?1:0
- return {idx,age,shifts,female,expression,index,late,suit}
+ const rig=!!life.wardrobe7090||index===3&&age<36&&!female;
+ const idx=index===3&&rig&&!female?0:index===4?(female?4:8):index===3?suit:index===1?2:index===2?1:expression===1?1:0
+ return {idx,age,shifts,female,expression,index,late,suit,rig,state:s}
 }
 // The atlas boundaries are artwork coordinates, independent of resolution.
 function figure(m,i=m.idx,zoom=false){
@@ -77,9 +78,11 @@ function chrome(root,s,section,close){
  money.style.fontSize=money.textContent.length>11?'11px':'15px'
  $(header,'.wallet').setAttribute('aria-label','Кошелёк '+fmt(s.cash))
  const id=$(header,'.user i'),m=model(s)
- const im=figure(m).firstChild
- im.style.cssText='position:absolute;width:795%;height:auto;max-width:none;left:'+(-50-m.idx%4*199)+'%;top:'+((m.idx<4?0:-1)*(m.female?795:378)-(m.female?134:4))+'%'
- if(id.dataset.starter!=='true')id.replaceChildren(im)
+ const a=read(),young=m.rig&&!m.female&&m.age<31&&(!Object.keys(a).length||a.sex===0&&a.hair===0&&a.style===1&&a.beard===0&&a.skin===1&&a.face===2);
+ if(young){const im=art('wardrobe7090-face');im.src='art/wardrobe7090-face.webp';im.alt='';im.style.cssText='position:absolute;width:100%;height:100%;object-fit:contain;inset:0';id.replaceChildren(im)}
+ else {const im=figure(m).firstChild;
+ im.style.cssText='position:absolute;width:795%;height:auto;max-width:none;left:'+(-50-m.idx%4*199)+'%;top:'+((m.idx<4?0:-1)*(m.female?795:378)-(m.female?134:4))+'%';
+ if(id.dataset.starter!=='true')id.replaceChildren(im)}
  list(nav,'button').forEach(b=>b.classList.toggle('gold',b.dataset.a===section))
  shadow.replaceChildren(style,header,nav)
  const navigate=e=>{
@@ -98,14 +101,16 @@ function refreshCare(s,only){
  for(const root of roots)for(const [id,k,t] of [['careFood','food','Сытость'],['careRest','energy','Энергия'],['careMood','mood','Настроение']])for(const b of root.querySelectorAll('[data-a="'+id+'"]')){
   const v=p[k];b.classList.toggle('low',v<=35&&v>15);b.classList.toggle('critical',v<=15);b.setAttribute('aria-label',t+' '+v+' из 100');b.querySelector('b').textContent=v;b.querySelector('i').style.setProperty('--v',v+'%')
  }
+ const money=s.cash.toLocaleString('ru-RU'),short=fmt(s.cash).length>13?new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1}).format(s.cash):money;
+ for(const root of roots){const wallet=root.querySelector('.wallet b');if(wallet){wallet.textContent=short;wallet.closest('.wallet')?.setAttribute('aria-label','Кошелёк '+fmt(s.cash));}}
 }
 function landscape(parent,s,m,kind='arrival'){
  const field=div('p70land')
  const base=kind==='shift'?kind:m.idx===0&&!m.female&&kind==='arrival'?'arrival':null
- if(base&&!m.female)field.append(art(base,'p70scene'))
+ if(base&&!m.female&&!m.rig)field.append(art(base,'p70scene'))
  else{
   const bg=m.index===3&&m.idx>=5?'bank':kind==='shift'?'desk':kind==='wardrobe'?'closet':'coast'
-  field.append(art(bg,'p70far'),figure(m,kind==='shift'?3:m.idx))
+  if(m.rig&&kind!=='shift'){const stage=div('p70actor w7090profile');field.classList.add('w7090profileBackdrop');field.append(stage);const a=read();requestAnimationFrame(()=>{if(stage.isConnected)Wardrobe7090.renderAvatar(stage,s,{avatar68:Object.keys(a).length?a:null},RW39.wardrobe7090View(s).equipped,RW39,true,{sex:m.female})})}else field.append(art(bg,'p70far'),figure(m,kind==='shift'?3:m.idx))
  }
  parent.prepend(field)
  return field
@@ -120,7 +125,7 @@ function life(rows,s){
  const companion=Inside68.companion(s)
  const role=s.career.role&&RW39.careerRole(s.career.role)?.name
  const car=state.car&&RW39.life349Cars[state.car.id]?.name
- const items=[[1,'Жильё',home,night?'flat':state.homes?.length?'house':'room','home'],[2,'Гараж',car||'Выбрать транспорт',state.car?.id==='compact'?'compact':'car','ride'],[0,'Гардероб',RW39.life349Clothes[state.outfit].name,'closet','delivery'],[3,'Встречи',companion?RW39.foundationView(s).profiles[companion].name:'Личная жизнь',companion==='marina'?'date':'friends','personal'],[4,'Карьера',role||'Найти смену','desk','work']]
+ const items=[[1,'Жильё',home,night?'flat':state.homes?.length?'house':'room','home'],[2,'Гараж',car||'Выбрать транспорт',state.car?.id==='compact'?'compact':'car','ride'],[0,'Гардероб',state.wardrobe7090?'Свой образ':RW39.life349Clothes[state.outfit].name,'closet','delivery'],[3,'Встречи',companion?RW39.foundationView(s).profiles[companion].name:'Личная жизнь',companion==='marina'?'date':'friends','personal'],[4,'Карьера',role||'Найти смену','desk','work']]
  for(const [i,t,a,k,g]of items)rail.append(plate(get(i),k,t,a,g))
  for(const [i,k]of [[7,'contacts'],[6,'day'],[5,'story']]){
   const b=get(i);b.className='r-tool p70shortcut';b.replaceChildren(icon(k),node('span','',b.getAttribute('aria-label').replace('Личный распорядок','Мой день').replace('Обучение и навыки','Навыки')));tools.append(b)
@@ -131,7 +136,7 @@ function life(rows,s){
   n.append(icon(g),div('',t),node('b','',num),bar);stats.append(n)
  }
  const world=landscape(screen,s,m);
- if(!m.female&&m.index===0&&m.age<30&&p.food<=24){world.replaceChildren(art('hungry7074','p70scene'))}
+ if(!m.female&&RW39.wardrobe7090IsStarter(s)&&m.age<30&&p.food<=24&&!m.rig){world.replaceChildren(art('hungry7074','p70scene'))}
  for(const [k,v] of [['food',p.food],['energy',p.energy],['mood',p.mood]]){const i=['food','energy','mood'].indexOf(k),tile=stats.children[i];tile.classList.toggle('care7074Low',v<=35);tile.classList.toggle('care7074Critical',v<=15);tile.setAttribute('role','button');tile.tabIndex=0;const route=()=>document.getElementById('rwResort')?.routeAction7040(k==='food'?'careFood':k==='energy'?'careRest':'careMood');tile.onclick=route;tile.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();route()}}}
  if(p.food<=35||p.energy<=35||p.mood<=35){const msg=div('care7074Bubble',p.food<=35?'Я жрать хочу!':p.energy<=35?'Надо передохнуть…':'Что-то настроение упало…');world.append(msg)}
 
@@ -244,7 +249,7 @@ function jobList(rows,s){
 // use the real setting in first person instead of silently changing clothes.
 function wardrobeScene7087(s,selected,title,body){
  if(!selected||body?.dataset.morningAsset)return selected;
- const fit=RW39.life349State(s).outfit;
+ const fit=RW39.wardrobe7090IsStarter(s)?'basic':RW39.wardrobe7090IsShirt(s)?'shirt':RW39.life349State(s).wardrobe7090?'custom':RW39.life349State(s).outfit;
  const asset=selected.asset;
  const uniform=/^story81-(?:desk-lexi|desk-relex|audit|checkout|irina|inspection|sergey)\.webp$/.test(asset);
  if(uniform&&RW39.employment702View(s)?.finished!==false)
@@ -317,7 +322,7 @@ function decorate(rows,title,s,close){
   rows.prepend(v)
  }
  if(title==='Герой')life(rows,s)
- else if(title==='Гардероб')wardrobe(rows,s)
+ else if(title==='Гардероб'&&!$(rows,'[data-wardrobe7090]'))wardrobe(rows,s)
  else if(title==='Работа рядом')jobList(rows,s)
  else if(f)storytelling(rows,title,s,f)
  if(rows.dataset.ui7040Hub==='tasks'&&f){for(const b of list(f,'button.q69-choice')){const k=tileKind(b.getAttribute('aria-label')||b.textContent);b.style.setProperty('--ui7040taskart','url(art/p70-'+k+'.webp)')}}

@@ -1979,3 +1979,19 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 #isle .rw7100sprite{position:absolute;inset:0;display:block;background-repeat:no-repeat}
 
 #isle .rw7100floors button{min-width:36px!important;flex:1;padding:7px!important;font-size:12px!important}#isle .rw7100floors button:first-child{flex:2.2}
+
+/* 71.02: one confirmation, a legible amount, and compact chat filters in the smartphone. */
+#rw389dialog .rw102Confirm{display:grid;gap:10px;padding:12px;border:1px solid #c7dce2;border-radius:16px;background:#eef7f7;color:#123445;min-width:0}
+#rw389dialog .rw102Confirm strong{font-size:clamp(22px,6vw,29px);color:#153945!important;line-height:1.15}
+#rw389dialog .rw102Confirm p{margin:0;color:#153945!important;font-size:14px;overflow-wrap:anywhere;line-height:1.45}
+#rw389dialog .rw102ConfirmArt{position:relative;overflow:hidden;border-radius:12px;background:#153445;max-height:280px;width:100%;aspect-ratio:3/2}
+#rw389dialog .rw102ConfirmArt img{width:100%;height:100%;display:block;object-fit:contain}
+#rw389dialog .rw102Confirm button{min-height:44px;width:100%;font-weight:750}
+#rw389dialog .rw102PhoneFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+#rw389dialog .rw102PhoneFilters button{min-height:44px;padding:4px!important;white-space:normal!important;font-size:12px!important;line-height:1.15}
+#rw389dialog .rw102PhoneFilters button[aria-pressed=true]{background:#ffdf9a!important;color:#163242!important;border-color:#ffc969!important}
+#rw389dialog .rw102ConfirmArt.rw102Portrait{aspect-ratio:auto;max-height:none}
+#rw389dialog .rw102ConfirmArt.rw102Portrait img{width:100%;height:auto;object-fit:contain}
+#rw389dialog .rw102ConfirmArt.rw102Atlas{aspect-ratio:2/3;max-height:none;background-repeat:no-repeat}
+@keyframes rw102Ambient{0%,100%{filter:brightness(1)}50%{filter:brightness(1.025)}}
+@media (prefers-reduced-motion:no-preference){#rw389dialog .rw102ConfirmArt.rw102Atlas,#rw389dialog .rw102ConfirmArt.rw102Portrait img{animation:rw102Ambient 5s ease-in-out infinite}}

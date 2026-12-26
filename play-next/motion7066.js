@@ -3,7 +3,7 @@
  * touches game state, dialogue timing, layout, button positions or saved games. */
 (function(global){
 'use strict';
-const clips=Object.freeze({'love7099-mountain':'love7099-mountain','love7099-tea':'love7099-tea','story81-desk-lexi':'story81-desk-lexi','story81-desk-relex':'story81-desk-relex','story81-denis':'story81-denis','story81-artem':'story81-artem','story81-marina':'story81-marina','slot7094-group':'slot7094-group','call7093-artem-alarm':'call7093-artem-alarm','call7093-artem-detail':'call7093-artem-detail','call7093-artem-later':'call7093-artem-later','call7093-denis-alarm':'call7093-denis-alarm','call7093-denis-detail':'call7093-denis-detail','call7093-denis-later':'call7093-denis-later',
+const clips=Object.freeze({'pier7102-group':'pier7102-group','love7099-mountain':'love7099-mountain','love7099-tea':'love7099-tea','story81-desk-lexi':'story81-desk-lexi','story81-desk-relex':'story81-desk-relex','story81-denis':'story81-denis','story81-artem':'story81-artem','story81-marina':'story81-marina','slot7094-group':'slot7094-group','call7093-artem-alarm':'call7093-artem-alarm','call7093-artem-detail':'call7093-artem-detail','call7093-artem-later':'call7093-artem-later','call7093-denis-alarm':'call7093-denis-alarm','call7093-denis-detail':'call7093-denis-detail','call7093-denis-later':'call7093-denis-later',
  'story81-budget-relex':'story81-budget-relex','story81-budget-lexi':'story81-budget-lexi',
  'olga7072':'olga7072','friends7072':'friends7072','sofia7072':'sofia7072','sketch7072':'sketch7072',
  'p70-mentors7040':'motion7066-mentors','p70-phone':'motion7066-phone','day7071-lexi':'day7071-lexi','day7071-relex':'day7071-relex',

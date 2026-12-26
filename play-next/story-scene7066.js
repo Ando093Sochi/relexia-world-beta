@@ -77,6 +77,7 @@ function slotActions7094(s,h=s.foundation?.done?.['test.slot']){
 }
 function sceneFor(input={}){
  const {id='',title='',phone=false,choice='',variant='',region=''}=input;
+ if(id==='pier.meet')return {key:'sea',asset:'pier7102-group.webp',caption:'Алексей, Марина, Артём и Денис · у старого причала'};
  if(id==='love.circle'&&variant==='guest'&&(region==='mountain'||/Красная Поляна/.test(input.text||''))&&(!choice||choice==='no'))return {key:'date',asset:'love7099-mountain.webp',caption:'Алексей и Марина · Красная Поляна'};
  if(id==='scale.site'&&variant==='funded')return {key:'bank',asset:'story81-budget-relex.webp',caption:'Релекс · финансовый отчёт'};
  if(id==='extra13.walk')return {key:'sea',asset:'week7018-park.webp',caption:'Прогулка на свежем воздухе'};

@@ -366,16 +366,20 @@ function phone(d,body,tab,s,go){
  }
  if(tab==='messages'){
   if(body.firstElementChild?.tagName==='SMALL')body.firstElementChild.remove()
+  let expanded=d.rw102ExpandedMessages??=new Map(),firstPending=true;
   for(const el of list(body,'article.p389card')){
    const first=$(el,':scope>strong');if(!first)continue
    const from=first.textContent.replace(/^(.)\1/,'$1'),p=div('p70contact')
    const avatar=$(first,'.p70face')||(/Марина/.test(from)?art('marina'):div('p70initial',from[0]))
    first.querySelector('.u-initial,.r-portrait')?.remove()
-   const row=button('p70sender','',()=>{p.hidden=!p.hidden;row.setAttribute('aria-expanded',!p.hidden)})
+   const key=el.dataset.phoneMessageKey;
+   const row=button('p70sender','',()=>{p.hidden=!p.hidden;row.setAttribute('aria-expanded',!p.hidden);if(key)expanded.set(key,!p.hidden)})
    const lines=list(el,'p,small')
    row.append(avatar,first,div('p70snippet',lines[0]?.textContent||'Открыть диалог'),div('p70arrow','›'))
    p.append(...el.childNodes)
-   p.hidden=!p.querySelector('[data-phone^=choice-],[data-phone^=reply-]');row.setAttribute('aria-expanded',!p.hidden)
+   const pending=!!p.querySelector('[data-phone^=choice-],[data-phone^=reply-]');
+   const opened=key&&expanded.has(key)?expanded.get(key):pending&&firstPending;
+   if(pending)firstPending=false;p.hidden=!opened;row.setAttribute('aria-expanded',!p.hidden)
    el.append(row,p)
   }
  }

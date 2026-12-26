@@ -1233,6 +1233,6 @@ const Story69=(()=>{
    .replace(/с главой/g,'вместе с историей').replace(/глава завершена/gi,'история завершена')
    .replace(/Кампания завершена\. /g,'').trim()
  }
- function clean(e){const copy={...e,title:prose(e.title),lines:e.lines?.map(prose),result:prose(e.result),label:prose(e.label),...(e.options&&{options:e.options.map(o=>({...o,label:prose(o.label)}))})};return window.RWStoryScene7066?.mentorScene7092(copy)||copy;}
+ function clean(e){const copy={...e,title:prose(e.title),lines:e.lines?.map(prose),result:prose(e.result),label:prose(e.label),...(e.options&&{options:e.options.map(o=>({...o,label:prose(o.label)}))})};const mentor=window.RWStoryScene7066?.mentorScene7092(copy)||copy;return window.RWStoryScene7066?.callPresentation7093(mentor)||mentor;}
  return {allow,can,business,hotels,prose,clean}
 })()

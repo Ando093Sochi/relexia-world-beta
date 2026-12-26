@@ -37,12 +37,33 @@ const mentorWho7092=id=>/^money\.(after|lessons)$|^extra8\.(rent|income)$|^(gen\
 function mentorLine7092(id,text){if(typeof text!=='string'||!mentorQuest7092(id))return text;const m=mentorWho7092(id)==='lexi',names=m?{Сергей:'Лекси',Сергея:'Лекси',Сергею:'Лекси',Сергеем:'Лекси',Сергее:'Лекси'}:{Сергей:'Релекс',Сергея:'Релекса',Сергею:'Релексу',Сергеем:'Релексом',Сергее:'Релексе'};return text.replace(/Серге(?:й|я|ю|ем|е)/g,k=>names[k]||k)}
 function mentorScene7092(e){if(!e||!mentorQuest7092(e.id))return e;const mentor=mentorWho7092(e.id),line=t=>mentorLine7092(e.id,t);return {...e,title:e.id==='extra11.boss'?'Совет Релекса':line(e.title),label:line(e.label),result:line(e.result),...(e.lines&&{lines:e.lines.map(line)}),...(e.people&&{people:[...new Set(e.people.map(p=>p==='sergey'?mentor:p))]}),...(e.options&&{options:e.options.map(o=>({...o,label:line(o.label)}))})}}
 
+// 70.93 — a phone call is not a physical meeting. The chosen native variant
+// is authoritative, also when a pre-update reply is reopened from the journal.
+const call7093Ids=new Set(['test.alarm','test.story','test.loan','test.return','test.promise','test.explain','test.side.artem','test.side.denis','sea.talk']);
+function caller7093(e={},fallback=''){
+ if(!call7093Ids.has(e.id))return '';
+ const variant=String(e.variant||'').split('.')[0],side=e.id.startsWith('test.side.')?e.id.split('.').at(-1):'';
+ if(['artem','denis'].includes(side))return side;
+ if(['artem','denis'].includes(variant))return variant;
+ const lines=Array.isArray(e.lines)?e.lines.join('\n'):String(e.text||'');
+ const speaker=lines.match(/(?:^|\n)(Артём|Денис) · /)?.[1];if(speaker)return speaker==='Артём'?'artem':'denis';
+ return [e.who,...(e.people||[]),fallback].find(p=>['artem','denis'].includes(p))||'';
+}
+const alarmWords7093={
+ artem:{hear:'Артём · Карта памяти не читается. Заказчик ждёт фотографии через час, а я ничего не могу открыть. Если не найду запасную камеру, придётся переснимать весь заезд.',later:'Артём · Хорошо, давай сообщениями. Карта не читается, а срок сдачи горит. Напишу, когда узнаю, можно ли взять камеру в прокате.',no:'Артём · Понял, не отвлекаю. Попробую сам найти камеру. Спасибо, что ответил.'},
+ denis:{hear:'Денис · Группа отменила поездку, а водитель уже приехал на вокзал. За автобус надо рассчитаться. Организатор теперь отказывается платить, поэтому я влетел на деньги.',later:'Денис · Хорошо, напишу. Я на вокзале, группа отменила поездку. Надо решить, кто оплатит уже заказанный автобус.',no:'Денис · Понял, не переживай. Сам попробую договориться с водителем. Спасибо, что предупредил.'}
+};
+function alarmReply7093(h={}){if(h.id!=='test.alarm')return null;const p=caller7093(h);return alarmWords7093[p]?.[h.choice]||null;}
+function callPresentation7093(e){if(!e||!call7093Ids.has(e.id))return e;const p=caller7093(e);if(!p)return e;const line=alarmReply7093(e);return {...e,people:[p],...(line&&{result:line})};}
+
 function sceneFor(input={}){
- const {id='',title='',phone=false,choice=''}=input;
+ const {id='',title='',phone=false,choice='',variant=''}=input;
  const text=mentorLine7092(id,input.text||'');if(mentorQuest7092(id)&&input.who==='sergey')input={...input,who:mentorWho7092(id),text};
  const speaker=String(text).match(/(?:^|\n)(Лекси|Релекс|Марина|Сергей|Артём|Денис|Давид|Анна|Максим|Кристина|Виктор) · /);
  const who=cast81[speaker?.[1]]||input.who||'';
  const base=priorScene({...input,who});
+ const caller=caller7093({...input,who,text,variant});
+ if(caller&&call7093Ids.has(id)){const name=caller==='artem'?'Артём':'Денис',beat=id==='test.alarm'?'alarm':id==='test.story'||id==='sea.talk'?'detail':'later';return {key:'phone',asset:'call7093-'+caller+'-'+beat+'.webp',caption:(choice==='later'||id==='test.return'?'Сообщение':'Разговор по телефону')+' · '+name};}
  const shot=(asset,caption,key=base.key)=>({key,asset:'story81-'+asset+'.webp',caption});
  const facts=(title+' '+text).toLowerCase();
  const tutor=who==='lexi'||who==='relex',name=who==='lexi'?'Лекси':'Релекс';
@@ -293,7 +314,7 @@ function rawResponseLines(h){const path=moneyPathDialogue(h);if(path)return [pat
  const names={lexi:'Лекси',relex:'Релекс',sergey:'Сергей',marina:'Марина',artem:'Артём',denis:'Денис',max:'Максим',anna:'Анна',kristina:'Кристина',david:'Давид'};
  const who=names[h.people?.[0]];if(who&&result.length===1&&/^(Посмотрим|Оставим|Сравни|Проверь|Запишем|Выполни|Давай|Начн[её]м|Разбер[её]м)(?:[ ,.!?]|$)/i.test(result[0]))return [who+' · '+result[0]];
  return result}
-function responseLines(h){return rawResponseLines(mentorScene7092(h)).map(line=>mentorLine7092(h?.id||'',line));}
+function responseLines(h){const alarm=alarmReply7093(h);if(alarm)return [alarm];return rawResponseLines(callPresentation7093(mentorScene7092(h))).map(line=>mentorLine7092(h?.id||'',line));}
 
 // A new day is a receipt, not a trip or a purchase. Indoor pictures and
 // remote mentor messages remain valid in every region and do not invent clothes.
@@ -322,5 +343,5 @@ function morningCareFor(stats,care){
  const line=actions.includes('food')&&Number(stats?.food)<=35?'Сытость '+stats.food+'/100. Перекусить?':'';
  return {actions,line};
 }
-const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor,mentorScene7092,mentorLine7092,mentorQuest7092});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
+const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor,mentorScene7092,mentorLine7092,mentorQuest7092,caller7093,alarmReply7093,callPresentation7093});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

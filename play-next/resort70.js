@@ -298,7 +298,7 @@ function storytelling(rows,title,s,f){
  const speakerId=({Лекси:'lexi',Релекс:'relex',Марина:'marina',Артём:'artem',Денис:'denis',Анна:'anna',Максим:'max',Кристина:'kristina',Сергей:'sergey',Давид:'david'})[name];
  const who=speakerId||f.dataset.who,place=+f.dataset.place,mentor=['lexi','relex'].includes(who)||['Лекси','Релекс'].includes(name);
  stage.className='p70portrait rw7063stage';
- const selected=body.dataset.morningAsset?{asset:body.dataset.morningAsset,caption:body.dataset.morningCaption,key:'morning'}:window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts,choice:body.dataset.storyChoice||''});
+ const selected=body.dataset.morningAsset?{asset:body.dataset.morningAsset,caption:body.dataset.morningCaption,key:'morning'}:window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts,choice:body.dataset.storyChoice||'',variant:body.dataset.variant||'',...body.dataset.storyCaller&&{who:body.dataset.storyCaller}});
  const visual=wardrobeScene7087(s,selected,title,body),sceneKey=visual?.key||'city';
  const background=node('img','p70img rw7063sceneArt');background.src='art/'+(visual?.asset||'p70-walk.webp');background.alt=visual?.caption||'Локация разговора';stage.replaceChildren(background);
  if(['meeting','mentors','work','interview','date','phone','office','hotel','construction','morning'].includes(sceneKey))stage.classList.add('rw7063fullArt');
@@ -306,7 +306,7 @@ function storytelling(rows,title,s,f){
  const nameBadge=$(body,'.q69-name'),face=speakerId&&portrait(speakerId,/неприят|обид|подв[её]л|сердит|злюсь|тревож|отказ|ссора/i.test(text));
  if(face&&nameBadge){face.classList.add('rw7066speakerAvatar');face.setAttribute('aria-hidden','true');nameBadge.classList.add('rw7066speakerBadge');nameBadge.prepend(face)}
  stage.append(div('rw7063sceneTag',visual?.caption||'Событие дня'));stage.dataset.storyScene=sceneKey;
- if(body.dataset.morningClip)window.RWLive7042?.attach(background,body.dataset.morningClip);else if(visual?.asset==='friends7072.webp')window.RWLive7042?.attach(background,'friends7072');
+ if(body.dataset.morningClip)window.RWLive7042?.attach(background,body.dataset.morningClip);else if(visual?.asset?.startsWith('call7093-'))window.RWLive7042?.attach(background,visual.asset.replace('.webp',''));else if(visual?.asset==='friends7072.webp')window.RWLive7042?.attach(background,'friends7072');
  else if(visual?.asset==='p70-lens7065.webp')window.RWLive7042?.attach(background,'lens7065');
 }
 

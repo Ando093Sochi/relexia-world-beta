@@ -23,11 +23,57 @@ function use(key,ids){for(const id of ids.split(' '))exact[id]=key}
 use('arrival','life.arrival');use('room','life.keys');use('city','life.city trip.home heritage.city');
 use('meeting','life.lens');use('phone','life.day test.alarm test.slot');use('sea','friends.sea pier.meet sea.off sea.balance sea.future price.rest price.friends heritage.friends heritage.evening');
 use('road','friends.road trip.depart trip.south trip.ab trip.end test.road love.escape again.regions gen.travel heritage.travel');
-use('date','love.album love.signal love.meet love.values love.status love.trust love.circle love.future gen.proposal gen.wedding');use('work','money.start money.path love.shift self.career');use('home','love.house self.home self.search self.repair self.end dark.home again.home price.home gen.house gen.addition gen.firstyears gen.school gen.character gen.conflict gen.tradition');
+use('date','love.album love.signal love.meet love.values love.status love.trust love.circle love.future gen.proposal gen.wedding');use('bank','money.start money.path');use('work','love.shift self.career');use('home','love.house self.home self.search self.repair self.end dark.home again.home price.home gen.house gen.addition gen.firstyears gen.school gen.character gen.conflict gen.tradition');
 use('bank','money.audit self.audit self.priority self.expense self.bank self.credit self.bills self.reserve self.plan love.budget big.model big.fund big.results big.risk dark.news dark.audit dark.plan dark.decision dark.check again.report scale.finance scale.portfolio price.audit gen.budget gen.earn gen.capital heritage.audit heritage.fund heritage.crisis heritage.inheritance');
 use('deal','big.offer big.talk big.market big.direction big.meeting big.negotiate big.partner big.deal big.invest again.offer again.terms again.meeting again.next price.offer price.betrayal heritage.deal');use('hotel','big.inspect big.team big.open big.client big.fix scale.network scale.manage price.delegate gen.business gen.transfer heritage.manager');use('office','big.end dark.offer again.improve again.end scale.route scale.company scale.group scale.rivals scale.end price.overload price.conflict price.community price.priority gen.project gen.next heritage.project heritage.brand heritage.international heritage.mentor');
 use('land','scale.land');use('construction','scale.project scale.ost scale.site scale.sales');use('family','gen.talk gen.council gen.end heritage.legacy');use('final','price.end heritage.path heritage.collection heritage.choice heritage.end');
-function sceneFor({id='',title='',who='',place=0,text='',phone=false,shifts=0,choice=''}={}){
+// Pick a staged conversation using the actual first line. An event's people list
+// describes relationships and can differ from the speaker of a given variant.
+const cast81={Лекси:'lexi',Релекс:'relex',Марина:'marina',Сергей:'sergey',Артём:'artem',Денис:'denis',Давид:'david',Анна:'anna',Максим:'max',Кристина:'kristina'};
+function sceneFor(input={}){
+ const {id='',title='',text='',phone=false,choice=''}=input;
+ const speaker=String(text).match(/(?:^|\n)(Лекси|Релекс|Марина|Сергей|Артём|Денис|Давид|Анна|Максим|Кристина) · /);
+ const who=cast81[speaker?.[1]]||input.who||'';
+ const base=priorScene({...input,who});
+ const shot=(asset,caption,key=base.key)=>({key,asset:'story81-'+asset+'.webp',caption});
+ const facts=(title+' '+text).toLowerCase();
+ const tutor=who==='lexi'||who==='relex',name=who==='lexi'?'Лекси':'Релекс';
+ if(!id||id==='life.plan'||id==='life.lens'||id==='life.sketch'||id==='personal632.arrival'||['guided701.welcome','guided701.sofia','guided701.tomorrow','scale.ost'].includes(id))return base;
+ if(tutor&&(/^money\./.test(id)&&!['money.receipt','money.after'].includes(id)||base.key==='bank'||/финансов|расход|бюджет|выручк|подушк|капитал|прибыл|плат[её]ж|стоимость|кредит/.test(title.toLowerCase()))){
+  return shot('budget-'+who,id==='money.start'?name+' · личный бюджет':name+' · разбор финансов',id==='money.start'||id==='money.path'?'bank':base.key)
+ }
+ if(id==='guided701.denis')return shot('road','Денис · маршрут поездки');
+ if(id==='friends.meet'&&/рам[ауы]|рулетк|левый угол/.test(facts))return shot('frames','Марина · выставка у моря');
+ if(id==='friends.table')return /кафе|за столом/.test(facts)?shot('cafe','Артём · за кадром'):shot('artem','Артём · у воды');
+ if(id==='friends.road')return shot('route','Артём и Денис · маршрут в горы');
+ if(id==='friends.sea'&&!/без камеры|вдвоём/.test(facts))return shot('sunset','Вечер на набережной');
+ if(['friends.sea','friends.debate','pier.meet'].includes(id))return base;
+ if(id==='gen.end'&&/семья растёт/.test(facts))return shot('family','Семья · дома');
+ if(id==='gen.budget'&&/марина · /.test(facts))return shot('bills','Марина · семейный бюджет');
+ if(tutor){
+  if(['life.arrival','life.day','life.city','life.keys'].includes(id)||base.asset.startsWith('day7071-'))return base;
+  if(['guided701.keys','guided701.practice','guided701.study','guided701.lead','guided701.experience','guided701.manager'].includes(id)||['work','office','hotel','interview','mentors'].includes(base.key))return shot('desk-'+who,name+' · работа в отеле')
+  if(['construction','land'].includes(base.key)&&/островск/.test(facts))return base;
+  return {key:base.key,asset:'day7071-'+who+'.webp',caption:name+' · связь с наставником'}
+ }
+ if(who==='marina'){
+  if(base.asset==='e702-020.webp'||base.asset==='sketch7072.webp'||base.key==='phone')return base;
+  if(/бюджет|спор|ссор|обид|долг|расход|ревност|разрыв|конфликт|расста|не готов/.test(facts))return shot('bills','Марина · серьёзный разговор')
+  if(/ребёнок|ребенка|ребёнка|с сыном|с дочерью/.test(facts)&&!/(без|нет) реб|ученик/.test(facts))return shot('family','Семья · дома')
+  return shot('marina','Марина · встреча')
+ }
+ if(who==='sergey'&&!/^guided701\.(interview|missed|join)$/.test(id))return shot('sergey','Сергей · разговор о работе');
+ if(who==='artem'){
+  if(['price.promise','friends.table','friends.birthday'].includes(id))return base;
+  if(/горн|в гор|поход|на троп|полян|перевал|ущель/.test(facts))return shot('hike','Артём · в горах')
+  if(/ссор|тревог|неприят|не успе|подв[её]л|обид|отказ|не могу/.test(facts))return {key:base.key,asset:'friends7072.webp',caption:'Артём · разговор'}
+  return shot('artem','Артём · встреча')
+ }
+ if(who==='denis')return /поездк|дорог|путешеств|маршрут|машин|троп|поход/.test(facts)||/^trip\./.test(id)?shot('road','Денис · в пути'):shot('denis','Денис · обсуждение планов');
+ const guest={anna:'Анна',kristina:'Кристина',max:'Максим',david:'Давид'}[who];
+ return guest?shot(who,guest+' · разговор'):base
+}
+function priorScene({id='',title='',who='',place=0,text='',phone=false,shifts=0,choice=''}={}){
  const label=String(title),words=(label+' '+String(text).slice(0,320)).toLowerCase();
  let key=exact[id];
  if(who==='marina'&&id!=='personal632.arrival'&&id!=='life.sketch'){

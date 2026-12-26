@@ -1831,3 +1831,9 @@ html body #rw139main .r13room button{font-size:12px!important;line-height:1.25}
 /* Native task redraws set scroll position explicitly; prevent browser anchor re-selection. */
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet:has(.rw702scene[data-office706]:not(.rw7017)),#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet:has(.rw702scene[data-employment^="022"]){overflow-anchor:none!important;scroll-behavior:auto!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet:has(.rw702scene[data-office706]:not(.rw7017)) .rows,#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet:has(.rw702scene[data-employment^="022"]) .rows{overflow-anchor:none!important;scroll-behavior:auto!important}
+
+/* Keep the caption outside the action, especially on narrow phones. */
+#isle .rw707admin .firstDesk81{margin:0;min-width:0;background:#102d40;border-radius:14px;overflow:hidden}
+#isle .rw707admin .firstDesk81 img.firstDeskArt81{display:block;width:100%;height:auto;object-fit:contain;aspect-ratio:1}
+#isle .rw707admin .firstDesk81 figcaption{font-size:13px;font-weight:650;color:#fff4d8;text-align:center;padding:7px}
+#isle .rw704stage.rw706workroom .rw704tag{top:auto;bottom:6px;max-width:54%}

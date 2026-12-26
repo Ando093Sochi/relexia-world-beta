@@ -281,7 +281,7 @@ function storytelling(rows,title,s,f){
  if(face&&nameBadge){face.classList.add('rw7066speakerAvatar');face.setAttribute('aria-hidden','true');nameBadge.classList.add('rw7066speakerBadge');nameBadge.prepend(face)}
  stage.append(div('rw7063sceneTag',selected?.caption||'Событие дня'));stage.dataset.storyScene=sceneKey;
  if(selected?.asset==='friends7072.webp')window.RWLive7042?.attach(background,'friends7072');
- else if(sceneKey==='meeting')window.RWLive7042?.attach(background,'lens7065');
+ else if(selected?.asset==='p70-lens7065.webp')window.RWLive7042?.attach(background,'lens7065');
 }
 
 function decorate(rows,title,s,close){

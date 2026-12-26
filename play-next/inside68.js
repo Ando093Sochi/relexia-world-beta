@@ -575,6 +575,11 @@ function menu({panel,rows,S,M,fmt,close}){
    if(version!==tick||panel.hidden)return
    if(rows.querySelector('.rw702scene')){
     sheet.classList.add('ui68');panel.classList.add('p70');Resort70.chrome(panel,S(),'tasks',close);
+    // A redraw within a task is not a page entrance. Measure the button
+    // after the 9px entrance transition, even on slower Android frames.
+    if(hold&&workScroll7080.key(workScroll7080.root(rows))===hold.key){
+     for(const a of rows.getAnimations?.()||[])if(a.animationName==='rise68')a.finish();
+    }
     if(!hold||!workScroll7080.restore(hold,rows,true)){sheet.scrollTop=restore?.top||0;rows.scrollTop=0;return}
     // Restoring after the synchronous build and then after layout/video metadata prevents
     // both the legacy microtask reset and delayed Android layout from changing the viewport.

@@ -32,7 +32,7 @@ use('land','scale.land');use('construction','scale.project scale.ost scale.site 
 const cast81={Лекси:'lexi',Релекс:'relex',Марина:'marina',Сергей:'sergey',Артём:'artem',Денис:'denis',Давид:'david',Анна:'anna',Максим:'max',Кристина:'kristina',Виктор:'victor'};
 // Only the two mascots issue career instructions and mentor quests. Sergey
 // remains an ordinary legacy colleague/contact; do not rewrite the journal.
-const mentorQuest7092=id=>id==='life.plan'||/^guided701\.(interview|join|missed|shift|promotion)$/.test(id)||/^money\./.test(id)||/^(self|extra8|big|extra9|dark|extra10|again|extra11|scale|extra12|price|heritage|extra15)\./.test(id)||/^test\.(slot|result|raincheck|repair|terms)$/.test(id)||/^(trip\.(business|end)|love\.shift|gen\.earn|extra13\.(work|team|course|auditstop|auditreport|latecall))$/.test(id);
+const mentorQuest7092=id=>id==='life.plan'||/^guided701\.(interview|join|missed|shift|promotion)$/.test(id)||/^money\./.test(id)||/^sea\.(off|balance|future)$/.test(id)||/^(self|extra8|big|extra9|dark|extra10|again|extra11|scale|extra12|price|heritage|extra15)\./.test(id)||/^test\.(slot|result|raincheck|repair|terms)$/.test(id)||/^(trip\.(business|end)|love\.shift|gen\.earn|extra13\.(work|team|course|auditstop|auditreport|latecall))$/.test(id);
 const mentorWho7092=id=>/^money\.(after|lessons)$|^extra8\.(rent|income)$|^(gen\.|extra14\.)/.test(id)?'lexi':'relex';
 function mentorLine7092(id,text){if(typeof text!=='string'||!mentorQuest7092(id))return text;const m=mentorWho7092(id)==='lexi',names=m?{Сергей:'Лекси',Сергея:'Лекси',Сергею:'Лекси',Сергеем:'Лекси',Сергее:'Лекси'}:{Сергей:'Релекс',Сергея:'Релекса',Сергею:'Релексу',Сергеем:'Релексом',Сергее:'Релексе'};return text.replace(/Серге(?:й|я|ю|ем|е)/g,k=>names[k]||k)}
 function mentorScene7092(e){if(!e||!mentorQuest7092(e.id))return e;const mentor=mentorWho7092(e.id),line=t=>mentorLine7092(e.id,t);return {...e,title:e.id==='extra11.boss'?'Совет Релекса':line(e.title),label:line(e.label),result:line(e.result),...(e.lines&&{lines:e.lines.map(line)}),...(e.people&&{people:[...new Set(e.people.map(p=>p==='sergey'?mentor:p))]}),...(e.options&&{options:e.options.map(o=>({...o,label:line(o.label)}))})}}
@@ -334,7 +334,144 @@ function rawResponseLines(h){const path=moneyPathDialogue(h);if(path)return [pat
  const names={lexi:'Лекси',relex:'Релекс',sergey:'Сергей',marina:'Марина',artem:'Артём',denis:'Денис',max:'Максим',anna:'Анна',kristina:'Кристина',david:'Давид'};
  const who=names[h.people?.[0]];if(who&&result.length===1&&/^(Посмотрим|Оставим|Сравни|Проверь|Запишем|Выполни|Давай|Начн[её]м|Разбер[её]м)(?:[ ,.!?]|$)/i.test(result[0]))return [who+' · '+result[0]];
  return result}
-function responseLines(h){const slot=slotReply7094(h);if(slot)return slot;const alarm=alarmReply7093(h);if(alarm)return [alarm];return rawResponseLines(callPresentation7093(mentorScene7092(h))).map(line=>mentorLine7092(h?.id||'',line));}
+// 70.95: receipts are facts, not a substitute for the character's reply.
+// Keep journal/economy untouched; only add contextual dialogue before a receipt.
+const conversation7095={
+ 'test.result:read':'Релекс · Загляни в переписку и проверь, что стало с договорённостями.',
+ 'test.road:solo':'Релекс · Тогда выбери темп и маршрут сам. Если передумаешь, мы на связи.',
+ 'trip.start:stay':'Релекс · Отлично, не обязательно ехать куда-то прямо сейчас. Можно отдохнуть там, где ты сейчас.',
+ 'trip.south:stay':'Релекс · Значит, остаёмся здесь. Не будем строить маршрут, который тебе не нужен.',
+ 'trip.ab:skip':'Релекс · Хорошо, отложим границу. Давай подведём итоги дня.',
+ 'love.meet:pier':'Марина · Обожаю, когда у воды ещё тихо. Садись ближе, я покажу свой рисунок.',
+ 'love.values:family':'Семья для тебя важнее статуса? Значит, стоит оставлять для близких время, даже когда много работы.',
+ 'love.trust':'Не будем решать за остальных. Сначала спросим, как они сами к этому относятся.',
+ 'self.priority':'Релекс · Хорошо. Прежде чем тратить, отметь, без чего можно пока обойтись.',
+ 'self.auto':'Максим · Сначала сравни цену и расходы на дорогу. Машина не должна лишать тебя денег на жильё.',
+ 'self.bank':'Релекс · Разберёмся в условиях: деньги могут понадобиться раньше срока.',
+ 'self.reserve':'Лекси · Теперь ясно, сколько стоит твоя обычная неделя. Этот запас лучше беречь.',
+ 'self.end':'Лекси · Ты уже понимаешь, чего хочешь. Это важнее, чем пытаться купить всё сразу.',
+ 'big.offer':'Денис · Вот варианты, о которых я говорил. Посмотри, где тебе интереснее работать.',
+ 'big.meeting':'Денис · Не торопимся. Сначала выясним, какие условия совпадают с твоими возможностями.',
+ 'big.model':'Релекс · Вот зачем считаем несколько сценариев. Выручка ещё не значит прибыль.',
+ 'big.negotiate':'Релекс · Сравни условия и сумму, прежде чем давать согласие.',
+ 'big.partner':'Релекс · Партнёрство — не обязанность. Договорённости должны быть понятны обеим сторонам.',
+ 'big.personal':'Лекси · Работа не должна занимать все твои вечера. Удели время себе.',
+ 'big.invest':'Релекс · Сначала посмотрим, сколько денег остаётся после расходов на жизнь.',
+ 'dark.news':'Релекс · Не паникуй. Начнём с фактов и того, что можно сделать уже сегодня.',
+ 'dark.audit':'Лекси · Посмотрим на расход за расходом. Так станет понятнее, где можно сэкономить.',
+ 'dark.plan':'Релекс · Выберем конкретный шаг, который поможет исправить ситуацию.',
+ 'dark.offer':'Релекс · Посмотри условия задания. Не обещай сделать больше, чем можешь.',
+ 'dark.home':'Лекси · Сегодня у тебя был трудный разговор. Оставь время на обычную жизнь.',
+ 'dark.decision':'Релекс · Теперь важен не план на словах, а то, что действительно получится сделать.',
+ 'dark.check':'Релекс · Вот теперь можно обсудить результат. Не забывай о прежних договорённостях.',
+ 'again.morning':'Лекси · Начнём спокойно. Вот расчёт запаса на ближайшие дни.',
+ 'again.want':'Релекс · Давай возьмём это за ориентир. Никто не мешает потом скорректировать план.',
+ 'again.ties':'Релекс · Начнём с одного дела. Так будет проще оценить результат.',
+ 'again.offer':'Релекс · Сравни эти данные с другими районами, не выбирай только по знакомому названию.',
+ 'again.terms':'Виктор · Давай сверим, что реально выполнимо. За разговор ещё никто не выставляет счёт.',
+ 'again.improve':'Релекс · Запомни свой опыт и объясни другим, почему это работает.',
+ 'again.home':'Переписка продолжается. Можно ответить, когда появится время.',
+ 'again.regions':'Релекс · Вот маршрут и расходы. Решай, стоит ли ехать сейчас.',
+ 'again.meeting':'Виктор · Давай не будем спешить с подписью. Сначала уточним расчёт.',
+ 'again.report':'Релекс · Движение денег и прибыль — разные вещи. Вот фактические изменения.',
+ 'again.next':'Релекс · Не торопимся расширяться. Сначала сравни возможности.',
+ 'again.end':'Лекси · Ты продвинулся. Дальше сам выбираешь, куда направить силы.',
+ 'scale.company':'Релекс · Это решение не обязывает тебя создавать компанию прямо сейчас.',
+ 'scale.network':'Релекс · Сравни районы по спросу и расходам, а не только по красивым фасадам.',
+ 'scale.land':'Релекс · Участок — ещё не готовый проект. Посмотри цену и условия до покупки.',
+ 'scale.project':'Релекс · Посмотри смету целиком. Даже если план нравится, его ещё нужно профинансировать.',
+ 'scale.ost':'Релекс · Посмотрим, как устроена территория. Осмотр не обязывает покупать.',
+ 'scale.finance':'Релекс · Хорошо, теперь выбери следующий реальный шаг и не рискуй последними деньгами.',
+ 'scale.site':'Релекс · Технология и доступность площадки важны не меньше цены.',
+ 'scale.sales':'Лекси · Посмотри предложения и условия. В реестре можно проверить, что именно продаётся.',
+ 'scale.manage':'Релекс · Вот план штата. Проверим, нужен ли каждый сотрудник для работы объекта.',
+ 'scale.rivals':'Релекс · Сравни спрос и расходы. Не копируй чужой тариф вслепую.',
+ 'scale.portfolio':'Релекс · Смотри, хватит ли денег на обязательные платежи, а не только на покупку.',
+ 'scale.group':'Релекс · Вот что есть на самом деле, а не будущие обещания.',
+ 'price.health':'Релекс · Сначала позаботимся о тебе. Если нужна передышка, можно пройтись или отдохнуть без расходов.',
+ 'price.delegate':'Релекс · Не нужно тащить всё на себе. Выбирай только то, за что готов отвечать.',
+ 'price.friends:listen':'Артём · Вот-вот. Давай в следующий раз выделим целый вечер без спешки.',
+ 'price.offer':'Релекс · Умение отказаться от лишнего проекта — тоже часть управления.',
+ 'price.conflict':'Лекси · Лучше сразу обсудить границы, чем копить обиды.',
+ 'price.home':'Лекси · Не обязательно менять жильё всякий раз, когда меняются планы.',
+ 'price.betrayal':'Релекс · Договорённости нужно оценивать отдельно от имущества и денег.',
+ 'price.audit':'Релекс · Проверка имеет смысл только по фактическим результатам.',
+ 'price.community':'Лекси · Не бери обязательства, к которым пока не готов.',
+ 'gen.talk':'Лекси · Можно идти своим путём. Давай сначала поймём, чего ты сам хочешь.',
+ 'gen.proposal:later':'Лекси · Не спеши. Такие решения принимают, когда оба к ним готовы.',
+ 'gen.wedding:own':'Лекси · Твоё решение. Семья не должна быть обязательным этапом чьей-то жизни.',
+ 'gen.house':'Лекси · Сначала подумай о привычках и расходах. Не покупай жильё ради чужих ожиданий.',
+ 'gen.addition':'Лекси · Ты сам решаешь, брать ли ответственность за другого человека.',
+ 'gen.firstyears':'Лекси · Режим жизни лучше выбирать по обстоятельствам, а не под чужую схему.',
+ 'gen.budget':'Релекс · Договоритесь о деньгах заранее. Это избавит от лишних споров.',
+ 'gen.school':'Лекси · Учиться лучше из интереса, а не потому что заставили.',
+ 'gen.travel':'Лекси · Решите, какой отдых сейчас действительно подходит.',
+ 'gen.character':'Лекси · У каждого свой характер. Не нужно превращать человека в копию себя.',
+ 'gen.earn':'Релекс · Заработанное видно в кошельке. Не будем считать обещанные доходы реальными.',
+ 'gen.business':'Релекс · Сначала проверь, что у тебя уже работает, и только потом расширяйся.',
+ 'gen.project':'Релекс · Решения принимаются после оценки условий. Пока можно просто обсудить план.',
+ 'gen.council':'Лекси · Хорошо, когда каждый может решать сам и при этом слышит других.',
+ 'gen.capital':'Релекс · Не обещай сумму, которой ещё нет. Сначала оцени свои возможности.',
+ 'gen.tradition':'Лекси · Традиции должны нравиться людям, а не превращаться в обязательство.',
+ 'gen.transfer':'Релекс · Передача управления — ответственное решение. Не торопись без плана.',
+ 'gen.next':'Лекси · Дальше ты выбираешь сам. Главное, не забывать о том, что уже есть.',
+ 'heritage.path':'Релекс · Давай вспомним, как далеко ты прошёл с того первого дня.',
+ 'heritage.roots':'Лекси · Не обязательно возвращаться туда физически, чтобы вспомнить прошлое.',
+ 'heritage.friends':'Лекси · Кто-то остался рядом, с кем-то дороги разошлись. Это тоже часть жизни.',
+ 'heritage.audit':'Релекс · Сверим реальные деньги и имущество, чтобы не считать выручку дважды.',
+ 'heritage.project':'Релекс · Проект не должен становиться обязательством без твоего согласия.',
+ 'heritage.brand':'Релекс · Подумай, что работает сегодня и что действительно нужно изменить.',
+ 'heritage.international':'Релекс · Новый рынок — не только возможности, но и расходы. Не спеши.',
+ 'heritage.crisis':'Релекс · Сначала обеспечь устойчивость того, что уже есть.',
+ 'heritage.deal':'Релекс · Ни одна сделка не должна совершаться только потому, что разговор состоялся.',
+ 'heritage.mentor':'Лекси · Передача опыта — твой выбор. Можно не назначать преемника.',
+ 'heritage.city':'Релекс · Сверим, что есть на карте сейчас и что только планируется.',
+ 'heritage.collection':'Лекси · Вот твоя история. Не все воспоминания измеряются деньгами.',
+ 'heritage.travel':'Лекси · Дальше можно путешествовать в своём темпе.',
+ 'heritage.inheritance':'Релекс · Важно не только имущество, но и обязанности, которые с ним связаны.',
+ 'heritage.manager':'Релекс · Если захочешь передать дела, сначала обсудим условия и ответственность.',
+ 'heritage.choice':'Лекси · Это твой путь. Никто не требует, чтобы он был похож на чужой.',
+ 'heritage.evening':'Лекси · Последние встречи не обязаны быть прощальными. Город остаётся рядом.',
+ 'heritage.legacy':'Лекси · Все твои поступки и решения остаются частью истории.'
+};
+function responseLines(h){const slot=slotReply7094(h);if(slot)return slot;const alarm=alarmReply7093(h);if(alarm)return [alarm];
+ if(h?.id==='price.promise'){
+  const couple=h.variant==='couple';const choices=couple?{evening:'Марина · Спасибо. Главное, правда оставь нам этот вечер, я буду ждать.',later:'Марина · Лучше честно, чем в очередной раз ждать.'}:{later:'Артём · Конечно, просто черкни, когда будешь свободен.',own:'Артём · Без проблем. Разберись со своими делами, потом увидимся.'};
+  const line=choices[h.choice];if(line)return [line,...(h.choice==='evening'?[h.result]:[])];
+ }
+ const lines=rawResponseLines(callPresentation7093(mentorScene7092(h))).map(line=>mentorLine7092(h?.id||'',line)); 
+ if(lines.some(line=>/^[^·]{1,23} · (?![0-9])/m.test(line)&&/^(Лекси|Релекс|Марина|Артём|Денис|Анна|Виктор|Максим|Кристина|Давид) · /.test(line)))return lines;
+ const text=conversation7095[h?.id+':'+h?.choice]||conversation7095[h?.id];return text?[text,...lines]:lines;
+}
+function responseSpeaker7095(lines,fallback='lexi'){for(const line of lines||[]){const speaker=String(line).match(/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Давид|Анна|Максим|Кристина|Виктор) · /);if(speaker)return cast81[speaker[1]];}return fallback;}
+function responseActions7095(h,lines){ 
+ const id=h?.id||'',choice=h?.choice||'',result=(lines||[]).join(' ');
+ if(id==='test.result')return ['messages'];
+ if(id==='test.road'&&choice==='solo')return ['travel'];
+ if(id==='self.home')return choice==='units'?['property']:choice==='later'?[]:['housing'];
+ if(id==='self.search')return choice==='register'?['property']:['housing'];
+ if(id==='gen.house'&&choice!=='keep')return ['housing'];
+ if(id==='self.repair')return choice==='quote'?['housing']:[];
+ if(id==='self.auto')return choice==='bus'?['travel']:['garage'];
+ if(id==='self.expense')return choice==='night'?['housing']:choice==='service'?['budget']:[];
+ if(id==='self.bank')return ['deposit','pay'].includes(choice)?['bank']:['budget'];
+ if(id==='self.credit')return choice==='bank'?['bank']:[];
+ if(id==='self.plan')return ({home:['housing','property'],auto:['garage'],business:['property','gig'],save:['budget','bank'],divide:['budget']})[choice]||[];
+ if(id==='self.reserve'&&choice==='recover')return ['work','gig'];
+ if(id==='self.audit'||id==='self.reserve'||id==='self.priority'||id==='self.bills'&&choice!=='private'||id==='again.morning'||id==='heritage.audit'||id==='again.report'||id==='gen.earn')return ['budget'];
+ if(id==='scale.portfolio')return ['bank','budget'];
+ if(id==='self.career')return /учиться|курс/i.test(h.label||'')?['study']:['work'];
+ if(id==='big.open'||id==='dark.plan'||id==='dark.decision'||id==='scale.price'&&/заказ|работ/i.test(h.label||''))return ['work','gig'];
+ if(id==='dark.offer')return ['gig'];
+ if(id==='again.terms'&&choice==='practice')return ['gig','work'];
+ if(id==='price.health'&&choice==='work')return ['work','gig'];
+ if(id==='price.overload'||id==='dark.home'||id==='price.health'||id==='price.rest'||id==='price.promise'&&choice==='evening')return ['care','walk'];
+ if(id==='dark.friend'&&/жду на прогулке/i.test(result))return ['walk'];
+ if(id==='again.regions'||id==='scale.route'||id==='scale.end'&&/путешеств/i.test(h.label||''))return ['travel'];
+ if(id==='scale.finance'&&choice==='field')return ['walk','travel'];
+ if(id==='scale.sales')return ['property'];
+ return [];
+}
 
 // A new day is a receipt, not a trip or a purchase. Indoor pictures and
 // remote mentor messages remain valid in every region and do not invent clothes.
@@ -363,5 +500,5 @@ function morningCareFor(stats,care){
  const line=actions.includes('food')&&Number(stats?.food)<=35?'Сытость '+stats.food+'/100. Перекусить?':'';
  return {actions,line};
 }
-const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor,mentorScene7092,mentorLine7092,mentorQuest7092,caller7093,alarmReply7093,callPresentation7093,slotReply7094,slotActions7094});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
+const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor,mentorScene7092,mentorLine7092,mentorQuest7092,caller7093,alarmReply7093,callPresentation7093,slotReply7094,slotActions7094,responseSpeaker7095,responseActions7095});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

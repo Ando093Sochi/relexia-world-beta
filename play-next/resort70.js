@@ -74,7 +74,7 @@ function chrome(root,s,section,close){
  nav button{min-height:0!important;height:100%!important;padding:1px!important;gap:3px!important}
  @media(max-height:650px){header .clock{display:none!important}.top{height:100%!important}nav svg{height:18px}}
  `)
- refreshCare(s,header);const money=$(header,'.wallet b');money.textContent=s.cash.toLocaleString('ru-RU')
+ refreshCare(s,header);const name=s.route701?.employment702?.profile?.name,userName=$(header,'.user b');if(name&&userName)userName.textContent=name;const money=$(header,'.wallet b');money.textContent=s.cash.toLocaleString('ru-RU')
  money.style.fontSize=money.textContent.length>11?'11px':'15px'
  $(header,'.wallet').setAttribute('aria-label','Кошелёк '+fmt(s.cash))
  const id=$(header,'.user i'),m=model(s)
@@ -343,6 +343,7 @@ function decorate(rows,title,s,close){
 }
 function reset(root){root.classList.remove('p70');$(root,':scope>.p70chrome')?.remove()}
 function phone(d,body,tab,s,go){
+ if(tab!=='bank'||d.dataset.tab!=='bank')delete d.dataset.bankView7095;
  d.dataset.tab=tab
  if(tab==='home'){
   const group=$(body,'.p389grid')
@@ -392,18 +393,20 @@ function phone(d,body,tab,s,go){
  if(bank){bank.className='p70gold';bank.textContent='Все банковские операции'}
  details.append(info,...original)
  details.hidden=true
- function show(kind){
+ function show(kind,scroll=true){
+  d.dataset.bankView7095=kind;
   details.hidden=false
   info.textContent=kind==='deposit'?'На вкладах · '+fmt(v.deposits):kind==='loan'?'Кредиты и проценты · '+fmt(v.debt):'Мои счета'
   for(const l of original)if(l.tagName==='P')l.hidden=kind!=='summary'
   if(start?.disabled)info.append(div('p70hint','Открытие счёта пока недоступно'))
-  details.scrollIntoView({block:'nearest'})
+  if(scroll)details.scrollIntoView({block:'nearest'})
  }
  const posters=div('p70posters')
  for(const [key,t,value,id]of [['savings','Вклады',v.deposits,'deposit'],['loan','Кредиты',v.debt,'loan']]){
   const b=button('p70poster','',()=>show(id));b.append(art(key),div('',t),node('span','',fmt(value)),node('span','p70gold','Условия  ›'));posters.append(b)
  }
  body.prepend(cover,rack,posters,details)
+ if(d.dataset.bankView7095)show(d.dataset.bankView7095,false);
 }
 function launch(intro,buttons,S){
  const first=buttons.find(b=>b.dataset.choice==='guest'),resume=!!S()?.journey330?.path

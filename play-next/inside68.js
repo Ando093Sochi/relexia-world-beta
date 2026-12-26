@@ -411,7 +411,7 @@ function chat(rows,M,s,e){
 
 function decorate(rows,title,M,s,fmt){
  if(rows.querySelector(':scope>.q69')){money7092Enhance(rows,M,s);return}
- if(rows.querySelector('[data-housing7060],[data-garage7061],[data-wardrobe7090],.rw7092Ledger'))return
+ if(rows.querySelector('[data-housing7060],[data-garage7061],[data-wardrobe7090],.rw7092Ledger,.rw7095Confirm,.rw7095Route'))return
  const script=rows.querySelector('[data-scene68]')?.script69
  if(script)return chat(rows,M,s,script)
 
@@ -474,7 +474,8 @@ function decorate(rows,title,M,s,fmt){
  }
  if(title==='Гостиничный портфель RELEXIA')fold(rows,paras().slice(3,6),'Итоги и номерной фонд')
  if(isConfirm&&!rows.querySelector('img,[role=img],.u-scene,.u-preview')){
-  const cover=art(match(title,24));cover.classList.add('u-scene');rows.prepend(cover)
+  const source=window.RWConfirm7095?.art(title,{region:M.life349State(s).region});
+  if(source){const cover=el('img','u-scene rw7095Cover');cover.src=source;cover.alt=title;rows.prepend(cover)}
  }
  const single=all(rows,':scope > button,:scope > details > div > button,:scope > details > button')
  let block=[]

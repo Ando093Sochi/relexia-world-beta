@@ -1,0 +1,17 @@
+#isle#isle .sheet:has(.rw7095Confirm) .rows,#isle#isle .sheet:has(.rw7095Route) .rows{background:#edf8fb;color:#153a4a}
+#isle#isle .rw7095Confirm,#isle#isle .rw7095Route{display:grid;gap:12px;padding:4px 0 16px;color:#153a4a}
+#isle#isle .rw7095Cover{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;background:#d6e8ed}
+#isle#isle .rw7095Confirm .rw7095Summary{display:grid;gap:8px;background:#fff;border:1px solid #b0d7df;border-radius:15px;padding:15px;color:#153a4a}
+#isle#isle .rw7095Confirm .rw7095Summary strong{font-size:clamp(20px,5vw,25px);line-height:1.15;color:#153a4a}
+#isle#isle .rw7095Confirm .rw7095Summary p,#isle#isle .rw7095Route p{margin:0;color:#315564;font-size:14px;line-height:1.4}
+#isle#isle .rw7095Confirm button,#isle#isle .rw7095Route button{min-height:48px;white-space:normal;overflow-wrap:anywhere;border-radius:14px;line-height:1.2}
+#isle#isle .rw7095Confirm button:not(.primary),#isle#isle .rw7095Route button:not(.primary){background:#dceff5;color:#153a4a;border:1px solid #a8d1dd;box-shadow:none}
+#isle#isle .rw7095Confirm button.primary,#isle#isle .rw7095Route button.primary{background:#ffd46e;color:#173c48;border:1px solid #d5aa51}
+#isle#isle .rw7095Confirm button:disabled,#isle#isle .rw7095Route button:disabled{opacity:.6}
+/* Video overlay must be positioned relative to its own scene, not the sheet. */
+#isle#isle .rw7095Confirm,#isle#isle .rw7095Route{position:relative}
+#isle#isle .rw7095Confirm button:not(.primary),#isle#isle .rw7095Route button:not(.primary){background:#dceff5!important;color:#153a4a!important}
+
+#isle#isle#isle#isle .rw7095Stage{position:relative!important;aspect-ratio:3/2!important;overflow:hidden!important;border-radius:16px!important}
+#isle#isle#isle#isle .rw7095Stage>.rw7095Cover,#isle#isle#isle#isle .rw7095Stage>.rwLive7042Canvas{width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center!important;border-radius:inherit!important}
+#isle#isle#isle#isle .rw7095Stage>.rwLive7042Canvas{position:absolute!important;inset:0!important;margin:0!important;z-index:2!important}

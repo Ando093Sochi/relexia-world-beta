@@ -255,7 +255,30 @@ const morningReplies=Object.freeze({
  people:'Релекс · Сегодня местные встречаются у перил на набережной.',
  wait:'Релекс · Не торопись. Тут и одному есть чем заняться.'
 });
-function responseLines(h){if(h?.id==='life.plan'&&morningReplies[h.choice])return [morningReplies[h.choice]];const result=String(h?.result||'').split('\n').filter(Boolean),generic=result.some(r=>r.startsWith('Выбрано · ')),line=replyLines[h.id+':'+h.choice]||(generic?planReplies[h.id]:null);
+// 70.82: Lexi reacts to the actual answer, then lets the player ask a follow-up.
+// This is an optional dialogue, not a financial transaction or a new saved event.
+const pathDialogue7082=Object.freeze({
+ job:{line:'Лекси · Понимаю. Стабильная зарплата даёт опору, особенно когда только приехал. Тебе важнее сейчас больше зарабатывать или научиться управлять отелем?',questions:[
+  {label:'Как быстрее поднять зарплату?',line:'Лекси · Сначала хорошо освой свою должность. За качественные смены растёт опыт, появляются премии и новые обязанности.',action:'career',actionLabel:'Посмотреть карьеру'},
+  {label:'Хочу стать управляющим',line:'Лекси · Тогда не застревай только на стойке. Познакомься с бронированием, закупками и финансами. Управляющий отвечает за весь отель.',action:'career',actionLabel:'Посмотреть работу'}]},
+ gig:{line:'Лекси · Ты любишь сам распоряжаться временем? Подработка даст свободу, но в один день заказов много, а в другой ни одного. Что будем делать?',questions:[
+  {label:'Где искать заказы?',line:'Лекси · Начни с коротких поручений. Посмотри оплату, время и силы, которые придётся потратить.',action:'gig',actionLabel:'Посмотреть поручения'},
+  {label:'А если заказов не будет?',line:'Лекси · Тогда нужен запас хотя бы на жильё и еду. Не рассчитывай на деньги, которых ещё не заработал.',action:'budget',actionLabel:'Сверить расходы'}]},
+ self:{line:'Лекси · Хочешь сам себе быть начальником? И это возможно. Только сначала найди дело, за которое люди готовы платить. Чего хочешь попробовать?',questions:[
+  {label:'Начать с небольшого заказа',line:'Лекси · Отлично. Первый заказ покажет, что ты умеешь, сколько времени это занимает и сколько останется после расходов.',action:'gig',actionLabel:'Посмотреть поручения'},
+  {label:'Хочу сразу своё дело',line:'Лекси · Давай посмотрим, какие предприятия доступны и сколько стоит их запуск. Спешить с покупкой не обязательно.',action:'firms',actionLabel:'Посмотреть предприятия'}]},
+ business:{line:'Лекси · Вот это уже серьёзный шаг. Но своё дело не равно зарплате: расходы идут даже в день, когда клиентов нет. Начнём с цифр или посмотрим варианты?',questions:[
+  {label:'Какие предприятия мне по карману?',line:'Лекси · Сравни стартовую цену и обязательный резерв. Открывать дело стоит только после того, как поймёшь, чем покроешь расходы.',action:'firms',actionLabel:'Сравнить предприятия'},
+  {label:'Сначала посчитаю деньги',line:'Лекси · Правильно. Отдели деньги на жизнь от капитала для бизнеса, чтобы не остаться без жилья между сделками.',action:'budget',actionLabel:'Открыть свой бюджет'}]},
+ invest:{line:'Лекси · Хочешь, чтобы деньги работали на тебя? Хорошая цель. Но ты только начинаешь, поэтому не вкладывай последние деньги. Что тебе ближе: накопить на вкладе или разобраться с недвижимостью?',questions:[
+  {label:'Как работает вклад?',line:'Лекси · Деньги лежат в банке определённый срок, а ты получаешь проценты по условиям вклада. Сначала оставь запас на еду и жильё. Досрочное снятие может изменить доход.',action:'budget',actionLabel:'Посмотреть вклад и свой запас'},
+  {label:'А если купить апартамент?',line:'Лекси · У апартамента есть не только цена покупки: бывают ремонт, простой, обслуживание. Давай сравним игровые объекты, прежде чем выбирать. Покупать сейчас не обязательно.',action:'property',actionLabel:'Посмотреть апартаменты'}]},
+ free:{line:'Лекси · Иногда нужна передышка. Главное, чтобы накопления не закончились в самый неподходящий момент. Посчитаем, на сколько хватит, или составим спокойный план дня?',questions:[
+  {label:'На сколько хватит денег?',line:'Лекси · Сначала жильё, еда и обязательные платежи. Выписка поможет понять, сколько свободных денег действительно есть.',action:'budget',actionLabel:'Открыть выписку'},
+  {label:'Хочу сегодня отдохнуть',line:'Лекси · Тогда выбери, где перекусить и отдохнуть. Не обязательно тратить деньги, чтобы восстановить силы.',action:'rest',actionLabel:'Посмотреть распорядок'}]}
+});
+function moneyPathDialogue(h){return h?.id==='money.path'?(pathDialogue7082[h.choice]||null):null}
+function responseLines(h){const path=moneyPathDialogue(h);if(path)return [path.line];if(h?.id==='life.plan'&&morningReplies[h.choice])return [morningReplies[h.choice]];const result=String(h?.result||'').split('\n').filter(Boolean),generic=result.some(r=>r.startsWith('Выбрано · ')),line=replyLines[h.id+':'+h.choice]||(generic?planReplies[h.id]:null);
  // Generic "selected" is already shown in the player's answer receipt.
  if(line)return [line,...(generic?result.filter(r=>!r.startsWith('Выбрано · ')):result)];
  const names={lexi:'Лекси',relex:'Релекс',sergey:'Сергей',marina:'Марина',artem:'Артём',denis:'Денис',max:'Максим',anna:'Анна',kristina:'Кристина',david:'Давид'};
@@ -263,5 +286,5 @@ function responseLines(h){if(h?.id==='life.plan'&&morningReplies[h.choice])retur
  return result}
 
 
-const api=Object.freeze({sceneFor,themes,exact,responseLines});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
+const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

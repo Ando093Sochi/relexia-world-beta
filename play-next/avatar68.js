@@ -368,6 +368,11 @@ function shirt(p,a,col,b,m){
    path(`M${c-25} 177l6-8 5 4 5-6 3 8Z`,'#fff2d6',INK,1.3)
    line(`M0 221L3 ${hem+12}`,INK)
    for(const y of [216,232])oval(3,y,2.3,2.3,'#e4b571',INK,1.4)
+  }else if(a.shirt){
+   path('M-26 128L0 145L-14 158L-34 134Z','#fffdf8',topShade,1.8);
+   path('M26 128L0 145L14 158L34 134Z','#fffdf8',topShade,1.8);
+   line('M0 146V'+(hem+2),topShade,2.1);
+   for(const y of [159,181,203,225,247])if(y<hem)oval(2,y,2,2,'#e1ddc8',topShade,1);
   }else if(a.jacket){
    light('M-112 177L1 200L112 177L112 214H-112Z','#ffba43')
    path('M-27 128L0 166L27 128L21 123L0 138L-22 123Z',topShade)

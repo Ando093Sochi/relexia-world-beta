@@ -286,5 +286,33 @@ function responseLines(h){const path=moneyPathDialogue(h);if(path)return [path.l
  return result}
 
 
-const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
+// Morning plans are a presentation of possible activities, not free travel,
+// food, property, clothing or cash. Match the starting tracksuit in the early
+// artwork and never display it as a different purchased outfit. On other
+// outfits show the actual mentors or an environmental establishing shot.
+const mornings7087=Object.freeze([
+ {asset:'day7071-lexi.webp',clip:'day7071-lexi',caption:'Утро · звонок Лекси',who:'lexi',place:1,starterOnly:true,line:'Сегодня решаешь ты: работа или время для себя.'},
+ {asset:'morning7087-bus.webp',clip:'morning7087-bus',caption:'План дня · остановка в Адлере',who:null,place:3,starterOnly:true,line:'Проверь, куда хочешь ехать. Можно отправиться на работу или выбрать прогулку.'},
+ {asset:'care7074-home.webp',clip:'care7074-home',caption:'Перед новым днём · тихая комната',who:null,place:1,starterOnly:true,line:'Не обязательно спешить. Сначала оцени силы и деньги.'},
+ {asset:'week7018-park.webp',clip:'motion7066-park',caption:'План дня · городской парк',who:null,place:3,starterOnly:false,line:'Есть и бесплатный отдых. Если нужен выходной, не обязательно тратиться.'},
+ {asset:'morning7087-market.webp',clip:'morning7087-market',caption:'План дня · рынок и пекарня',who:'relex',place:4,starterOnly:true,line:'Если нужно что-то купить, сначала проверь цены. На работе важен опыт, а не только зарплата.'},
+ {asset:'care7074-bench.webp',clip:'care7074-bench',caption:'План дня · набережная Адлера',who:null,place:3,starterOnly:true,line:'Можно пройти новый маршрут или заработать на следующую покупку.'},
+ {asset:'p70-mentors7040.webp',clip:'motion7066-mentors',caption:'Сообщение из отеля · наставники',who:'relex',place:2,starterOnly:false,line:'Если готов работать, открывай задания. Следующую смену выбираешь сам.'},
+ {asset:'day7071-relex.webp',clip:'day7071-relex',caption:'Утро · звонок Релекса',who:'relex',place:1,starterOnly:true,line:'Держи баланс: деньги, самочувствие и свободное время.'},
+ {asset:'care7074-relax.webp',clip:'care7074-relax',caption:'План дня · свежий воздух',who:null,place:3,starterOnly:true,line:'Сегодня новый день. Реши, на что хочешь потратить своё время.'}
+]);
+const dressedMornings7087=Object.freeze([
+ mornings7087[3],mornings7087[6],
+ {asset:'p70-garden.webp',clip:'motion7066-garden',caption:'План дня · городская терраса',who:null,place:3,starterOnly:false,line:'Подумай, чем хочешь заняться сегодня.'},
+ {asset:'coast.webp',clip:'motion7066-coast',caption:'План дня · карта побережья',who:null,place:3,starterOnly:false,line:'Выбирай маршрут сам, заранее учитывай время и расходы.'},
+ {asset:'week7018-cafe.webp',clip:'motion7066-cafe',caption:'План дня · городское кафе',who:null,place:4,starterOnly:false,line:'Пополнить силы можно дома или выбрать кафе с подходящей ценой.'}
+]);
+function morningFor(s,phase='receipt'){
+ const starter=(s.life349?.outfit||'basic')==='basic',region=s.life349?.region||'adler';
+ // Outdoor shots specifically depicting the coast are not used in another region.
+ let pool=starter&&region==='adler'?mornings7087:region==='adler'?dressedMornings7087:dressedMornings7087.filter(x=>x.place===2||x.place===4);
+ const day=Math.max(2,Number(s.day)||2),at=((day-2+(phase==='plan'?3:0))%pool.length+pool.length)%pool.length;
+ const q=pool[at];return {...q};
+}
+const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

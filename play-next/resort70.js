@@ -14,7 +14,7 @@ const live=()=>RELEXIA50.snapshot()
 const faceKey='rw70-expression'
 function read(){try{return JSON.parse(localStorage['rw50-look']||'{}').avatar68||{}}catch{return {}}}
 function mood(){try{return Math.max(0,Math.min(+localStorage[faceKey]||0,2))}catch{return 0}}
-const outfits=['basic','beach','sport','formal']
+const outfits=['basic','beach','sport','formal','shirt']
 function model(s,fit,sex,pose){
  const a=read(),life=RW39.life349State(s)
  const age=(a.age||21)+Math.floor(Math.max(0,s.day-1)/365)
@@ -24,12 +24,14 @@ function model(s,fit,sex,pose){
  const late=owner&&years>=15&&shifts>=20
  const suit=heavy&&owner?7:late?(years>=22&&shifts>=120?7:6):5
  const well=RW39.personal399State(s),expression=pose??(well.food<=24||well.energy<=24||well.mood<=25?2:mood()),female=sex??a.sex??0
- const idx=index===3?suit:index===1?4:index===2?1:expression===2?2:expression
+ const idx=index===4?(female?4:8):index===3?suit:index===1?2:index===2?1:expression===1?1:0
  return {idx,age,shifts,female,expression,index,late,suit}
 }
 // The atlas boundaries are artwork coordinates, independent of resolution.
 function figure(m,i=m.idx,zoom=false){
- const v=div('p70actor'+(zoom?' p70zoom':'')),im=art(m.female?'woman':'man')
+ const v=div('p70actor'+(zoom?' p70zoom':''));
+ if(i===8&&!m.female){const shirt=art('shirt7087');shirt.alt='Герой в купленной белой рубашке и старых спортивных брюках';shirt.style.cssText='width:100%;height:100%;left:0;top:0;object-fit:contain!important';v.dataset.frame=i;v.dataset.sex=0;v.append(shirt);return v}
+ const im=art(m.female?'woman':'man')
  const split=m.female?50:47.55
  im.style.cssText='width:402%;height:'+(10050/(i<4?split:100-split))+'%;left:'+(-.25-i%4*100.5)+'%;top:'+(i<4?-.24:-.24-100.5*split/(100-split))+'%'
  v.dataset.frame=i;v.dataset.sex=m.female
@@ -102,7 +104,7 @@ function landscape(parent,s,m,kind='arrival'){
  const base=kind==='shift'?kind:m.idx===0&&!m.female&&kind==='arrival'?'arrival':null
  if(base&&!m.female)field.append(art(base,'p70scene'))
  else{
-  const bg=m.idx>=5?'bank':kind==='shift'?'desk':kind==='wardrobe'?'closet':'coast'
+  const bg=m.index===3&&m.idx>=5?'bank':kind==='shift'?'desk':kind==='wardrobe'?'closet':'coast'
   field.append(art(bg,'p70far'),figure(m,kind==='shift'?3:m.idx))
  }
  parent.prepend(field)
@@ -129,7 +131,7 @@ function life(rows,s){
   n.append(icon(g),div('',t),node('b','',num),bar);stats.append(n)
  }
  const world=landscape(screen,s,m);
- if(!m.female&&m.index!==3&&m.index!==1&&m.age<30&&p.food<=24){world.replaceChildren(art('hungry7074','p70scene'))}
+ if(!m.female&&m.index===0&&m.age<30&&p.food<=24){world.replaceChildren(art('hungry7074','p70scene'))}
  for(const [k,v] of [['food',p.food],['energy',p.energy],['mood',p.mood]]){const i=['food','energy','mood'].indexOf(k),tile=stats.children[i];tile.classList.toggle('care7074Low',v<=35);tile.classList.toggle('care7074Critical',v<=15);tile.setAttribute('role','button');tile.tabIndex=0;const route=()=>document.getElementById('rwResort')?.routeAction7040(k==='food'?'careFood':k==='energy'?'careRest':'careMood');tile.onclick=route;tile.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();route()}}}
  if(p.food<=35||p.energy<=35||p.mood<=35){const msg=div('care7074Bubble',p.food<=35?'Я жрать хочу!':p.energy<=35?'Надо передохнуть…':'Что-то настроение упало…');world.append(msg)}
 
@@ -156,7 +158,7 @@ function edit(rows,prefs,life,done){
  const screen=div('p70screen p70fit u-edit'),rail=div('p70rail')
  const draw=()=>{
   $(screen,'.p70land')?.remove()
-  const m=model(s,'basic',sex,expression)
+  const m=model(s,RW39.life349State(s).outfit,sex,expression)
   landscape(screen,s,m,'wardrobe')
  }
  modeButtons(rail,sex,x=>{sex=x;draw()},['Мужчина','Женщина'])
@@ -179,29 +181,30 @@ function edit(rows,prefs,life,done){
 function wardrobe(rows,s){
  const state=RW39.life349State(s),m=model(s)
  const buttons=list(rows,'button').filter(b=>b.preview681?.view.mode==='outfit')
- if(buttons.length!==4)return
+ if(buttons.length!==outfits.length)return
  const screen=div('p70screen p70ward'),rail=div('p70rail'),looks=div('p70looks')
- const edit=list(rows,'button').find(b=>b.textContent==='Внешность')
+ const edit=list(rows,'button').find(b=>b.textContent==='Внешность'),back=list(rows,'button').find(b=>b.textContent==='Вернуться')
  let pick=m.index,expression=m.expression
  const save=button('p70gold','Сохранить образ',()=>{
   if(pick===m.index){storePose(expression);$(rows.closest('.sheet'),'.u-back').click()}
-  else buttons[pick].click()
+  else buttons.find(b=>b.dataset.wardrobeKit===outfits[pick])?.click()
  })
  function draw(){
   $(screen,'.p70land')?.remove()
   landscape(screen,s,model(s,outfits[pick],m.female,expression),'wardrobe')
   list(looks,'button').forEach((b,i)=>b.setAttribute('aria-pressed',i===pick))
   const id=outfits[pick],owned=state.clothes.includes(id)
-  save.textContent=pick===m.index?'Сохранить образ':owned?'Надеть':'Купить за '+fmt(RW39.life349Clothes[id].price)
+  save.textContent=pick===m.index?'Сохранить образ':owned?'Надеть':'Купить за '+fmt(RW39.life349Clothes[id].price);save.disabled=!owned&&s.cash<RW39.life349Clothes[id].price
  }
- for(let i=0;i<4;i++){
+ for(let i=0;i<outfits.length;i++){
   const id=outfits[i],item=RW39.life349Clothes[id]
   const b=button('',null,()=>{pick=i;draw()})
-  plate(b,figure(m,[0,4,1,m.suit][i],true),item.name,i===m.index?'На мне':state.clothes.includes(id)?'В шкафу':fmt(item.price),'delivery')
+  const preview=model(s,id,m.female,expression);plate(b,figure(preview,preview.idx,true),item.name,i===m.index?'На мне':state.clothes.includes(id)?'В шкафу':fmt(item.price),'delivery')
   looks.append(b)
  }
- rail.append(looks)
+ rail.append(div('p70hint','Личная одежда сохраняется. Рабочая форма выдаётся отелем на смену бесплатно.'),looks)
  if(edit){edit.className='p70edit';edit.replaceChildren(icon('contacts'),'Внешность');rail.append(edit)}
+ if(back){back.className='p70edit';rail.append(back)}
  screen.append(rail,save)
  draw();rows.replaceChildren(screen)
 }
@@ -235,6 +238,24 @@ function jobList(rows,s){
  rows.prepend(screen)
  screen.after(more)
  for(const x of list(rows,'.u-grid:empty'))x.remove()
+}
+// Only these verified personal stills actually show the early hero's old
+// dark tracksuit or a purchased shirt. When a different outfit is equipped,
+// use the real setting in first person instead of silently changing clothes.
+function wardrobeScene7087(s,selected,title,body){
+ if(!selected||body?.dataset.morningAsset)return selected;
+ const fit=RW39.life349State(s).outfit;
+ const asset=selected.asset;
+ const uniform=/^story81-(?:desk-lexi|desk-relex|audit|checkout|irina|inspection|sergey)\.webp$/.test(asset);
+ if(uniform&&RW39.employment702View(s)?.finished!==false)
+  return {...selected,caption:selected.caption+' · выданная рабочая форма'};
+ const tracksuit=/^(?:day7071-|story81-(?:budget-relex|artem|bills|cafe|david|frames|kristina|marina|max|road|route|sunset)|friends7072|sketch7072|sofia7072|p70-(?:arrival|phone|youth)|e702-020)/.test(asset);
+ const purchased=/^story81-(?:budget-lexi|anna|denis)\.webp$/.test(asset);
+ if((tracksuit&&fit!=='basic')||(purchased&&fit!=='shirt'&&fit!=='formal')){
+  const setting={phone:'coast.webp',home:'room68.webp',room:'room68.webp',bank:'p70-bank.webp',date:'week7018-cafe.webp',dinner:'week7018-cafe.webp',work:'work706-office.webp',office:'office706-accounts.webp',hotel:'../photos/ritsa7040-hall.webp',sea:'week7018-park.webp',road:'coast.webp',arrival:'coast.webp',city:'week7018-park.webp',meeting:'week7018-park.webp'}[selected.key]||'coast.webp';
+  return {...selected,asset:setting,caption:selected.caption+' · вид от первого лица'};
+ }
+ return selected;
 }
 function storytelling(rows,title,s,f){
  const body=$(f,'.q69-body'),stage=$(f,'.u-stage'),m=model(s)
@@ -272,16 +293,16 @@ function storytelling(rows,title,s,f){
  const speakerId=({Лекси:'lexi',Релекс:'relex',Марина:'marina',Артём:'artem',Денис:'denis',Анна:'anna',Максим:'max',Кристина:'kristina',Сергей:'sergey',Давид:'david'})[name];
  const who=speakerId||f.dataset.who,place=+f.dataset.place,mentor=['lexi','relex'].includes(who)||['Лекси','Релекс'].includes(name);
  stage.className='p70portrait rw7063stage';
- const selected=window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts,choice:body.dataset.storyChoice||''});
- const sceneKey=selected?.key||'city';
- const background=node('img','p70img rw7063sceneArt');background.src='art/'+(selected?.asset||'p70-walk.webp');background.alt=selected?.caption||'Локация разговора';stage.replaceChildren(background);
- if(['meeting','mentors','work','interview','date','phone','office','hotel','construction'].includes(sceneKey))stage.classList.add('rw7063fullArt');
+ const selected=body.dataset.morningAsset?{asset:body.dataset.morningAsset,caption:body.dataset.morningCaption,key:'morning'}:window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts,choice:body.dataset.storyChoice||''});
+ const visual=wardrobeScene7087(s,selected,title,body),sceneKey=visual?.key||'city';
+ const background=node('img','p70img rw7063sceneArt');background.src='art/'+(visual?.asset||'p70-walk.webp');background.alt=visual?.caption||'Локация разговора';stage.replaceChildren(background);
+ if(['meeting','mentors','work','interview','date','phone','office','hotel','construction','morning'].includes(sceneKey))stage.classList.add('rw7063fullArt');
  // A separate speaker badge identifies the actual actor without pasting a cutout into the scene.
  const nameBadge=$(body,'.q69-name'),face=speakerId&&portrait(speakerId,/неприят|обид|подв[её]л|сердит|злюсь|тревож|отказ|ссора/i.test(text));
  if(face&&nameBadge){face.classList.add('rw7066speakerAvatar');face.setAttribute('aria-hidden','true');nameBadge.classList.add('rw7066speakerBadge');nameBadge.prepend(face)}
- stage.append(div('rw7063sceneTag',selected?.caption||'Событие дня'));stage.dataset.storyScene=sceneKey;
- if(selected?.asset==='friends7072.webp')window.RWLive7042?.attach(background,'friends7072');
- else if(selected?.asset==='p70-lens7065.webp')window.RWLive7042?.attach(background,'lens7065');
+ stage.append(div('rw7063sceneTag',visual?.caption||'Событие дня'));stage.dataset.storyScene=sceneKey;
+ if(body.dataset.morningClip)window.RWLive7042?.attach(background,body.dataset.morningClip);else if(visual?.asset==='friends7072.webp')window.RWLive7042?.attach(background,'friends7072');
+ else if(visual?.asset==='p70-lens7065.webp')window.RWLive7042?.attach(background,'lens7065');
 }
 
 function decorate(rows,title,s,close){
@@ -303,7 +324,7 @@ function decorate(rows,title,s,close){
  for(const v of list(rows,'.u-preview')){
   const ctx=v.model
   if(!ctx)continue
-  const outfit=outfits[ctx.hero.outfit]
+  const outfit=ctx.hero.kit||ctx.view.kit||outfits[ctx.hero.outfit]
   const image=ctx.view.car?(ctx.view.car==='compact'?'compact':'car'):ctx.view.home===2?'house':ctx.view.home===1?'room':'bank'
   v.classList.add('p70preview')
   v.prepend(art(image),figure(model(s,outfit)))

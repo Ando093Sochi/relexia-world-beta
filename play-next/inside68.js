@@ -445,7 +445,7 @@ function decorate(rows,title,M,s,fmt){
   let old=b.firstChild?.nodeType===3?b.firstChild.textContent:text,part=old.split(' · '),name=part.shift(),sub=part.join(' · ')
   if(name==='Купить'&&sub){name=part.shift();sub=part.join(' · ')}
   if(title==='Гардероб'&&name==='Внешность'){flush();b.classList.add('u-link');b.prepend(icon('settings'));continue}
-  if(title==='Гардероб')k=({Повседневная:16,Курортная:14,Спортивная:31,Деловая:20,Внешность:15})[name]
+  if(title==='Гардероб')k=({'Стартовый спортивный костюм':16,'Простая белая рубашка':16,Курортная:14,Спортивная:31,Деловая:20,Внешность:15})[name]
   if(title==='Жильё')k=/гостиницу/.test(text)?'hotel':text.startsWith('Купить')?24:/снять|ночевать/i.test(text)?'room':27
   if(title==='Гараж и транспорт')k=/Внедорож/.test(text)?19:/маршрут/.test(text)?14:17
   if(title==='Личная жизнь'){
@@ -624,8 +624,12 @@ function costume(hero,life){
 }
 function actor(prefs,life){
  const a=restore(prefs.avatar68)||{...defaults,skin:[1,2,3,0][prefs.look[0]],hair:prefs.look[1],weight:[73,82,111,142][prefs.build]||76,muscle:prefs.build===0?61:27}
- a.outfit=Math.max(0,['basic','beach','sport','formal'].indexOf(life.outfit))
- return costume(a,life)
+ a.kit=life.outfit||'basic';
+ a.outfit=a.kit==='shirt'?0:Math.max(0,['basic','beach','sport','formal'].indexOf(a.kit))
+ const item=costume(a,life);
+ if(a.kit==='basic'){item.outfit=2;item.topColor='#292d37';item.pantsColor='#292d37';item.jacket=0}
+ if(a.kit==='shirt'){item.shirt=true;item.topColor='#f3f0e8';item.pantsColor='#292d37'}
+ return item
 }
 function stage(){
  const zone=el('div','u-stage'),canvas=el('canvas')
@@ -872,9 +876,9 @@ function edit(rows,prefs,life,done){
 }
 
 // Optional cuts are local styling of the equipped set. No inventory or wallet writes.
-const sets=['basic','beach','sport','formal']
+const sets=['basic','beach','sport','formal','shirt']
 const pieces=[
- ['Футболка',0,{},false],['Рубашка',1,{dress:0},false],['Джинсы',0,{},false],['Брюки',3,{},false],
+ ['Стартовый спортивный костюм',0,{},false],['Простая рубашка',4,{},false],['Футболка',1,{},false],['Брюки',3,{},false],
  ['Шорты',1,{dress:0},false],['Платье',1,{dress:1},false],['Спортивный костюм',2,{jacket:0},false],
  ['Курортный комплект',1,{dress:0},false],['Деловой костюм',3,{},false],['Ветровка',2,{jacket:1},false],
  ['Кеды',0,{shoe:2},false],['Часы',3,{watch:1},false],['Очки',0,{glasses:3},true],
@@ -899,9 +903,9 @@ function catalog(rows,title,M,s,by){
    const b=el(wear?'button':'div','r-item')
    const stageBox=stage()
    if(wear){
-    const target=all(rows,'button').find(t=>t.preview681?.a.outfit===id)
+    const target=all(rows,'button').find(t=>t.preview681?.a.kit===sets[id])
     const kit=M.life349Clothes[sets[id]],owned=life.clothes.includes(sets[id]),on=life.outfit===sets[id]
-    const hero={...current,outfit:id,dress:0,cap:0,watch:0,jacket:0,...patch}
+    const hero={...current,...target?.preview681?.a,dress:0,cap:0,watch:0,jacket:0,...patch}
     b.append(stageBox,el('strong','',name),el('small','',on?'Примерить':owned?'Надеть комплект':kit.price.toLocaleString('ru-RU')+' RC'))
     b.type='button'
     b.onclick=()=>{

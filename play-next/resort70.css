@@ -1837,3 +1837,12 @@ html body #rw139main .r13room button{font-size:12px!important;line-height:1.25}
 #isle .rw707admin .firstDesk81 img.firstDeskArt81{display:block;width:100%;height:auto;object-fit:contain;aspect-ratio:1}
 #isle .rw707admin .firstDesk81 figcaption{font-size:13px;font-weight:650;color:#fff4d8;text-align:center;padding:7px}
 #isle .rw704stage.rw706workroom .rw704tag{top:auto;bottom:6px;max-width:54%}
+
+/* 70.87: approved character portraits retain the full crop; native video
+   cases use their local silent loop. Still artwork has ambient lighting only. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .desk7073frame.desk7087Ambient>img{aspect-ratio:auto!important;object-fit:contain!important;animation:desk7087Light 6s ease-in-out infinite}
+@keyframes desk7087Light{0%,100%{filter:brightness(1)}50%{filter:brightness(1.055)}}
+@media (prefers-reduced-motion:reduce){#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .desk7073frame.desk7087Ambient>img{animation:none!important}}
+
+/* 70.87: short location inside the dialogue, not a repetitive external banner. */
+#isle .sheet.rw7063surface .desk7073chat .desk7087Context{display:block;color:#42636c!important;font-size:10px!important;line-height:1.3!important;margin-bottom:4px;letter-spacing:0;font-weight:650}

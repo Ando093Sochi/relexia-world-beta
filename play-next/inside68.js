@@ -366,7 +366,9 @@ function chat(rows,M,s,e){
  const title=rows.querySelector('[data-foundation]'),who=rows.querySelector('[data-scene68]').speaker68
  const answers=all(rows,'button[data-answer]')
  const other=all(rows,':scope>button:not([data-answer]),:scope>details:not(.rw441zone)>button').filter(b=>!['К делам','Сообщения'].includes(b.textContent))
- const spot=rows.querySelector('[role=img][aria-label^="Грейс"],[role=img][aria-label^="Панорама комплекса"]')
+ const propertyPhoto=rows.querySelector('[role=img][aria-label^="Грейс"],[role=img][aria-label^="Панорама комплекса"]');
+ const spoken=e.lines.some(line=>/^(Лекси|Релекс|Марина|Артём|Денис|Виктор|Сергей|Анна|Максим|Кристина|Давид) · /.test(line));
+ const spot=propertyPhoto&&(!spoken||['scale.ost','extra12.ost','big.inspect','extra9.visit'].includes(e.id))?propertyPhoto:null;
  const notes=all(rows,':scope>p').filter(p=>p!==title&&/RC|срок|до конца дня|условия|резерв/.test(p.textContent))
  const last=s.foundation?.done?.[answer?.id],prev=answer&&last&&last.choice===answer.choice?answer:null
  answer=null
@@ -374,7 +376,8 @@ function chat(rows,M,s,e){
  const place=e.id==='life.arrival'?5:e.id==='friends.max'?10:e.id==='life.lens'?10:/trail|mountain|hike/.test(e.id)?6:/gallery|friends.meet|sketch|show/.test(e.id)?9:/plan|project|finance|bank|deal|debt|office/.test(e.id)?11:/keys|home|house|quiet|sleep/.test(e.id)?1:/interview|shift|work|office|money|hotel|deal|market|big\.|again\.|scale\./.test(e.id)?2:/party|wedding|birthday|festival/.test(e.id)?3:/cafe|table|love|coffee|life.city/.test(e.id)?4:0
  const lines=e.id==='life.arrival'&&e.variant==='train'?['Релекс · С приездом! Какие планы на сегодня?',...e.lines.slice(0,2)]:e.lines
  const body=cinema(rows,s,{who,place,tag:e.title,lines,photo:spot,label:title,emotion:/fight|conflict|dark\.|clash|debt|fail|crisis/.test(e.id)?'sad':'smile'})
- Object.assign(body.dataset,title.dataset);body.dataset.storyPhone=e.phone?'1':'0';title.remove()
+ Object.assign(body.dataset,title.dataset);body.dataset.storyPhone=e.phone?'1':'0';title.remove();
+ if(propertyPhoto&&!spot){const detail=el('details','q69-propertyDetail');detail.append(el('summary','','Объект разговора'),propertyPhoto);body.append(detail)}
  if(prev&&prev.id===e.id){
   const receipt=M.foundationView(s).history.findLast(h=>h.id===prev.id)
   if(receipt?.result){

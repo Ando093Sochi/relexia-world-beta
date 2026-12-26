@@ -4,7 +4,7 @@ check('dark.decision','work','После смены или поручения з
 check('price.health','rest','Открой прогулку или отдых, затем вернись к истории.',/позаботимся/,'relex',['care','walk']);
 check('love.meet','pier','Пока город спит, вы рисуете лодки.',/Садись ближе/,'marina',[]);
 check('again.terms','practice','Оплата только после штатной проверки.',/Давай сверим/,'victor',['gig','work']);
-check('scale.finance','field','Пройдись бесплатно или смени регион. Это не покупка.',/реальный шаг/,'relex',['walk','travel']);
+check('scale.finance','field','Пройдись бесплатно или смени регион. Это не покупка.',/реальный шаг/,'denis',['walk','travel']);
 check('heritage.manager','hold','Ни одна должность не изменена.',/передать дела/,'relex',[]);
 assert.equal(P.responseSpeaker7095(['41 · 1 RC','Денис · Хорошо.'],'lexi'),'denis');
 assert.deepEqual(P.responseActions7095({id:'heritage.end',choice:'free'},[]),[]);

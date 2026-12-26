@@ -1,0 +1,21 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),P=require('../story-scene7066.js');
+const M=vm.runInNewContext(h.slice(h.indexOf('const RW39=(()=>'),h.indexOf('</script>',h.indexOf('const RW39=(()=>')))+';RW39',{structuredClone,window:{},console});
+const journal=JSON.parse(fs.readFileSync(process.argv[2],'utf8')).snapshots.afterFinale.events;
+const prefix=journal.slice(0,journal.findIndex(e=>e.id==='gen.addition'&&e.kind==='choose636'));let s=M.replay(prefix);
+function choose(id,choice){const e=M.foundationView(s).available.find(q=>q.id===id);assert(e?.options.some(q=>q.id===choice),id);const next={t:'story449',kind:'choose636',day:s.day,id,variant:e.variant,choice};s=M.step(s,next);prefix.push(next)}
+choose('gen.addition','adopt');choose('gen.firstyears','care');
+const old={t:'personal399',kind:'care7074',day:s.day,id:'bench'},next={...old,kind:'care7098'};
+const legacy=M.step(structuredClone(s),old),fresh=M.step(structuredClone(s),next);
+assert(!legacy.foundation.family642.proof.care,'legacy replay stays exact');
+assert(fresh.foundation.family642.proof.care,'new rest is counted');
+assert.equal(fresh.cash,legacy.cash);assert.equal(fresh.personal399.energy,legacy.personal399.energy);
+assert.equal(M.foundationView(fresh).available.find(q=>q.type==='main')?.id,'gen.budget');
+assert.equal(JSON.stringify(fresh),JSON.stringify(M.replay([...prefix,next])));
+assert.throws(()=>M.step(structuredClone(s),{...next,id:'hotMeal'}));
+assert.deepEqual(P.responseActions7095({id:'gen.firstyears',choice:'care'},[]),['care','walk']);
+assert.deepEqual(P.responseActions7095({id:'scale.finance',choice:'build'},[]),['site']);
+assert.equal(P.sceneFor({id:'scale.site',variant:'funded'}).asset,'story81-budget-relex.webp');
+const response=P.responseLines({id:'again.home',variant:'friend',choice:'friend',result:'Марина прислала афишу.'});
+assert.equal(P.responseSpeaker7095(response),'marina');
+console.log('PASS real rest advances care plan; legacy journal/finances preserved; new contextual routes and scene');

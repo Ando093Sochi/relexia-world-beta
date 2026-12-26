@@ -77,6 +77,8 @@ function slotActions7094(s,h=s.foundation?.done?.['test.slot']){
 }
 function sceneFor(input={}){
  const {id='',title='',phone=false,choice='',variant=''}=input;
+ if(id==='scale.site'&&variant==='funded')return {key:'bank',asset:'story81-budget-relex.webp',caption:'Релекс · финансовый отчёт'};
+ if(id==='extra13.walk')return {key:'sea',asset:'week7018-park.webp',caption:'Прогулка на свежем воздухе'};
  if(id==='test.slot')return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · планы на сегодня'};
  if(id==='love.meet'&&choice){
   if(variant==='solo')return choice==='call'?{key:'phone',asset:'p70-phone.webp',caption:'Артём · звонок'}:{key:'sea',asset:'week7018-park.webp',caption:'Причал · прогулка наедине'};
@@ -387,7 +389,7 @@ const conversation7095={
  'scale.land':'Релекс · Участок — ещё не готовый проект. Посмотри цену и условия до покупки.',
  'scale.project':'Релекс · Посмотри смету целиком. Даже если план нравится, его ещё нужно профинансировать.',
  'scale.ost':'Релекс · Посмотрим, как устроена территория. Осмотр не обязывает покупать.',
- 'scale.finance':'Релекс · Хорошо, теперь выбери следующий реальный шаг и не рискуй последними деньгами.',
+ 'scale.finance':'Денис · Хорошо, теперь выбери следующий реальный шаг и не рискуй последними деньгами.',
  'scale.site':'Релекс · Технология и доступность площадки важны не меньше цены.',
  'scale.sales':'Лекси · Посмотри предложения и условия. В реестре можно проверить, что именно продаётся.',
  'scale.manage':'Релекс · Вот план штата. Проверим, нужен ли каждый сотрудник для работы объекта.',
@@ -465,13 +467,30 @@ function responseLines(h){
   if(reply)return [reply,h.result].filter(Boolean);
  }
  const slot=slotReply7094(h);if(slot)return slot;const alarm=alarmReply7093(h);if(alarm)return [alarm];
+ if(h?.id==='scale.site'&&h.variant==='funded')return ['Релекс · Операция проведена, теперь сверим запас денег. Это ещё не начало стройки.',h.result].filter(Boolean);
  if(h?.id==='price.promise'){
   const couple=h.variant==='couple';const choices=couple?{evening:'Марина · Спасибо. Главное, правда оставь нам этот вечер, я буду ждать.',later:'Марина · Лучше честно, чем в очередной раз ждать.'}:{later:'Артём · Конечно, просто черкни, когда будешь свободен.',own:'Артём · Без проблем. Разберись со своими делами, потом увидимся.'};
   const line=choices[h.choice];if(line)return [line,...(h.choice==='evening'?[h.result]:[])];
  }
  const lines=rawResponseLines(callPresentation7093(mentorScene7092(h))).map(line=>mentorLine7092(h?.id||'',line)); 
  if(lines.some(line=>/^[^·]{1,23} · (?![0-9])/m.test(line)&&/^(Лекси|Релекс|Марина|Артём|Денис|Анна|Виктор|Максим|Кристина|Давид) · /.test(line)))return lines;
- const text=conversation7095[h?.id+':'+h?.choice]||conversation7095[h?.id];return text?[text,...lines]:lines;
+ const variants7098={
+  'dark.check:share':'Денис · Хорошо, я получил расчёт. Теперь мы оба видим цифры.',
+  'again.ties:yes':'Денис · Дам Виктору твой контакт. О встрече договоришься сам.',
+  'again.offer':'Виктор · Хорошо, давай подробнее разберём условия по этому отелю.',
+  'again.home:friend':'Марина · Рада, что ты заглянешь. Скидываю тебе афишу.',
+  'again.regions':'Артём · Вот расстояния и расходы. Можешь сравнить всё, не выезжая из дома.',
+  'again.next':'Денис · Хорошо, оставлю тебе расчёты. Решение за тобой.',
+  'scale.land':'Денис · Сначала проверь цену земли и подъезд. Покупать пока не нужно.',
+  'scale.sales':'Денис · Посмотри реальные условия продажи в реестре. Никаких заявок без твоего согласия.',
+  'scale.rivals':'Денис · Сравни не только тариф, но и то, что включено в стоимость.',
+  'price.offer':'Денис · Понял. Прежде чем брать ещё один проект, сверим, хватает ли времени.',
+  'price.betrayal':'Денис · Давай разделим личные отношения и расчёты по договору.',
+  'price.community':'Артём · Можно сначала просто посмотреть, что происходит на месте.',
+  'gen.wedding:later':'Лекси · Хорошо, ничего не обязаны решать прямо сейчас.',
+  'gen.wedding:own':'Лекси · Хорошо, живи так, как удобно тебе.'
+ };
+ const text=variants7098[h?.id+':'+h?.choice]||variants7098[h?.id]||conversation7095[h?.id+':'+h?.choice]||conversation7095[h?.id];return text?[text,...lines]:lines;
 }
 function responseSpeaker7095(lines,fallback='lexi'){for(const line of lines||[]){const speaker=String(line).match(/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Давид|Анна|Максим|Кристина|Виктор) · /);if(speaker)return cast81[speaker[1]];}return fallback;}
 function responseActions7095(h,lines){ 
@@ -500,6 +519,12 @@ function responseActions7095(h,lines){
  if(id==='price.health'&&choice==='work')return ['work','gig'];
  if(id==='price.overload'||id==='dark.home'||id==='price.health'||id==='price.rest'||id==='price.promise'&&choice==='evening')return ['care','walk'];
  if(id==='dark.friend'&&/жду на прогулке/i.test(result))return ['walk'];
+ if(id==='scale.route'&&choice==='dev'||id==='scale.end'&&choice==='dev'||id==='scale.land'||id==='scale.project'||id==='scale.finance'&&choice==='build')return ['site'];
+ if(id==='scale.ost'&&choice==='invest')return ['property','site'];
+ if(id==='scale.network'||id==='again.next'&&choice==='network')return ['network'];
+ if(id==='again.next'&&choice==='build')return ['site'];
+ if(id==='gen.firstyears'&&choice==='care')return ['care','walk'];
+ if(id==='price.community'&&choice==='inspect')return ['walk','travel'];
  if(id==='again.regions'||id==='scale.route'||id==='scale.end'&&/путешеств/i.test(h.label||''))return ['travel'];
  if(id==='scale.finance'&&choice==='field')return ['walk','travel'];
  if(id==='scale.sales')return ['property'];

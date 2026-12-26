@@ -29,10 +29,18 @@ use('deal','big.offer big.talk big.market big.direction big.meeting big.negotiat
 use('land','scale.land');use('construction','scale.project scale.ost scale.site scale.sales');use('family','gen.talk gen.council gen.end heritage.legacy');use('final','price.end heritage.path heritage.collection heritage.choice heritage.end');
 // Pick a staged conversation using the actual first line. An event's people list
 // describes relationships and can differ from the speaker of a given variant.
-const cast81={Лекси:'lexi',Релекс:'relex',Марина:'marina',Сергей:'sergey',Артём:'artem',Денис:'denis',Давид:'david',Анна:'anna',Максим:'max',Кристина:'kristina'};
+const cast81={Лекси:'lexi',Релекс:'relex',Марина:'marina',Сергей:'sergey',Артём:'artem',Денис:'denis',Давид:'david',Анна:'anna',Максим:'max',Кристина:'kristina',Виктор:'victor'};
+// Only the two mascots issue career instructions and mentor quests. Sergey
+// remains an ordinary legacy colleague/contact; do not rewrite the journal.
+const mentorQuest7092=id=>id==='life.plan'||/^guided701\.(interview|join|missed|shift|promotion)$/.test(id)||/^money\./.test(id)||/^(self|extra8|big|extra9|dark|extra10|again|extra11|scale|extra12|price|heritage|extra15)\./.test(id)||/^test\.(slot|result|raincheck|repair|terms)$/.test(id)||/^(trip\.(business|end)|love\.shift|gen\.earn|extra13\.(work|team|course|auditstop|auditreport|latecall))$/.test(id);
+const mentorWho7092=id=>/^money\.(after|lessons)$|^extra8\.(rent|income)$|^(gen\.|extra14\.)/.test(id)?'lexi':'relex';
+function mentorLine7092(id,text){if(typeof text!=='string'||!mentorQuest7092(id))return text;const m=mentorWho7092(id)==='lexi',names=m?{Сергей:'Лекси',Сергея:'Лекси',Сергею:'Лекси',Сергеем:'Лекси',Сергее:'Лекси'}:{Сергей:'Релекс',Сергея:'Релекса',Сергею:'Релексу',Сергеем:'Релексом',Сергее:'Релексе'};return text.replace(/Серге(?:й|я|ю|ем|е)/g,k=>names[k]||k)}
+function mentorScene7092(e){if(!e||!mentorQuest7092(e.id))return e;const mentor=mentorWho7092(e.id),line=t=>mentorLine7092(e.id,t);return {...e,title:e.id==='extra11.boss'?'Совет Релекса':line(e.title),label:line(e.label),result:line(e.result),...(e.lines&&{lines:e.lines.map(line)}),...(e.people&&{people:[...new Set(e.people.map(p=>p==='sergey'?mentor:p))]}),...(e.options&&{options:e.options.map(o=>({...o,label:line(o.label)}))})}}
+
 function sceneFor(input={}){
- const {id='',title='',text='',phone=false,choice=''}=input;
- const speaker=String(text).match(/(?:^|\n)(Лекси|Релекс|Марина|Сергей|Артём|Денис|Давид|Анна|Максим|Кристина) · /);
+ const {id='',title='',phone=false,choice=''}=input;
+ const text=mentorLine7092(id,input.text||'');if(mentorQuest7092(id)&&input.who==='sergey')input={...input,who:mentorWho7092(id),text};
+ const speaker=String(text).match(/(?:^|\n)(Лекси|Релекс|Марина|Сергей|Артём|Денис|Давид|Анна|Максим|Кристина|Виктор) · /);
  const who=cast81[speaker?.[1]]||input.who||'';
  const base=priorScene({...input,who});
  const shot=(asset,caption,key=base.key)=>({key,asset:'story81-'+asset+'.webp',caption});
@@ -50,6 +58,7 @@ function sceneFor(input={}){
  if(['friends.sea','friends.debate','pier.meet'].includes(id))return base;
  if(id==='gen.end'&&/семья растёт/.test(facts))return shot('family','Семья · дома');
  if(id==='gen.budget'&&/марина · /.test(facts))return shot('bills','Марина · семейный бюджет');
+ if(who==='victor')return {key:base.key,asset:'office7075-directors.webp',caption:'Виктор · деловая встреча'};
  if(tutor){
   if(['life.arrival','life.day','life.city','life.keys'].includes(id)||base.asset.startsWith('day7071-'))return base;
   if(['guided701.keys','guided701.practice','guided701.study','guided701.lead','guided701.experience','guided701.manager'].includes(id)||['work','office','hotel','interview','mentors'].includes(base.key))return shot('desk-'+who,name+' · работа в отеле')
@@ -250,7 +259,7 @@ const planReplies={
 };
 const morningReplies=Object.freeze({
  career:'Релекс · Посмотри в телефоне предложения смен.',
- business:'Релекс · Познакомься с Сергеем, он подскажет, как начать.',
+ business:'Релекс · Давай вместе разберёмся, с чего начать свой бизнес.',
  travel:'Релекс · Артём собирает компанию в горы.',
  people:'Релекс · Сегодня местные встречаются у перил на набережной.',
  wait:'Релекс · Не торопись. Тут и одному есть чем заняться.'
@@ -278,13 +287,13 @@ const pathDialogue7082=Object.freeze({
   {label:'Хочу сегодня отдохнуть',line:'Лекси · Тогда выбери, где перекусить и отдохнуть. Не обязательно тратить деньги, чтобы восстановить силы.',action:'rest',actionLabel:'Посмотреть распорядок'}]}
 });
 function moneyPathDialogue(h){return h?.id==='money.path'?(pathDialogue7082[h.choice]||null):null}
-function responseLines(h){const path=moneyPathDialogue(h);if(path)return [path.line];if(h?.id==='life.plan'&&morningReplies[h.choice])return [morningReplies[h.choice]];const result=String(h?.result||'').split('\n').filter(Boolean),generic=result.some(r=>r.startsWith('Выбрано · ')),line=replyLines[h.id+':'+h.choice]||(generic?planReplies[h.id]:null);
+function rawResponseLines(h){const path=moneyPathDialogue(h);if(path)return [path.line];if(h?.id==='life.plan'&&morningReplies[h.choice])return [morningReplies[h.choice]];const result=String(h?.result||'').split('\n').filter(Boolean);if(h?.id==='money.audit'&&['reserve','review'].includes(h.choice)){const line=h.choice==='reserve'?'Релекс · Вот это разумно. Сначала обеспечь себе крышу над головой и еду, потом решай, что делать с остатком.':'Релекс · По крайней мере, ты не запер последние деньги на счёте. Держи запас на обычную жизнь, а с инвестициями разберёмся, когда будешь готов.';return [line,...result]}const generic=result.some(r=>r.startsWith('Выбрано · ')),line=replyLines[h.id+':'+h.choice]||(generic?planReplies[h.id]:null);
  // Generic "selected" is already shown in the player's answer receipt.
  if(line)return [line,...(generic?result.filter(r=>!r.startsWith('Выбрано · ')):result)];
  const names={lexi:'Лекси',relex:'Релекс',sergey:'Сергей',marina:'Марина',artem:'Артём',denis:'Денис',max:'Максим',anna:'Анна',kristina:'Кристина',david:'Давид'};
  const who=names[h.people?.[0]];if(who&&result.length===1&&/^(Посмотрим|Оставим|Сравни|Проверь|Запишем|Выполни|Давай|Начн[её]м|Разбер[её]м)(?:[ ,.!?]|$)/i.test(result[0]))return [who+' · '+result[0]];
  return result}
-
+function responseLines(h){return rawResponseLines(mentorScene7092(h)).map(line=>mentorLine7092(h?.id||'',line));}
 
 // A new day is a receipt, not a trip or a purchase. Indoor pictures and
 // remote mentor messages remain valid in every region and do not invent clothes.
@@ -313,5 +322,5 @@ function morningCareFor(stats,care){
  const line=actions.includes('food')&&Number(stats?.food)<=35?'Сытость '+stats.food+'/100. Перекусить?':'';
  return {actions,line};
 }
-const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
+const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor,mentorScene7092,mentorLine7092,mentorQuest7092});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

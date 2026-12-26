@@ -1,0 +1,9 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const dir=process.argv[2]||path.join(__dirname,'..'),src=fs.readFileSync(path.join(dir,'inside68.js'),'utf8'),html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),css=fs.readFileSync(path.join(dir,'resort70.css'),'utf8');
+const start=src.indexOf('function money7092Facts('),end=src.indexOf('function money7092Panel(',start);
+assert(start>=0&&end>start,'missing read-only finance projection');
+const facts=vm.runInNewContext(src.slice(start,end)+';money7092Facts');
+let s={cash:28000,day:13,foundation:{triggered:{lastShift:{amount:6000,day:13}}}},M={storyFinance637:()=>({night:800,required:10700,monthly:2000,funded:true}),bank279Summary:()=>({deposits:3000,debt:5000,arrears:100,operatingDebt:0,workout:false}),phone389Receipts:()=>[{delta:6000},{delta:-1000},{delta:15}]};
+const copy=JSON.stringify(s),f=facts(M,s);assert.equal(f.cash,28000);assert.equal(f.required,10700);assert.equal(f.free,17300);assert.equal(f.shortfall,0);assert.equal(f.received,6015);assert.equal(f.spent,1000);assert.equal(f.lastShift.amount,6000);assert.equal(f.deposits,3000);assert.equal(f.adequate,true);assert.equal(JSON.stringify(s),copy);
+s={...s,cash:4500};const low=facts(M,s);assert.equal(low.free,0);assert.equal(low.shortfall,6200);assert.equal(low.adequate,false);
+assert.match(src,/money7092Enhance\(rows,M,s\)/);assert.match(src,/details','rw7092tools'/);assert.match(html,/Inside68\.money7092Panel\(rows,M,s/);assert.match(html,/mk7092AllocationMeter/);assert.match(html,/btn\('−','allocate',ch.id\+':-'/);assert.match(html,/btn\('\+','allocate',ch.id\+':\+'/);assert.match(css,/\.mk7092AllocationMeter/);assert.match(css,/\.rw7092Money/);console.log('PASS 70.92 concise finance facts, shortfall, no state writes, native marketing allocation preserved, expandable later actions');

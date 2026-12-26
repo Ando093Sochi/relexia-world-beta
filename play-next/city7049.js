@@ -27,7 +27,7 @@
   if(s.career?.day===s.day&&s.career.shifts>0||c?.history?.some(h=>h.day===s.day&&h.pay>0))return 18*60;
   return 9*60;
  }
- function clock(s){const base=clockBase(s),d=s.personal399?.care7074,r=s.life349?.routine7061;if(d?.day===s.day&&r?.day!==s.day)return Math.min(1439,base+(d.earlyMins||0));return base}
+ function clock(s){const base=clockBase(s),d=s.personal399?.care7074,r=s.life349?.routine7061,lost=s.health7092?.day===s.day?s.health7092.lost||0:0;return Math.min(1439,base+lost+(d?.day===s.day&&r?.day!==s.day?d.earlyMins||0:0))}
  const time=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
  function profile(s,t={},quality='auto',load=[]){
   const minute=clock(s),night=minute>=20*60||minute<6*60,peak=minute>=7*60&&minute<10*60||minute>=17*60&&minute<20*60;

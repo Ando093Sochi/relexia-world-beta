@@ -328,6 +328,40 @@ function reply(b,idx){
  b.replaceChildren(el('span','rw7063index',String(idx+1)),span,el('b','','›'))
  return b
 }
+// 70.92: money choices show real figures instead of a wall of financial notes.
+// All values are derived from the native journal. This is presentation only;
+// it does not reserve funds, change the wallet, select a reply or pay any fee.
+function money7092Facts(M,s){
+ const f=M.storyFinance637(s),b=M.bank279Summary(s),journal=M.phone389Receipts(s);
+ const received=journal.reduce((n,r)=>n+Math.max(0,r.delta),0),spent=journal.reduce((n,r)=>n+Math.max(0,-r.delta),0);
+ const cash=s.cash,required=Math.max(0,f.required),free=Math.max(0,cash-required),shortfall=Math.max(0,required-cash);
+ return {cash,required,free,shortfall,adequate:cash>=required&&!b.workout,night:f.night,monthly:f.monthly,deposits:b.deposits,debt:b.debt,arrears:b.arrears,operatingDebt:b.operatingDebt,workout:b.workout,received,spent,transactions:journal.length,lastShift:s.foundation?.triggered?.lastShift,lastGig:s.foundation?.triggered?.gig};
+}
+function money7092Panel(parent,M,s,{receipt=false,ledger=false}={}){
+ const f=money7092Facts(M,s),fmt=v=>Number(v).toLocaleString('ru-RU')+' RC',panel=el('section','rw7092Money'+(ledger?' rw7092Ledger':''));
+ panel.setAttribute('aria-label','Личные деньги · расчёт по кошельку');
+ const top=el('div','rw7092MoneyTop');top.append(el('strong','','Твои деньги'),el('small','','Расчёт · без списания'));panel.append(top);
+ const grid=el('div','rw7092MoneyGrid');
+ const facts=[['Кошелёк',f.cash,'balance'],['Нужно на 7 дней',f.required,'reserve'],[f.shortfall?'Не хватает':f.workout?'После резерва*':'Свободно',f.shortfall||f.free,f.shortfall||f.workout?'short':'good']];
+ for(const [label,value,tone] of facts){const a=el('div','rw7092MoneyCell '+tone);a.append(el('small','',label),el('b','',fmt(value)));grid.append(a)}panel.append(grid);
+ if(receipt){const item=f.lastShift||f.lastGig;if(item?.amount!=null)panel.append(el('p','rw7092Pay','Последняя оплата · день '+item.day+' · +'+fmt(item.amount)))}
+ const details=el('details','rw7092MoneyDetails');details.append(el('summary','','Что входит в расчёт'));
+ const list=el('div','rw7092MoneyLines');
+ for(const [label,value] of [['Жильё на ночь',f.night],['Ближайшие платежи',f.monthly],['Вклады',f.deposits],['Долг банку',f.debt],['Просрочка',f.arrears],['Долг объектов',f.operatingDebt],['Поступления · '+f.transactions+' оп.',f.received],['Списания · '+f.transactions+' оп.',f.spent]]){const row=el('div');row.append(el('span','',label),el('b','',fmt(value)));list.append(row)}
+ if(f.workout)list.append(el('small','','* Сначала урегулируй задолженность. Расчёт свободного остатка не означает доступность вклада.'));
+ details.append(list);panel.append(details);parent.append(panel);return panel;
+}
+const money7092Scenes=new Set(['money.start','money.receipt','money.after','money.audit','money.path','self.audit','self.priority','self.expense','self.bank','self.credit','self.bills','self.reserve','self.plan','big.fund','dark.audit','dark.plan','scale.finance','price.audit','gen.budget','heritage.fund']);
+function money7092Enhance(rows,M,s){
+ const frame=rows.querySelector(':scope>.q69'),body=frame?.querySelector('.q69-body'),id=body?.dataset.foundation||'';
+ if(!body)return;
+ // Shared later tasks retain the approved bright Q69 dialogue components.
+ if(/^(?:money|sea|test|trip|love|self|big|dark|again|scale|price|gen|heritage|extra(?:[3-9]|1\d))\./.test(id)||id==='friends.circle')frame.classList.add('rw7092Later');
+ if(!money7092Scenes.has(id)||body.querySelector('.rw7092Money'))return;
+ const choices=body.querySelector('.q69-choices');
+ if(!choices||body.dataset.storyChoice)return; // show facts on decisions, not again on their receipts
+ const panel=money7092Panel(body,M,s,{receipt:id==='money.receipt'||id==='money.after'});choices.before(panel);
+}
 function chat(rows,M,s,e){
  const title=rows.querySelector('[data-foundation]'),who=rows.querySelector('[data-scene68]').speaker68
  const answers=all(rows,'button[data-answer]')
@@ -355,18 +389,29 @@ function chat(rows,M,s,e){
  body.append(choices)
  answers.forEach((b,i)=>choices.append(reply(b,i)))
  if(notes.length||other.length){
-  const tools=btn('Дела и встречи',()=>{
-   tools.hidden=true
-   for(const p of notes)body.append(p)
-   for(const b of other){card(b,match(b.textContent,'coast'),b.textContent,'','line');body.append(b)}
-   other[0]?.scrollIntoView({block:'nearest'})
-  },'q69-tools')
-  body.append(tools)
+  if(e.chapter>=3){
+   // Keep tools closed so the player sees the actual scene decisions first.
+   // Reuse every original button and its handler; opening the drawer has no side effects.
+   const tools=el('details','rw7092tools');tools.append(el('summary','','Дела и встречи'+(other.length?' · '+other.length:'')));
+   const list=el('div','rw7092toolList');
+   for(const p of notes)list.append(p);
+   for(const b of other){card(b,match(b.textContent,'coast'),b.textContent,'','line');list.append(b)}
+   tools.append(list);body.append(tools);
+  }else{
+   const tools=btn('Дела и встречи',()=>{
+    tools.hidden=true
+    for(const p of notes)body.append(p)
+    for(const b of other){card(b,match(b.textContent,'coast'),b.textContent,'','line');body.append(b)}
+    other[0]?.scrollIntoView({block:'nearest'})
+   },'q69-tools');body.append(tools)
+  }
  }
+ money7092Enhance(rows,M,s);
 }
 
 function decorate(rows,title,M,s,fmt){
- if(rows.querySelector(':scope>.q69,[data-housing7060],[data-garage7061],[data-wardrobe7090]'))return
+ if(rows.querySelector(':scope>.q69')){money7092Enhance(rows,M,s);return}
+ if(rows.querySelector('[data-housing7060],[data-garage7061],[data-wardrobe7090],.rw7092Ledger'))return
  const script=rows.querySelector('[data-scene68]')?.script69
  if(script)return chat(rows,M,s,script)
 
@@ -1105,7 +1150,7 @@ function localContact(root,p,town){
  d.append(summary,el('p','','Познакомились в день '+p.metDay))
  root.append(d)
 }
-return {icon,cinema,localContact,reply,menu,phone,companion,scene681,preview681,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice}
+return {icon,cinema,localContact,reply,menu,phone,companion,scene681,preview681,profile,edit,restore,task,effects,hotel,office,afterOffice,finishOffice,money7092Panel}
 })()
 
 // Presentation only. The journal and all original engine events stay replayable.
@@ -1132,7 +1177,7 @@ const Meetings681=(()=>{
   return Object.keys(names).every(id=>!names[id].test(body)||met(s,id))
  }
  function inbox(s,M){
-  const notes=(s.route701?.messages||[]).map(m=>({...m,mentor:true,read:!!m.read}))
+  const notes=(s.route701?.messages||[]).map(m=>({...m,from:m.from==='Сергей'?'Релекс':m.from,text:window.RWStoryScene7066?.mentorLine7092('guided701.interview',m.text)||m.text,mentor:true,read:!!m.read}))
   if(s.route701&&M.route701(s)!=='open')return notes
   return notes.concat(M.phone389Inbox(s).map(a=>({...a,text:Story69.prose(a.text),result:Story69.prose(a.result),ask:a.ask&&Story69.clean(a.ask)})).filter(a=>{
    if(a.ask?.id.startsWith('pier.')||/^(sent|ask)-pier\./.test(a.id))return pier(s)
@@ -1188,6 +1233,6 @@ const Story69=(()=>{
    .replace(/с главой/g,'вместе с историей').replace(/глава завершена/gi,'история завершена')
    .replace(/Кампания завершена\. /g,'').trim()
  }
- function clean(e){return {...e,title:prose(e.title),lines:e.lines?.map(prose),result:prose(e.result),label:prose(e.label),...(e.options&&{options:e.options.map(o=>({...o,label:prose(o.label)}))})}}
+ function clean(e){const copy={...e,title:prose(e.title),lines:e.lines?.map(prose),result:prose(e.result),label:prose(e.label),...(e.options&&{options:e.options.map(o=>({...o,label:prose(o.label)}))})};return window.RWStoryScene7066?.mentorScene7092(copy)||copy;}
  return {allow,can,business,hotels,prose,clean}
 })()

@@ -66,31 +66,55 @@
   }
   return '<svg viewBox="0 0 140 100" aria-hidden="true" focusable="false"><defs><linearGradient id="cloth" x1="0" x2="1" y1="0" y2="1"><stop stop-color="'+c+'"/><stop offset="1" stop-color="'+c+'" stop-opacity=".77"/></linearGradient></defs>'+v+'</svg>';
  };
- let artworkId=0;
- function product(item){const box=el('div','w7090pic');const id='w7090g'+(++artworkId);box.innerHTML=svg(item).replace(/#cloth/g,'#'+id).replace('id="cloth"','id="'+id+'"');return box}
+ const ART='art/wardrobe7091/', sprites={"tops":{"top-shirt":[0,0],"top-starter":[1,0],"top-tee":[2,0],"top-tee-white":[3,0],"top-polo":[4,0],"top-beach":[5,0],"top-sport":[6,0],"top-hoodie":[0,1],"top-blue-shirt":[1,1],"top-denim":[2,1],"top-blazer":[3,1],"top-hugo-suit":[4,1],"top-coat":[5,1]},"legs":{"legs-starter":[0,0],"legs-jeans":[1,0],"legs-black":[2,0],"legs-sport":[3,0],"legs-shorts":[4,0],"legs-chino":[0,1],"legs-formal":[1,1],"legs-cargo":[2,1],"legs-hugo":[3,1]},"shoes":{"shoe-starter":[0,0],"shoe-white":[1,0],"shoe-black":[2,0],"shoe-sport":[3,0],"shoe-sandal":[4,0],"shoe-loafer":[0,1],"shoe-formal":[1,1],"shoe-boots":[2,1],"shoe-hugo":[3,1]},"products":{"top-shirt":[0,0],"top-starter":[1,0],"top-tee":[2,0],"top-tee-white":[3,0],"top-polo":[4,0],"top-beach":[5,0],"top-sport":[6,0],"top-hoodie":[7,0],"top-blue-shirt":[8,0],"top-denim":[9,0],"top-blazer":[0,1],"top-hugo-suit":[1,1],"top-coat":[2,1],"legs-starter":[3,1],"legs-jeans":[4,1],"legs-black":[5,1],"legs-sport":[6,1],"legs-shorts":[7,1],"legs-chino":[8,1],"legs-formal":[9,1],"legs-cargo":[0,2],"legs-hugo":[1,2],"shoe-starter":[2,2],"shoe-white":[3,2],"shoe-black":[4,2],"shoe-sport":[5,2],"shoe-sandal":[6,2],"shoe-loafer":[7,2],"shoe-formal":[8,2],"shoe-boots":[9,2],"shoe-hugo":[0,3],"watch-casio":[1,3],"watch-premier":[2,3],"watch-gshock":[3,3],"watch-seiko":[4,3],"watch-tissot":[5,3],"watch-longines":[6,3],"watch-cartier":[7,3],"watch-cartier-santos":[8,3],"watch-rolex":[9,3],"watch-rolex-diver":[0,4],"watch-ap":[1,4],"watch-vacheron":[2,4],"watch-patek":[3,4],"watch-imperial":[4,4],"glasses-clear":[5,4],"glasses-sun":[6,4],"glasses-round":[7,4],"glasses-hugo":[8,4],"glasses-hugo-metal":[9,4],"glasses-ray":[0,5],"glasses-cartier":[1,5],"glasses-cartier-light":[2,5],"head-cap":[3,5],"head-cap-white":[4,5],"head-beanie":[5,5],"head-bucket":[6,5],"head-hugo":[7,5],"head-fedora":[8,5],"chain-silver":[9,5],"chain-steel":[0,6],"chain-gold":[1,6],"chain-cartier":[2,6],"chain-platinum":[3,6],"bracelet-leather":[4,6],"bracelet-beads":[5,6],"bracelet-steel":[6,6],"bracelet-hugo":[7,6],"bracelet-gold":[8,6],"bracelet-cartier":[9,6]}};
+ const loaded={};
+ function asset(name){if(!loaded[name])loaded[name]=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=ART+name+'.webp'});return loaded[name]}
+ function product(item){const box=el('div','w7090pic'),p=sprites.products[item.id];if(p){box.style.backgroundImage='url('+ART+'products.webp)';box.style.backgroundSize='1000% 700%';box.style.backgroundPosition=(p[0]/9*100)+'% '+(p[1]/6*100)+'%';box.dataset.art='7091'}else box.innerHTML=svg(item);return box}
+ const renderToken=new WeakMap();
+ function drawPart(g,im,type,id,h,y,dh=h,sourceH=h){const [x,row]=sprites[type][id];g.drawImage(im,x*256,row*h,256,sourceH,0,y,256,dh)}
+ function adorn(g,a){
+  const line=(color,width,fn)=>{g.beginPath();fn();g.lineWidth=width;g.strokeStyle=color;g.lineCap='round';g.lineJoin='round';g.stroke()};
+  const fill=(color,fn)=>{g.beginPath();fn();g.fillStyle=color;g.fill()};
+  const metal=(x,y,w,h,c,accent)=>{const q=g.createLinearGradient(x,y,x+w,y+h);q.addColorStop(0,c);q.addColorStop(.38,accent);q.addColorStop(.55,c);q.addColorStop(.84,accent);q.addColorStop(1,c);return q};
+  if(a.chainItem){const i=a.chainItem;line('#221d1d99',i.shape==='thick'?4.5:2.5,()=>{g.moveTo(106,132);g.bezierCurveTo(104,153,119,166,128,169);g.bezierCurveTo(143,161,151,145,151,132)});line(metal(102,131,50,36,i.color,i.accent),i.shape==='thick'?3.4:1.9,()=>{g.moveTo(106,132);g.bezierCurveTo(104,153,119,166,128,169);g.bezierCurveTo(143,161,151,145,151,132)})}
+  if(a.watchItem){const i=a.watchItem,c=i.color;g.save();g.translate(223,377);g.rotate(-.08);fill(metal(-9,-5,18,11,c,'#d7d9d4'),()=>g.roundRect(-11,-5,22,10,3));fill(metal(-7,-8,14,16,c,'#f1e8cd'),()=>['digital','square'].includes(i.shape)?g.roundRect(-7,-8,14,16,2):g.ellipse(0,0,8,7.5,0,0,Math.PI*2));fill(i.accent,()=>['digital','square'].includes(i.shape)?g.roundRect(-5,-6,10,12,1):g.ellipse(0,0,5.9,5.9,0,0,Math.PI*2));if(!['digital','rugged'].includes(i.shape))line('#f0e2ba',.9,()=>{g.moveTo(0,-4);g.lineTo(0,0);g.lineTo(3,2)});g.restore()}
+  if(a.braceletItem){const i=a.braceletItem;line(metal(24,375,20,5,i.color,i.accent),4,()=>{g.moveTo(24,376);g.quadraticCurveTo(34,379,45,375)})}
+  if(a.glassesItem){const i=a.glassesItem;for(const x of [115,142]){g.beginPath();if(i.shape==='round')g.ellipse(x,64,12,10,0,0,Math.PI*2);else g.roundRect(x-13,55,26,17,5);g.fillStyle=i.accent;g.globalAlpha=['#dceff3','#d3ebed','#bfd8df'].includes(i.accent)?.22:.8;g.fill();g.globalAlpha=1;g.lineWidth=2;g.strokeStyle=metal(x-12,55,24,17,i.color,'#c3c4c6');g.stroke();line('#f8f6df77',1.3,()=>{g.moveTo(x-9,58);g.lineTo(x+2,57)})}line(i.color,2,()=>{g.moveTo(127,61);g.quadraticCurveTo(129,58,131,61)})}
+  if(a.headItem){const i=a.headItem,c=i.color,grad=g.createLinearGradient(94,16,159,55);grad.addColorStop(0,c);grad.addColorStop(.55,i.accent);grad.addColorStop(1,c);const cap=i.shape==='cap',beanie=i.shape==='beanie';fill(grad,()=>{g.moveTo(89,48);g.quadraticCurveTo(85,8,128,8);g.quadraticCurveTo(166,8,168,48);g.closePath()});fill(c,()=>{if(cap){g.moveTo(88,44);g.quadraticCurveTo(128,33,168,44);g.quadraticCurveTo(171,57,128,57);g.quadraticCurveTo(86,55,88,44)}else if(beanie)g.roundRect(88,39,81,12,3);else g.ellipse(128,49,49,9,0,0,Math.PI*2)});line(i.accent,1,()=>{g.moveTo(128,13);g.lineTo(128,40)})}
+ }
+ function rasterAvatar(c,a,eq){
+  const token={};renderToken.set(c,token);c.width=256;c.height=768;c.classList.add('w7091real');
+  Promise.all(['tops','legs','shoes'].map(asset)).then(([tops,legs,shoes])=>{if(renderToken.get(c)!==token||!c.isConnected)return;const g=c.getContext('2d');g.clearRect(0,0,256,768);const lower=eq.legs||'legs-starter',foot=eq.shoes||'shoe-starter';
+   drawPart(g,legs,'legs',lower,403,353,foot==='shoe-starter'?415:337,foot==='shoe-starter'?403:327);
+   if(foot!=='shoe-starter')drawPart(g,shoes,'shoes',foot,80,688);
+   drawPart(g,tops,'tops',eq.top||'top-starter',520,0);adorn(g,a);c.dataset.ready='true';
+  }).catch(()=>{if(renderToken.get(c)!==token||!c.isConnected)return;c.classList.remove('w7091real');Studio68.show(c.parentElement,a,null,false,{mode:'wardrobe7090',transparent:true,home:0})});
+ }
+
  function renderAvatar(container,state,prefs,eq,M,overlay=false,baseOverride){
   let c=container.querySelector('canvas');if(!c){c=el('canvas','w7090canvas');container.append(c)}
   const a=actor(state,prefs,eq,M,baseOverride),x=state.personal399||{};
   c.setAttribute('aria-label','Примерка героя в выбранных вещах');
-  Studio68.show(container,a,null,false,{mode:'wardrobe7090',emotion:x.food<=24||x.energy<=24?'tired':'neutral',transparent:overlay,home:0});
+  if(a.wardrobeFace7090&&a.weight<=78&&sprites.tops[eq.top]&&sprites.legs[eq.legs]&&sprites.shoes[eq.shoes]){rasterAvatar(c,a,eq)}else{renderToken.delete(c);c.classList.remove('w7091real');Studio68.show(container,a,null,false,{mode:'wardrobe7090',emotion:x.food<=24||x.energy<=24?'tired':'neutral',transparent:overlay,home:0})}
   return c;
  }
  function mount({rows,read,model:M,prefs,action,back,look}){
   let slot='top',onlyOwned=false,selected=M.wardrobe7090View(read()).equipped.top;
   const root=el('section','wardrobe7090');root.dataset.wardrobe7090='1';
-  const bar=el('div','w7090bar'),logo=el('div','w7090brand'),sub=el('small','','ОДЕЖДА И АКСЕССУАРЫ'),balance=el('div','w7090balance');
+  const bar=el('div','w7090bar'),logo=el('div','w7090brand'),sub=el('small','','МАГАЗИН • СОЧИ'),balance=el('div','w7090balance');
   logo.append(sub,el('strong','','RELEXIA STYLE'));bar.append(logo,balance);
-  const fitting=el('div','w7090fitting'),portrait=el('div','w7090avatar'),badge=el('span','w7090badge','ПРИМЕРОЧНАЯ'),detail=el('div','w7090detail');
-  portrait.append(badge);fitting.append(portrait,detail);
+  const fitting=el('div','w7090fitting'),portrait=el('div','w7090avatar'),badge=el('span','w7090badge','В полный рост ⤢'),detail=el('div','w7090detail');
+  portrait.append(badge);portrait.setAttribute('role','button');portrait.setAttribute('aria-label','Увеличить примерку героя');portrait.tabIndex=0;portrait.onclick=zoomHero;portrait.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoomHero()}};fitting.append(bar,portrait,detail);
   const tabs=el('div','w7090tabs');tabs.setAttribute('aria-label','Категории вещей');
-  const filter=el('div','w7090filter'),count=el('strong','w7090count'),allButton=button('','Все вещи',()=>{onlyOwned=false;if(!selected)selected=items.find(i=>i.slot===slot)?.id||null;drawList();drawDetail();grid.scrollTop=0}),ownButton=button('','Мой шкаф',()=>{onlyOwned=true;const w=M.wardrobe7090View(read());selected=w.equipped[slot]||w.owned.find(id=>M.wardrobe7090Catalog[id].slot===slot)||null;drawList();drawDetail()});
+  const filter=el('div','w7090filter'),count=el('strong','w7090count'),allButton=button('','Все вещи',()=>{onlyOwned=false;if(!selected)selected=items.find(i=>i.slot===slot)?.id||null;drawList();drawDetail();grid.scrollLeft=0}),ownButton=button('','Мой шкаф',()=>{onlyOwned=true;const w=M.wardrobe7090View(read());selected=w.equipped[slot]||w.owned.find(id=>M.wardrobe7090Catalog[id].slot===slot)||null;drawList();drawDetail()});
   filter.append(count,allButton,ownButton);
   const grid=el('div','w7090grid'),foot=el('div','w7090footer'),notice=el('p','w7090notice','Игровые цены в RC. Рабочая форма выдаётся бесплатно.');
-  foot.append(button('w7090quiet','Внешность',look),button('w7090quiet','К герою',back));root.append(bar,fitting,tabs,filter,grid,notice);rows.append(root);
+  foot.append(button('w7090quiet','Внешность',look),button('w7090quiet','К герою',back));root.append(fitting,tabs,filter,grid);rows.append(root);
   const items=Object.values(M.wardrobe7090Catalog);
-  for(const key of slots){const b=button('w7090tab',brandIcons[key],()=>{slot=key;const w=M.wardrobe7090View(read());selected=w.equipped[key]||items.find(i=>i.slot===key&&(!onlyOwned||w.owned.includes(i.id)))?.id||null;drawList();drawDetail();grid.scrollTop=0});b.dataset.slot=key;tabs.append(b)}
+  for(const key of slots){const b=button('w7090tab',brandIcons[key],()=>{slot=key;const w=M.wardrobe7090View(read());selected=w.equipped[key]||items.find(i=>i.slot===key&&(!onlyOwned||w.owned.includes(i.id)))?.id||null;drawList();drawDetail();grid.scrollLeft=0});b.dataset.slot=key;tabs.append(b)}
   function scrollPos(){return rows.closest('.sheet')?.scrollTop||0}
   function restoreScroll(n){const p=rows.closest('.sheet');if(p)p.scrollTop=n}
+  function zoomHero(){const s=read(),w=M.wardrobe7090View(s),c=M.wardrobe7090Catalog[selected],eq={...w.equipped};if(c)eq[c.slot]=c.id;const overlay=el('div','w7090loupe w7091heroLoupe');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','Алексей · примерка');const stage=el('div','w7090avatar');overlay.append(el('strong','w7090itemname','Алексей · примерка'),stage,button('w7090quiet','Закрыть',()=>overlay.remove()));root.append(overlay);renderAvatar(stage,s,prefs,eq,M,true)}
   function zoomItem(c){const overlay=el('div','w7090loupe');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','Рассмотреть '+c.brand+' '+c.name);overlay.append(el('strong','w7090itemname',c.brand+' '+c.name),product(c),el('span','w7090price',fmt(c.price)),button('w7090quiet','Закрыть',()=>overlay.remove()));root.append(overlay)}
   function drawDetail(){
    const s=read(),w=M.wardrobe7090View(s),c=M.wardrobe7090Catalog[selected],eq={...w.equipped};
@@ -101,7 +125,7 @@
     const btn=button('w7090buy',on?'На тебе':owned?'Надеть':'Купить и надеть · '+fmt(c.price),()=>perform(c.id,act));btn.disabled=on||!!q.reason;detail.append(btn);
     if(on&&optional.includes(c.slot))detail.append(button('w7090quiet w7090remove','Снять',()=>perform(c.id,'remove')));
     else if(!on&&q.reason)detail.append(el('small','w7090reason',q.reason));
-    else if(!on)detail.append(el('small','w7090label','Примерка без списания'));
+    else if(!on)detail.append(el('small','w7090label','Примерка бесплатно'));
    }else detail.append(el('strong','w7090itemname','Выбери вещь'),el('small','w7090label','Образ пока не изменён.'));
    renderAvatar(portrait,s,prefs,eq,M);
   }
@@ -120,8 +144,8 @@
   }
   function perform(id,kind){
    const q=M.wardrobe7090Quote(read(),id,kind);if(q.reason)return;
-   const p=scrollPos(),listTop=grid.scrollTop;if(!action(id,kind))return;const w=M.wardrobe7090View(read());if(typeof Resort70!=='undefined')Resort70.refreshCare?.(read());
-   selected=kind==='remove'?null:w.equipped[slot]||id;drawList();drawDetail();grid.scrollTop=listTop;restoreScroll(p);
+   const p=scrollPos(),listTop=grid.scrollLeft;if(!action(id,kind))return;const w=M.wardrobe7090View(read());if(typeof Resort70!=='undefined')Resort70.refreshCare?.(read());
+   selected=kind==='remove'?null:w.equipped[slot]||id;drawList();drawDetail();grid.scrollLeft=listTop;restoreScroll(p);
   }
   drawList();drawDetail();return root;
  }

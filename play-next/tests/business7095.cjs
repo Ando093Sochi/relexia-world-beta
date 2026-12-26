@@ -25,5 +25,5 @@ assert.equal(q.reason,'');assert(q.delta<0);assert(q.delta>=-10000);
 assert(check(late,'fundBuy',{amount:late.cash+1}).reason);
 assert.equal(check(late,'deposit',{bank:'capital',term:180,product:'fixed',plan:'7085',amount:10000}).delta,-10000);
 assert.equal(JSON.stringify(late),before);
-for(const regex of [/loanBtn.disabled=!!reason/,/fundBuy.disabled=!!q.reason/,/property7095Detail\(r.id\)/,/bank7095Refresh\(top\)/,/routeAction7040\(a\)\{\s*if\(guided701\(\)&&!\(S\(\).career.shifts>0&&\['wallet','finance'\]/])assert.match(src,regex);
+for(const regex of [/loanBtn.disabled=!!reason/,/fundBuy.disabled=!!q.reason/,/property7095Detail\(r.id(?:,selectedFloor)?\)/,/bank7095Refresh\(top\)/,/routeAction7040\(a\)\{\s*if\(guided701\(\)&&!\(S\(\).career.shifts>0&&\['wallet','finance'\]/])assert.match(src,regex);
 console.log('PASS bank native preflight: early locks, exact flexible/fixed debits, late fund valid/invalid, property lock, state unchanged, UI wiring')

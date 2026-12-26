@@ -1959,3 +1959,23 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7092Later:has(.rw7092Money) .rw7092Money{gap:4px!important;padding:6px!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7092Later:has(.rw7092Money) .rw7092MoneyDetails>summary{min-height:24px!important;padding:3px!important}
 @media(max-width:340px){#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7092Later:has(.rw7092Money) .q69-choices{grid-template-columns:minmax(0,1fr)!important}}
+
+/* 71.00: undistorted apartment images and compact lot browsing. */
+#isle .rw7060detail img.rw7100fullPhoto{width:100%!important;height:auto!important;aspect-ratio:auto!important;max-width:100%!important;object-fit:contain!important;background:none!important;display:block}
+#isle .rw7100unitButton{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap;text-align:left!important;min-height:64px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#isle .rw7100unitButton small{display:block;color:inherit!important;font-size:12px!important;flex:0 0 100%;padding-left:0!important}
+#isle .rw7100thumb,#isle .rw7100picture{position:relative;display:block;overflow:hidden;border-radius:10px;background:#d8e9ef;min-width:0;flex-shrink:0}
+#isle .rw7100thumb{width:40px;height:60px;aspect-ratio:2/3}
+#isle .rw7100picture{width:100%;aspect-ratio:2/3;max-height:68vh;justify-self:center}
+#isle .rw7100thumb img,#isle .rw7100picture img{width:100%;height:100%;object-fit:contain;display:block}
+#isle :is(.rw7100thumb,.rw7100picture) .art,#isle :is(.rw7100thumb,.rw7100picture) .art i{position:absolute;inset:0;display:block;width:100%;height:100%}
+#isle :is(.rw7100thumb,.rw7100picture) .art i{background-image:var(--image);background-size:calc(var(--cols,2)*100%) 200%;background-position:var(--x,0%) var(--y,0%);background-repeat:no-repeat}
+#isle :is(.rw7100thumb,.rw7100picture) .art.photo i{background:var(--image) center/contain no-repeat}
+#isle .rw7100filters{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:6px 0}
+#isle .rw7100filters button{flex:1;min-width:0;white-space:normal}
+#isle .rw7100grid{display:grid;grid-template-columns:1fr;gap:6px}
+#isle .rw7100floor{font-weight:800;margin:9px 0 3px!important}
+
+#isle .rw7100sprite{position:absolute;inset:0;display:block;background-repeat:no-repeat}
+
+#isle .rw7100floors button{min-width:36px!important;flex:1;padding:7px!important;font-size:12px!important}#isle .rw7100floors button:first-child{flex:2.2}

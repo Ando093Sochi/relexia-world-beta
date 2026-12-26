@@ -274,12 +274,14 @@ function effects(rows,M,s,e){
   const box=all(rows,'[data-scene68]').find(n=>n.dataset.scene68===e.id)
   if(box){
    const id=box.speaker68=speaker(e,s,v)
-   b.addEventListener('click',()=>{answer={id:e.id,choice:b.dataset.answer,person:id,delta:b.dataset.delta68}},true)
+   b.addEventListener('click',()=>{answer={id:e.id,choice:b.dataset.answer,person:b.dataset.replySpeaker68||id,delta:b.dataset.delta68}},true)
   }
   // Simulate exactly one choice against a detached copy, without dispatch or save writes.
   try{
    const next=M.step(structuredClone(s),{t:'story449',kind:'choose636',day:s.day,id:e.id,variant:e.variant,choice:b.dataset.answer,...(['gen.travel','heritage.travel'].includes(e.id)?{strict65:true}:{})})
    const after=M.foundationView(next),parts=[],plus=q=>(q>0?'+':'')+q.toLocaleString('ru-RU')
+   const receipt=after.history.findLast(h=>h.id===e.id&&h.choice===b.dataset.answer),story=window.RWStoryScene7066;
+   if(receipt&&story?.responseSpeaker7095&&story?.responseLines){const actor=story.responseSpeaker7095(story.responseLines(receipt),box?.speaker68);if(actor)b.dataset.replySpeaker68=actor;}
    if(next.cash!==s.cash)parts.push(plus(next.cash-s.cash)+' RC')
    for(const [id,p]of Object.entries(after.promises))if(p.status==='open'&&!v.promises[id])parts.push('Обещание до дня '+p.due)
    for(const [who,r]of Object.entries(after.npc))for(const [k,t]of Object.entries({trust:'доверие',sympathy:'симпатия',romance:'романтика',respect:'уважение',resentment:'обида',closeness:'близость'})){

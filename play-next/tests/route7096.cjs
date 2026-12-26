@@ -40,7 +40,7 @@ assert.match(h,/Продолжить сюжет/);
 assert.match(h,/const dayEvent=\(\)=>M\.life7017View/);
 const tea={id:'love.meet',variant:'date',choice:'tea',result:'Два стакана чая остывают за разговором.'};
 assert.equal(P.responseSpeaker7095(P.responseLines(tea)),'marina');
-assert.equal(P.sceneFor({...tea,who:'marina'}).asset,'sketch7072.webp');
+assert.equal(P.sceneFor({...tea,who:'marina'}).asset,'love7099-tea.webp');
 const solo={id:'love.meet',variant:'solo',choice:'call',result:'Выбрано'};
 assert.equal(P.responseSpeaker7095(P.responseLines(solo)),'artem');
 assert.doesNotMatch(P.sceneFor(solo).caption,/Марина/);

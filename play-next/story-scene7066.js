@@ -39,7 +39,7 @@ function mentorScene7092(e){if(!e||!mentorQuest7092(e.id))return e;const mentor=
 
 // 70.93 — a phone call is not a physical meeting. The chosen native variant
 // is authoritative, also when a pre-update reply is reopened from the journal.
-const call7093Ids=new Set(['test.alarm','test.story','test.loan','test.return','test.promise','test.explain','test.side.artem','test.side.denis','sea.talk']);
+const call7093Ids=new Set(['test.alarm','test.story','test.loan','test.return','test.promise','test.timing','test.extra','test.explain','test.side.artem','test.side.denis','sea.talk']);
 function caller7093(e={},fallback=''){
  if(!call7093Ids.has(e.id))return '';
  const variant=String(e.variant||'').split('.')[0],side=e.id.startsWith('test.side.')?e.id.split('.').at(-1):'';
@@ -76,13 +76,24 @@ function slotActions7094(s,h=s.foundation?.done?.['test.slot']){
  return actions.length?actions:['finish'];
 }
 function sceneFor(input={}){
- const {id='',title='',phone=false,choice='',variant=''}=input;
+ const {id='',title='',phone=false,choice='',variant='',region=''}=input;
+ if(id==='love.circle'&&variant==='guest'&&(region==='mountain'||/Красная Поляна/.test(input.text||''))&&(!choice||choice==='no'))return {key:'date',asset:'love7099-mountain.webp',caption:'Алексей и Марина · Красная Поляна'};
  if(id==='scale.site'&&variant==='funded')return {key:'bank',asset:'story81-budget-relex.webp',caption:'Релекс · финансовый отчёт'};
  if(id==='extra13.walk')return {key:'sea',asset:'week7018-park.webp',caption:'Прогулка на свежем воздухе'};
+ if(id==='slot7099.walk.marina')return {key:'date',asset:'marina7070-help.webp',caption:'Алексей и Марина · набережная'};
+ if(id==='slot7099.walk.artem')return region==='mountain'?{key:'meeting',asset:'story81-hike.webp',caption:'Алексей и Артём · съёмка в горах'}:{key:'meeting',asset:'story81-artem.webp',caption:'Алексей и Артём · съёмка'};
  if(id==='test.slot')return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · планы на сегодня'};
+ if(id==='test.result'&&['warn','miss'].includes(variant))return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · итоги дня'};
+ if(id==='test.result'&&variant==='walk'&&!choice)return {key:'meeting',asset:'story81-artem.webp',caption:'Алексей и Артём · вчерашняя съёмка'};
+ if(id==='test.result'&&variant==='date'&&!choice)return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · Марина после встречи'};
+ if(id==='test.result'&&variant==='work'&&!choice)return {key:'work',asset:'story81-desk-relex.webp',caption:'Релекс · итог подмены'};
+
+ if(id==='love.shift'&&choice==='move')return {key:'phone',asset:'p70-phone.webp',caption:'Сообщение Марине · перенос встречи'};
+ if(id==='love.meet'&&variant==='solo'&&!choice)return {key:'sea',asset:'week7018-park.webp',caption:'Причал · свободный вечер'};
  if(id==='love.meet'&&choice){
   if(variant==='solo')return choice==='call'?{key:'phone',asset:'p70-phone.webp',caption:'Артём · звонок'}:{key:'sea',asset:'week7018-park.webp',caption:'Причал · прогулка наедине'};
-  if(choice==='tea'||choice==='pier')return {key:'date',asset:'sketch7072.webp',caption:choice==='tea'?'Алексей и Марина · разговор за чаем':'Алексей и Марина · рисуют у воды'};
+  if(choice==='tea')return {key:'date',asset:'love7099-tea.webp',caption:'Алексей и Марина · чай после восьми'};
+  if(choice==='pier')return {key:'date',asset:'sketch7072.webp',caption:'Алексей и Марина · рисуют у воды'};
   if(choice==='call')return {key:'phone',asset:'p70-phone.webp',caption:'Звонок Марине'};
  }
 
@@ -308,7 +319,7 @@ const planReplies={
 };
 const morningReplies=Object.freeze({
  career:'Релекс · Посмотри в телефоне предложения смен.',
- business:'Релекс · Давай вместе разберёмся, с чего начать свой бизнес.',
+ business:'Релекс · Давай разберёмся в гостиничном бизнесе на практике. Сначала загляни в Рицу: познакомишься с работой и Софией, затем перейдём к расчётам.',
  travel:'Релекс · Артём собирает компанию в горы.',
  people:'Релекс · Сегодня местные встречаются у перил на набережной.',
  wait:'Релекс · Не торопись. Тут и одному есть чем заняться.'
@@ -442,7 +453,64 @@ const conversation7095={
  'heritage.evening':'Лекси · Последние встречи не обязаны быть прощальными. Город остаётся рядом.',
  'heritage.legacy':'Лекси · Все твои поступки и решения остаются частью истории.'
 };
+// The UI must answer the chosen action and the actual variant, even when the
+// native journal stores only a short plan or receipt. No new state or reward.
+function socialReply7099(h={}){
+ const {id,choice,variant}=h;
+ const named=(name,line)=>name+' · '+line;
+ const roadName=({max:'Максим',artem:'Артём',solo:'Лекси'})[variant]||'Лекси';
+ const values={career:'Хочешь вырасти в профессии? Тогда выбирай работу, где сможешь учиться и получать опыт, но оставляй время для себя.',freedom:'Хочешь самому решать, как провести день? Тогда не набирай обязательства, от которых не сможешь отказаться.',family:'Значит, для близких нужно оставлять время даже в напряжённые дни.',road:'Путешествия тебя вдохновляют. Сначала сверим бюджет и свободное время, а маршрут выберешь сам.',business:'Хочешь своё дело? Хорошо. Прежде чем вкладываться, набери опыт и отдельный резерв на жизнь.'};
+ if(id==='test.story'){
+  const name=variant==='artem'?'Артём':'Денис';
+  return named(name,choice==='sum'?'Не хватает 1 200 RC. Обещаю вернуть до послезавтра. Но можно помочь и без денег.':variant==='artem'?'Давай сначала позвоним гостям, пока они ещё в городе. Это не требует денег.':'Сначала найду переписку с заказчиком: возможно, удастся решить вопрос без расходов.');
+ }
+ if(id==='test.loan'){
+  const name=variant==='artem'?'Артём':'Денис',line=({all:'Спасибо, выручил. Верну через двое суток, срок зафиксируем.',part:'Спасибо за часть суммы. Остальное попробую найти сам. Эти деньги верну через двое суток.',time:'Спасибо, звонки тоже помогут. Я займусь документами.',no:'Понимаю. Не отдавай деньги, которые нужны тебе самому. Между нами всё в порядке.'})[choice];
+  return line?named(name,line):null;
+ }
+ if(id==='test.return'&&choice==='receive')return named(String(variant).startsWith('artem')?'Артём':'Денис','Спасибо, что выручил. Перевод вернулся, больше по этому займу ничего не должен.');
+ if(id==='test.promise'){
+  const name=variant==='artem'?'Артём':'Денис';
+  return named(name,choice==='yes'?'Спасибо. Список ждёт нас в Адлере до завтра. Сначала пройдись до стойки, потом сверим вместе.':'Хорошо, спасибо за честность. Найду другого помощника.');
+ }
+ if(['test.timing','test.extra'].includes(id)){
+  const name=variant==='artem'?'Артём':'Денис',line=({help:'Вот теперь список сходится. Спасибо, что пришёл вовремя.',move:'Хорошо, перенесу срок на один день. Напиши, если всё-таки не успеешь.',warn:'Спасибо, что предупредил. Попрошу другого сотрудника.'})[choice];
+  return line?named(name,line):null;
+ }
+ if(id==='test.road')return named(roadName,choice==='go'?'Открой карту: сравни дорогу до Поляны, цену автобуса и другие варианты. Ничего заранее не оплачиваем.':'Договорились, маршрут выберешь сам. Если передумаешь, мы на связи.');
+ if(id==='test.result')return named(({work:'Релекс',walk:'Артём',date:'Марина',warn:'Релекс',miss:'Релекс'})[variant]||'Релекс',({work:'Спасибо за смену. Проверь сообщения, чтобы не потерять другие договорённости.',walk:'Отлично поработали со светом. Я отправил кадр, сохрани его, если хочешь.',date:'Спасибо за вечер. Я добралась и написала тебе.',warn:'Все предупредили друг друга. Загляни в общий чат, там остались предложения на другой день.',miss:'Не обещай повторно, пока не знаешь свой график. Посмотри пропущенные вызовы.'})[variant]||'Проверь, как завершились договорённости.');
+ if(id==='love.signal'&&choice==='space')return named('Марина','Хорошо, я уважаю твоё решение. Больше не буду приглашать тебя на свидания.');
+ if(id==='love.values'&&values[choice])return named('Лекси',values[choice]);
+ if(id==='love.status'&&choice==='solo')return named(variant==='mutual'?'Марина':'Лекси',variant==='mutual'?'Поняла, не буду настаивать. Спасибо, что ответил честно.':'Это нормально. Не обязательно начинать отношения, чтобы жить полной жизнью.');
+ if(id==='love.status'&&choice==='space')return named('Марина','Хорошо, не будем торопить события. Спасибо, что сказал прямо.');
+ if(id==='love.trust'&&variant==='calm')return named('Артём',choice==='ask'?'Правильно, сначала спросим остальных. Я пока уберу телефон.':'Согласен. Оставим снимок только у себя, публиковать не будем.');
+ if(id==='love.trust'&&variant==='repair'&&choice==='pause')return named('Марина','Хорошо, давай немного побудем каждый сам по себе. Вернёмся к разговору, когда оба будем готовы.');
+ if(id==='love.shift'&&choice==='work')return named('Релекс','Хорошо. Открой список смен, выбери доступную и пройди её. Зарплата только за выполненную работу.');
+ if(id==='love.escape'){
+  const name=variant==='two'?'Марина':'Лекси';
+  const lines=variant==='two'?{walk:'Давай просто пройдёмся вдоль моря. Я хочу спокойно поговорить с тобой.',mountain:'Отлично, давай посмотрим автобус до Поляны и узнаем цену. Поедем только если хватает денег и времени.',spa:'Давай сначала выберем отель и посмотрим цены ресторана и SPA. Ничего не заказывай без проверки.',skip:'Хорошо, оставим поездку на другой выходной. Спасибо, что предупредил.'}:{walk:'Прогуляйся без спешки. Отдохнуть можно бесплатно.',skip:'Тогда оставайся дома и выбери, чем займёшься.'};
+  return lines[choice]?named(name,lines[choice]):null;
+ }
+ if(id==='love.circle'&&choice==='no')return named('Марина','Конечно, не будем торопиться. Передам Анне, что увидимся в другой день.');
+ if(id==='love.circle'&&choice==='rest')return named('Артём','Без проблем. Отдохни, увидимся, когда будет время.');
+ if(id==='love.house'){
+  const name=variant==='own'?'Лекси':'Марина';
+  const line=({home:'Хорошо, тогда сохраним согласованный адрес. Не нужно платить за уже оплаченную ночь второй раз.',apart:'Договорились: у каждого остаётся своё пространство. Не будем покупать жильё просто ради галочки.',later:'Не будем принимать решение наспех. Сначала разберись, где тебе удобно жить.',no:'Хорошо, переезжать не будем.'})[choice];
+  return line?named(name,variant==='own'&&choice==='apart'?'Сохранишь личное пространство. Сравни жильё, когда будет нужно; покупать сейчас не обязательно.':line):null;
+ }
+ if(id==='love.budget'){
+  const line=({own:'Будешь вести собственный бюджет. Другие люди не распоряжаются твоим кошельком.',separate:'Договорились, расходы и накопления учитываем раздельно.',bills:'План общего быта зафиксирован. Деньги списываются только при реальной покупке или платеже.',goal:'Выбираем цель накоплений на поездку. Денег пока не переводим.'})[choice];
+  return line?named('Релекс',line):null;
+ }
+ if(id==='love.future'){
+  const line=({home:'Хорошо, сохраним общий адрес и обсудим дальнейшие планы.',couple:'Можно быть вместе и не переезжать. Не будем спешить.',split:'Я услышала тебя. Теперь у каждого будут свои планы и расходы.',space:'Хорошо, уважаю твоё решение. Личные встречи больше не планируем.',solo:'Хорошо, строй свою жизнь самостоятельно. Работа, дружба и новые знакомства остаются открыты.'})[choice];
+  return line?named(['home','couple','split'].includes(choice)?'Марина':'Лекси',line):null;
+ }
+ return null;
+}
 function responseLines(h){
+ const social=socialReply7099(h);if(social)return [social,...String(h.result||'').split('\n').filter(l=>l&&!l.startsWith('Выбрано · ')&&l!==social)];
+
  if(h?.id==='love.album'&&h.choice==='keep')return ['Лекси · Конечно, дневник личный. Оставь записи себе, если так удобнее.',h.result].filter(Boolean);
  if(h?.id==='love.meet'){
   const solo=h.variant==='solo',line=solo?(h.choice==='call'?'Артём · Рад, что позвонил. Как поездка прошла?':'Лекси · Хорошая идея, иногда полезно побыть наедине.'):{tea:'Марина · Спасибо за чай. Мне нравится, что мы наконец можем поговорить спокойно.',pier:'Марина · Обожаю, когда у воды ещё тихо. Садись ближе, я покажу свой рисунок.',call:'Марина · Привет! Как хорошо услышать твой голос.'}[h.choice];
@@ -499,7 +567,12 @@ function responseActions7095(h,lines){
  if(id==='trip.depart'&&choice==='here')return ['walk','housing'];
  if(id==='trip.depart'&&choice==='stop'||id==='trip.south'&&choice!=='later')return ['travel'];
  if(id==='test.result')return ['messages'];
- if(id==='test.road'&&choice==='solo')return ['travel'];
+ if(id==='test.road')return ['travel'];
+ if(id==='love.meet'&&h.variant==='solo'&&choice==='pier')return ['walk'];
+ if(id==='love.shift')return ['work','split'].includes(choice)?['work']:choice==='rest'?['care','walk']:choice==='move'?['messages']:[];
+ if(id==='love.escape')return choice==='walk'?['walk']:choice==='mountain'?['mountain','travel']:choice==='spa'?['leisure']:choice==='skip'&&h.variant==='one'?['care']:[];
+ if(id==='love.house'&&choice==='apart')return ['housing'];
+ if(id==='love.budget')return ['budget'];
  if(id==='self.home')return choice==='units'?['property']:choice==='later'?[]:['housing'];
  if(id==='self.search')return choice==='register'?['property']:['housing'];
  if(id==='gen.house'&&choice!=='keep')return ['housing'];

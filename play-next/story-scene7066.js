@@ -56,8 +56,28 @@ const alarmWords7093={
 function alarmReply7093(h={}){if(h.id!=='test.alarm')return null;const p=caller7093(h);return alarmWords7093[p]?.[h.choice]||null;}
 function callPresentation7093(e){if(!e||!call7093Ids.has(e.id))return e;const p=caller7093(e);if(!p)return e;const line=alarmReply7093(e);return {...e,people:[p],...(line&&{result:line})};}
 
+// 70.94 — a group invitation must have a concrete response and a next step.
+const slotWords7094={
+ plan:['Релекс · Спасибо, что предупредил. Если выберешь смену, жду тебя в отеле.','Артём · Если сегодня не работаешь, помоги мне со светом на прогулке.','Марина · Хорошо, можем договориться на завтра.'],
+ sergey:['Релекс · Отлично. Приходи на смену, а ребятам скажем, что ты занят.'],
+ marina:['Марина · Договорились. Буду ждать на набережной в Адлере.'],
+ artem:['Артём · Спасибо! Приходи на прогулку, покажу, как держать отражатель.'],
+ alone:['Релекс · Спасибо, что сказал заранее. Сегодня распоряжайся временем сам.','Артём · Без проблем, встретимся в другой раз.']
+};
+function slotReply7094(h={}){if(h.id!=='test.slot')return null;const lines=slotWords7094[h.choice];return lines&&(h.variant==='quiet'&&h.choice==='plan'?lines.filter(x=>!x.startsWith('Марина ·')):lines);}
+function slotActions7094(s,h=s.foundation?.done?.['test.slot']){
+ if(!h||h.day!==s.day||s.foundation?.done?.['test.result'])return [];
+ const t=s.foundation?.triggered||{},worked=!!t.slotShift,walked=!!t.slotWalk;
+ if(worked||walked||h.choice==='alone')return ['finish'];
+ const freeWork=s.career?.day!==s.day||!s.career?.shifts,freeWalk=s.life349?.exploreDay!==s.day;
+ const actions=[];
+ if(['plan','sergey'].includes(h.choice)&&freeWork)actions.push('work');
+ if(['plan','artem','marina'].includes(h.choice)&&freeWalk)actions.push(h.choice==='marina'?'marina':'artem');
+ return actions.length?actions:['finish'];
+}
 function sceneFor(input={}){
  const {id='',title='',phone=false,choice='',variant=''}=input;
+ if(id==='test.slot')return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · планы на сегодня'};
  const text=mentorLine7092(id,input.text||'');if(mentorQuest7092(id)&&input.who==='sergey')input={...input,who:mentorWho7092(id),text};
  const speaker=String(text).match(/(?:^|\n)(Лекси|Релекс|Марина|Сергей|Артём|Денис|Давид|Анна|Максим|Кристина|Виктор) · /);
  const who=cast81[speaker?.[1]]||input.who||'';
@@ -314,7 +334,7 @@ function rawResponseLines(h){const path=moneyPathDialogue(h);if(path)return [pat
  const names={lexi:'Лекси',relex:'Релекс',sergey:'Сергей',marina:'Марина',artem:'Артём',denis:'Денис',max:'Максим',anna:'Анна',kristina:'Кристина',david:'Давид'};
  const who=names[h.people?.[0]];if(who&&result.length===1&&/^(Посмотрим|Оставим|Сравни|Проверь|Запишем|Выполни|Давай|Начн[её]м|Разбер[её]м)(?:[ ,.!?]|$)/i.test(result[0]))return [who+' · '+result[0]];
  return result}
-function responseLines(h){const alarm=alarmReply7093(h);if(alarm)return [alarm];return rawResponseLines(callPresentation7093(mentorScene7092(h))).map(line=>mentorLine7092(h?.id||'',line));}
+function responseLines(h){const slot=slotReply7094(h);if(slot)return slot;const alarm=alarmReply7093(h);if(alarm)return [alarm];return rawResponseLines(callPresentation7093(mentorScene7092(h))).map(line=>mentorLine7092(h?.id||'',line));}
 
 // A new day is a receipt, not a trip or a purchase. Indoor pictures and
 // remote mentor messages remain valid in every region and do not invent clothes.
@@ -343,5 +363,5 @@ function morningCareFor(stats,care){
  const line=actions.includes('food')&&Number(stats?.food)<=35?'Сытость '+stats.food+'/100. Перекусить?':'';
  return {actions,line};
 }
-const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor,mentorScene7092,mentorLine7092,mentorQuest7092,caller7093,alarmReply7093,callPresentation7093});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
+const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor,mentorScene7092,mentorLine7092,mentorQuest7092,caller7093,alarmReply7093,callPresentation7093,slotReply7094,slotActions7094});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

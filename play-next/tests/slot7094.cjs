@@ -1,0 +1,13 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
+const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),start=html.indexOf('const RW39=(()=>'),end=html.indexOf('</script>',start),M=vm.runInNewContext(html.slice(start,end)+';RW39',{structuredClone,window:{},console}),art=require('../story-scene7066.js');
+const temp=fs.mkdtempSync(path.join(require('os').tmpdir(),'rw7094-')),file=process.argv[2]||path.join(temp,'journal.json');if(!process.argv[2])require('child_process').execFileSync(process.execPath,[path.join(__dirname,'campaign7066.cjs'),file]);
+const full=JSON.parse(fs.readFileSync(file)).snapshots.afterFinale.events,pos=full.findIndex(e=>e.id==='test.slot'&&e.kind==='choose636');assert(pos>0);
+const before=M.replay(full.slice(0,pos)),v=M.foundationView(before).available.find(x=>x.id==='test.slot');assert(v.options.some(o=>o.id==='plan'));
+const e={t:'story449',kind:'choose636',day:before.day,id:'test.slot',variant:v.variant,choice:'plan'},next=M.step(structuredClone(before),e),h=next.foundation.history.at(-1),snapshot=JSON.stringify(next),actions=art.slotActions7094(next,h);
+assert(actions.includes('work')||actions.includes('artem'));assert.equal(next.cash,before.cash);assert.equal(JSON.stringify(next),JSON.stringify(M.replay([...full.slice(0,pos),e])));
+assert(art.responseLines(h).some(x=>x.startsWith('Релекс ·')));assert.equal(art.sceneFor({id:'test.slot',phone:true}).asset,'slot7094-group.webp');
+const fresh=structuredClone(next);fresh.career.day=0;fresh.life349.exploreDay=0;assert.deepEqual(art.slotActions7094(fresh,h),['work','artem']);
+const worked=structuredClone(fresh);worked.foundation.triggered.slotShift=true;assert.deepEqual(art.slotActions7094(worked,h),['finish']);
+const walked=structuredClone(fresh);walked.foundation.triggered.slotWalk='adler';assert.deepEqual(art.slotActions7094(walked,h),['finish']);
+assert.equal(snapshot,JSON.stringify(next));assert(html.includes('slot7094Buttons(s,h,choices'));assert(html.includes('slot7094Buttons(s,plan,rows'));
+fs.rmSync(temp,{recursive:true,force:true});console.log('PASS actual plan journal, direct work/walk options, completion, no debit, replay');

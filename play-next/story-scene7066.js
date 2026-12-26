@@ -78,6 +78,12 @@ function slotActions7094(s,h=s.foundation?.done?.['test.slot']){
 function sceneFor(input={}){
  const {id='',title='',phone=false,choice='',variant=''}=input;
  if(id==='test.slot')return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · планы на сегодня'};
+ if(id==='love.meet'&&choice){
+  if(variant==='solo')return choice==='call'?{key:'phone',asset:'p70-phone.webp',caption:'Артём · звонок'}:{key:'sea',asset:'week7018-park.webp',caption:'Причал · прогулка наедине'};
+  if(choice==='tea'||choice==='pier')return {key:'date',asset:'sketch7072.webp',caption:choice==='tea'?'Алексей и Марина · разговор за чаем':'Алексей и Марина · рисуют у воды'};
+  if(choice==='call')return {key:'phone',asset:'p70-phone.webp',caption:'Звонок Марине'};
+ }
+
  const text=mentorLine7092(id,input.text||'');if(mentorQuest7092(id)&&input.who==='sergey')input={...input,who:mentorWho7092(id),text};
  const speaker=String(text).match(/(?:^|\n)(Лекси|Релекс|Марина|Сергей|Артём|Денис|Давид|Анна|Максим|Кристина|Виктор) · /);
  const who=cast81[speaker?.[1]]||input.who||'';
@@ -434,7 +440,31 @@ const conversation7095={
  'heritage.evening':'Лекси · Последние встречи не обязаны быть прощальными. Город остаётся рядом.',
  'heritage.legacy':'Лекси · Все твои поступки и решения остаются частью истории.'
 };
-function responseLines(h){const slot=slotReply7094(h);if(slot)return slot;const alarm=alarmReply7093(h);if(alarm)return [alarm];
+function responseLines(h){
+ if(h?.id==='love.album'&&h.choice==='keep')return ['Лекси · Конечно, дневник личный. Оставь записи себе, если так удобнее.',h.result].filter(Boolean);
+ if(h?.id==='love.meet'){
+  const solo=h.variant==='solo',line=solo?(h.choice==='call'?'Артём · Рад, что позвонил. Как поездка прошла?':'Лекси · Хорошая идея, иногда полезно побыть наедине.'):{tea:'Марина · Спасибо за чай. Мне нравится, что мы наконец можем поговорить спокойно.',pier:'Марина · Обожаю, когда у воды ещё тихо. Садись ближе, я покажу свой рисунок.',call:'Марина · Привет! Как хорошо услышать твой голос.'}[h.choice];
+  if(line)return [line,h.result].filter(Boolean);
+ }
+ if(h?.id==='trip.home'&&h.choice==='stay')return ['Релекс · Хорошо, отчёт о поездке закрываем здесь. Когда захочешь вернуться, выбери транспорт.',h.result].filter(Boolean);
+ if(h?.id==='trip.start'){
+  const name=({max:'Максим',friend:'Артём',map:'Лекси'})[h.variant]||'Лекси';
+  const reaction=h.choice==='map'?(h.variant==='max'?'Отлично, давай сначала сравним цены. Я подожду, пока решишь.':h.variant==='friend'?'Давай посмотрим, как удобнее добраться. Пока ничего не оплачивай.':'Хорошо! Сравни автобус, такси и маршрут через центр. Ничего пока не списывается.'):'Понял'+(name==='Лекси'?'а':'')+'. Останемся рядом, горы никуда не денутся.';
+  return [name+' · '+reaction,h.result].filter(Boolean);
+ }
+ if(h?.id==='trip.south'){
+  const reaction=h.choice==='later'?'Лекси · Конечно, можно отложить. Ты ничем не обязан.':h.choice==='solo'?'Лекси · Хорошо, поезжай в своём темпе. Проверь расписание и запас денег.':'Лекси · Хорошая компания! Сверьте маршрут и стоимость транспорта перед отправлением.';
+  return [reaction,h.result].filter(Boolean);
+ }
+ if(h?.id==='trip.ab'){
+  const reaction=h.choice==='arrive'?'Релекс · Ты добрался. Осмотрись и не забудь про отдых.':h.choice==='skip'?'Релекс · Без проблем, границу сегодня не пересекаем.':null;
+  if(reaction)return [reaction,h.result].filter(Boolean);
+ }
+ if(h?.id==='trip.depart'){
+  const reply={here:'Релекс · Ты уже в Поляне. Не спеши: сначала реши, куда пойдём.',stop:'Релекс · Хорошо, остановимся в Сочи. Дальше можно поехать в другой день.',skip:'Релекс · Принято, горы сейчас пропускаем. Выбирай, что тебе удобнее.'}[h.choice];
+  if(reply)return [reply,h.result].filter(Boolean);
+ }
+ const slot=slotReply7094(h);if(slot)return slot;const alarm=alarmReply7093(h);if(alarm)return [alarm];
  if(h?.id==='price.promise'){
   const couple=h.variant==='couple';const choices=couple?{evening:'Марина · Спасибо. Главное, правда оставь нам этот вечер, я буду ждать.',later:'Марина · Лучше честно, чем в очередной раз ждать.'}:{later:'Артём · Конечно, просто черкни, когда будешь свободен.',own:'Артём · Без проблем. Разберись со своими делами, потом увидимся.'};
   const line=choices[h.choice];if(line)return [line,...(h.choice==='evening'?[h.result]:[])];
@@ -446,6 +476,9 @@ function responseLines(h){const slot=slotReply7094(h);if(slot)return slot;const 
 function responseSpeaker7095(lines,fallback='lexi'){for(const line of lines||[]){const speaker=String(line).match(/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Давид|Анна|Максим|Кристина|Виктор) · /);if(speaker)return cast81[speaker[1]];}return fallback;}
 function responseActions7095(h,lines){ 
  const id=h?.id||'',choice=h?.choice||'',result=(lines||[]).join(' ');
+ if(id==='trip.start'&&choice==='map'||id==='trip.car'||id==='trip.budget'||id==='trip.home'&&choice==='stay')return ['travel'];
+ if(id==='trip.depart'&&choice==='here')return ['walk','housing'];
+ if(id==='trip.depart'&&choice==='stop'||id==='trip.south'&&choice!=='later')return ['travel'];
  if(id==='test.result')return ['messages'];
  if(id==='test.road'&&choice==='solo')return ['travel'];
  if(id==='self.home')return choice==='units'?['property']:choice==='later'?[]:['housing'];

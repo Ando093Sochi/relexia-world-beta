@@ -387,7 +387,12 @@ function chat(rows,M,s,e){
  if(e.id==='life.arrival')choices.classList.add('q69-pair')
  if(answers.length>=3&&!choices.classList.contains('q69-pair'))body.parentNode.classList.add('q69-many')
  body.append(choices)
- answers.forEach((b,i)=>choices.append(reply(b,i)))
+ const direct=other.filter(b=>b.dataset.storyDirect);
+ // When the dialogue asks the player to travel, do not hide the required
+ // action inside the optional tasks drawer; leaving it unchosen stays possible.
+ direct.forEach((b,i)=>choices.append(reply(b,i)));
+ answers.forEach((b,i)=>choices.append(reply(b,i+direct.length)))
+ for(const b of direct)other.splice(other.indexOf(b),1);
  if(notes.length||other.length){
   if(e.chapter>=3){
    // Keep tools closed so the player sees the actual scene decisions first.

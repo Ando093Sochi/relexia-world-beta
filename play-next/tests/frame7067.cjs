@@ -11,6 +11,6 @@ assert(!/createElement\(['"]button['"]\)/.test(js),'native playback must not cre
 for(const rule of ['video.autoplay=true','video.muted=true','video.loop=true','document.hidden','IntersectionObserver','ResizeObserver','prefers-reduced-motion'])assert(js.includes(rule),rule);
 assert(renderer.includes('source.replaceWith(photo)'),'protected panorama uses the original image with intrinsic height');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
-assert(html.includes('live-scenes7042.js?v=7087-life')&&sw.includes('live-scenes7042.js?v=7087-life'));
-assert(require('../mobile-release.json').uiVersion==='70.88');
+assert(html.includes('live-scenes7042.js?v=7089-morning')&&sw.includes('live-scenes7042.js?v=7089-morning'));
+assert(require('../mobile-release.json').uiVersion==='70.89');
 console.log('PASS natural full-width story/work/date frames, protected artwork, matching silent autoplay, zero pause-control creation and cache version');

@@ -1010,7 +1010,7 @@ function phone({go,close,paint}){
    for(const [i,[id,_,label]] of apps.entries()){
     let b=grid.querySelector('[data-phone=app-'+id+']')
     if(!b)continue
-    if(s.route701&&RW39.route701(s)!=='open'&&(['property','business','bank'].includes(id)||!s.career.shifts&&['map','ride','delivery','stay','personal'].includes(id))){b.remove();continue}
+    if(s.route701&&RW39.route701(s)!=='open'&&(['property','business'].includes(id)||!s.career.shifts&&['bank','map','ride','delivery','stay','personal'].includes(id))){b.remove();continue}
     // Early tabs route to available accounts, housing and jobs only.
     b.replaceChildren(icon(id),el('span','',({property:'Жильё',wallet:'Чеки',personal:'Жизнь',messages:'Чаты'})[id]||label));b.style.setProperty('--t',colors[i])
     if(id==='messages'&&unread.length)b.firstChild.append(el('b','u-badge',unread.length))

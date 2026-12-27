@@ -102,6 +102,7 @@ function sceneFor(input={}){
  if(id==='extra13.walk')return {key:'sea',asset:'week7018-park.webp',caption:'Прогулка на свежем воздухе'};
  if(id==='slot7099.walk.marina')return {key:'date',asset:'marina7070-help.webp',caption:'Алексей и Марина · набережная'};
  if(id==='slot7099.walk.artem')return region==='mountain'?{key:'meeting',asset:'story81-hike.webp',caption:'Алексей и Артём · съёмка в горах'}:{key:'meeting',asset:'story81-artem.webp',caption:'Алексей и Артём · съёмка'};
+ if(id==='test.dispute')return {key:'meeting',asset:'dispute7111.webp',caption:'Артём и Денис · обсуждают макет путеводителя'};
  if(id==='test.slot')return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · планы на сегодня'};
  if(id==='test.result'&&['warn','miss'].includes(variant))return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · итоги дня'};
  if(id==='test.result'&&variant==='walk'&&!choice)return {key:'meeting',asset:'story81-artem.webp',caption:'Алексей и Артём · вчерашняя съёмка'};
@@ -665,6 +666,10 @@ const scaleReplies7110={
   "scale.price:debt": "Лекси · Разумно, сначала сверим запас и платежи. Не обязательно оформлять новое вложение."
 };
 function responseLines(h){
+ if(h?.id==='test.dispute'){
+  const line={artem:'Артём · Спасибо. Я убираю фотографии с детьми. Давайте найдём кадры, на которые у нас есть разрешение.',denis:'Денис · Вот счёт типографии. Давай посчитаем, сколько потеряем, если сейчас остановим печать.',listen:'Артём · Хорошо, поговорим отдельно. Денис тоже расскажет, что именно обещал типографии.'}[h.choice];
+  if(line)return [line,h.result].filter(Boolean);
+ }
  const scale=scaleReplies7110[h?.id+':'+h?.choice];if(scale)return [scale,mentorLine7092(h.id,h.result)].filter(Boolean);
  if(h?.id==='again.home'&&h.choice==='solo'&&h.variant==='friend')return ['Марина · Понимаю. Не буду настаивать, побудь один. Если захочешь, напиши позже.',h.result].filter(Boolean);
  if(h?.id==='again.ties'&&h.variant==='work'){

@@ -188,6 +188,8 @@ function speaker(e,s,v){
 function response(rows,s){
  const recent=answer;answer=null
  if(rows.querySelector('[data-foundation]')||!recent||s.foundation?.done?.[recent.id]?.choice!==recent.choice)return
+ // The dedicated plan and reply screens own this receipt; never prepend an obsolete raw native hint elsewhere.
+ if(recent.id==='test.slot')return;
  const id=recent.person
  if(!id||!Meetings681.met(s,id))return
  const item=el('div','r-feedback')

@@ -1,0 +1,14 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),P=require('../story-scene7066.js');
+const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+assert(html.includes('if(!pier&&!current&&ch>=4)foundationDayPlan7111(s,v,ch,rows)'));
+assert(html.includes("b.dataset.slotAction=key"));
+assert(html.includes("()=>slotWalkStart7111('artem')"));
+assert(html.includes("event('life349','explore',{kindOf:'walk'})&&!slotWalk7099(before)"));
+assert(html.includes("root.replaceChildren();\n const body=Inside68.cinema(root,s"));
+assert(html.includes("b.querySelector('.rw7063index')?.remove()"));
+assert.equal(P.sceneFor({id:'test.dispute',who:'denis'}).asset,'dispute7111.webp');
+assert(fs.existsSync(path.join(root,'art/dispute7111.webp')));
+assert(sw.includes('./art/dispute7111.webp'));
+const options=['artem','denis','listen'];const reactions=options.map(choice=>P.responseLines({id:'test.dispute',choice,result:'native receipt'}));assert.equal(new Set(reactions.map(x=>x[0])).size,3);
+assert(reactions.every(x=>x.includes('native receipt')));
+console.log('PASS day-plan presentation routing, direct walks, consistent actions, scenario specific dispute art and replies');

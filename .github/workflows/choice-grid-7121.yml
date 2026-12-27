@@ -1,0 +1,40 @@
+name: Build and verify 71.21 choice grid
+on:
+  push:
+    branches: [fix-choice-grid-7121]
+    paths: ['.github/workflows/choice-grid-7121.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm old release fails new regression
+        run: |
+          if node play-next/tests/choice-grid-7121.cjs; then exit 1; fi
+      - name: Assemble and verify
+        run: |
+          node tools/apply-choice-grid-7121.cjs
+          node play-next/tests/choice-grid-7121.cjs
+          node --check play-next/inside68.js
+          node --check play-next/sw.js
+          node --test campaign/*.test.cjs
+          node play-next/tests/frame7067.cjs
+          node play-next/tests/social7099.cjs
+          node play-next/tests/story7095.cjs
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          node play-next/tests/choice-grid-browser-7121.cjs
+      - name: Commit tested candidate
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-next/index.html play-next/sw.js play-next/mobile-release.json play-next/inside68.js play-next/resort70.css play-next/tests/frame7067.cjs
+          git commit -m "71.21: new asset URLs and tested two-column story choices"
+          git push origin HEAD:fix-choice-grid-7121

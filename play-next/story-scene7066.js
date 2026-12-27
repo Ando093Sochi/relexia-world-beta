@@ -95,6 +95,8 @@ function sceneFor(input={}){
  if(id==='sea.date')return {key:'date',asset:variant==='table'?'love7099-tea.webp':'sketch7072.webp',caption:'Алексей и Марина · встреча'};
  if(id==='pier.meet')return {key:'sea',asset:'pier7102-group.webp',caption:'Алексей, Марина, Артём и Денис · у старого причала'};
  if(id==='love.circle'&&variant==='guest'&&(region==='mountain'||/Красная Поляна/.test(input.text||''))&&(!choice||choice==='no'))return {key:'date',asset:'love7099-mountain.webp',caption:'Алексей и Марина · Красная Поляна'};
+ if(id==='again.regions'&&choice==='compare')return {key:'phone',asset:'call7093-artem-detail.webp',caption:'Артём · разговор по телефону'};
+ if(id==='again.home'&&variant==='friend'&&choice==='solo')return {key:'phone',asset:'p70-phone.webp',caption:'Марина · сообщение'};
  if(id==='scale.site'&&variant==='funded')return {key:'bank',asset:'story81-budget-relex.webp',caption:'Релекс · финансовый отчёт'};
  if(id==='extra13.walk')return {key:'sea',asset:'week7018-park.webp',caption:'Прогулка на свежем воздухе'};
  if(id==='slot7099.walk.marina')return {key:'date',asset:'marina7070-help.webp',caption:'Алексей и Марина · набережная'};
@@ -574,7 +576,60 @@ const earlyReplies7108={
  'sea.future:call':'Релекс · Давай узнаем, что произошло. Может, твоему знакомому просто нужен совет.',
  'sea.future:later':'Релекс · Разберись со своими делами. Сообщение подождёт.'
 };
+const lateReplies7109={
+  "again.morning:past": "Лекси · Давай посмотрим, что тогда пошло не так. Не обязательно повторять прежний путь.",
+  "again.morning:now": "Лекси · Сначала выясним, на сколько дней хватит денег. Потом будет спокойнее принимать решения.",
+  "again.want:restore": "Лекси · Начни с ведомостей: если есть свой объект, найди самый большой расход. Не обещай ремонт, пока нет сметы.",
+  "again.want:career": "Лекси · Опыт у тебя уже есть. Посмотрим, какие рабочие места доступны и сколько там платят.",
+  "again.want:new": "Лекси · Давай сравним стоимость входа, аренду и постоянные расходы. Пока это только идея.",
+  "again.want:manage": "Лекси · Управлять чужим отелем не то же самое, что купить его. Сначала узнай комиссию и ответственность.",
+  "again.want:units": "Лекси · Сравни цену апартамента, расходы на содержание и доход от аренды. Не спеши вносить деньги.",
+  "again.want:invest": "Лекси · Оставь неприкосновенный запас. Потом сравним вклад и другие игровые вложения.",
+  "again.want:solo": "Лекси · Согласна, не обязательно сразу искать новое дело. Погуляй, выдохни и реши позже.",
+  "again.offer:ritsa": "Виктор · Рица тебе знакома. Но посмотри на загрузку и расходы, прежде чем решать.",
+  "again.offer:nairi": "Виктор · В центре Сочи сравним тарифы и спрос в будни. Знакомое название не гарантирует прибыль.",
+  "again.offer:imperial": "Виктор · В Поляне спрос зависит от сезона. Посчитай, сколько нужно на месяцы без ажиотажа.",
+  "again.offer:don": "Виктор · В Абхазии учти побережье, сезон и дорогу. Сначала разберём условия, ничего не подписываем.",
+  "again.terms:practice": "Виктор · Хорошо, начнём с малого. Выбирай поручение или смену, оплату получишь за результат.",
+  "again.terms:pass": "Виктор · Договор отложим. Сначала пройдись по району, посмотри, как туда добираются гости.",
+  "again.improve:practice": "Релекс · Отлично! Покажи стажёру, как подготовка к заезду уменьшает очередь. Пусть повторит сам.",
+  "again.improve:solo": "Релекс · Хорошо, проверь процесс ещё раз самостоятельно. Если найдёшь задержку, покажи мне причину.",
+  "again.regions:compare": "Артём · Вот цены на дорогу. Можно сравнить варианты прямо из дома, не тратя деньги на билет.",
+  "again.regions:land": "Артём · Сравни не только цену земли, но и подъезд. Смету посмотри отдельно, прежде чем решать.",
+  "again.meeting:revise": "Виктор · Тогда начнём с затрат и тарифа. Принеси новую смету, договор пока не подписываем.",
+  "again.meeting:work": "Виктор · Согласен, начнём с подмены. Релекс поможет выбрать смену по твоему опыту.",
+  "again.report:flow": "Релекс · Смотри, изменение кошелька не равно прибыли. Отделим покупки и переводы от заработка.",
+  "again.report:people": "Релекс · Посмотрим, чему ты научился и сколько получаешь за смену. Вот твой фактический опыт.",
+  "again.next:network": "Денис · Хорошо, посмотри действующие договоры и возможные объекты. Каждый договор решается отдельно.",
+  "again.next:build": "Денис · Я оставлю расчёт участка и этапов. Пока ничего не покупаем.",
+  "again.next:invest": "Денис · Посмотри ставки, сроки и резерв. Вложение выбираешь сам; я за тебя не подписываю.",
+  "again.next:later": "Денис · Без проблем. Оставлю свой номер, вернёшься к идее, если захочешь.",
+  "again.end:grow": "Лекси · Ты заработал этот результат. Теперь расширяйся только там, где справишься с обязательствами.",
+  "again.end:hold": "Лекси · Запас даёт свободу. Проверяй, сколько останется после любого нового платежа.",
+  "again.end:life": "Лекси · Здорово, что ты ценишь и свободное время. Не обязательно превращать каждый день в работу.",
+  "scale.route:dev": "Лекси · Хочешь строить? Начни с земли и сметы, а не с красивой картинки.",
+  "scale.end:dev": "Лекси · Хочешь строить? Начни с земли и сметы, а не с красивой картинки.",
+  "scale.route:chain": "Лекси · Тогда сравни договоры: сеть должна приносить результат, а не только оборот.",
+  "scale.end:chain": "Лекси · Тогда сравни договоры: сеть должна приносить результат, а не только оборот.",
+  "scale.route:invest": "Лекси · Оставь резерв и проверь условия вкладов. Деньги пока остаются у тебя.",
+  "scale.end:invest": "Лекси · Оставь резерв и проверь условия вкладов. Деньги пока остаются у тебя.",
+  "scale.route:chief": "Лекси · Начни с профессий и опыта. Директор отвечает за людей и результат, а не только за свою зарплату.",
+  "scale.end:chief": "Лекси · Начни с профессий и опыта. Директор отвечает за людей и результат, а не только за свою зарплату.",
+  "scale.route:family": "Лекси · Оставь время близким. Договориться о встрече можно без расходов.",
+  "scale.end:family": "Лекси · Оставь время близким. Договориться о встрече можно без расходов.",
+  "scale.route:travel": "Лекси · Посмотри, сколько стоят дорога и время. Маршрут можно изменить.",
+  "scale.end:travel": "Лекси · Посмотри, сколько стоят дорога и время. Маршрут можно изменить.",
+  "scale.route:reset": "Лекси · Начни с небольшой оплачиваемой задачи. Не нужно сразу рисковать всем.",
+  "scale.end:reset": "Лекси · Начни с небольшой оплачиваемой задачи. Не нужно сразу рисковать всем."
+};
 function responseLines(h){
+ if(h?.id==='again.home'&&h.choice==='solo'&&h.variant==='friend')return ['Марина · Понимаю. Не буду настаивать, побудь один. Если захочешь, напиши позже.',h.result].filter(Boolean);
+ if(h?.id==='again.ties'&&h.variant==='work'){
+  const line={job:'Релекс · Хорошо, покажу доступные смены. Стаж всё равно проверим.',solo:'Релекс · Тогда осмотрись сам. Если нужна будет помощь, я на связи.'}[h.choice];
+  if(line)return [line,mentorLine7092(h.id,h.result)].filter(Boolean);
+ }
+ const late=lateReplies7109[h?.id+':'+h?.choice];
+ if(late)return [late,mentorLine7092(h.id,h.result)].filter(Boolean);
  const early=earlyReplies7108[h?.id+':'+h?.choice];
  if(early)return [early,h.result].filter(Boolean);
  const extra=h?.id?.startsWith('extra7.')&&personalReply7103[h.id.slice(7)];
@@ -642,6 +697,9 @@ function responseLines(h){
 function responseSpeaker7095(lines,fallback='lexi'){for(const line of lines||[]){const speaker=String(line).match(/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Давид|Анна|Максим|Кристина|Виктор) · /);if(speaker)return cast81[speaker[1]];}return fallback;}
 function responseActions7095(h,lines){ 
  const id=h?.id||'',choice=h?.choice||'',result=(lines||[]).join(' ');
+ const lateActions7109={"again.want": {"restore": ["budget", "network"], "career": ["work"], "new": ["property", "budget"], "manage": ["network"], "units": ["property"], "invest": ["bank", "budget"], "solo": ["walk", "care"]}, "again.terms": {"practice": ["gig", "work"], "pass": ["walk", "travel"]}, "again.improve": {"practice": ["work"], "solo": ["work"], "hotel": ["network"], "cost": ["budget"], "local": ["travel"], "view": ["walk"]}, "again.home": {"friend": ["messages"]}, "again.regions": {"compare": ["travel"], "land": ["site"]}, "again.meeting": {"revise": ["budget", "network"], "work": ["work"], "open": ["network"], "run": ["network"]}, "again.report": {"flow": ["budget"], "people": ["work"]}, "again.next": {"network": ["network"], "build": ["site"], "invest": ["bank", "budget"], "later": []}, "again.end": {"grow": ["network"], "hold": ["budget"], "life": ["care", "walk"]}, "scale.route": {"dev": ["site"], "chain": ["network"], "invest": ["bank"], "chief": ["work"], "family": ["messages"], "travel": ["travel"], "reset": ["gig"]}, "scale.end": {"dev": ["site"], "chain": ["network"], "invest": ["bank"], "chief": ["work"], "family": ["messages"], "travel": ["travel"], "reset": ["gig"]}};
+ if(lateActions7109[id]&&Object.hasOwn(lateActions7109[id],choice))return lateActions7109[id][choice];
+ if(id==='again.ties'&&h.variant==='work')return choice==='job'?['work','gig']:['walk','travel'];
  if(id==='friends.road'&&choice==='route')return ['messages','travel'];
  if(id==='money.start')return choice==='own'?['budget']:choice==='gig'?['gig']:choice==='job'?['work']:[];
  if(id==='money.receipt')return ({save:['budget'],stay:['housing'],rest:['care'],study:['study'],hold:[]})[choice]||[];

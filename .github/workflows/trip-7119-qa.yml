@@ -1,0 +1,33 @@
+name: Build task 17 replay candidate
+on:
+  push:
+    branches: [fix-trip-continuity-7119]
+    paths:
+      - '.github/workflows/trip-7119-qa.yml'
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node tools/apply-trip-continuity-7119.cjs
+          node --check play-next/replay17-7119.js
+          node --check play-next/story-scene7066.js
+          node --check play-next/inside68.js
+          node --check play-next/resort70.js
+          node --check play-next/sw.js
+          node -e "const a=require('node:assert/strict'),c=require('./play-next/replay17-7119.js').checkpoint,e=[{t:'buy'},{t:'story449',kind:'choose636',id:'test.result'},{t:'day'}];a.equal(c(e).events.length,1);a.equal(c(e).removed,2);a.throws(()=>c([]));"
+          node --test campaign/*.test.cjs
+      - name: Save assembled candidate
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-next/index.html play-next/sw.js play-next/mobile-release.json
+          git commit -m "Build 71.19: coherent journey and opt-in task 17 replay"
+          git push origin HEAD:fix-trip-continuity-7119

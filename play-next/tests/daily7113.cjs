@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),inside=fs.readFileSync(path.join(root,'inside68.js'),'utf8'),resort=fs.readFileSync(path.join(root,'resort70.js'),'utf8'),css=fs.readFileSync(path.join(root,'resort70.css'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
-assert(html.includes('dailyScene7113(s,dayScene7113(s,true),lines,blocked?4:3'));
+assert(html.includes('dailyScene7113(s,shot,lines,blocked||f?.housing>0?4:3'));
 assert(html.includes("M.step(structuredClone(s),week?{t:'life7017',kind:'day'"));
 assert(html.includes("finishDay7086(displayedDay,continuation),'rw43gold',!!blocked"));
 assert(html.includes("openCare7089('food',()=>endDay(continuation))"));

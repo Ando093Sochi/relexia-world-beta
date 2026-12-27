@@ -18106,26 +18106,60 @@ function dailyScene7113(s,shot,lines,mainCount=3,tag='План дня'){
  }
  return body;
 }
+// Preview is a pure native replay, not an extra debit. Show the real itemized
+// forecast and expected wallet after all night-time operations.
+function nightSummary7118(s,week,forecast){
+ const planned=week?[['Питание',forecast.food],['Ночлег',forecast.housing],['Дорога на работу',forecast.transport],['Семья',forecast.family||0]]:[];
+ let preview=null,error='';
+ try{preview=M.step(structuredClone(s),week?{t:'life7017',kind:'day',day:s.day,choice:'next'}:{t:'day'})}catch(e){error=e.message||'Есть незавершённое дело.';}
+ const actual=preview?.route701?.life7017?.days?.find(d=>d.day===s.day);
+ return {planned,total:week?planned.reduce((n,x)=>n+x[1],0):null,after:preview?.cash??null,paid:actual?.paid??null,debt:actual?.debt??0,error};
+}
 function endDay(next){
- const continuation=typeof next==='function'?next:undefined;
- const s=S(),displayedDay=s.day,t=today(),week=M.life7017View(s),f=week?.forecast,x=M.personal399State(s),total=f?f.food+f.housing+f.transport+(f.family||0):null;
- sheet('День '+displayedDay+' · '+t.weatherName);
- let blocked='';try{M.step(structuredClone(s),week?{t:'life7017',kind:'day',day:displayedDay,choice:'next'}:{t:'day'})}catch(error){blocked=error.message||'Есть незавершённое дело.';}
- const storySlot=s.foundation?.done?.['test.slot'],slotPending=storySlot?.day===s.day&&!s.foundation?.done?.['test.result'];
- const lines=[blocked?(blocked.endsWith('.')?blocked:blocked+'.'):x.food<=35?'Хочу есть. Можно перекусить перед сном.':x.energy<=35?'Устал. Можно сначала отдохнуть.':slotPending?'Сегодняшнее решение принято. Можно завершить сутки.':'Дела на сегодня можно закончить.'];
- if(total!==null)lines.push('Расходы к ночи · '+fmt(total));
- if(!blocked)lines.push(slotPending?'Завтра · реакция друзей на твоё решение.':'После завершения начнётся день '+(displayedDay+1)+'.');
+ const s=S(),displayedDay=s.day,t=today(),week=M.life7017View(s),f=week?.forecast,x=M.personal399State(s),quote=nightSummary7118(s,week,f);
+ const name=M.life349Regions[t.region].name,blocked=quote.error,storySlot=s.foundation?.done?.['test.slot'],slotPending=storySlot?.day===s.day&&!s.foundation?.done?.['test.result'];
+ const continuation=typeof next==='function'?next:slotPending?()=>window.dispatchEvent(new Event('rw-life')):undefined;
+ sheet('Вечер · день '+displayedDay);
+ const todayTaken=slotPending?({alone:'Сегодня я оставил время себе. Друзьям уже ответил.',artem:s.foundation.triggered.slotWalk?'Сегодня помог Артёму на съёмке.':'Сегодня договорился помочь Артёму.',marina:s.foundation.triggered.slotWalk?'Сегодня встретился с Мариной.':'Сегодня договорился встретиться с Мариной.',sergey:s.foundation.triggered.slotShift?'Сегодня закончил смену.':'Сегодня выбрал работу.',plan:'Сегодня я сам выбрал, как провести день.'}[storySlot.choice]||'Сегодня я определился с планами.'):null;
+ const lines=[blocked?(blocked.endsWith('.')?blocked:blocked+'.'):todayTaken||(x.food<=35?'Проголодался. Сначала лучше поесть.':x.energy<=35?'Устал. Есть время передохнуть.':'На сегодня хватит. Надо решить, как провести вечер.')];
+ if(!blocked&&slotPending)lines.push('Утром узнаю, что думают друзья.');
+ const shot=t.region==='mountain'&&!M.life349Night(s)&&M.wardrobe7090IsStarter(s)?{asset:'evening7118-mountain.webp',clip:'evening7118-mountain',caption:name+' · Алексей подводит итоги'}:dayScene7113(s,true);
  if(blocked)add('Вернуться к текущему заданию',()=>window.dispatchEvent(new Event('rw-life')),'rw43gold');
- const finish=()=>add('Завершить сутки · день '+(displayedDay+1),()=>finishDay7086(displayedDay,continuation),'rw43gold',!!blocked);
+ const finish=()=>{const b=add('Завершить день · '+(displayedDay+1),()=>finishDay7086(displayedDay,continuation),'rw43gold',!!blocked);b.dataset.nightAction='finish';return b};
  if(!blocked&&x.food>35&&x.energy>35)finish();
- add('Перекусить · выбрать еду',()=>document.getElementById('rwResort')?.openCare7089('food',()=>endDay(continuation)),'rw43gold');
- add('Отдохнуть · выбрать место',()=>document.getElementById('rwResort')?.openCare7089('rest',()=>endDay(continuation)),'rw43gold');
+ add('Поесть',()=>document.getElementById('rwResort')?.openCare7089('food',()=>endDay(continuation)),'rw43gold').dataset.nightAction='food';
+ add('Отдохнуть',()=>document.getElementById('rwResort')?.openCare7089('rest',()=>endDay(continuation)),'rw43gold').dataset.nightAction='rest';
  if(blocked||x.food<=35||x.energy<=35)finish();
- add(night?'Показать день':'Показать ночь',()=>{night=!night;close();sync()});
- add('Погода и события · необязательно',()=>dayForecast7116(continuation));
- const body=dailyScene7113(s,dayScene7113(s,true),lines,blocked?4:3,'Конец дня');body.dataset.foundation='day.close';
+ if(f?.housing>0)add('Выбрать жильё',()=>window.dispatchEvent(new Event('rw-housing')),'rw43gold');
+ add('Погода и события',()=>dayForecast7116(continuation));
+ const body=dailyScene7113(s,shot,lines,blocked||f?.housing>0?4:3,s.profile?.name||'Алексей');body.dataset.foundation='day.close';body.classList.add('rw7118close');
+ // Reuse the approved light story shell, but replace prose numbers with an
+ // actual compact itemized bill. Never count future income as today's wages.
+ const bill=el('section','rw7118bill');bill.setAttribute('aria-label','Расчёт завершения дня');
+ const title=el('div','rw7118billHead'),label=el('strong'),sum=el('b');label.textContent=quote.total===null?'Изменение кошелька':'Предстоящие расходы';sum.textContent=quote.total===null?(quote.after===null?'После расчёта':(quote.after-s.cash>0?'+':quote.after-s.cash<0?'−':'')+fmt(Math.abs(quote.after-s.cash))):fmt(quote.total);title.append(label,sum);bill.append(title);
+ if(quote.total!==null){
+  const grid=el('div','rw7118billGrid');
+  for(const [name,value] of quote.planned){if(!value&&name!=='Ночлег')continue;const item=el('div'),k=el('span'),v=el('strong');k.textContent=name;v.textContent=value?fmt(value):M.life349Night(s)?'Оплачено':'0 RC';item.append(k,v);grid.append(item)}
+  bill.append(grid);
+ }
+ if(quote.after!==null){
+  const balance=el('div','rw7118after'),k=el('span'),v=el('strong');k.textContent='Кошелёк завтра';v.textContent=fmt(quote.after);balance.append(k,v);bill.append(balance);
+  if(quote.debt){const d=el('p');d.textContent='Не оплачено · '+fmt(quote.debt)+' · будет учтено как долг';bill.append(d)}
+  const other=quote.total===null?0:quote.after-s.cash+(quote.paid??quote.total);
+  if(other){const d=el('p');d.textContent='Другие ночные операции: '+(other>0?'+':'−')+fmt(Math.abs(other));bill.append(d)}
+ }else if(blocked){const d=el('p');d.textContent='Расчёт после завершения текущего дела.';bill.append(d)}
+ const bubble=body.querySelector('.q69-bubble');bubble.append(bill);
+ const actions=body.querySelector(':scope>.q69-choices');
+ actions.style.setProperty('grid-template-columns','repeat(2,minmax(0,1fr))','important');
+ for(const b of actions.querySelectorAll(':scope>button')){
+  const utility=['food','rest'].includes(b.dataset.nightAction);
+  b.querySelector('.rw7063index')?.remove();b.style.setProperty('grid-template-columns','minmax(0,1fr) 12px','important');
+  if(utility)b.setAttribute('aria-label',b.dataset.nightAction==='food'?'Поесть':'Отдохнуть');
+  else b.style.setProperty('grid-column','1/-1','important');
+  if(b.dataset.nightAction==='finish'&&!b.disabled){b.style.setProperty('background','#ffcf68','important');b.style.setProperty('border-color','#deb44e','important');}
+ }
  const detail=body.querySelector('.rw7092tools .q69-choices');
- if(detail){const p=el('p');p.textContent=t.cal.date+'.'+String(t.cal.month).padStart(2,'0')+'.'+t.cal.year+' · '+(t.event?.name||'Обычный день')+'. При закрытии суток рассчитываются проживание, предприятия и банк.';detail.prepend(p);}
+ if(detail){const p=el('p');p.textContent='Прогноз рассчитывается из текущего состояния. Покупки изменят сумму перед завершением дня.';detail.prepend(p);}
 }
 
 function dayForecast7116(continuation){

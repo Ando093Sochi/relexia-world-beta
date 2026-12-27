@@ -2037,3 +2037,27 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 #rw389dialog#rw389dialog .rw7116Demand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #rw389dialog#rw389dialog .rw7116Demand>div{padding:10px;border-radius:10px;background:#fff0d3;color:#67461d;font-weight:750;overflow-wrap:anywhere}
 #rw389dialog#rw389dialog button.rw7116NewsAction{display:block;width:100%;min-height:44px;background:#dff3ff!important;color:#163d51!important;white-space:normal;text-align:center;border-radius:12px}
+
+/* End of day: full scene, one short line and an itemized night budget. */
+#isle .rw7118close .q69-bubble{margin-bottom:5px!important}
+#isle .rw7118bill{border:1px solid #a9cad5;border-radius:13px;background:#fff;color:#173c4a;padding:10px 12px;margin:6px 0 9px;display:grid;gap:8px;box-shadow:0 2px 7px #19475e12}
+#isle .rw7118billHead,#isle .rw7118after{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#isle .rw7118billHead strong{font-size:13px;color:#234e5e}
+#isle .rw7118billHead b{font-size:20px;color:#173c4a;white-space:nowrap}
+#isle .rw7118billGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#isle .rw7118billGrid>div{border-radius:8px;background:#eaf4f5;display:grid;gap:3px;padding:7px 8px;min-width:0}
+#isle .rw7118billGrid span{font-size:11px;color:#375966}
+#isle .rw7118billGrid strong{font-size:14px;color:#143e50}
+#isle .rw7118after{border-top:1px solid #cfe2e6;padding-top:7px;font-size:13px;color:#214955}
+#isle .rw7118after strong{color:#176247;white-space:nowrap;font-size:16px}
+#isle .rw7118bill p{margin:0!important;font-size:12px!important;color:#375966!important}
+
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close .q69-bubble{padding:8px 10px!important;gap:4px!important;margin-bottom:0!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close .q69-name{padding:3px 7px!important;font-size:12px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close .rw7063line{margin:2px 0!important;font-size:13px!important;line-height:1.28!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close .rw7118bill{box-shadow:none;border:0;border-top:1px solid #cfe2e6;border-radius:0;padding:7px 0 0;margin:3px 0 0;gap:5px}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close .rw7118billGrid>div{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;padding:6px 7px}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close .rw7118billGrid strong{font-size:13px}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close>.q69-choices{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close>.q69-choices>button:not([data-night-action=food]):not([data-night-action=rest]){grid-column:1/-1}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close>.q69-choices>[data-night-action=finish]:not(:disabled){background:#ffcf68!important;color:#163442!important;border-color:#deb44e!important}

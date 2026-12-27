@@ -41,10 +41,12 @@ const before=fs.readFileSync(path,'utf8');
 let after=patch(before,edits);
 after=after.replace('inside68.js?v=7116','inside68.js?v=7119-tripfix').replaceAll('71.18','71.19');
 after=after.replace('</head>','<script defer src="replay17-7119.js"></script></head>');
+after=after.replace("walk:['Пойти на прогулку',()=>walk637(h.id.startsWith('trip.')?h.id:'')]","walk:['Пойти на прогулку',()=>walk637(h.id==='test.road'?'trip.depart':h.id.startsWith('trip.')?h.id:'')]");
+after=after.replace("travel:['Карта и транспорт',()=>travel()]","travel:[['test.road','trip.start'].includes(h.id)&&today().region==='mountain'?'Другой район · карта':'Карта и транспорт',()=>travel()]");
 // Do not send an already-arrived traveler back to a general hotel/map screen.
 after=patch(after,[
  ["const arrived=()=>focus?(M.foundationView(S()).available.some(e=>e.id===focus)?foundationBoard(false,focus):walk637(focus)):lifeStory();","const arrived=()=>focus.startsWith('trip.')?tripContinue637(focus):focus?(M.foundationView(S()).available.some(e=>e.id===focus)?foundationBoard(false,focus):walk637(focus)):lifeStory();"],
- ["const button=add(label,()=>ride637(id),primary);","const button=add(label,()=>ride637(id,e?.id||'trip.depart'),primary,!q.ready);"],
+ ["const button=add(label,()=>ride637(id),primary);","const button=add(q.ready?label:'Маршрут · '+name(id),()=>ride637(id,e?.id||'trip.depart'),primary);"],
  ["add('Выбрать гостиницу',pickHotel);if(M.life7017View(S()))","add('Выбрать гостиницу',()=>tripHotels637(housingHub));if(M.life7017View(S()))"]
 ]);
 if(checkWalk(before)!=='global'||checkWalk(after)!=='local')throw new Error('Walk hotel regression');

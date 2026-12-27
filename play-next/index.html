@@ -18041,7 +18041,8 @@ function renderDayReceipt7089(result,continuation){
  const body=Inside68.cinema(rows,now,{who:shot?.who||null,place:shot?.place??1,tag:shot?.who==='relex'?'Релекс':shot?.who==='lexi'?'Лекси':'План дня',lines});
  body.dataset.foundation='guided701.day-close';if(shot)markMorning7087(body,shot);
  const choices=el('div','q69-choices');body.append(choices);
- Inside68.reply(add('Начать день '+result.to,continuation,'',false,choices),0);
+  const pendingStory=M.foundationView(now).available.find(e=>e.type==='main'&&!e.id.startsWith('pier.'));
+ Inside68.reply(add(pendingStory&&now.foundation?.done?.['test.slot']?.day===result.from&&!now.foundation?.done?.['test.result']?'День '+result.to+' · '+pendingStory.title:'Начать день '+result.to,continuation,'',false,choices),0);
  for(const tab of care?.actions||[]){
   const label=tab==='food'?'Перекусить · выбрать еду':'Отдохнуть · выбрать место';
   const i=choices.children.length;
@@ -18110,20 +18111,31 @@ function endDay(next){
  const s=S(),displayedDay=s.day,t=today(),week=M.life7017View(s),f=week?.forecast,x=M.personal399State(s),total=f?f.food+f.housing+f.transport+(f.family||0):null;
  sheet('День '+displayedDay+' · '+t.weatherName);
  let blocked='';try{M.step(structuredClone(s),week?{t:'life7017',kind:'day',day:displayedDay,choice:'next'}:{t:'day'})}catch(error){blocked=error.message||'Есть незавершённое дело.';}
- const lines=[blocked?(blocked.endsWith('.')?blocked:blocked+'.'):x.food<=35?'Хочу есть. Можно перекусить перед сном.':x.energy<=35?'Устал. Можно сначала отдохнуть.':'Дела на сегодня можно закончить.'];
+ const storySlot=s.foundation?.done?.['test.slot'],slotPending=storySlot?.day===s.day&&!s.foundation?.done?.['test.result'];
+ const lines=[blocked?(blocked.endsWith('.')?blocked:blocked+'.'):x.food<=35?'Хочу есть. Можно перекусить перед сном.':x.energy<=35?'Устал. Можно сначала отдохнуть.':slotPending?'Сегодняшнее решение принято. Можно завершить сутки.':'Дела на сегодня можно закончить.'];
  if(total!==null)lines.push('Расходы к ночи · '+fmt(total));
- if(!blocked)lines.push('После завершения начнётся день '+(displayedDay+1)+'.');
+ if(!blocked)lines.push(slotPending?'Завтра · реакция друзей на твоё решение.':'После завершения начнётся день '+(displayedDay+1)+'.');
  if(blocked)add('Вернуться к текущему заданию',()=>window.dispatchEvent(new Event('rw-life')),'rw43gold');
+ const finish=()=>add('Завершить сутки · день '+(displayedDay+1),()=>finishDay7086(displayedDay,continuation),'rw43gold',!!blocked);
+ if(!blocked&&x.food>35&&x.energy>35)finish();
  add('Перекусить · выбрать еду',()=>document.getElementById('rwResort')?.openCare7089('food',()=>endDay(continuation)),'rw43gold');
  add('Отдохнуть · выбрать место',()=>document.getElementById('rwResort')?.openCare7089('rest',()=>endDay(continuation)),'rw43gold');
- add('Завершить сутки',()=>finishDay7086(displayedDay,continuation),'rw43gold',!!blocked);
+ if(blocked||x.food<=35||x.energy<=35)finish();
  add(night?'Показать день':'Показать ночь',()=>{night=!night;close();sync()});
- add('Прогноз и события',()=>{portal('home');$('rw389dialog').querySelector('[data-phone=app-news]')?.click()});
+ add('Погода и события · необязательно',()=>dayForecast7116(continuation));
  const body=dailyScene7113(s,dayScene7113(s,true),lines,blocked?4:3,'Конец дня');body.dataset.foundation='day.close';
  const detail=body.querySelector('.rw7092tools .q69-choices');
  if(detail){const p=el('p');p.textContent=t.cal.date+'.'+String(t.cal.month).padStart(2,'0')+'.'+t.cal.year+' · '+(t.event?.name||'Обычный день')+'. При закрытии суток рассчитываются проживание, предприятия и банк.';detail.prepend(p);}
 }
 
+function dayForecast7116(continuation){
+ const s=S(),t=today(),name=M.life349Regions[t.region].name,source=window.RWConfirm7095?.path(t.region);
+ const key=(source||'art/route7095-coast.webp').split('/').pop().replace('.webp','');
+ sheet('Погода и события · '+name);
+ add('Вернуться к завершению суток',()=>endDay(continuation),'rw43gold');
+ const body=dailyScene7113(s,{asset:key+'.webp',clip:key,caption:name+' · прогноз'},[t.weatherName+' · '+t.temp+' °C',t.event?t.event.name+' · до '+t.event.to+' числа':'Сегодня нет фестиваля в регионе.','Спрос '+Math.round(t.demand*100)+'% · предложение '+t.offer+'%.','Это игровые события и погода.'],1,'Прогноз на сегодня');
+ body.dataset.foundation='day.forecast';
+}
 function nearby(){if(!S().season53&&S().journey330?.path)act({t:'season53',day:S().day});let region=today().region;sheet(M.life349Regions[region].name,'Нажми название отеля. Расположение меток по данным Grace, внешний вид и помещения стилизованы.');map50(region);for(let [id,a]of Object.entries(M.econ229Data))if(M.network269Region(id)===region)add(a.name+' · '+(M.journey339Open(S(),id)?'свободно '+M.journey339Rooms(S(),id).length:'закрыт на сезон'),()=>visit50(id),hotel===id?'rw43gold':'');if(region==='central')add('Островский · проект',()=>visit50('ostrovsky'));if(region==='adler')add('Прачечная Grace · Кирпичная',()=>open50('kirp','street'),'rw43gold');add('Другой регион',travel)}
 function travel(){
  let s=S(),reg=M.life349Regions,x=today().region;
@@ -19889,6 +19901,8 @@ function careerStory7096(s){return !!(s.route701?.career7014?.phase==='hub'&&!ac
 function returnStory7096(){const s=S();if(!careerStory7096(s))return; if(event('career7014','leave',{choice:'life'})){window.rw7017Panel='life';window.rw7017Tab='week';lifeStory()}}
 function tasks(){if(guide7065Pending(S()))return guide701();const now=S();if(M.career7014View(now))return openCareer7014();if(guided701())return guide701();if(M.career7014CanOpen(now)&&!(now.route701?.career7014?.phase==='finished'&&!M.foundationView(now).campaign.free))return openCareer7014();
  const s=S(),v=M.foundationView(s),meet=M.daily634View(s).current,d=s.foundation?.done||{}
+ const slot=window.RWStoryScene7066?.slotActions7094(s,d['test.slot'])||[];
+ if(slot.length)return foundationBoard(false);
  const e=v.available.find(x=>x.type==='main'&&!x.id.startsWith('pier.'))
  let goal=storyHint(s,v),cta='Продолжить',route=lifeStory,place=0
  if(!d['life.arrival']){goal='Выбери планы на день';cta='Начать в Адлере';place=5}
@@ -19899,17 +19913,22 @@ function tasks(){if(guide7065Pending(S()))return guide701();const now=S();if(M.c
   cta=ready?'Завершить день':'Выбрать занятие';route=ready?endDay:personalHub
  }else if(e){goal=e.title;route=()=>foundationBoard(false,e.id);place=/work|money|shift|big\./.test(e.id)?2:/keys|home/.test(e.id)?1:0;cta=e.phone?'Прочитать':'Продолжить'}
  sheet('Задания')
- ui7040Hub('tasks')
- const body=Inside68.cinema(rows,s,{place,tag:v.campaign.free?'Сегодня':taskName69(v),lines:[goal]})
- const action=(t,fn,i)=>Inside68.reply(add(t,fn,'',false,body),i)
- action(cta,route,0)
- if(meet)action(meet.title,daily634Board,1)
- if(team()&&done())action('Следующий день',endDay,2)
+ const shot=dayScene7113(s);
+ const body=Inside68.cinema(rows,s,{place,tag:v.campaign.free?'Сегодня':taskName69(v),lines:[e?'Следующее сюжетное задание: '+goal+'.':goal==='Выбрать занятие'||goal==='Выбери занятие'?'Сюжет ждёт следующего действия. Можно открыть текущие планы или заняться своими делами.':goal+'.']});
+ body.dataset.foundation='tasks.plan';markMorning7087(body,shot);
+ const badge=body.querySelector('.q69-name');if(badge)badge.textContent=v.campaign.free?'Мой день':taskName69(v);
+ const choices=el('div','q69-choices');body.append(choices);
+ Inside68.reply(add(e?'Открыть '+goal:cta==='Продолжить'?'К текущему заданию':cta,route,'rw43gold',false,choices),0);
+ const more=el('details','rw7092tools'),sum=el('summary');sum.textContent='Другие занятия';more.append(sum);const list=el('div','q69-choices');more.append(list);body.append(more);
+ const action=(t,fn)=>list.append(daySecondary7113(add(t,fn,'',false,list)));
+ if(meet)action(meet.title,daily634Board);
+ if(team()&&done())action('Завершить день',()=>endDay(lifeStory));
  else if(team()&&s.career.role){
-  const r=M.careerRole(s.career.role);action('Смена · +'+fmt(M.careerPay(s,r)),()=>shift(r),2)
- }else action('Посмотреть вакансии',jobs637,2)
- if(stay()?.hotel&&sites[stay().hotel]&&viewRooms(stay().hotel))action('В свой номер',()=>enter(stay().hotel,'room',stay().room),2)
- if(M.career7014CanOpen(s)||Story69.can(s,73))action('Моя карьера',career69,2)
+  const r=M.careerRole(s.career.role);action('Смена · +'+fmt(M.careerPay(s,r)),()=>shift(r));
+ }else action('Посмотреть вакансии',jobs637);
+ action('Еда и отдых',personalHub);
+ if(stay()?.hotel&&sites[stay().hotel]&&viewRooms(stay().hotel))action('В свой номер',()=>enter(stay().hotel,'room',stay().room));
+ if(M.career7014CanOpen(s)||Story69.can(s,73))action('Моя карьера',career69);
 }
 function career69(){
  if(M.career7014View(S())||M.career7014CanOpen(S()))return openCareer7014()
@@ -20836,7 +20855,7 @@ function slotWalk7099(before){
  const body=Inside68.cinema(rows,s,{who,place:4,tag:name,lines:[who==='marina'?'Марина · Спасибо, что пришёл. Давай немного прогуляемся и спокойно поговорим.':'Артём · Вот так, держи отражатель чуть выше. Спасибо, теперь у меня получился кадр!', 'Прогулка выполнена. Итог договорённостей появится после завершения дня.']});
  body.dataset.foundation='slot7099.walk.'+who;body.dataset.storyPhone='0';
  const buttons=el('div','q69-choices');body.append(buttons);
- Inside68.reply(add('Завершить день и узнать, как всё прошло',endDay,primary,false,buttons),0);
+ Inside68.reply(add('Подвести итог дня',()=>endDay(lifeStory),primary,false,buttons),0);
  Inside68.reply(add('Вернуться к заданиям',lifeStory,'',false,buttons),1);
  return true;
 }
@@ -22627,7 +22646,7 @@ function slot7094Buttons(s,h,parent,onLeave=()=>{}){
   work:['Выйти на смену',()=>{const now=S(),career=M.career7014View(now);if(career?.phase==='hub'){if(!event('career7014','leave',{choice:'life'}))return guide7014Career()}else if(career)return guide7014Career();return jobs637('admin')}],
   artem:['Помочь Артёму на съёмке · прогулка',()=>slotWalkStart7111('artem')],
   marina:['Встретиться с Мариной · набережная',()=>today().region==='adler'?slotWalkStart7111('marina'):ride637('adler')],
-  finish:['Завершить день и узнать, как всё прошло',endDay]
+  finish:['Подвести итог дня',()=>endDay(lifeStory)]
  };
  for(const [i,key] of actions.entries()){const [label,fn]=specs[key];const b=Inside68.reply(add(label,to(fn),i===0?'primary':'',false,parent),i);b.dataset.slotAction=key;}
  return actions.length;
@@ -22664,6 +22683,13 @@ function loveLeisure7099(){
 function lateStoryFacts7098(s,line){return String(line).replace(/личный заработок (\d+) RC/g,'зарплата за смены $1 RC (без разовых поручений)').replace(/(\d+)\/(\d+) номеров, тариф/g,'занято $1 из $2 доступных номеров, тариф').replace(/Смен (?:с начала главы|за это время) -?\d+\./g,'Смен за всю игру '+Object.values(s.career?.counts||{}).reduce((a,b)=>a+(Number(b)||0),0)+'.');}
 function guide7065Response(s,h,continuation=()=>h.id.startsWith('pier.')&&!guided701()?foundationBoard(true):lifeStory(),follow=-1){
  h=typeof window!=='undefined'?(window.RWStoryScene7066?.mentorScene7092(h)||h):h;
+ // Use actual established partner for replies; this is presentation-only.
+ if(h.id.startsWith('gen.')){
+  const family=s.foundation?.family642;
+  if(['partner','married'].includes(family?.status)){const person=M.foundationView(s).profiles[family.partnerId||'marina'];if(person)h={...h,presentationPartner:person.name}}
+ }
+
+ if(['test.road','trip.start'].includes(h.id))h={...h,presentationRegion:M.life349State(s).region};
  if(typeof window!=='undefined')h=window.RWStoryScene7066?.callPresentation7093(h)||h;
  const caller=typeof window!=='undefined'?window.RWStoryScene7066?.caller7093(h,s.foundation?.done?.['test.alarm']?.variant):'';
  const pathTalk=typeof window!=='undefined'&&window.RWStoryScene7066?.moneyPathDialogue?.(h),detail=pathTalk?.questions?.[follow];
@@ -23286,12 +23312,14 @@ function foundationDayPlan7111(s,v,ch,root){
  const notes=original.filter(n=>n.tagName==='P'),rest=original.filter(n=>!slots.includes(n)&&!notes.includes(n));
  const labels={artem:'Артём · Я на месте. Возьмёшь отражатель? Без тебя неудобно снимать.',marina:'Марина · Жду тебя на набережной в Адлере.',sergey:'Релекс · Жду тебя на смене. Подготовься к заезду.',plan:'Выбери одно дело на сегодня: смену или помощь Артёму.',alone:'Сегодня ты свободен.'};
  const finish=slots.some(b=>b.dataset.slotAction==='finish');
- const story=slots.length?[finish?'Планы на сегодня закрыты. Заверши день, чтобы узнать, как всё прошло.':labels[plan.choice]||'Выбери, что сделаешь сегодня.',...(!finish?['Подтверди, когда будешь готов.']:[])]:notes.map(n=>n.textContent).filter(Boolean);
+ const slotProof=s.foundation?.triggered||{},todaySummary=slotProof.slotShift?'Смена завершена.':slotProof.slotWalk?'Прогулка состоялась.':plan?.choice==='alone'?'Ты оставил этот день себе.':'На сегодня запланированное дело закончено.';
+ const story=slots.length?(finish?[todaySummary,'Сейчас подведём итог дня '+s.day+'. Утром, в день '+(s.day+1)+', узнаешь реакцию друзей.']:[labels[plan.choice]||'Выбери, что сделаешь сегодня.','Подтверди, когда будешь готов.']):notes.map(n=>n.textContent).filter(Boolean);
  const primaryButtons=slots.length?slots:rest.filter(n=>n.tagName==='BUTTON'&&!/^(Сообщения|К делам)$/.test(n.textContent)).slice(0,3);
  root.replaceChildren();
  const body=Inside68.cinema(root,s,{place:0,tag:'План дня',lines:story.length?story:['Выбери следующее дело.']});
  body.dataset.foundation=slots.length?'test.slot':'day.plan';
- if(slots.length){body.dataset.storyPhone='1';const single=!finish&&plan.choice==='artem';body.dataset.morningAsset=single?'call7093-artem-later.webp':'slot7094-group.webp';body.dataset.morningCaption=single?'Артём · сообщение':'Сообщения · план на сегодня';body.dataset.morningClip=single?'call7093-artem-later':'slot7094-group';}
+ if(slots.length&&finish){markMorning7087(body,{asset:'slot7094-group.webp',clip:'slot7094-group',caption:'Сообщения · итоги планов'});const badge=body.querySelector('.q69-name');if(badge)badge.textContent='Сегодня · итог';}
+ else if(slots.length){body.dataset.storyPhone='1';const single=plan.choice==='artem';body.dataset.morningAsset=single?'call7093-artem-later.webp':'slot7094-group.webp';body.dataset.morningCaption=single?'Артём · сообщение':'Сообщения · план на сегодня';body.dataset.morningClip=single?'call7093-artem-later':'slot7094-group';}
  else{const region=M.life349State(s).region,key=(window.RWConfirm7095?.path(region)||'art/route7095-coast.webp').split('/').pop().replace('.webp','');body.dataset.morningAsset=key+'.webp';body.dataset.morningCaption=M.life349Regions[region].name+' · план дня';body.dataset.morningClip=key;}
  const list=el('div','q69-choices');body.append(list);
  for(const [i,b] of primaryButtons.entries()){if(!b.classList.contains('q69-choice'))Inside68.reply(b,i);list.append(b);}
@@ -23308,7 +23336,7 @@ function foundationDayPlan7111(s,v,ch,root){
   for(const n of more){if(n.tagName==='BUTTON')items.append(secondary(n));else if(n.tagName==='DETAILS'){for(const b of n.querySelectorAll('button'))secondary(b);items.append(n)}else items.append(n);}
   body.append(details);
  }
- const back=rest.find(n=>n.tagName==='BUTTON'&&n.textContent==='К делам');if(back){Inside68.reply(back,primaryButtons.length);list.append(back)}
+ const back=rest.find(n=>n.tagName==='BUTTON'&&n.textContent==='К делам');if(back&&!slots.length){back.textContent='Личный распорядок';back.onclick=personalHub;Inside68.reply(back,primaryButtons.length);list.append(back)}
 }
 window.addEventListener('rw-pier',()=>foundationBoard());
 function campaignHub(){tasks()}

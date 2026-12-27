@@ -378,10 +378,23 @@ function chat(rows,M,s,e){
  answer=null
  rows.replaceChildren()
  const place=e.id==='life.arrival'?5:e.id==='friends.max'?10:e.id==='life.lens'?10:/trail|mountain|hike/.test(e.id)?6:/gallery|friends.meet|sketch|show/.test(e.id)?9:/plan|project|finance|bank|deal|debt|office/.test(e.id)?11:/keys|home|house|quiet|sleep/.test(e.id)?1:/interview|shift|work|office|money|hotel|deal|market|big\.|again\.|scale\./.test(e.id)?2:/party|wedding|birthday|festival/.test(e.id)?3:/cafe|table|love|coffee|life.city/.test(e.id)?4:0
- const lines=e.id==='life.arrival'&&e.variant==='train'?['Релекс · С приездом! Какие планы на сегодня?',...e.lines.slice(0,2)]:e.lines
+ let lines=e.id==='life.arrival'&&e.variant==='train'?['Релекс · С приездом! Какие планы на сегодня?',...e.lines.slice(0,2)]:e.lines
+ if(RW39.life349State(s).region==='mountain'&&['test.road','trip.start'].includes(e.id)){
+  const actor=({max:'Максим',artem:'Артём',friend:'Артём',solo:'Лекси',map:'Лекси'})[e.variant]||'Лекси';
+  lines=[actor+' · '+(e.id==='trip.start'?'Раз ты уже в Поляне, давай решим, проведём время здесь или отложим другие поездки.':'Ты уже в Красной Поляне. Есть свободное время: погуляешь здесь или посмотришь маршрут в другой район?')];
+ }
+
+ // Attach narration to the actual character, not an anonymous report or a
+ // different partner. Pure endings remain factual summaries.
+ if(e.id.startsWith('gen.')&&e.id!=='gen.end'&&!lines.some(l=>/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Анна|Кристина|Никита) · /.test(l))){
+  const family=s.foundation?.family642,partner=['partner','married'].includes(family?.status)?M.foundationView(s).profiles[family.partnerId||'marina']?.name:null;
+  const genActors={'gen.proposal':partner||'Лекси','gen.house':'Лекси','gen.addition':'Лекси','gen.budget':'Релекс','gen.school':'Лекси','gen.travel':'Артём','gen.conflict':'Лекси','gen.business':'Денис','gen.project':'Релекс','gen.council':'Лекси','gen.capital':'Релекс','gen.tradition':'Артём','gen.transfer':'Релекс','gen.next':'Лекси'};
+  const actor=genActors[e.id];if(actor&&lines.length)lines=[...lines.slice(0,-1),actor+' · '+lines.at(-1)];
+ }
+
  // Long chapter-13 analyses were shown before the actual character's question.
  // Retain every generated fact, but move non-dialogue reports below decisions.
- const report7114=e.id.startsWith('price.')&&lines.some(l=>/^(Лекси|Релекс|Марина|Артём|Денис|Сергей) · /.test(l))?lines.filter(l=>!/^(Лекси|Релекс|Марина|Артём|Денис|Сергей) · /.test(l)):[];
+ const report7114=/^(?:price|gen)\./.test(e.id)&&lines.some(l=>/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Анна|Кристина|Никита) · /.test(l))?lines.filter(l=>!/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Анна|Кристина|Никита) · /.test(l)):[];
  const shown7114=report7114.length?lines.filter(l=>!report7114.includes(l)):lines;
  const body=cinema(rows,s,{who,place,tag:e.title,lines:shown7114,photo:spot,label:title,emotion:/fight|conflict|dark\.|clash|debt|fail|crisis/.test(e.id)?'sad':'smile'})
  Object.assign(body.dataset,title.dataset);body.dataset.storyPhone=e.phone?'1':'0';title.remove();
@@ -1116,14 +1129,23 @@ function phone({go,close,paint}){
     }
    }else{
     if(['stay','work','news','business','ride','map','delivery','personal'].includes(tab)){
-     let cover=art(({stay:'hotel',work:20,news:'coast',business:28,ride:17,map:'coast',delivery:23,personal:22})[tab])
-     cover.classList.add('u-scene');root.prepend(cover)
+     if(tab==='news'){
+      const region=RW39.life349State(s).region,source=window.RWConfirm7095?.path(region);
+      if(source){const frame=el('div','rw7116ForecastArt'),cover=el('img');cover.src=source;cover.alt=RW39.life349Regions[region].name+' · игровой прогноз';frame.append(cover);root.prepend(frame);window.RWLive7042?.attach(cover,source.split('/').pop().replace('.webp',''))}
+      const facts=el('section','rw7116ForecastFacts'),data=RW39.world359Today(s),head=el('div','rw7116Weather'),score=el('div','rw7116Demand');
+      head.append(el('small','','Погода сегодня'),el('strong','',data.weatherName+' · '+data.temp+' °C'));
+      score.append(el('div','', 'Спрос '+Math.round(data.demand*100)+'%'),el('div','','Предложение '+data.offer+'%'));
+      facts.append(head,el('p','rw7116Festival',data.event?data.event.name+' · до '+data.event.to+' числа':'Сегодня нет фестиваля в регионе.'),score,el('small','rw7116Note','Игровые события и погода.'));
+      all(root,':scope>p:not([role=status]),:scope>small').filter(p=>p.tagName==='P'||p.textContent==='Все события и погода вымышлены.').forEach(p=>p.remove());root.querySelector('.rw7116ForecastArt')?.after(facts);if(!facts.isConnected)root.prepend(facts);
+      for(const button of all(root,':scope>button'))button.classList.add('rw7116NewsAction');
+
+     }else{const cover=art(({stay:'hotel',work:20,business:28,ride:17,map:'coast',delivery:23,personal:22})[tab]);cover.classList.add('u-scene');root.prepend(cover)}
     }
     all(root,'article').forEach((a,i)=>{
      if(tab==='property')a.classList.add('q69-plain')
     })
     for(const [i,b] of all(root,':scope > button').entries()){
-     if(!b.children.length)card(b,match(b.textContent,[25,24,26,20,13][i%5]),b.textContent,'','line')
+     if(!b.children.length&&tab!=='news')card(b,match(b.textContent,[25,24,26,20,13][i%5]),b.textContent,'','line')
     }
    }
   }

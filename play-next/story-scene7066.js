@@ -33,7 +33,7 @@ const cast81={Лекси:'lexi',Релекс:'relex',Марина:'marina',Се�
 // Only the two mascots issue career instructions and mentor quests. Sergey
 // remains an ordinary legacy colleague/contact; do not rewrite the journal.
 const mentorQuest7092=id=>id==='life.plan'||/^guided701\.(interview|join|missed|shift|promotion)$/.test(id)||/^money\./.test(id)||/^sea\.(off|balance|future)$/.test(id)||/^(self|extra8|big|extra9|dark|extra10|again|extra11|scale|extra12|price|heritage|extra15)\./.test(id)||/^test\.(slot|result|raincheck|repair|terms)$/.test(id)||/^(trip\.(business|end)|love\.shift|gen\.earn|extra13\.(work|team|course|auditstop|auditreport|latecall))$/.test(id);
-const mentorWho7092=id=>/^money\.(after|lessons)$|^extra8\.(rent|income)$|^(gen\.|extra14\.)/.test(id)?'lexi':'relex';
+const mentorWho7092=id=>['gen.earn','gen.project','gen.transfer'].includes(id)?'relex':/^money\.(after|lessons)$|^extra8\.(rent|income)$|^(gen\.|extra14\.)/.test(id)?'lexi':'relex';
 function mentorLine7092(id,text){if(typeof text!=='string'||!mentorQuest7092(id))return text;const m=mentorWho7092(id)==='lexi',names=m?{Сергей:'Лекси',Сергея:'Лекси',Сергею:'Лекси',Сергеем:'Лекси',Сергее:'Лекси'}:{Сергей:'Релекс',Сергея:'Релекса',Сергею:'Релексу',Сергеем:'Релексом',Сергее:'Релексе'};return text.replace(/Серге(?:й|я|ю|ем|е)/g,k=>names[k]||k)}
 function mentorScene7092(e){if(!e||!mentorQuest7092(e.id))return e;const mentor=mentorWho7092(e.id),line=t=>mentorLine7092(e.id,t);return {...e,title:e.id==='extra11.boss'?'Совет Релекса':line(e.title),label:line(e.label),result:line(e.result),...(e.lines&&{lines:e.lines.map(line)}),...(e.people&&{people:[...new Set(e.people.map(p=>p==='sergey'?mentor:p))]}),...(e.options&&{options:e.options.map(o=>({...o,label:line(o.label)}))})}}
 
@@ -125,6 +125,11 @@ function sceneFor(input={}){
  const caller=caller7093({...input,who,text,variant});
  if(caller&&call7093Ids.has(id)){const name=caller==='artem'?'Артём':'Денис',beat=id==='test.alarm'?'alarm':id==='test.story'||id==='sea.talk'?'detail':'later';return {key:'phone',asset:'call7093-'+caller+'-'+beat+'.webp',caption:(choice==='later'||id==='test.return'?'Сообщение':'Разговор по телефону')+' · '+name};}
  const shot=(asset,caption,key=base.key)=>({key,asset:'story81-'+asset+'.webp',caption});
+ if(id==='gen.travel'||id==='gen.tradition'){
+  if(who==='artem')return {key:'phone',asset:'call7093-artem-detail.webp',caption:'Артём · обсуждение планов'};
+ }
+ if(id==='gen.next'&&variant&&who==='lexi'&&choice!=='career'&&choice!=='successor')return {key:'phone',asset:'day7071-lexi.webp',caption:'Лекси · разговор о будущем'};
+
  const facts=(title+' '+text).toLowerCase();
  const tutor=who==='lexi'||who==='relex',name=who==='lexi'?'Лекси':'Релекс';
  if(!id||id==='life.plan'||id==='life.lens'||id==='life.sketch'||id==='personal632.arrival'||['guided701.welcome','guided701.sofia','guided701.tomorrow','scale.ost'].includes(id))return base;
@@ -716,7 +721,88 @@ function priceReply7114(h){
  if(id==='delegate'&&h.variant==='business'&&h.choice==='self')return 'Релекс · Хорошо. Состав команды не меняем, пока сам не решишь иначе.';
  return priceReplies7114[key]||null;
 }
+// Candidate 71.15: choice-specific reactions for Chapter 14. The real family
+// profile determines the partner; don't put a different person in a conversation.
+const genReplies7115={
+ 'talk:talk':'Лекси · Давай спокойно решим, чего ты хочешь от следующего этапа жизни.',
+ 'talk:space':'Лекси · Конечно, можно жить своим темпом. Никто не должен выбирать за тебя.',
+ 'proposal:offer':'Лекси · Обсудите, готовы ли вы к этому решению. Оформление будет отдельным шагом.',
+ 'proposal:later':'Лекси · Не нужно принимать это решение сейчас. Можно вернуться к разговору позже.',
+ 'wedding:civil':'Лекси · Хорошо, скромная регистрация без лишних расходов.',
+ 'wedding:celebrate':'Лекси · Поздравляю! Праздник учтён в твоих расходах.',
+ 'wedding:later':'Лекси · Хорошо, продолжай своим путём.',
+ 'house:keep':'Лекси · Тогда ничего не меняем. Главное, чтобы тебе было удобно.',
+ 'house:address':'Лекси · Записали фактический адрес. Он не означает, что дом принадлежит тебе.',
+ 'house:plan':'Лекси · Посмотри цены и условия переезда. Покупать сейчас необязательно.',
+ 'addition:child':'Лекси · Теперь у тебя появится больше ответственности. Планируй время и расходы на ребёнка.',
+ 'addition:adopt':'Лекси · Теперь в игровом профиле есть ребёнок. Можно начать с совместного времени и заботы.',
+ 'addition:mentor':'Лекси · Отлично. У Никиты есть собственные цели. Начни с разговора о его интересах.',
+ 'addition:none':'Лекси · Хорошо. Семья и наставничество не обязательны, можно продолжать своим путём.',
+ 'firstyears:care':'Лекси · Выбери прогулку или спокойный отдых. Только реальное действие отметит заботу.',
+ 'firstyears:later':'Лекси · Лучше не обещать, пока не знаешь свой график.',
+ 'firstyears:own':'Лекси · Тогда проведи свободное время так, как хочется тебе.',
+ 'budget:separate':'Релекс · Хорошо, каждый распоряжается своими средствами. Общие расходы можно согласовать отдельно.',
+ 'budget:shared':'Релекс · Давай сверим, что нужно купить и кто за что платит. Сам выбор ничего не списывает.',
+ 'budget:supplies':'Релекс · 300 RC учтены в семейных расходах. Проверь запись в бюджете.',
+ 'school:enroll':'Лекси · Начался школьный этап. Дальше важен реальный прогресс.',
+ 'school:materials':'Лекси · Материалы учтены, обучение началось.',
+ 'school:plan':'Лекси · Пока оставим образование добровольным. Можно присмотреться к курсам.',
+ 'travel:stay':'Артём · Ладно, можно отдохнуть и дома. Билеты сегодня не нужны.',
+ 'travel:local':'Артём · Давай выберем место рядом. Для начала подойдёт обычная прогулка.',
+ 'travel:trip':'Артём · Посмотри, как добраться, сколько стоит дорога и успеешь ли вернуться.',
+ 'character:creative':'Лекси · Поддержи творчество. Пусть человек сам выберет, что ему ближе.',
+ 'character:practical':'Лекси · Можно вместе разобраться с практической задачей, без давления.',
+ 'character:social':'Лекси · Поддержи общение и интерес к людям, но выбор остаётся за ним.',
+ 'character:none':'Лекси · Конечно. Не обязательно выбирать чужой путь за другого человека.',
+ 'conflict:listen':'Лекси · Хорошо, сначала выслушай, а уже потом объясни свою точку зрения.',
+ 'conflict:boundary':'Лекси · Спокойно объясни правила и почему они нужны.',
+ 'conflict:order':'Лекси · Если просто приказать, доверие может пострадать. Лучше потом вернуться к разговору.',
+ 'earn:own':'Релекс · Давай сверим фактические доходы. Обещанные деньги не считаем заработком.',
+ 'earn:project':'Релекс · Обсудим небольшой учебный проект. Пока он не приносит доход.',
+ 'business:career':'Денис · Хорошо. Посмотри доступные смены или действующее дело; ничего оформлять не нужно.',
+ 'business:teach':'Денис · Давай начнём с посещения настоящего игрового объекта, а не с обещания должности.',
+ 'business:pass':'Денис · Понимаю. Семейные отношения и бизнес можно вести отдельно.',
+ 'project:plan':'Релекс · Давай сначала разберём план и расходную часть, никаких покупок пока.',
+ 'project:observe':'Релекс · Подготовь практический пример: смену или осмотр объекта. Результат появится после действия.',
+ 'council:respect':'Лекси · Договорились. Каждый может решать сам и при этом слышать других.',
+ 'council:review':'Лекси · Откроем бюджет. Сверим обязательные расходы перед новыми планами.',
+ 'capital:hold':'Релекс · Не будем ставить сумму ради галочки. Деньги остаются у тебя.',
+ 'capital:ten':'Релекс · Записали цель 10 000 RC. Можно проверить резерв и выбрать способ накопления.',
+ 'capital:fifty':'Релекс · Записали цель 50 000 RC. Сначала убедись, что хватает на текущие расходы.',
+ 'tradition:none':'Артём · Хорошо. Будем встречаться, когда захочется, без обязательного графика.',
+ 'tradition:walk':'Артём · Отличная идея. Выбери свободный вечер и место для прогулки.',
+ 'tradition:trip':'Артём · Можно запланировать маршрут. Сверим время и цены перед выездом.',
+ 'transfer:hold':'Релекс · Оставим действующее управление. Никаких новых полномочий.',
+ 'transfer:team':'Релекс · Открой штаб и проверь, какие обязанности действительно переданы.',
+ 'transfer:successor':'Релекс · Начнём с обучения взрослого преемника. Должность и имущество не передаются автоматически.',
+ 'next:family':'Лекси · Если хочешь посвятить время близким, начни с простого — выдели время для них.',
+ 'next:education':'Лекси · Тогда посмотри доступные занятия. Важно, что действительно было изучено.',
+ 'next:successor':'Лекси · Проверь действующую команду и подготовку преемника. Собственность пока остаётся прежней.',
+ 'next:mentor':'Лекси · Передавай опыт постепенно, сохраняя свободу выбора взрослого ученика.',
+ 'next:independent':'Лекси · Хорошо. Своя жизнь и всё, чего ты достиг, остаются с тобой.',
+ 'next:career':'Лекси · Посмотри следующую доступную ступень карьеры и выбери, чему научиться.',
+ 'next:travel':'Лекси · Открой карту. Выбери новый маршрут, если позволяют деньги и время.',
+ 'next:reset':'Лекси · Начинаем новый этап, не теряя прежних достижений и обязательств.'
+};
+function genReply7115(h){
+ if(!h?.id?.startsWith('gen.'))return null;
+ const id=h.id.slice(4),c=h.choice,partner=h.presentationPartner;
+ if(partner&&id==='talk'&&h.variant==='pair')return partner+' · '+(c==='talk'?'Спасибо, давай спокойно обсудим, чего хотим оба.':'Понимаю. У каждого из нас должно оставаться личное время.');
+ if(partner&&id==='proposal')return partner+' · '+(c==='offer'?'Давай обсудим это вместе. Саму свадьбу решим отдельно.':'Хорошо, не будем торопиться.');
+ if(partner&&id==='wedding'&&h.variant==='offer')return partner+' · '+({civil:'Мне нравится, что мы выбрали спокойный день для нас двоих.',celebrate:'Очень рада! Праздник уже учтён в расходах.',later:'Понимаю, давай отложим до подходящего момента.'}[c]||'Договорились.');
+ if(id==='school'&&c==='plan'&&h.variant==='young')return 'Лекси · До школы ещё есть время. Пока можно обсудить интересы и будущие занятия.';
+ if(id==='school'&&c==='plan'&&h.variant==='age')return 'Лекси · Хорошо, не будем отмечать школу начатой раньше времени.';
+ if(id==='earn'&&c==='own'&&h.variant==='young')return 'Релекс · Объясни, откуда берутся деньги и как планировать карманный бюджет. Работать ребёнку не нужно.';
+ return genReplies7115[id+':'+c]||null;
+}
 function responseLines(h){
+ if(h?.presentationRegion==='mountain'&&['test.road','trip.start'].includes(h.id)){
+  const name=({max:'Максим',artem:'Артём',friend:'Артём',solo:'Лекси',map:'Лекси'})[h.variant]||'Лекси';
+  const reaction=h.choice==='solo'||h.choice==='stay'?'Хорошо. Ты уже в Красной Поляне, поэтому можешь остаться здесь и выбрать занятие самостоятельно.':h.id==='trip.start'?'Отлично, ты уже в Поляне. Сначала решим, с кем проведёшь время. Можно выбрать местную прогулку или другой район.':'Ты уже в Красной Поляне! Можешь прогуляться здесь или открыть карту, чтобы выбрать другой район.';
+  return [name+' · '+reaction,h.id==='trip.start'&&h.choice==='map'?'Повторная поездка в Поляну не требуется. Выбирай местное занятие или другой маршрут.':h.result].filter(Boolean);
+ }
+
+ const gen=genReply7115(h);if(gen){const native=mentorLine7092(h.id,h.result);return [gen,...String(native||'').split('\n').filter(l=>l&&l!==gen)];}
  const price=priceReply7114(h);if(price){const native=mentorLine7092(h.id,h.result);return [price,...String(native||'').split('\n').filter(l=>l&&l!==price)];}
  if(h?.id==='test.dispute'){
   const line={artem:'Артём · Спасибо. Я убираю фотографии с детьми. Давайте найдём кадры, на которые у нас есть разрешение.',denis:'Денис · Вот счёт типографии. Давай посчитаем, сколько потеряем, если сейчас остановим печать.',listen:'Артём · Хорошо, поговорим отдельно. Денис тоже расскажет, что именно обещал типографии.'}[h.choice];
@@ -797,6 +883,24 @@ function responseLines(h){
 function responseSpeaker7095(lines,fallback='lexi'){for(const line of lines||[]){const speaker=String(line).match(/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Давид|Анна|Максим|Кристина|Виктор) · /);if(speaker)return cast81[speaker[1]];}return fallback;}
 function responseActions7095(h,lines){ 
  const id=h?.id||'',choice=h?.choice||'',result=(lines||[]).join(' ');
+ if(h?.presentationRegion==='mountain'&&['test.road','trip.start'].includes(id))return ['walk','travel'];
+ const genActions7115={
+  'gen.house':{keep:[],address:[],plan:['housing']},
+  'gen.firstyears':{care:['walk','care'],later:[],own:['care','walk']},
+  'gen.budget':{separate:['budget'],shared:['budget'],supplies:['budget']},
+  'gen.travel':{stay:[],local:['walk','care'],trip:['travel']},
+  'gen.earn':{own:['budget'],project:['budget']},
+  'gen.business':{career:['work','network'],teach:['hotelmarket'],pass:[]},
+  'gen.project':{plan:['budget'],observe:['work','hotelmarket']},
+  'gen.council':{respect:[],review:['budget']},
+  'gen.capital':{hold:[],ten:['budget','bank'],fifty:['budget','bank']},
+  'gen.tradition':{none:[],walk:['walk','care'],trip:['travel']},
+  'gen.transfer':{hold:[],team:['network'],successor:['study','network']},
+  'gen.next':{family:['care','walk'],education:['study'],successor:['study','network'],mentor:['study'],independent:[],career:['work','study'],travel:['travel'],reset:[]},
+ };
+ if(id==='gen.school'&&choice==='plan'&&['mentor','solo'].includes(h.variant))return ['study'];
+ if(genActions7115[id]&&Object.hasOwn(genActions7115[id],choice))return genActions7115[id][choice];
+
  const scaleActions7110={"scale.company": {"self": ["network"], "delegate": ["network", "work"], "small": ["work"]}, "scale.network": {"market": ["network"], "hold": []}, "scale.project": {"guest": ["estimate", "site"], "small": ["estimate", "site"], "resort": ["estimate", "site"], "apart": ["estimate", "site"], "large": ["estimate", "site"]}, "scale.ost": {"invest": ["ostunits", "ostplan"], "run": ["ostbuild", "ostplan"], "visit": ["ostplan", "ostvisit"]}, "scale.finance": {"build": ["site"], "capital": ["bank", "budget"], "job": ["work", "gig"], "field": ["walk", "travel"]}, "scale.site": {"road": ["travel"], "wait": []}, "scale.sales": {"price": ["property"], "hold": []}, "scale.manage": {"staff": ["network", "work"], "self": ["network"]}, "scale.rivals": {"price": ["hotelmarket"], "service": ["hotelmarket"], "ads": ["hotelmarket"], "wait": []}, "scale.portfolio": {"risk": ["bank", "budget"], "stay": []}, "scale.group": {"ledger": ["budget"], "next": ["network"]}, "scale.price": {"work": ["work", "gig"], "off": ["care", "walk"], "debt": ["budget", "bank"]}};
  if(scaleActions7110[id]&&Object.hasOwn(scaleActions7110[id],choice))return scaleActions7110[id][choice];
  const lateActions7109={"again.want": {"restore": ["budget", "network"], "career": ["work"], "new": ["property", "budget"], "manage": ["network"], "units": ["property"], "invest": ["bank", "budget"], "solo": ["walk", "care"]}, "again.terms": {"practice": ["gig", "work"], "pass": ["walk", "travel"]}, "again.improve": {"practice": ["work"], "solo": ["work"], "hotel": ["network"], "cost": ["budget"], "local": ["travel"], "view": ["walk"]}, "again.home": {"friend": ["messages"]}, "again.regions": {"compare": ["travel"], "land": ["site"]}, "again.meeting": {"revise": ["budget", "network"], "work": ["work"], "open": ["network"], "run": ["network"]}, "again.report": {"flow": ["budget"], "people": ["work"]}, "again.next": {"network": ["network"], "build": ["site"], "invest": ["bank", "budget"], "later": []}, "again.end": {"grow": ["network"], "hold": ["budget"], "life": ["care", "walk"]}, "scale.route": {"dev": ["site"], "chain": ["network"], "invest": ["bank"], "chief": ["work"], "family": ["messages"], "travel": ["travel"], "reset": ["gig"]}, "scale.end": {"dev": ["site"], "chain": ["network"], "invest": ["bank"], "chief": ["work"], "family": ["messages"], "travel": ["travel"], "reset": ["gig"]}};

@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('fs'),P=require('../story-scene7066.js');
+const html=fs.readFileSync(require('path').join(__dirname,'../index.html'),'utf8'),js=fs.readFileSync(require('path').join(__dirname,'../inside68.js'),'utf8'),css=fs.readFileSync(require('path').join(__dirname,'../resort70.css'),'utf8'),res=fs.readFileSync(require('path').join(__dirname,'../resort70.js'),'utf8');
+assert.match(html,/if\(slot.length\)return foundationBoard\(false\)/);assert.match(html,/finish:\['Подвести итог дня',\(\)=>endDay\(lifeStory\)\]/);
+assert.match(html,/const pendingStory=M.foundationView\(now\)/);assert.match(html,/День '\+result.to\+' · '\+pendingStory.title/);
+assert.match(html,/function dayForecast7116\(continuation\)/);assert.match(html,/Вернуться к завершению суток',\(\)=>endDay\(continuation\),'rw43gold'/);
+assert.match(css,/button.q69-choice::before\{content:none!important;display:none!important\}/);assert(!res.includes("b.style.setProperty('--ui7040taskart'"));
+assert.match(js,/if\(tab==='news'\)[\s\S]*?RWConfirm7095\?\.path\(region\)/);
+const h={id:'test.road',variant:'solo',choice:'go',presentationRegion:'mountain',result:'Открой карту и сравни цены.'};
+assert.match(P.responseLines(h)[0],/уже в Красной Поляне/);assert.deepEqual(P.responseActions7095(h,[]),['walk','travel']);
+console.log('PASS story sequence, no phantom fourth grid cell, regional forecast, location-aware replies');

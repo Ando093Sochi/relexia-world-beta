@@ -2018,6 +2018,22 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw702scene[data-legacy-shift] .rw7113ShiftArt .rwLive7042Canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important}
 
 /* Candidate 71.14: a long finance/audit choice occupies the full phone width. */
-#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7092Later:has(.q69-body[data-foundation^="price."]) .q69-choices{grid-template-columns:minmax(0,1fr)!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7092Later:has(.q69-body:is([data-foundation^="price."],[data-foundation^="gen."])) .q69-choices{grid-template-columns:minmax(0,1fr)!important}
 #isle .rw7114Report{margin-top:5px;line-height:1.45}
 #isle .rw7114Report p{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+
+/* Candidate 71.16: numbered scenic answers are a three-cell grid. A legacy
+   thumbnail pseudo-element must never occupy a cell and squeeze the label. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema button.q69-choice::before{content:none!important;display:none!important}
+#rw389dialog#rw389dialog .rw7116ForecastArt{position:relative!important;display:block;width:100%;aspect-ratio:3/2;overflow:hidden;border-radius:16px;margin:0 0 8px;isolation:isolate}
+#rw389dialog#rw389dialog .rw7116ForecastArt>img{display:block;width:100%;height:100%;object-fit:cover}
+#rw389dialog#rw389dialog .rw7116ForecastArt>video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;pointer-events:none}
+
+#rw389dialog#rw389dialog .rw7116ForecastFacts{display:grid;gap:8px;margin:0 0 10px;padding:12px;border:1px solid #afcfdf;border-radius:16px;background:#fff;color:#1a4357;min-width:0}
+#rw389dialog#rw389dialog .rw7116Weather{display:grid;gap:3px;padding:10px;border-radius:12px;background:#dff3ff}
+#rw389dialog#rw389dialog .rw7116Weather strong{font-size:22px;color:#143f52;line-height:1.2}
+#rw389dialog#rw389dialog .rw7116ForecastFacts :is(small,p){color:#245365!important;margin:0;white-space:normal;overflow-wrap:anywhere}
+#rw389dialog#rw389dialog .rw7116Festival{padding:10px;border:1px solid #b3dcdc;border-radius:11px;background:#edf9f7}
+#rw389dialog#rw389dialog .rw7116Demand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#rw389dialog#rw389dialog .rw7116Demand>div{padding:10px;border-radius:10px;background:#fff0d3;color:#67461d;font-weight:750;overflow-wrap:anywhere}
+#rw389dialog#rw389dialog button.rw7116NewsAction{display:block;width:100%;min-height:44px;background:#dff3ff!important;color:#163d51!important;white-space:normal;text-align:center;border-radius:12px}

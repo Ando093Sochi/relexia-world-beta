@@ -328,7 +328,7 @@ function decorate(rows,title,s,close){
  else if(title==='Гардероб'&&!$(rows,'[data-wardrobe7090]'))wardrobe(rows,s)
  else if(title==='Работа рядом')jobList(rows,s)
  else if(f)storytelling(rows,title,s,f)
- if(rows.dataset.ui7040Hub==='tasks'&&f){for(const b of list(f,'button.q69-choice')){const k=tileKind(b.getAttribute('aria-label')||b.textContent);b.style.setProperty('--ui7040taskart','url(art/p70-'+k+'.webp)')}}
+ // Cinematic choices already have a full scene; legacy decorative pseudo-elements would consume a fourth grid cell.
  for(const v of list(rows,'.u-preview')){
   const ctx=v.model
   if(!ctx)continue

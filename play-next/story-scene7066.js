@@ -95,6 +95,7 @@ function sceneFor(input={}){
  if(id==='sea.date')return {key:'date',asset:variant==='table'?'love7099-tea.webp':'sketch7072.webp',caption:'Алексей и Марина · встреча'};
  if(id==='pier.meet')return {key:'sea',asset:'pier7102-group.webp',caption:'Алексей, Марина, Артём и Денис · у старого причала'};
  if(id==='love.circle'&&variant==='guest'&&(region==='mountain'||/Красная Поляна/.test(input.text||''))&&(!choice||choice==='no'))return {key:'date',asset:'love7099-mountain.webp',caption:'Алексей и Марина · Красная Поляна'};
+ if(id==='scale.finance'&&choice)return {key:'phone',asset:'call7093-denis-detail.webp',caption:'Денис · звонок о финансировании'};
  if(id==='again.regions'&&choice==='compare')return {key:'phone',asset:'call7093-artem-detail.webp',caption:'Артём · разговор по телефону'};
  if(id==='again.home'&&variant==='friend'&&choice==='solo')return {key:'phone',asset:'p70-phone.webp',caption:'Марина · сообщение'};
  if(id==='scale.site'&&variant==='funded')return {key:'bank',asset:'story81-budget-relex.webp',caption:'Релекс · финансовый отчёт'};
@@ -622,7 +623,49 @@ const lateReplies7109={
   "scale.route:reset": "Лекси · Начни с небольшой оплачиваемой задачи. Не нужно сразу рисковать всем.",
   "scale.end:reset": "Лекси · Начни с небольшой оплачиваемой задачи. Не нужно сразу рисковать всем."
 };
+const scaleReplies7110={
+  "scale.company:self": "Денис · Хорошо, но назначь время для проверок: ночью тоже могут возникнуть вопросы по отелю.",
+  "scale.company:delegate": "Релекс · Сначала подготовь руководителя. Назначение, оклад и право менять график — отдельные решения.",
+  "scale.company:small": "Релекс · Можно оставаться сотрудником или работать самому. На новую компанию ничего не тратим.",
+  "scale.network:market": "Релекс · Давай сравним сезон, спрос и расходы четырёх районов. Не подписывай договор только из-за цены.",
+  "scale.network:hold": "Релекс · Хорошо, не увеличиваем число объектов. Сначала убедись, что текущие дела приносят результат.",
+  "scale.land:adler_1": "Денис · Здесь пустой участок: проверь подъезд, коммуникации и сколько номеров поместится.",
+  "scale.land:adler_2": "Денис · Здесь старое здание. Сравни реконструкцию со сносом и строительством с нуля.",
+  "scale.land:central_1": "Денис · В центре земля дороже. В смете важно учесть цену участка и постоянные расходы.",
+  "scale.land:mountain_1": "Денис · В горах проверь подъезд и сезон. Посмотри, выдержит ли проект месяцы без высокого спроса.",
+  "scale.land:gagra_1": "Денис · Для побережья сравни летний спрос с расходами зимой. Покупки пока нет.",
+  "scale.project:guest": "Релекс · Четыре номера проще запустить, но доход тоже ограничен. Посмотри точный расчёт.",
+  "scale.project:small": "Релекс · Восемь номеров — уже больше работы. Проверь резерв, чтобы хватило до открытия.",
+  "scale.project:resort": "Релекс · На двенадцать номеров понадобятся стабильная загрузка и персонал. В смете можно сравнить тарифы.",
+  "scale.project:apart": "Релекс · Двенадцать апартаментов — это не обещанные продажи. Сначала посмотрим смету и эксплуатацию.",
+  "scale.project:large": "Релекс · 5★ требует серьёзных вложений. Проверь 16 номеров, этапы и резерв, прежде чем начинать.",
+  "scale.ost:invest": "Релекс · Посмотри свободные проектные лоты. Пока только изучаем условия, право собственности не меняется.",
+  "scale.ost:run": "Релекс · Здесь застройщик финансирует стройку отдельно. Сверь проектные условия и комиссию управления.",
+  "scale.ost:visit": "Релекс · Отлично, начнём с плана территории и фактических корпусов проекта. Ничего покупать не требуется.",
+  "scale.finance:build": "Денис · Открывай выбранный участок. Сначала цена и проект, затем подтверждение каждого расхода.",
+  "scale.finance:capital": "Денис · Хорошо, проверь условия вложений и обязательные платежи. Выбирай только подходящую операцию.",
+  "scale.finance:job": "Денис · Разумно. Возьми доступную смену или поручение и пополни резерв заработанными деньгами.",
+  "scale.finance:field": "Денис · Давай отложим вложения. Можно бесплатно пройтись или сравнить маршрут до другого района.",
+  "scale.site:road": "Артём · Пометь подъезд и парковку. Гости должны без проблем добраться даже без своей машины.",
+  "scale.site:wait": "Артём · Не торопимся. Прогулка не превращается в договор или покупку участка.",
+  "scale.sales:price": "Денис · Посмотри цены и статус лота в реестре. Не выставляй чужую недвижимость на продажу.",
+  "scale.sales:hold": "Денис · Понял, сохраняем активы. Новую заявку от твоего имени не создаём.",
+  "scale.manage:staff": "Релекс · Проверь расходы на штат и квалификацию руководителя. Полномочия без отдельного назначения не даём.",
+  "scale.manage:self": "Релекс · Хорошо, остаются действующие полномочия. Проверь график, не меняя назначения.",
+  "scale.rivals:price": "Денис · Сравни тарифы с себестоимостью и загрузкой: самая низкая цена не всегда выгодная.",
+  "scale.rivals:service": "Денис · Посмотри, что включено в стоимость, какие услуги доступны и сколько стоит их содержание.",
+  "scale.rivals:ads": "Денис · Проверь, сколько броней приносит реклама относительно расходов. Один охват ещё не прибыль.",
+  "scale.rivals:wait": "Денис · Сохраняем текущую политику. Не будем менять цены или тратить деньги без причины.",
+  "scale.portfolio:risk": "Релекс · Проверь ближайшие платежи и запас на проживание. Деньги на эскроу не считаем свободными.",
+  "scale.portfolio:stay": "Релекс · Хорошо, пока оставим активы как есть. Никаких переводов и продаж не проводим.",
+  "scale.group:ledger": "Релекс · Давай отделим свободный кошелёк от вкладов и долгов. Это разные суммы.",
+  "scale.group:next": "Релекс · Сравним предложения без создания холдинга. Договор выбираешь сам.",
+  "scale.price:work": "Лекси · Хорошо, только не бери второй заказ, если не успеваешь с первым. Выбирай доступную работу.",
+  "scale.price:off": "Лекси · Отлично, сегодня оставь время себе. Можешь прогуляться или отдохнуть.",
+  "scale.price:debt": "Лекси · Разумно, сначала сверим запас и платежи. Не обязательно оформлять новое вложение."
+};
 function responseLines(h){
+ const scale=scaleReplies7110[h?.id+':'+h?.choice];if(scale)return [scale,mentorLine7092(h.id,h.result)].filter(Boolean);
  if(h?.id==='again.home'&&h.choice==='solo'&&h.variant==='friend')return ['Марина · Понимаю. Не буду настаивать, побудь один. Если захочешь, напиши позже.',h.result].filter(Boolean);
  if(h?.id==='again.ties'&&h.variant==='work'){
   const line={job:'Релекс · Хорошо, покажу доступные смены. Стаж всё равно проверим.',solo:'Релекс · Тогда осмотрись сам. Если нужна будет помощь, я на связи.'}[h.choice];
@@ -697,6 +740,8 @@ function responseLines(h){
 function responseSpeaker7095(lines,fallback='lexi'){for(const line of lines||[]){const speaker=String(line).match(/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Давид|Анна|Максим|Кристина|Виктор) · /);if(speaker)return cast81[speaker[1]];}return fallback;}
 function responseActions7095(h,lines){ 
  const id=h?.id||'',choice=h?.choice||'',result=(lines||[]).join(' ');
+ const scaleActions7110={"scale.company": {"self": ["network"], "delegate": ["network", "work"], "small": ["work"]}, "scale.network": {"market": ["network"], "hold": []}, "scale.project": {"guest": ["estimate", "site"], "small": ["estimate", "site"], "resort": ["estimate", "site"], "apart": ["estimate", "site"], "large": ["estimate", "site"]}, "scale.ost": {"invest": ["ostunits", "ostplan"], "run": ["ostbuild", "ostplan"], "visit": ["ostplan", "ostvisit"]}, "scale.finance": {"build": ["site"], "capital": ["bank", "budget"], "job": ["work", "gig"], "field": ["walk", "travel"]}, "scale.site": {"road": ["travel"], "wait": []}, "scale.sales": {"price": ["property"], "hold": []}, "scale.manage": {"staff": ["network", "work"], "self": ["network"]}, "scale.rivals": {"price": ["hotelmarket"], "service": ["hotelmarket"], "ads": ["hotelmarket"], "wait": []}, "scale.portfolio": {"risk": ["bank", "budget"], "stay": []}, "scale.group": {"ledger": ["budget"], "next": ["network"]}, "scale.price": {"work": ["work", "gig"], "off": ["care", "walk"], "debt": ["budget", "bank"]}};
+ if(scaleActions7110[id]&&Object.hasOwn(scaleActions7110[id],choice))return scaleActions7110[id][choice];
  const lateActions7109={"again.want": {"restore": ["budget", "network"], "career": ["work"], "new": ["property", "budget"], "manage": ["network"], "units": ["property"], "invest": ["bank", "budget"], "solo": ["walk", "care"]}, "again.terms": {"practice": ["gig", "work"], "pass": ["walk", "travel"]}, "again.improve": {"practice": ["work"], "solo": ["work"], "hotel": ["network"], "cost": ["budget"], "local": ["travel"], "view": ["walk"]}, "again.home": {"friend": ["messages"]}, "again.regions": {"compare": ["travel"], "land": ["site"]}, "again.meeting": {"revise": ["budget", "network"], "work": ["work"], "open": ["network"], "run": ["network"]}, "again.report": {"flow": ["budget"], "people": ["work"]}, "again.next": {"network": ["network"], "build": ["site"], "invest": ["bank", "budget"], "later": []}, "again.end": {"grow": ["network"], "hold": ["budget"], "life": ["care", "walk"]}, "scale.route": {"dev": ["site"], "chain": ["network"], "invest": ["bank"], "chief": ["work"], "family": ["messages"], "travel": ["travel"], "reset": ["gig"]}, "scale.end": {"dev": ["site"], "chain": ["network"], "invest": ["bank"], "chief": ["work"], "family": ["messages"], "travel": ["travel"], "reset": ["gig"]}};
  if(lateActions7109[id]&&Object.hasOwn(lateActions7109[id],choice))return lateActions7109[id][choice];
  if(id==='again.ties'&&h.variant==='work')return choice==='job'?['work','gig']:['walk','travel'];

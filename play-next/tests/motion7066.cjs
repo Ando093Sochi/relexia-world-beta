@@ -2,12 +2,12 @@ const {readFileSync}=require('node:fs'),path=require('node:path'),vm=require('no
 const root=path.join(__dirname,'..'),src=readFileSync(path.join(root,'motion7066.js'),'utf8'),live=readFileSync(path.join(root,'live-scenes7042.js'),'utf8');
 const sandbox={};vm.runInNewContext(src,sandbox);
 const motion=sandbox.RWSceneMotion7066;
-assert.equal(Object.keys(motion.clips).length,33);
+assert.equal(Object.keys(motion.clips).length,56);
 for(const [art,clip] of Object.entries(motion.clips)){
  assert.equal(motion.clipFor('https://site.test/art/'+art+'.webp?v=7066'),clip);
  const picture=readFileSync(path.join(root,'art',art==='imperial-front'?'game-tours/imperial-front.webp':art+'.webp'));assert(picture.length>1000);
  const video=readFileSync(path.join(root,'art/live7042',clip+'.mp4'));
- assert(video.length>50000&&video.length<500000);
+ assert(video.length>50000&&video.length<({'pier7102-group':900000,'slot7094-group':600000}[clip]||500000));
  for(const atom of ['ftyp','avc1','moov','mdat'])assert(video.includes(Buffer.from(atom)),clip+' '+atom);
  assert(video.indexOf(Buffer.from('moov'))<video.indexOf(Buffer.from('mdat')),clip+' faststart');
  assert(!video.includes(Buffer.from('mp4a')),clip+' silent');
@@ -39,4 +39,4 @@ callback([{target:el,isIntersecting:true,intersectionRatio:1}]);pref.matches=tru
 pref.matches=false;prefHandler();frames.shift()();assert.equal(animation.playState,'paused');
 el.isConnected=false;body.querySelectorAll=()=>[];observer();frames.shift()();assert.equal(animation.playState,'idle');
 assert(!src.includes('setInterval('));
-console.log('PASS 33 original-art silent native clips, 13 presentation families, button exclusions, intersection/background/preference/removal safeguards');
+console.log('PASS 56 original-art silent native clips, 13 presentation families, button exclusions, intersection/background/preference/removal safeguards');

@@ -131,7 +131,9 @@ function sceneFor(input={}){
  if(id==='friends.meet'&&/рам[ауы]|рулетк|левый угол/.test(facts))return shot('frames','Марина · выставка у моря');
  if(id==='friends.table')return /кафе|за столом/.test(facts)?shot('cafe','Артём · за кадром'):shot('artem','Артём · у воды');
  if(id==='friends.road')return shot('route','Артём и Денис · маршрут в горы');
- if(id==='friends.sea'&&!/без камеры|вдвоём/.test(facts))return shot('sunset','Вечер на набережной');
+ if(id==='friends.sea'&&choice==='cafe')return shot('cafe','Артём · фотографии за чаем','meeting');
+ if(id==='friends.sea'&&['later','no'].includes(choice))return shot('artem','Артём · разговор','meeting');
+ if(id==='friends.sea'&&!/без камеры|вдвоём/.test(facts))return shot('sunset','Алексей и друзья · вечер у моря','sea');
  if(['friends.sea','friends.debate','pier.meet'].includes(id))return base;
  if(id==='gen.end'&&/семья растёт/.test(facts))return shot('family','Семья · дома');
  if(id==='gen.budget'&&/марина · /.test(facts))return shot('bills','Марина · семейный бюджет');
@@ -548,7 +550,33 @@ const personalReply7103={
  date:['Марина','Вот и подпишем. Потом будет приятно вспомнить этот день.']
 };
 const personalDecline7103={morning:'Ладно, увидим рассвет в другой раз.',sea:'Хорошо, я найду ребят, кто сможет помочь.',film:'Ничего страшного, досмотрю с ребятами.',gift:'Не трать деньги, мне и так приятно, что вспомнил.',dinner:'Хорошо, сегодня каждый сам поужинает.',help:'Поняла, попрошу редактора проверить даты.',advice:'Без проблем, поговорим, когда будет время.',plans:'Ладно, оставим разговор о переезде на потом.',photo:'Тогда не буду тебя задерживать. Снимемся в другой раз.',privacy:'Поняла, не буду ничего выкладывать.',surprise:'Ладно, устроим показ в другой компании.'};
+// The player picks a priority, not a generic confirmation. Keep native receipts.
+const earlyReplies7108={
+ 'friends.road:route':'Денис · Скидываю маршрут. Сначала сравни дорогу и цены, я не буду настаивать на поездке.',
+ 'friends.circle:open':'Лекси · Вот и договорились. Не заполняй весь вечер работой, оставь место и для друзей!',
+ 'friends.circle:work':'Лекси · Тогда будем знакомиться с людьми, у которых можно чему-то научиться. И не забывай отдыхать.',
+ 'friends.circle:solo':'Лекси · Понимаю. Иногда приятно прогуляться одному, никому ничего объяснять не нужно.',
+ 'money.start:own':'Релекс · Хорошо, никто не гонит тебя на смену. Посмотри, сколько осталось после жилья и еды.',
+ 'money.receipt:save':'Лекси · Поздравляю с первой оплатой! Оставь деньги на еду и ночь, а остаток можно сберечь.',
+ 'money.receipt:stay':'Лекси · Давай подберём место, где тебе удобно переночевать. Сразу увидишь цену.',
+ 'money.receipt:rest':'Лекси · Ты сегодня заработал, теперь пора позаботиться о себе. Выбери, чего хочется.',
+ 'money.receipt:study':'Лекси · Обязательная стажировка бесплатная. Дополнительные курсы покупай только если сам захочешь.',
+ 'money.receipt:hold':'Лекси · Хорошо, деньги останутся у тебя. Завтра решишь, на что их потратить.',
+ 'sea.off:walk':'Лекси · Прекрасно! Возьми телефон и пройдись по своему району. Можно никуда не торопиться.',
+ 'sea.off:work':'Лекси · Давай посмотрим вакансии. Если сегодня выходной, смену возьмёшь в ближайший рабочий день.',
+ 'sea.balance:job':'Лекси · Работа важна. Но если будешь брать все смены подряд, на остальное сил не останется.',
+ 'sea.balance:rest':'Лекси · Правильно, иногда нужно выдохнуть. Не обязательно кому-то объяснять свой выходной.',
+ 'sea.balance:friend':'Лекси · Отлично. Созвонись с друзьями и договоритесь о времени, чтобы никто не ждал зря.',
+ 'sea.balance:love':'Лекси · Тогда спроси, когда удобно встретиться. Вечер должен нравиться вам обоим.',
+ 'sea.balance:cash':'Лекси · Понятно. Сравни оплату и время заказа, прежде чем отказываться от отдыха.',
+ 'sea.future:go':'Релекс · Посмотри переписку. Никаких обещаний пока не давай: сначала узнай условия.',
+ 'sea.future:solo':'Релекс · Хорошо, маршрут выбираешь сам. Горы никуда не денутся.',
+ 'sea.future:call':'Релекс · Давай узнаем, что произошло. Может, твоему знакомому просто нужен совет.',
+ 'sea.future:later':'Релекс · Разберись со своими делами. Сообщение подождёт.'
+};
 function responseLines(h){
+ const early=earlyReplies7108[h?.id+':'+h?.choice];
+ if(early)return [early,h.result].filter(Boolean);
  const extra=h?.id?.startsWith('extra7.')&&personalReply7103[h.id.slice(7)];
  if(extra&&['yes','pass'].includes(h.choice))return [extra[0]+' · '+(h.choice==='yes'?extra[1]:personalDecline7103[h.id.slice(7)]||'Хорошо, не буду настаивать. Напишу в другой раз.'),h.result].filter(Boolean);
  if(h?.id==='sea.date'){
@@ -614,6 +642,12 @@ function responseLines(h){
 function responseSpeaker7095(lines,fallback='lexi'){for(const line of lines||[]){const speaker=String(line).match(/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Давид|Анна|Максим|Кристина|Виктор) · /);if(speaker)return cast81[speaker[1]];}return fallback;}
 function responseActions7095(h,lines){ 
  const id=h?.id||'',choice=h?.choice||'',result=(lines||[]).join(' ');
+ if(id==='friends.road'&&choice==='route')return ['messages','travel'];
+ if(id==='money.start')return choice==='own'?['budget']:choice==='gig'?['gig']:choice==='job'?['work']:[];
+ if(id==='money.receipt')return ({save:['budget'],stay:['housing'],rest:['care'],study:['study'],hold:[]})[choice]||[];
+ if(id==='sea.off')return choice==='rest'?['care']:choice==='walk'?['walk']:choice==='friends'?['walk','messages']:choice==='work'?['work']:[];
+ if(id==='sea.balance')return choice==='job'?['work']:choice==='rest'?['care']:choice==='friend'||choice==='love'?['messages']:choice==='cash'?['gig']:[];
+ if(id==='sea.future'&&['go','call'].includes(choice))return ['messages'];
  if(id==='trip.start'&&choice==='map'||id==='trip.car'||id==='trip.budget'||id==='trip.home'&&choice==='stay')return ['travel'];
  if(id==='trip.depart'&&choice==='here')return ['walk','housing'];
  if(id==='trip.depart'&&choice==='stop'||id==='trip.south'&&choice!=='later')return ['travel'];

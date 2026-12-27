@@ -251,6 +251,7 @@ function wardrobeScene7087(s,selected,title,body){
  if(!selected||body?.dataset.morningAsset)return selected;
  const fit=RW39.wardrobe7090IsStarter(s)?'basic':RW39.wardrobe7090IsShirt(s)?'shirt':RW39.life349State(s).wardrobe7090?'custom':RW39.life349State(s).outfit;
  const asset=selected.asset;
+ if(asset==='story81-budget-lexi.webp'&&fit==='basic')return {...selected,key:'phone',asset:'day7071-lexi.webp',caption:'Лекси · видеозвонок о бюджете'};
  const uniform=/^story81-(?:desk-lexi|desk-relex|audit|checkout|irina|inspection|sergey)\.webp$/.test(asset);
  if(uniform&&RW39.employment702View(s)?.finished!==false)
   return {...selected,caption:selected.caption+' · выданная рабочая форма'};

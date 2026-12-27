@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),start=html.indexOf('const RW39=(()=>'),end=html.indexOf('</script>',start);
-const model=html.slice(start,end).replace('return {route701,care7074View','return {bank279Close,route701,care7074View');
+const model=html.slice(start,end).replace('return {route701,health7092View','return {bank279Close,route701,health7092View');
 const M=vm.runInNewContext(model+';RW39',{structuredClone,window:{},console});
 const journal=JSON.parse(fs.readFileSync(process.argv[2])).snapshots.afterFinale.events;
 const cut=journal.findIndex(e=>e.id==='money.path'),s=M.replay(journal.slice(0,cut));

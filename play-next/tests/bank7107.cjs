@@ -1,0 +1,20 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),start=h.indexOf('const RW39=(()=>'),M=vm.runInNewContext(h.slice(start,h.indexOf('</script>',start))+';RW39',{structuredClone,window:{},console});
+const i=h.indexOf('function bank7107Due('),due=vm.runInNewContext(h.slice(i,h.indexOf('function bank279Panel',i))+';bank7107Due');
+const a=h.indexOf('function advanceDay7086('),advance=vm.runInNewContext(h.slice(a,h.indexOf('function finishDay7086(',a))+';advanceDay7086');
+const journal=JSON.parse(fs.readFileSync(process.argv[2])).snapshots.afterFinale.events;
+let state=M.replay(journal);let j=structuredClone(journal);
+function act(e){state=M.step(state,e);j.push(e)}function bank(kind,fields={}){act({t:'bank279',kind,day:state.day,...fields})}function steps(n){for(let i=0;i<n;i++){if(M.health7092View(state).needsCollapse)act({t:'health7092',kind:'collapse',day:state.day});if(M.health7092View(state).collapsed)act({t:'health7092',kind:'help',day:state.day});act({t:'day'})}}
+if(!state.bank279)bank('start');
+let cash=state.cash;bank('deposit',{bank:'capital',term:90,product:'fixed',plan:'7085',amount:10000});const deposit=state.bank279.deposits.at(-1),d=state.day;
+assert.throws(()=>M.step(structuredClone(state),{t:'bank279',kind:'withdraw',day:state.day,deposit:deposit.id}),/Срочный вклад/);
+steps(89);assert(state.bank279.deposits.some(x=>x.id===deposit.id));assert.equal(state.day,d+89);
+const before=state.cash,day=state.day,r=advance(()=>state,()=>act({t:'day'}),()=>{},day);assert.equal(r.to,day+1);assert.equal(r.bankDaily.find(x=>x.kind==='maturity').amount,10250);assert(!state.bank279.deposits.some(x=>x.id===deposit.id));
+const retry=advance(()=>state,()=>{throw Error('must not run')},()=>{},day);assert(!retry.bankDaily);assert.equal(JSON.stringify(M.replay(j)),JSON.stringify(state));
+const l={principal:100000,rate:24,interest:1914,nextDue:88,end:1139,principalPay:2778,duePrincipal:0,dueInterest:0};assert.equal(due({day:88},l).total,4758);
+const later={...l,principal:97222,interest:0,nextDue:118};assert.equal(due({day:89},later).total,4698);assert.equal(due({day:89},{...later,principal:92222}).total,4608);
+const payment={day:88,kind:'payment',amount:-5000,desc:'manual'},auto={day:88,kind:'payment',amount:-4758,desc:'auto'};
+let sample={day:88,cash:10000,bank279:{history:[payment]}};const receipt=advance(()=>sample,()=>{sample={day:89,cash:5242,bank279:{history:[payment,auto]}}},()=>{},88);
+assert.equal(receipt.bankDaily.length,1);assert.equal(receipt.bankDaily[0].amount,-4758);
+assert.match(h,/Открыть вклад на .*В кошельке останется/);assert.match(h,/Закрыть вклад\? На счёт вернётся/);assert.match(h,/Изменение кошелька/);assert.match(h,/Возврат вклада \+/);
+console.log('PASS real journal fixed maturity exactly once, receipt date and new payment only, estimate changes after early payment, bank confirmations and no principal-as-income');

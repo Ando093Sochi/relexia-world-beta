@@ -437,6 +437,7 @@ function chat(rows,M,s,e){
  // action inside the optional tasks drawer; leaving it unchosen stays possible.
  direct.forEach((b,i)=>choices.append(reply(b,i)));
  answers.forEach((b,i)=>choices.append(reply(b,i+direct.length)))
+ if(choices.children.length>=2)choices.classList.add("rw7121Choices");
  if(report7114.length){const details=el('details','rw7063dialogMore rw7114Report');details.append(el('summary','','Расчёты и факты · '+report7114.length));for(const line of report7114)details.append(el('p','rw7063line',line));body.append(details)}
 
  for(const b of direct)other.splice(other.indexOf(b),1);

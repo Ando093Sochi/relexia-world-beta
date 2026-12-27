@@ -1,0 +1,22 @@
+name: Export original game art for asset library
+on:
+  push:
+    branches: [asset-library-export-20261227]
+    paths: ['.github/workflows/asset-library-export.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-game-art-20261227
+          path: |
+            play-next/art/**/*.webp
+            play-next/photos/*.webp
+            play-next/map-media/*.webp
+          if-no-files-found: error
+          retention-days: 1

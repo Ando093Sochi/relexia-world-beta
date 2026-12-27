@@ -57,9 +57,12 @@ const rules=[
  [/море|моря|прогул|пешком|пройт|вечер|погуля|берег|причал|вод[ыа]/i,14],[/продолж|город|начало|адлер|жизн|истори|сюжет|день|регион/i,'coast']]
 function match(t,alt){return rules.find(([r])=>r.test(t))?.[1]??alt}
 function taskThumb7119(label,region,caller){
- if(label==='Чужие проблемы')return ['denis','artem'].includes(caller)?'call7093-'+caller+'-detail.webp':'p70-phone.webp';
+ if(/отели · |номер и услуги|гостиницы района/i.test(label))return region==='mountain'?'game-tours/imperial-front.webp':null;
+ if(/карта и транспорт|направлени|маршрут/i.test(label))return 'story81-route.webp';
+ if(/вакансии и смены/.test(label.toLowerCase()))return 'story81-desk-relex.webp';
+ if(label==='Чужие проблемы')return ['denis','artem'].includes(caller)?'call7093-'+caller+'-detail.webp':'mobile7120.webp';
  if(label==='Спор друзей')return 'dispute7111.webp';
- if(label==='Старые обиды')return 'p70-phone.webp';
+ if(label==='Старые обиды')return 'mobile7120.webp';
  if(/горная тропа|горный маршрут/i.test(label))return 'route7095-mountain.webp';
  if(/^Завершить день/.test(label))return region==='mountain'?'evening7118-mountain.webp':'care7074-home.webp';
  return null;
@@ -67,7 +70,7 @@ function taskThumb7119(label,region,caller){
 function storyToolCard7119(b,s){
  const label=b.textContent,region=s.life349?.region||'adler';
  const caller=String(s.foundation?.done?.['test.alarm']?.variant||'').split('.')[0];
- const explicit=taskThumb7119(label,region,caller),fallback=match(label,null);
+ const explicit=taskThumb7119(label,region,caller),fallback=null;
  if(!explicit&&fallback===null)return b; // Do not illustrate unknown scenes with a random coast.
  card(b,explicit?'coast':fallback,label,'','line');
  if(explicit){const im=b.querySelector('.u-img');if(im){im.style.backgroundImage='url("art/'+explicit+'")';im.style.backgroundPosition='center';im.style.backgroundSize='cover';}}
@@ -206,7 +209,7 @@ function response(rows,s){
  const recent=answer;answer=null
  if(rows.querySelector('[data-foundation]')||!recent||s.foundation?.done?.[recent.id]?.choice!==recent.choice)return
  // The dedicated plan and reply screens own this receipt; never prepend an obsolete raw native hint elsewhere.
- if(recent.id==='test.slot')return;
+ if(/^(test|trip|love)\./.test(recent.id))return;
  const id=recent.person
  if(!id||!Meetings681.met(s,id))return
  const item=el('div','r-feedback')
@@ -401,6 +404,7 @@ function chat(rows,M,s,e){
   lines=[actor+' · '+(e.id==='trip.start'?'Раз ты уже в Поляне, давай решим, проведём время здесь или отложим другие поездки.':'Ты уже в Красной Поляне. Есть свободное время: погуляешь здесь или посмотришь маршрут в другой район?')];
  }
 
+ lines=window.RWStoryScene7066?.context7120?.(s,e,lines)||lines;
  // Attach narration to the actual character, not an anonymous report or a
  // different partner. Pure endings remain factual summaries.
  if(e.id.startsWith('gen.')&&e.id!=='gen.end'&&!lines.some(l=>/^(Лекси|Релекс|Марина|Артём|Денис|Сергей|Анна|Кристина|Никита) · /.test(l))){
@@ -442,6 +446,16 @@ function chat(rows,M,s,e){
    // Reuse every original button and its handler; opening the drawer has no side effects.
    const tools=el('details','rw7092tools');tools.append(el('summary','','Дела и встречи'+(other.length?' · '+other.length:'')));
    const list=el('div','rw7092toolList');
+   if([5,6,7].includes(e.chapter)&&e.type==='main'){
+    const section=(name,buttons)=>{
+     if(!buttons.length)return;
+     const group=el('details','rw7120Group');group.append(el('summary','',name+' · '+buttons.length));
+     for(const b of buttons){storyToolCard7119(b,s);group.append(b)}
+     list.append(group);
+    };
+    const pool=other.splice(0),daily=pool.filter(b=>/^(Еда|Вакансии|Карта и транспорт|Завершить день|Отели ·|Смены|Работа|Подработка|Горная тропа|Прогулка|Номер и услуги)/.test(b.textContent));
+    section('Мой день и работа',daily);section('Другие истории',pool.filter(b=>!daily.includes(b)));
+   }
    for(const p of notes)list.append(p);
    for(const b of other){storyToolCard7119(b,s);list.append(b)}
    tools.append(list);body.append(tools);

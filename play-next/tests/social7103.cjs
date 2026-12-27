@@ -6,7 +6,7 @@ const gift=v.available.find(x=>x.id==='extra7.gift');assert(gift?.options.some(o
 assert.equal(s.cash-paid.cash,180);assert.equal(s.cash,declined.cash);assert.equal(JSON.stringify(s),original);assert.throws(()=>M.step(paid,{t:'story449',kind:'choose636',day:s.day,id:gift.id,variant:gift.variant,choice:'yes'}));
 const S=require('../story-scene7066.js');
 for(const [id,asset] of [['extra7.film','social7103-cinema'],['extra7.dinner','social7103-kitchen'],['extra7.plans','story81-road'],['extra7.help','story81-bills'],['extra7.photo','pier7102-group']]){
-  assert.equal(S.sceneFor({id,choice:'yes'}).asset,asset+'.webp');assert.equal(S.sceneFor({id,choice:'pass'}).asset,'p70-phone.webp');
+  assert.equal(S.sceneFor({id,choice:'yes'}).asset,asset+'.webp');assert.equal(S.sceneFor({id,choice:'pass'}).asset,'mobile7120.webp');
   const h={id,choice:'yes',result:'Native'};assert.match(S.responseLines(h)[0],/^(Марина|Анна|Артём|Денис) · /);assert.equal(S.responseLines(h).at(-1),'Native');
   assert(fs.statSync(path.join(root,'art',asset+'.webp')).size>50000);assert(fs.statSync(path.join(root,'art/live7042',asset+'.mp4')).size>50000);
 }

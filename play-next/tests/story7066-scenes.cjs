@@ -26,6 +26,6 @@ for(const e of ev)for(const v of e.variants){variants++;const s=sceneFor({id:e.i
 assert.equal(ev.length,579);assert.equal(variants,775);assert.equal(answers,1583);
 console.log('PASS '+ev.length+' scenes, '+variants+' variants and '+answers+' choices have valid artwork and recorded outcomes');
 assert.equal(sceneFor({id:'price.promise',who:'artem'}).asset,'friends7072.webp');
-assert.equal(sceneFor({id:'love.album',who:'lexi'}).asset,'day7071-lexi.webp');
+assert.equal(sceneFor({id:'love.album',who:'lexi'}).asset,'diary7120.webp');
 assert.equal(sceneFor({id:'love.circle',who:'marina'}).asset,'sketch7072.webp');
 assert.equal(sceneFor({id:'gen.proposal',who:'marina',text:'Отношения: самостоятельная жизнь'}).asset,'e702-020.webp');

@@ -13,7 +13,7 @@ assert.equal(fresh.cash,legacy.cash);assert.equal(fresh.personal399.energy,legac
 assert.equal(M.foundationView(fresh).available.find(q=>q.type==='main')?.id,'gen.budget');
 assert.equal(JSON.stringify(fresh),JSON.stringify(M.replay([...prefix,next])));
 assert.throws(()=>M.step(structuredClone(s),{...next,id:'hotMeal'}));
-assert.deepEqual(P.responseActions7095({id:'gen.firstyears',choice:'care'},[]),['care','walk']);
+assert.deepEqual(P.responseActions7095({id:'gen.firstyears',choice:'care'},[]),['walk','care']);
 assert.deepEqual(P.responseActions7095({id:'scale.finance',choice:'build'},[]),['site']);
 assert.equal(P.sceneFor({id:'scale.site',variant:'funded'}).asset,'story81-budget-relex.webp');
 const response=P.responseLines({id:'again.home',variant:'friend',choice:'friend',result:'Марина прислала афишу.'});

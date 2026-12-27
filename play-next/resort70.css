@@ -2061,3 +2061,11 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close>.q69-choices{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close>.q69-choices>button:not([data-night-action=food]):not([data-night-action=rest]){grid-column:1/-1}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7063cinema .rw7118close>.q69-choices>[data-night-action=finish]:not(:disabled){background:#ffcf68!important;color:#163442!important;border-color:#deb44e!important}
+
+/* Use the whole native frame, including square two-person scenes. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7092Later .rw7063stage{aspect-ratio:auto!important;height:auto!important;max-height:none!important}
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7092Later .rw7063stage>.rwLive7042Canvas{object-fit:contain!important}
+
+.rw7120Group{display:block;width:100%;margin:6px 0;background:#e6f4ff;border:1px solid #aacadc;border-radius:12px;padding:8px;box-sizing:border-box}
+.rw7120Group summary{min-height:44px;line-height:44px;color:#0c3851;font-weight:750;cursor:pointer}
+.rw7120Group button{width:100%;margin-bottom:5px}

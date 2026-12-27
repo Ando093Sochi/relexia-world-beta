@@ -5,14 +5,14 @@
 const themes={
  meeting:['p70-lens7065.webp','Набережная · встреча'],
  mentors:['p70-mentors7040.webp','Наставники · знакомство'],
- phone:['p70-phone.webp','Переписка'], home:['room68.webp','Дом и быт'],
+ phone:['mobile7120.webp','Переписка'], home:['room68.webp','Дом и быт'],
  sea:['week7018-park.webp','Свободное время'], road:['coast.webp','Путешествие'],
  mountain:['game-tours/imperial-front.webp','Красная Поляна · поездка'],
  work:['p70-service.webp','Рабочая смена'], office:['office7044-welcome.webp','Офис · разговор'],
  deal:['office706-directors.webp','Деловая встреча'], bank:['office706-accounts.webp','Финансы и решения'],
  hotel:['hotel7045-manager.webp','Управление отелем'], property:['room68.webp','Недвижимость'],
  construction:['ost-overview.webp','Комплекс «Островский» · проект'],
- land:['p70-garden.webp','Участок и развитие'], date:['week7018-cafe.webp','Личная встреча'],
+ land:['p70-garden.webp','Участок и развитие'], date:['diary7120.webp','Личная встреча'],
  dinner:['week7018-bar.webp','Общение'], family:['room68.webp','Дом · семья'],
  arrival:['p70-arrival.webp','Приезд в Сочи'], city:['week7018-park.webp','Город · прогулка'],
  room:['e702-020.webp','Жильё'], final:['week7018-nightsea.webp','Итоги пути'],
@@ -27,6 +27,7 @@ use('date','love.album love.signal love.meet love.values love.status love.trust 
 use('bank','money.audit self.audit self.priority self.expense self.bank self.credit self.bills self.reserve self.plan love.budget big.model big.fund big.results big.risk dark.news dark.audit dark.plan dark.decision dark.check again.report scale.finance scale.portfolio price.audit gen.budget gen.earn gen.capital heritage.audit heritage.fund heritage.crisis heritage.inheritance');
 use('deal','big.offer big.talk big.market big.direction big.meeting big.negotiate big.partner big.deal big.invest again.offer again.terms again.meeting again.next price.offer price.betrayal heritage.deal');use('hotel','big.inspect big.team big.open big.client big.fix scale.network scale.manage price.delegate gen.business gen.transfer heritage.manager');use('office','big.end dark.offer again.improve again.end scale.route scale.company scale.group scale.rivals scale.end price.overload price.conflict price.community price.priority gen.project gen.next heritage.project heritage.brand heritage.international heritage.mentor');
 use('land','scale.land');use('construction','scale.project scale.ost scale.site scale.sales');use('family','gen.talk gen.council gen.end heritage.legacy');use('final','price.end heritage.path heritage.collection heritage.choice heritage.end');
+use('city','trip.depart trip.ab');use('home','trip.end love.album');use('phone','test.road love.shift');
 // Pick a staged conversation using the actual first line. An event's people list
 // describes relationships and can differ from the speaker of a given variant.
 const cast81={Лекси:'lexi',Релекс:'relex',Марина:'marina',Сергей:'sergey',Артём:'artem',Денис:'denis',Давид:'david',Анна:'anna',Максим:'max',Кристина:'kristina',Виктор:'victor'};
@@ -75,7 +76,65 @@ function slotActions7094(s,h=s.foundation?.done?.['test.slot']){
  if(['plan','artem','marina'].includes(h.choice)&&freeWalk)actions.push(h.choice==='marina'?'marina':'artem');
  return actions.length?actions:['finish'];
 }
+// Plan, payment and arrival are separate. A mention of a place never moves the player.
+function context7120(s,e,lines,receipt=false){
+ const id=e.id,v=e.variant,c=e.choice,d=s.foundation?.done||{},x=s.life349||{},r=x.region||'adler';
+ const name=k=>({adler:'Адлер',central:'Центральный Сочи',mountain:'Красная Поляна',resort:'Курортный городок',gagra:'Гагра',gudauta:'Гудаута',sukhum:'Сухум',machara:'Мачара',nebug:'Небуг',armenia:'Армения'})[k]||'Ваш район';
+ const loc=name(r),mountain=r==='mountain',meet=d['love.meet']?.choice,friend=d['love.signal']?.choice==='friend';
+ const from=({friend:'Артём',artem:'Артём',max:'Максим'})[v]||'Лекси';
+ const hero=from+' · ';
+ if(receipt){
+  if(id==='test.result'&&v==='walk')return ['Артём · Отличный кадр! Я сохранил оригинал. Кстати, ты сегодня свободен?'];
+  if(id==='trip.home'&&c==='stay')return ['Релекс · Хорошо, закрываем маршрут здесь. Остаёшься в районе «'+loc+'». Обратный билет не куплен.'];
+  if(id==='test.road')return [hero+(mountain?'Ты уже в Поляне. Давай решим, чем заняться на месте.':c==='solo'?'Договорились. Решай сам, куда поехать и стоит ли вообще выезжать.':'Сначала сравним варианты. Без твоего подтверждения билетов не покупаем.')];
+  if(id==='trip.start')return [hero+(c==='stay'?'Остаёмся здесь. Денег за дорогу не тратим.':mountain?'Ты уже на месте. Встретимся на площади.':'Сейчас ты здесь — '+loc+'. Выбери направление, затем транспорт. До оплаты можно передумать.')];
+  if(id==='trip.depart'&&c==='here')return ['Релекс · От площади можно выйти на горную тропу или заглянуть в «Империал». Что выбираешь?'];
+  if(id==='love.album'&&c==='share')return ['Ты отправил Марине фото страницы.','Марина · Я узнала твой почерк даже на полях. Можно спросить кое-что личное?'];
+  if(id==='love.meet'&&v==='date'&&c==='call')return ['Марина · Привет! Как хорошо слышать твой голос. Расскажи, как ты вообще решился переехать в Сочи?'];
+  if(id==='love.values'&&meet==='call'&&d['love.meet']?.variant==='date')return ['Марина · '+({career:'Хочешь вырасти в отеле? Только не пропадай на работе совсем.',business:'Своё дело? А с чего ты бы начал?',family:'Для меня близкие тоже на первом месте.',freedom:'Понимаю. Мне тоже нужно время на себя.',road:'А я бы рисовала места, в которых мы побываем.'}[c]||'Мне важно было это услышать.')];
+  if(id==='love.status'&&c==='couple')return ['Марина · Договорились. Мы вместе. Давай завтра созвонимся и решим, когда увидимся.'];
+  return lines;
+ }
+ if(id==='test.result'&&v==='walk')return ['Артём · Смотри, как свет лёг на лицо! Видишь свою руку с отражателем в углу?'];
+ if(id==='test.road')return [hero+(mountain?'Ты уже в Красной Поляне. Погуляешь здесь или отложим планы?':'У тебя появилось свободное время. Хочешь съездить в Красную Поляну? Пока просто обсуждаем.')];
+ if(id==='trip.start')return [hero+(mountain?'Ты уже в Поляне. Начнём с площади или оставим прогулку на другой раз?':r==='adler'?'Из Адлера можно сразу в горы или сначала в центр Сочи. Посмотрим цены?':'Сейчас ты здесь — '+loc+'. Посмотрим, сколько стоит дорога в горы?')];
+ if(id==='trip.depart'&&v==='wait')return ['Ты пока здесь — '+loc+'. Выбери направление. На следующем экране сравнишь транспорт и цену.'];
+ if(id==='trip.depart'&&v==='arrive'){
+  const ride=[...(x.history||[])].reverse().find(a=>a.desc==='Поездка · Красная Поляна');
+  return [ride?'День '+ride.day+' · Красная Поляна. За дорогу уже уплачено '+Math.abs(ride.delta)+' RC.':'Ты уже в Красной Поляне. Повторный билет не нужен.','За остановкой начинается площадь. Отсюда видно горную тропу.'];
+ }
+ if(id==='trip.south'&&v==='invite')return ['Лекси · '+(mountain?'Ты ещё в Поляне. ':'')+'Есть идея для следующей поездки — побережье Абхазии. Обсудим маршрут или отложим?'];
+ if(id==='trip.ab'&&v==='skip')return ['Поездку в Абхазию отложили. Твой район по-прежнему — '+loc+'.'];
+ if(id==='love.album')return ['Ты открываешь дневник. За окном — '+loc+'.',...(s.foundation?.trip?.regions?.length>1?['Твой путь · '+s.foundation.trip.regions.map(name).join(' → ')]:['На странице остались заметки о сегодняшнем дне.'])];
+ if(id==='love.meet'&&v==='date'&&!friend&&d['love.signal']?.choice==='yes')return ['Марина · Утром я свободна до работы, а вечером после восьми. Куда пойдём? Можем и просто созвониться.'];
+ if(id==='love.values'&&meet==='call'&&d['love.meet']?.variant==='date')return ['Марина · Ты приехал с одной сумкой. Ради чего ты готов снова всё поменять?'];
+ if(id==='love.trust'&&v==='calm')return ['Артём · Помнишь нашу съёмку? Хотел выложить снимок, но на заднем плане видны прохожие. Как поступим?'];
+ if(id==='love.shift')return ['Сергей · Нужна подмена на стойке. Возьмёшь смену или у тебя уже планы на вечер?'];
+ return lines;
+}
 function sceneFor(input={}){
+ const {id,choice,variant,region,meet,meetVariant}=input;
+ const art=(asset,caption,key='phone')=>({key,asset:asset+'.webp',caption,story7120:true});
+ if(id==='test.result'&&variant==='walk')return art('story81-artem','Вчерашняя съёмка · Артём','meeting');
+ if(['test.road','trip.start'].includes(id)){
+  if(region==='mountain')return art('route7095-mountain','Красная Поляна · ты здесь','city');
+  if(variant==='map'||variant==='solo')return art('day7071-lexi','Лекси · планы на день');
+  if(variant==='max')return art('story81-max','Максим · планы на день','meeting');
+  return id==='test.road'?art('call7093-artem-detail','Звонок · Артём'):art('story81-route','Обсуждение маршрута · без оплаты','road');
+ }
+ if(id==='trip.depart'&&variant==='wait')return art('story81-route','Выбор направления','road');
+ if(id==='trip.end'||id==='trip.home'&&variant==='home'||id==='love.album')return art('diary7120',choice==='share'?'Фото страницы · отправлено Марине':'Дневник поездки','home');
+ if(id==='love.signal'&&variant==='invite'||id==='love.meet'&&variant==='date'&&!choice)return art('sms7120','Переписка · Марина');
+ if(id==='love.meet'&&choice==='call'&&variant==='date'||['love.values','love.status','love.trust'].includes(id)&&meet==='call'&&meetVariant==='date'&&(id==='love.values'||variant==='mutual'||variant==='repair'))return art('call7120','Разговор по телефону · Марина');
+ if(id==='love.trust'&&variant==='calm')return art('story81-artem','Новое сообщение · фото от Артёма','meeting');
+ if(id==='love.shift'&&choice==='move')return art('sms7120','Перенос встречи · Марина');
+ if(id==='love.shift')return art('mobile7120','Сергей · просьба о подмене');
+ const out=baseScene7120(input);
+ if(out.asset==='diary7120.webp'&&out.key==='date')return art('diary7120','Личные планы','home');
+ return out;
+}
+
+function baseScene7120(input={}){
  const {id='',title='',phone=false,choice='',variant='',region=''}=input;
  // A trip happens in the actual current district, not at a generic mentor backdrop.
  const regionArt={mountain:'route7095-mountain.webp',central:'route7095-city.webp',adler:'route7095-coast.webp',gagra:'route7095-coast.webp',sukhum:'route7095-city.webp',machara:'route7095-nature.webp',gudauta:'route7095-coast.webp'};
@@ -98,7 +157,7 @@ function sceneFor(input={}){
   return routeScene();
  }
  // Phone invitations are messages; completed in-person activities show the actual people.
- if(id.startsWith('extra7.')&&choice==='pass'){const person=personalReply7103[id.slice(7)]?.[0]||'Друг';return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · '+person};}
+ if(id.startsWith('extra7.')&&choice==='pass'){const person=personalReply7103[id.slice(7)]?.[0]||'Друг';return {key:'phone',asset:'mobile7120.webp',caption:'Переписка · '+person};}
  if(id.startsWith('extra7.')&&choice==='yes'){
   const scenes={
    sea:['marina7070-help','Алексей и Марина · набережная'],film:['social7103-cinema','Алексей и Анна · маленький кинозал'],
@@ -117,7 +176,7 @@ function sceneFor(input={}){
  if(id==='love.circle'&&variant==='guest'&&(region==='mountain'||/Красная Поляна/.test(input.text||''))&&(!choice||choice==='no'))return {key:'date',asset:'love7099-mountain.webp',caption:'Алексей и Марина · Красная Поляна'};
  if(id==='scale.finance'&&choice)return {key:'phone',asset:'call7093-denis-detail.webp',caption:'Денис · звонок о финансировании'};
  if(id==='again.regions'&&choice==='compare')return {key:'phone',asset:'call7093-artem-detail.webp',caption:'Артём · разговор по телефону'};
- if(id==='again.home'&&variant==='friend'&&choice==='solo')return {key:'phone',asset:'p70-phone.webp',caption:'Марина · сообщение'};
+ if(id==='again.home'&&variant==='friend'&&choice==='solo')return {key:'phone',asset:'mobile7120.webp',caption:'Марина · сообщение'};
  if(id==='scale.site'&&variant==='funded')return {key:'bank',asset:'story81-budget-relex.webp',caption:'Релекс · финансовый отчёт'};
  if(id==='extra13.walk')return {key:'sea',asset:'week7018-park.webp',caption:'Прогулка на свежем воздухе'};
  if(id==='slot7099.walk.marina')return {key:'date',asset:'marina7070-help.webp',caption:'Алексей и Марина · набережная'};
@@ -130,13 +189,13 @@ function sceneFor(input={}){
  if(id==='test.result'&&variant==='date'&&!choice)return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · Марина после встречи'};
  if(id==='test.result'&&variant==='work'&&!choice)return {key:'work',asset:'story81-desk-relex.webp',caption:'Релекс · итог подмены'};
 
- if(id==='love.shift'&&choice==='move')return {key:'phone',asset:'p70-phone.webp',caption:'Сообщение Марине · перенос встречи'};
+ if(id==='love.shift'&&choice==='move')return {key:'phone',asset:'mobile7120.webp',caption:'Сообщение Марине · перенос встречи'};
  if(id==='love.meet'&&variant==='solo'&&!choice)return {key:'sea',asset:'week7018-park.webp',caption:'Причал · свободный вечер'};
  if(id==='love.meet'&&choice){
-  if(variant==='solo')return choice==='call'?{key:'phone',asset:'p70-phone.webp',caption:'Артём · звонок'}:{key:'sea',asset:'week7018-park.webp',caption:'Причал · прогулка наедине'};
+  if(variant==='solo')return choice==='call'?{key:'phone',asset:'mobile7120.webp',caption:'Артём · звонок'}:{key:'sea',asset:'week7018-park.webp',caption:'Причал · прогулка наедине'};
   if(choice==='tea')return {key:'date',asset:'love7099-tea.webp',caption:'Алексей и Марина · чай после восьми'};
   if(choice==='pier')return {key:'date',asset:'sketch7072.webp',caption:'Алексей и Марина · рисуют у воды'};
-  if(choice==='call')return {key:'phone',asset:'p70-phone.webp',caption:'Звонок Марине'};
+  if(choice==='call')return {key:'phone',asset:'mobile7120.webp',caption:'Звонок Марине'};
  }
 
  const text=mentorLine7092(id,input.text||'');if(mentorQuest7092(id)&&input.who==='sergey')input={...input,who:mentorWho7092(id),text};
@@ -196,12 +255,12 @@ function priorScene({id='',title='',who='',place=0,text='',phone=false,shifts=0,
  const label=String(title),words=(label+' '+String(text).slice(0,320)).toLowerCase();
  let key=exact[id];
  if(who==='marina'&&id!=='personal632.arrival'&&id!=='life.sketch'){
-  if((phone&&!['love.values','love.trust','love.status'].includes(id))||['love.signal','love.meet','friends.invite','friends.deadline','friends.notice'].includes(id))return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · Марина'};
+  if((phone&&!['love.values','love.trust','love.status'].includes(id))||['love.signal','love.meet','friends.invite','friends.deadline','friends.notice'].includes(id))return {key:'phone',asset:'mobile7120.webp',caption:'Переписка · Марина'};
   if(['love.album','love.values','love.status','love.trust','love.budget','love.circle','love.future','friends.sketch','friends.gallery','friends.sorry','friends.meet'].includes(id))return {key:'date',asset:'sketch7072.webp',caption:'Разговор с Мариной'};
  }
  if(id==='guided701.sofia')return {key:'hotel',asset:'sofia7072.webp',caption:'Грейс Рица · холл'};
  if(['friends.table','friends.birthday'].includes(id)&&!phone&&!/кафе/.test(words))return {key:'sea',asset:'friends7072.webp',caption:'Разговор с Артёмом'};
- if(['friends.invite','friends.deadline','friends.notice','friends.sorry','friends.meet'].includes(id)&&phone)return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · Марина'};
+ if(['friends.invite','friends.deadline','friends.notice','friends.sorry','friends.meet'].includes(id)&&phone)return {key:'phone',asset:'mobile7120.webp',caption:'Переписка · Марина'};
  if(['money.receipt','money.after','friends.circle','sea.off','sea.balance','sea.future'].includes(id)&&['lexi','relex'].includes(who))return {key:key||'mentors',asset:who==='lexi'?'day7071-lexi.webp':'day7071-relex.webp',caption:'Видеозвонок · '+(who==='lexi'?'Лекси':'Релекс')};
  if(['guided701.denis','friends.sea','friends.road','friends.debate'].includes(id)||id==='life.lens'&&who){
   return {key:key||'meeting',asset:'friends7072.webp',caption:'Набережная · Артём и Денис'};
@@ -1031,5 +1090,5 @@ function morningCareFor(stats,care){
  const line=actions.includes('food')&&Number(stats?.food)<=35?'Сытость '+stats.food+'/100. Перекусить?':'';
  return {actions,line};
 }
-const api=Object.freeze({sceneFor,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor,mentorScene7092,mentorLine7092,mentorQuest7092,caller7093,alarmReply7093,callPresentation7093,slotReply7094,slotActions7094,responseSpeaker7095,responseActions7095});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
+const api=Object.freeze({sceneFor,context7120,themes,exact,responseLines,moneyPathDialogue,morningFor,morningCareFor,mentorScene7092,mentorLine7092,mentorQuest7092,caller7093,alarmReply7093,callPresentation7093,slotReply7094,slotActions7094,responseSpeaker7095,responseActions7095});g.RWStoryScene7066=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

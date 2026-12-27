@@ -248,7 +248,7 @@ function jobList(rows,s){
 // dark tracksuit or a purchased shirt. When a different outfit is equipped,
 // use the real setting in first person instead of silently changing clothes.
 function wardrobeScene7087(s,selected,title,body){
- if(!selected||body?.dataset.morningAsset)return selected;
+ if(!selected||selected.story7120||body?.dataset.morningAsset)return selected;
  const fit=RW39.wardrobe7090IsStarter(s)?'basic':RW39.wardrobe7090IsShirt(s)?'shirt':RW39.life349State(s).wardrobe7090?'custom':RW39.life349State(s).outfit;
  const asset=selected.asset;
  if(asset==='story81-denis.webp'&&fit!=='shirt'&&fit!=='formal')return {...selected,key:'meeting',asset:'denis7113.webp',caption:'Денис · обсуждение планов за столом'};
@@ -261,7 +261,7 @@ function wardrobeScene7087(s,selected,title,body){
  const tracksuit=/^(?:social7103-|day7071-|story81-(?:budget-relex|artem|bills|cafe|david|frames|kristina|marina|max|road|route|sunset)|friends7072|sketch7072|sofia7072|p70-(?:arrival|phone|youth)|e702-020)/.test(asset);
  const purchased=/^story81-(?:budget-lexi|anna|denis)\.webp$/.test(asset);
  if((tracksuit&&fit!=='basic')||(purchased&&fit!=='shirt'&&fit!=='formal')){
-  const setting={phone:'coast.webp',home:'room68.webp',room:'room68.webp',bank:'p70-bank.webp',date:'week7018-cafe.webp',dinner:'week7018-cafe.webp',work:'work706-office.webp',office:'office706-accounts.webp',hotel:'../photos/ritsa7040-hall.webp',sea:'week7018-park.webp',road:'coast.webp',arrival:'coast.webp',city:'week7018-park.webp',meeting:'week7018-park.webp'}[selected.key]||'coast.webp';
+  const setting={phone:'coast.webp',home:'room68.webp',room:'room68.webp',bank:'p70-bank.webp',date:'mobile7120.webp',dinner:'mobile7120.webp',work:'work706-office.webp',office:'office706-accounts.webp',hotel:'../photos/ritsa7040-hall.webp',sea:'week7018-park.webp',road:'coast.webp',arrival:'coast.webp',city:'week7018-park.webp',meeting:'week7018-park.webp'}[selected.key]||'coast.webp';
   return {...selected,asset:setting,caption:selected.caption+' · вид от первого лица'};
  }
  return selected;
@@ -302,7 +302,7 @@ function storytelling(rows,title,s,f){
  const speakerId=({Лекси:'lexi',Релекс:'relex',Марина:'marina',Артём:'artem',Денис:'denis',Анна:'anna',Максим:'max',Кристина:'kristina',Сергей:'sergey',Давид:'david'})[name];
  const who=speakerId||f.dataset.who,place=+f.dataset.place,mentor=['lexi','relex'].includes(who)||['Лекси','Релекс'].includes(name);
  stage.className='p70portrait rw7063stage';
- const selected=body.dataset.morningAsset?{asset:body.dataset.morningAsset,caption:body.dataset.morningCaption,key:'morning'}:window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts,choice:body.dataset.storyChoice||'',variant:body.dataset.variant||'',region:s.life349?.region||'adler',hotel:s.journey330?.lastStay?.day===s.day?s.journey330.lastStay.hotel:'',...body.dataset.storyCaller&&{who:body.dataset.storyCaller}});
+ const selected=body.dataset.morningAsset?{asset:body.dataset.morningAsset,caption:body.dataset.morningCaption,key:'morning'}:window.RWStoryScene7066?.sceneFor({id:body.dataset.foundation||'',title,who,place,text,phone:body.dataset.storyPhone==='1',shifts:m.shifts,choice:body.dataset.storyChoice||'',variant:body.dataset.variant||'',meet:s.foundation?.done?.['love.meet']?.choice,meetVariant:s.foundation?.done?.['love.meet']?.variant,region:s.life349?.region||'adler',hotel:s.journey330?.lastStay?.day===s.day?s.journey330.lastStay.hotel:'',...body.dataset.storyCaller&&{who:body.dataset.storyCaller}});
  const visual=wardrobeScene7087(s,selected,title,body),sceneKey=visual?.key||'city';
  const background=node('img','p70img rw7063sceneArt');background.src='art/'+(visual?.asset||'p70-walk.webp');background.alt=visual?.caption||'Локация разговора';stage.replaceChildren(background);
  if(['meeting','mentors','work','interview','date','phone','office','hotel','construction','morning'].includes(sceneKey))stage.classList.add('rw7063fullArt');

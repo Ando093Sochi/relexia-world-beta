@@ -7,7 +7,7 @@
  const read=()=>g.RW109Bridge?.read();
  const scene=(s,name,work=s.health7092?.work??current()?.work)=>name+(work?'-work':'-casual');
  function current(){const s=read();return s&&typeof RW39!=='undefined'&&RW39.health7092View(s)}
- function action(kind){const s=read();if(!s)return false;const ok=g.RW109Bridge.act({t:'health7092',kind,day:s.day});if(ok){g.Resort70?.refreshCare?.(read());g.RW330?.refresh?.();}return ok}
+ function action(kind){const s=read();if(!s)return false;const ok=g.RW109Bridge.act({t:'health7092',kind,day:s.day});if(ok){if(typeof Resort70!=='undefined')Resort70.refreshCare?.(read());g.RW330?.refresh?.();g.dispatchEvent(new Event('rw-health-ui7105'));}return ok}
  function build(){
   if(modal)return modal;modal=el('dialog','health7092modal');modal.id='health7092';modal.setAttribute('aria-label','Самочувствие Алексея');modal.addEventListener('cancel',e=>{if(!closing){e.preventDefault();if(phase==='warning')dismissWarning()}});d.body.append(modal);return modal;
  }
@@ -27,7 +27,7 @@
  function recover(kind){
   if(phase!=='aid')return;phase='saving';if(!action(kind)){phase='aid';showAid(read());return}
   const s=read();phase='receipt';const box=build();box.replaceChildren(el('small','health7092eyebrow','САМОЧУВСТВИЕ  ·  ВОССТАНОВЛЕНИЕ'),el('h2','','Стало лучше'),picture(scene(s,'meal'),'Алексей ест обед вместе с Лекси'),stats(s),spoken('Вот теперь другое дело. Не доводи себя до такого. Следи за сытостью: работа никуда не убежит.'),el('div','health7092cost','Перерыв занял '+(s.health7092?.lost||60)+' мин. Задание осталось на прежнем шаге.'));
-  box.append(button('Вернуться к текущему заданию','health7092primary',()=>{closing=true;box.close();closing=false;phase='';g.Resort70?.refreshCare?.(read());g.RW330?.refresh?.();g.dispatchEvent(new Event('rw-life'));}));
+  box.append(button('Вернуться к текущему заданию','health7092primary',()=>{closing=true;box.close();closing=false;phase='';if(typeof Resort70!=='undefined')Resort70.refreshCare?.(read());g.RW330?.refresh?.();g.dispatchEvent(new Event('rw-health-ui7105'));g.dispatchEvent(new Event('rw-life'));}));
  }
  function dismissWarning(){closing=true;modal?.close();closing=false;phase=''}
  function showWarning(s,h){

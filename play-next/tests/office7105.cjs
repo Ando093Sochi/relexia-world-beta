@@ -1,0 +1,14 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.join(__dirname,'..'),h=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),health=fs.readFileSync(path.join(root,'health7092.js'),'utf8');
+const readFn=(name,next)=>vm.runInNewContext(h.slice(h.indexOf('function '+name+'('),h.indexOf('function '+next+'('))+';'+name);
+const review=readFn('office7105MarketingReview','guide708Marketing'),note=readFn('office7105PurchaseNote','guide709Purchase');
+assert.match(review(31690,'reach'),/не главный показатель/);assert.match(review(31690,'profit'),/верно/);assert.match(review(-100,'profit'),/не окупилась/);
+const q={qty:6,due:7};
+assert.match(note({quality:true,days:6,unit:1250},q,2600),/4[\s\u00a0]900 RC/);
+assert.match(note({quality:false,days:1,unit:1},q,1000),/Не соответствует/);assert.match(note({quality:true,days:9,unit:1},q,1000),/Опоздает на 2/);assert.equal(note({quality:true,days:1,unit:1},q,1000),'');
+assert.equal((h.match(/office7105Meal\(root,s\);/g)||[]).length,5);
+assert.match(h,/b.onclick=\(\)=>care7074Hub\('food',guide701\)/);
+assert.match(h,/if\(tile\).*storyTile\(\)/);
+assert.match(h,/window.addEventListener\('rw-health-ui7105'/);assert.match(health,/typeof Resort70!=='undefined'/);assert.match(health,/rw-health-ui7105/);
+assert.match(h,/Предварительный результат\. Решение попадёт в реестр/);assert(h.includes('health7092.js?v=7105')&&sw.includes('health7092.js?v=7105'));
+console.log('PASS honest review, due date/quality/budget warning, five food preflights, live tile and health synchronization; unchanged native rules.');

@@ -345,3 +345,7 @@ body.rw57ledger #rw229main .u-ledger .u-art{height:74px;margin-bottom:6px}
 #isle#isle .sheet.ui68 .q69-plain{background:white!important;color:#163545!important;border-radius:20px!important;padding:14px!important}
 #isle#isle .sheet.ui68 .q69 .q69-reaction+.q69-bubble{margin-top:0}
 #isle#isle .sheet.ui68 .q69 .q69-tools[hidden]{display:none!important}
+
+/* 71.05: keep the five office tabs legible at 320–430 CSS-pixel widths. */
+.rw7091tabs .rw7091tab{padding:7px 3px!important;min-width:0!important;gap:4px!important;align-content:center!important;justify-items:center!important}
+.rw7091tabs .rw7091tab>span{width:100%!important;text-align:center!important;font-size:clamp(10px,2.9vw,12px)!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}

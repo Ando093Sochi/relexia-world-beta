@@ -6,6 +6,8 @@ assert(html.includes("()=>slotWalkStart7111('artem')"));
 assert(html.includes("event('life349','explore',{kindOf:'walk'})&&!slotWalk7099(before)"));
 assert(html.includes("root.replaceChildren();\n const body=Inside68.cinema(root,s"));
 assert(html.includes("b.querySelector('.rw7063index')?.remove()"));
+assert(html.includes("b.style.setProperty('grid-template-columns','minmax(0,1fr) 12px','important')"));
+assert(html.includes("b.dataset.dayPlanSecondary='1'"));
 assert.equal(P.sceneFor({id:'test.dispute',who:'denis'}).asset,'dispute7111.webp');
 assert(fs.existsSync(path.join(root,'art/dispute7111.webp')));
 assert(sw.includes('./art/dispute7111.webp'));

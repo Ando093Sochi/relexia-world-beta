@@ -13,6 +13,9 @@
  };
  function clockBase(s){
   const c=s.route701?.career7014, z=s.route701?.life7017?.social, v=z?.visit7024;
+  const shift=c?.shift;
+  // Active and just-paid shifts use their actual journal clock, not a stale morning or an old visit.
+  if(['work','result'].includes(c?.phase)&&shift?.day===s.day&&Number.isFinite(shift.timeline7047?.elapsed))return Math.min(1439,540+shift.timeline7047.elapsed);
   if(v?.day===s.day&&Number.isFinite(v.minute))return Math.min(1439,v.minute);
   const employment=s.route701?.employment702;
   if(s.day===1&&employment&&!employment.finished&&['001','002','004'].includes(employment.id))return Math.min(1439,540+(employment.intro?.elapsed??(employment.id==='001'?0:employment.id==='002'?35:40)));
@@ -20,14 +23,15 @@
   const daily=s.life349?.routine7061;
   const activeShift=c?.phase==='work'||['office706','marketing708','purchase709','accounts7010','legal7011'].some(k=>['work','analysis','budget','results','plan','receiving','action','audit'].includes(s.route701?.[k]?.phase));
   if(daily?.day===s.day&&!activeShift&&Number.isFinite(daily.minute)&&(['return','dinner','evening','bed'].includes(daily.stage)||!(s.career?.day===s.day&&s.career.shifts>0)&&!c?.history?.some(h=>h.day===s.day&&h.pay>0)))return Math.min(1439,daily.minute);
+  const lastShift=c?.history?.findLast?.(h=>h.day===s.day&&h.pay>0&&Number.isFinite(h.timing?.elapsed));
+  if(lastShift&&z?.outing?.day!==s.day)return Math.min(1439,540+lastShift.timing.elapsed);
   const catalogStay=s.life349?.stay7060?.day===s.day;
   if(s.life349?.homeDay===s.day&&!catalogStay||s.journey330?.lastStay?.day===s.day||z?.outing?.day===s.day&&z.outing.finished)return 22*60;
-  if(c?.phase==='work'&&c.shift?.day===s.day&&Number.isFinite(c.shift.timeline7047?.elapsed))return Math.min(1439,9*60+c.shift.timeline7047.elapsed);
   if(z?.outing?.day===s.day)return [600,900,1260][z.outing.period]??600;
   if(s.career?.day===s.day&&s.career.shifts>0||c?.history?.some(h=>h.day===s.day&&h.pay>0))return 18*60;
   return 9*60;
  }
- function clock(s){const base=clockBase(s),d=s.personal399?.care7074,r=s.life349?.routine7061,lost=s.health7092?.day===s.day?s.health7092.lost||0:0;return Math.min(1439,base+lost+(d?.day===s.day&&r?.day!==s.day?d.earlyMins||0:0))}
+ function clock(s){const base=clockBase(s),d=s.personal399?.care7074,r=s.life349?.routine7061,lost=s.health7092?.day===s.day?s.health7092.lost||0:0;const shift=s.route701?.career7014?.shift,live=shift?.day===s.day&&Number.isFinite(shift.timeline7047?.elapsed)&&['work','result'].includes(s.route701.career7014.phase);return Math.min(1439,base+lost+(!live&&d?.day===s.day&&r?.day!==s.day?d.earlyMins||0:0))}
  const time=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
  function profile(s,t={},quality='auto',load=[]){
   const minute=clock(s),night=minute>=20*60||minute<6*60,peak=minute>=7*60&&minute<10*60||minute>=17*60&&minute<20*60;

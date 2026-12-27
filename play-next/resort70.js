@@ -252,6 +252,7 @@ function wardrobeScene7087(s,selected,title,body){
  const fit=RW39.wardrobe7090IsStarter(s)?'basic':RW39.wardrobe7090IsShirt(s)?'shirt':RW39.life349State(s).wardrobe7090?'custom':RW39.life349State(s).outfit;
  const asset=selected.asset;
  if(asset==='story81-denis.webp'&&fit!=='shirt'&&fit!=='formal')return {...selected,key:'meeting',asset:'denis7113.webp',caption:'Денис · обсуждение планов за столом'};
+ if(asset==='nikita7117.webp'&&fit!=='basic')return {...selected,asset:'nikita7117-pov.webp',caption:'Никита · обсуждение обучения от первого лица'};
  if(body?.dataset.foundation==='scale.finance'&&asset==='call7093-denis-detail.webp'&&fit!=='basic')return {...selected,key:'bank',asset:'p70-bank.webp',caption:'Денис · звонок о финансировании · вид от первого лица'};
  if(asset==='story81-budget-lexi.webp'&&fit==='basic')return {...selected,key:'phone',asset:'day7071-lexi.webp',caption:'Лекси · видеозвонок о бюджете'};
  const uniform=/^story81-(?:desk-lexi|desk-relex|audit|checkout|irina|inspection|sergey)\.webp$/.test(asset);
@@ -310,6 +311,7 @@ function storytelling(rows,title,s,f){
  if(face&&nameBadge){face.classList.add('rw7066speakerAvatar');face.setAttribute('aria-hidden','true');nameBadge.classList.add('rw7066speakerBadge');nameBadge.prepend(face)}
  stage.append(div('rw7063sceneTag',visual?.caption||'Событие дня'));stage.dataset.storyScene=sceneKey;
  if(body.dataset.morningClip)window.RWLive7042?.attach(background,body.dataset.morningClip);else if(visual?.asset?.startsWith('call7093-'))window.RWLive7042?.attach(background,visual.asset.replace('.webp',''));else if(visual?.asset==='friends7072.webp')window.RWLive7042?.attach(background,'friends7072');
+ else if(/^nikita7117(?:-pov)?\.webp$/.test(visual?.asset||''))window.RWLive7042?.attach(background,visual.asset.replace('.webp',''));
  else if(visual?.asset==='p70-lens7065.webp')window.RWLive7042?.attach(background,'lens7065');
 }
 

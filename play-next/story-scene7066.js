@@ -32,7 +32,7 @@ use('land','scale.land');use('construction','scale.project scale.ost scale.site 
 const cast81={Лекси:'lexi',Релекс:'relex',Марина:'marina',Сергей:'sergey',Артём:'artem',Денис:'denis',Давид:'david',Анна:'anna',Максим:'max',Кристина:'kristina',Виктор:'victor'};
 // Only the two mascots issue career instructions and mentor quests. Sergey
 // remains an ordinary legacy colleague/contact; do not rewrite the journal.
-const mentorQuest7092=id=>id==='life.plan'||/^guided701\.(interview|join|missed|shift|promotion)$/.test(id)||/^money\./.test(id)||/^sea\.(off|balance|future)$/.test(id)||/^(self|extra8|big|extra9|dark|extra10|again|extra11|scale|extra12|price|heritage|extra15)\./.test(id)||/^test\.(slot|result|raincheck|repair|terms)$/.test(id)||/^(trip\.(business|end)|love\.shift|gen\.earn|extra13\.(work|team|course|auditstop|auditreport|latecall))$/.test(id);
+const mentorQuest7092=id=>id==='life.plan'||/^guided701\.(interview|join|missed|shift|promotion)$/.test(id)||/^money\./.test(id)||/^sea\.(off|balance|future)$/.test(id)||/^(self|extra8|big|extra9|dark|extra10|again|extra11|scale|extra12|price|heritage|extra15)\./.test(id)||/^test\.(slot|result|raincheck|repair|terms)$/.test(id)||/^(trip\.(business|end)|love\.shift|gen\.earn|extra14\.(lesson|work|course|mentoring|project|delegation|successor)|extra13\.(work|team|course|auditstop|auditreport|latecall))$/.test(id);
 const mentorWho7092=id=>['gen.earn','gen.project','gen.transfer'].includes(id)?'relex':/^money\.(after|lessons)$|^extra8\.(rent|income)$|^(gen\.|extra14\.)/.test(id)?'lexi':'relex';
 function mentorLine7092(id,text){if(typeof text!=='string'||!mentorQuest7092(id))return text;const m=mentorWho7092(id)==='lexi',names=m?{Сергей:'Лекси',Сергея:'Лекси',Сергею:'Лекси',Сергеем:'Лекси',Сергее:'Лекси'}:{Сергей:'Релекс',Сергея:'Релекса',Сергею:'Релексу',Сергеем:'Релексом',Сергее:'Релексе'};return text.replace(/Серге(?:й|я|ю|ем|е)/g,k=>names[k]||k)}
 function mentorScene7092(e){if(!e||!mentorQuest7092(e.id))return e;const mentor=mentorWho7092(e.id),line=t=>mentorLine7092(e.id,t);return {...e,title:e.id==='extra11.boss'?'Совет Релекса':line(e.title),label:line(e.label),result:line(e.result),...(e.lines&&{lines:e.lines.map(line)}),...(e.people&&{people:[...new Set(e.people.map(p=>p==='sergey'?mentor:p))]}),...(e.options&&{options:e.options.map(o=>({...o,label:line(o.label)}))})}}
@@ -102,6 +102,7 @@ function sceneFor(input={}){
  if(id==='extra13.walk')return {key:'sea',asset:'week7018-park.webp',caption:'Прогулка на свежем воздухе'};
  if(id==='slot7099.walk.marina')return {key:'date',asset:'marina7070-help.webp',caption:'Алексей и Марина · набережная'};
  if(id==='slot7099.walk.artem')return region==='mountain'?{key:'meeting',asset:'story81-hike.webp',caption:'Алексей и Артём · съёмка в горах'}:{key:'meeting',asset:'story81-artem.webp',caption:'Алексей и Артём · съёмка'};
+ if(id==='gen.school'&&variant==='mentor')return {key:'meeting',asset:'nikita7117.webp',caption:'Алексей и Никита · обсуждают обучение'};
  if(id==='test.dispute')return {key:'meeting',asset:'dispute7111.webp',caption:'Артём и Денис · обсуждают макет путеводителя'};
  if(id==='test.slot')return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · планы на сегодня'};
  if(id==='test.result'&&['warn','miss'].includes(variant))return {key:'phone',asset:'slot7094-group.webp',caption:'Сообщения · итоги дня'};
@@ -790,6 +791,7 @@ function genReply7115(h){
  if(partner&&id==='talk'&&h.variant==='pair')return partner+' · '+(c==='talk'?'Спасибо, давай спокойно обсудим, чего хотим оба.':'Понимаю. У каждого из нас должно оставаться личное время.');
  if(partner&&id==='proposal')return partner+' · '+(c==='offer'?'Давай обсудим это вместе. Саму свадьбу решим отдельно.':'Хорошо, не будем торопиться.');
  if(partner&&id==='wedding'&&h.variant==='offer')return partner+' · '+({civil:'Мне нравится, что мы выбрали спокойный день для нас двоих.',celebrate:'Очень рада! Праздник уже учтён в расходах.',later:'Понимаю, давай отложим до подходящего момента.'}[c]||'Договорились.');
+ if(id==='school'&&c==='plan'&&h.variant==='mentor')return 'Никита · Спасибо! Давай посмотрим программы и сравним, что мне подходит. Не хочу выбирать курс наугад.';
  if(id==='school'&&c==='plan'&&h.variant==='young')return 'Лекси · До школы ещё есть время. Пока можно обсудить интересы и будущие занятия.';
  if(id==='school'&&c==='plan'&&h.variant==='age')return 'Лекси · Хорошо, не будем отмечать школу начатой раньше времени.';
  if(id==='earn'&&c==='own'&&h.variant==='young')return 'Релекс · Объясни, откуда берутся деньги и как планировать карманный бюджет. Работать ребёнку не нужно.';
@@ -802,6 +804,21 @@ function responseLines(h){
   return [name+' · '+reaction,h.id==='trip.start'&&h.choice==='map'?'Повторная поездка в Поляну не требуется. Выбирай местное занятие или другой маршрут.':h.result].filter(Boolean);
  }
 
+ const familyReply7117={
+  'extra14.canceltrip:cancel':'Артём · Конечно, давай отложим. Поездку можно запланировать заново, когда появится время.',
+  'extra14.cancelcare:cancel':'Лекси · Хорошо, предупреди заранее. Совместное время ещё не состоялось, зато обещание больше не висит.',
+  'extra14.school:enroll':'Лекси · Отлично! Учёбу можно начать бесплатно. Теперь проверим, как изменился образовательный прогресс.',
+  'extra14.school:materials':'Лекси · Хорошо, материалы пригодятся. Проверь покупку в семейном бюджете.',
+  'extra14.school:later':'Лекси · Понимаю. Пока не записываем начало обучения.',
+  'extra14.books:buy':'Лекси · Отлично, теперь будет с чем заниматься. Книги учтены в расходах.',
+  'extra14.books:later':'Лекси · Хорошо, покупать их прямо сейчас не обязательно.',
+  'extra14.lesson:pay':'Релекс · Занятие оплачено. Посмотрим на образовательный прогресс.',
+  'extra14.lesson:later':'Релекс · Можно отложить занятие. Никаких обязательств.',
+  'extra14.project:review':'Релекс · Вот теперь у нас есть реальный пример для разбора. Не будем выдавать его за заработок ученика.',
+  'extra14.care:review':'Лекси · Вы действительно нашли время друг для друга. Это уже отмечено в профиле.',
+  'extra14.trip:review':'Артём · Хорошо, давай сохраним то, что действительно состоялось.'
+ }[h?.id+':'+h?.choice];
+ if(familyReply7117)return [familyReply7117,h.result].filter(Boolean);
  const gen=genReply7115(h);if(gen){const native=mentorLine7092(h.id,h.result);return [gen,...String(native||'').split('\n').filter(l=>l&&l!==gen)];}
  const price=priceReply7114(h);if(price){const native=mentorLine7092(h.id,h.result);return [price,...String(native||'').split('\n').filter(l=>l&&l!==price)];}
  if(h?.id==='test.dispute'){

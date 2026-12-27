@@ -22695,7 +22695,7 @@ function guide7065Response(s,h,continuation=()=>h.id.startsWith('pier.')&&!guide
  const pathTalk=typeof window!=='undefined'&&window.RWStoryScene7066?.moneyPathDialogue?.(h),detail=pathTalk?.questions?.[follow];
  const lens=h.id==='life.lens',speaker=lens&&h.choice==='drive'?'denis':lens?'artem':caller||h.people?.find(p=>p!=='lexi'&&p!=='relex')||h.people?.[0]||'lexi';
  const tripSpeaker=h.id==='trip.start'?({max:'Максим',friend:'Артём',map:'Лекси'})[h.variant]:null;
- sheet(lens?'Свет на капоте · ответ':(tripSpeaker?'Маршрут · '+tripSpeaker:h.title||'Разговор')+' · ответ');
+ sheet(lens?'Свет на капоте · ответ':(h.id==='gen.school'&&h.variant==='mentor'?'Обучение Никиты':tripSpeaker?'Маршрут · '+tripSpeaker:h.title||'Разговор')+' · ответ');
  const lines=detail?[detail.line]:((typeof window!=='undefined'&&window.RWStoryScene7066?.responseLines(h))||String(h.result||'').split('\n').filter(Boolean)).map(line=>lateStoryFacts7098(s,line));
  const actual=typeof window!=='undefined'?(window.RWStoryScene7066?.responseSpeaker7095(lines,speaker)||speaker):speaker;
  const tag=M.foundationView(s).profiles[actual]?.name||({lexi:'Лекси',relex:'Релекс',artem:'Артём',denis:'Денис',victor:'Виктор'})[actual]||'Ответ';
@@ -23070,8 +23070,28 @@ function foundationBoard(pier=true,focus=''){const pending=guide7065Pending(S())
     add('Еда, отдых и занятия',personalHub)
    }
    if(ch===14&&missing){
-    para('Выполни запланированную прогулку, отдых или поездку. При изменении планов используй отмену в дополнительных событиях.')
-    add('Еда, отдых и занятия',personalHub)
+    const family=f.family642;
+    const care=options.find(e=>e.id==='extra14.cancelcare'),trip=options.find(e=>e.id==='extra14.canceltrip');
+    const next=(label,fn)=>{const b=add(label,fn);b.dataset.familyStep='1';return b};
+    const walked=M.life349State(s).exploreDay===s.day,restReady=M.care7074View(s).some(a=>a.kind==='rest'&&!a.reason);
+    const restOrTomorrow=()=>{if(restReady)next('Выбрать отдых',()=>care7074Hub('rest',lifeStory));else next('Подвести итог дня',()=>endDay(lifeStory))};
+    const walkOrRest=()=>{if(!walked)next('Пойти на прогулку',walk637);else para('Сегодня уже была прогулка. Можно выбрать отдых или продолжить завтра.');restOrTomorrow()};
+    if(trip){
+     const remote=family.tripPlan.kind==='trip';
+     para(remote?'Поездка пока не состоялась. Выбери другой район и транспорт, цена будет видна до оплаты.':'Совместное время ещё не отмечено. Выбери прогулку или отдых в своём районе.');
+     if(remote){if(M.life349State(s).tripDay===s.day){para('Сегодня уже был переезд. Продолжить поездку можно завтра.');next('Подвести итог дня',()=>endDay(lifeStory))}else next('Выбрать район и транспорт',travel)}
+     else walkOrRest();
+     next('Отменить план поездки',()=>foundationBoard(false,trip.id));
+    }else if(care){
+     para('Совместное время ещё не отмечено. Прогуляйся или отдохни, чтобы выполнить обещание.');
+     walkOrRest();next('Отменить обещание',()=>foundationBoard(false,care.id));
+    }else if(family?.projectPlan&&!family.proof?.project){
+     para('Подготовь реальный практический пример: оплаченная работа, посещение гостиницы или этап строительства.');
+     next('Выбрать поручение',gigs637);next('Работа и смены',jobs637);next('Посмотреть гостиницу',pickHotel);
+    }else{
+     para('Проверь, какое действие ещё ожидается в истории. Можно выбрать занятие без покупки.');
+     next('Еда, отдых и занятия',personalHub);
+    }
    }
    if(ch===13&&missing){
     const audit=t?.audit,stop=options.find(e=>e.id==='extra13.auditstop');
@@ -23124,7 +23144,7 @@ function foundationBoard(pier=true,focus=''){const pending=guide7065Pending(S())
   if(ch===4&&s.foundation.done['sea.off']&&!s.foundation.triggered.leisure)para('Выбери занятие ниже. Подойдут прогулка, отдых, смена или встреча.')
  }
  const story=v.history.filter(h=>h.title&&belongs(h)),last=story.at(-1);
- if(!current&&last?.result&&last.day===s.day&&!rw7065Seen.includes(guide7065Token(last)))para(last.result);
+ if(!current&&last?.result&&last.day===s.day&&!rw7065Seen.includes(guide7065Token(last))&&!(ch===14&&rows.querySelector('[data-family-step]')))para(last.result);
  for(const p of Object.values(v.promises))if(!current&&p.status==='open')para(p.title+' · '+({open:'до конца дня '+p.due,kept:'выполнено',broken:'срок пропущен',cancelled:'отменено заранее'})[p.status]);
  for(const e of available){
   const title=para(e.id==='life.arrival'?'Прибытие':e.title);
@@ -23266,7 +23286,8 @@ function foundationBoard(pier=true,focus=''){const pending=guide7065Pending(S())
   if(e.chapter===6&&!ahead)tripLinks638(s,v,e)
  }
  if(!pier){
-  const near=options.filter(e=>e!==current&&e.chapter===ch&&ch!==3).slice(0,ch>=4?3:Infinity)
+  const nearCandidates=options.filter(e=>e!==current&&e.chapter===ch&&ch!==3);
+  const near=(ch===14?[...nearCandidates].sort((a,b)=>Number(['extra14.school','extra14.books','extra14.lesson','extra14.project'].includes(b.id))-Number(['extra14.school','extra14.books','extra14.lesson','extra14.project'].includes(a.id))):nearCandidates).slice(0,ch>=4?3:Infinity)
   for(const other of near)add(other.title,()=>foundationBoard(false,other.id))
   dailyLinks637(s,v)
   const seen=new Set();for(const b of rows.querySelectorAll(':scope>button'))if(['Еда, отдых и занятия','Завершить день'].includes(b.textContent)){if(seen.has(b.textContent))b.remove();else seen.add(b.textContent)}
@@ -23314,13 +23335,14 @@ function foundationDayPlan7111(s,v,ch,root){
  const finish=slots.some(b=>b.dataset.slotAction==='finish');
  const slotProof=s.foundation?.triggered||{},todaySummary=slotProof.slotShift?'Смена завершена.':slotProof.slotWalk?'Прогулка состоялась.':plan?.choice==='alone'?'Ты оставил этот день себе.':'На сегодня запланированное дело закончено.';
  const story=slots.length?(finish?[todaySummary,'Сейчас подведём итог дня '+s.day+'. Утром, в день '+(s.day+1)+', узнаешь реакцию друзей.']:[labels[plan.choice]||'Выбери, что сделаешь сегодня.','Подтверди, когда будешь готов.']):notes.map(n=>n.textContent).filter(Boolean);
- const primaryButtons=slots.length?slots:rest.filter(n=>n.tagName==='BUTTON'&&!/^(Сообщения|К делам)$/.test(n.textContent)).slice(0,3);
+ const familySteps=rest.filter(n=>n.dataset.familyStep==='1');
+ const primaryButtons=slots.length?slots:familySteps.length?familySteps:rest.filter(n=>n.tagName==='BUTTON'&&!/^(Сообщения|К делам)$/.test(n.textContent)).slice(0,3);
  root.replaceChildren();
  const body=Inside68.cinema(root,s,{place:0,tag:'План дня',lines:story.length?story:['Выбери следующее дело.']});
  body.dataset.foundation=slots.length?'test.slot':'day.plan';
  if(slots.length&&finish){markMorning7087(body,{asset:'slot7094-group.webp',clip:'slot7094-group',caption:'Сообщения · итоги планов'});const badge=body.querySelector('.q69-name');if(badge)badge.textContent='Сегодня · итог';}
  else if(slots.length){body.dataset.storyPhone='1';const single=plan.choice==='artem';body.dataset.morningAsset=single?'call7093-artem-later.webp':'slot7094-group.webp';body.dataset.morningCaption=single?'Артём · сообщение':'Сообщения · план на сегодня';body.dataset.morningClip=single?'call7093-artem-later':'slot7094-group';}
- else{const region=M.life349State(s).region,key=(window.RWConfirm7095?.path(region)||'art/route7095-coast.webp').split('/').pop().replace('.webp','');body.dataset.morningAsset=key+'.webp';body.dataset.morningCaption=M.life349Regions[region].name+' · план дня';body.dataset.morningClip=key;}
+ else{const region=M.life349State(s).region,indoors=ch===14&&/дождь|ливень|гроза/i.test(M.world359Today(s).weatherName),key=indoors?'morning7089-desk':(window.RWConfirm7095?.path(region)||'art/route7095-coast.webp').split('/').pop().replace('.webp','');body.dataset.morningAsset=key+'.webp';body.dataset.morningCaption=M.life349Regions[region].name+' · '+(indoors?'планы в помещении':'план дня');body.dataset.morningClip=key;}
  const list=el('div','q69-choices');body.append(list);
  for(const [i,b] of primaryButtons.entries()){if(!b.classList.contains('q69-choice'))Inside68.reply(b,i);list.append(b);}
  const more=rest.filter(n=>!primaryButtons.includes(n)&&!/^К делам$/.test(n.textContent));

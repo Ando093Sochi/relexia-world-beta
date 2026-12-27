@@ -379,7 +379,11 @@ function chat(rows,M,s,e){
  rows.replaceChildren()
  const place=e.id==='life.arrival'?5:e.id==='friends.max'?10:e.id==='life.lens'?10:/trail|mountain|hike/.test(e.id)?6:/gallery|friends.meet|sketch|show/.test(e.id)?9:/plan|project|finance|bank|deal|debt|office/.test(e.id)?11:/keys|home|house|quiet|sleep/.test(e.id)?1:/interview|shift|work|office|money|hotel|deal|market|big\.|again\.|scale\./.test(e.id)?2:/party|wedding|birthday|festival/.test(e.id)?3:/cafe|table|love|coffee|life.city/.test(e.id)?4:0
  const lines=e.id==='life.arrival'&&e.variant==='train'?['Релекс · С приездом! Какие планы на сегодня?',...e.lines.slice(0,2)]:e.lines
- const body=cinema(rows,s,{who,place,tag:e.title,lines,photo:spot,label:title,emotion:/fight|conflict|dark\.|clash|debt|fail|crisis/.test(e.id)?'sad':'smile'})
+ // Long chapter-13 analyses were shown before the actual character's question.
+ // Retain every generated fact, but move non-dialogue reports below decisions.
+ const report7114=e.id.startsWith('price.')&&lines.some(l=>/^(Лекси|Релекс|Марина|Артём|Денис|Сергей) · /.test(l))?lines.filter(l=>!/^(Лекси|Релекс|Марина|Артём|Денис|Сергей) · /.test(l)):[];
+ const shown7114=report7114.length?lines.filter(l=>!report7114.includes(l)):lines;
+ const body=cinema(rows,s,{who,place,tag:e.title,lines:shown7114,photo:spot,label:title,emotion:/fight|conflict|dark\.|clash|debt|fail|crisis/.test(e.id)?'sad':'smile'})
  Object.assign(body.dataset,title.dataset);body.dataset.storyPhone=e.phone?'1':'0';title.remove();
  if(propertyPhoto&&!spot){const detail=el('details','q69-propertyDetail');detail.append(el('summary','','Объект разговора'),propertyPhoto);body.append(detail)}
  if(prev&&prev.id===e.id){
@@ -399,6 +403,8 @@ function chat(rows,M,s,e){
  // action inside the optional tasks drawer; leaving it unchosen stays possible.
  direct.forEach((b,i)=>choices.append(reply(b,i)));
  answers.forEach((b,i)=>choices.append(reply(b,i+direct.length)))
+ if(report7114.length){const details=el('details','rw7063dialogMore rw7114Report');details.append(el('summary','','Расчёты и факты · '+report7114.length));for(const line of report7114)details.append(el('p','rw7063line',line));body.append(details)}
+
  for(const b of direct)other.splice(other.indexOf(b),1);
  if(notes.length||other.length){
   if(e.chapter>=3){

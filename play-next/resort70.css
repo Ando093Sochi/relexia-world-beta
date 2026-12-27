@@ -2016,3 +2016,8 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw702scene[data-legacy-shift] .rw7113ShiftArt{position:relative!important;overflow:hidden!important;width:100%!important;aspect-ratio:3/2!important;border-radius:14px!important;background:#dceef4!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw702scene[data-legacy-shift] .rw7113ShiftArt .rw702art{display:block!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;margin:0!important}
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw702scene[data-legacy-shift] .rw7113ShiftArt .rwLive7042Canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important}
+
+/* Candidate 71.14: a long finance/audit choice occupies the full phone width. */
+#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle .sheet.rw7063surface .rw7092Later:has(.q69-body[data-foundation^="price."]) .q69-choices{grid-template-columns:minmax(0,1fr)!important}
+#isle .rw7114Report{margin-top:5px;line-height:1.45}
+#isle .rw7114Report p{white-space:normal;overflow-wrap:anywhere;line-height:1.45}

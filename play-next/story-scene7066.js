@@ -156,6 +156,7 @@ function sceneFor(input={}){
  }
  if(who==='sergey'&&!/^guided701\.(interview|missed|join)$/.test(id))return shot('sergey','Сергей · разговор о работе');
  if(who==='artem'){
+  if(id==='price.promise'&&variant==='independent')return shot('artem','Артём · разговор о свободном времени','meeting');
   if(['price.promise','friends.table','friends.birthday'].includes(id))return base;
   if(/горн|в гор|поход|на троп|полян|перевал|ущель/.test(facts))return shot('hike','Артём · в горах')
   if(/ссор|тревог|неприят|не успе|подв[её]л|обид|отказ|не могу/.test(facts))return {key:base.key,asset:'friends7072.webp',caption:'Артём · разговор'}
@@ -665,7 +666,58 @@ const scaleReplies7110={
   "scale.price:off": "Лекси · Отлично, сегодня оставь время себе. Можешь прогуляться или отдохнуть.",
   "scale.price:debt": "Лекси · Разумно, сначала сверим запас и платежи. Не обязательно оформлять новое вложение."
 };
+// 71.14 candidate: keep the actual journal result and give each late choice
+// a response from the person who was in the conversation.
+const priceReplies7114={
+ 'overload:review':'Лекси · Давай выпишем самое срочное. Остальное можно перенести.',
+ 'overload:life':'Лекси · Ладно, рабочие вопросы пока подождут. Чем ты сам хочешь заняться?',
+ 'health:rest':'Релекс · Сначала восстановись. Работа будет и завтра.',
+ 'health:work':'Релекс · Хорошо, выбери одно дело, которое точно успеешь закончить.',
+ 'health:travel':'Релекс · Можно сменить обстановку. Посмотри маршрут и цену, пока ничего не оплачивай.',
+ 'delegate:team':'Релекс · Откроем штаб. Проверь, кто уже назначен и какие полномочия у него есть.',
+ 'delegate:self':'Релекс · Тогда не бери всё одновременно. Начни с одного дела.',
+ 'delegate:pause':'Релекс · Договорились. На сегодня дай себе немного времени.',
+ 'friends:listen':'Артём · Помнишь, как мы первый раз гуляли у моря? Давай как-нибудь повторим.',
+ 'friends:later':'Артём · Хорошо, напиши, когда освободишься. Не хочу тебя торопить.',
+ 'friends:distance':'Артём · Понимаю. Мне важнее, чтобы ты предупредил, чем обещал невозможное.',
+ 'offer:study':'Денис · Покажу условия и цифры, но ничего не подписывай, пока не проверишь расходы.',
+ 'offer:pass':'Денис · Ладно, не будем расширяться. Другой шанс ещё появится.',
+ 'conflict:work':'Релекс · Тогда оставим одно рабочее окно. Сверь встречи, чтобы никого не подвести.',
+ 'conflict:boundary':'Релекс · Правильно. Отметь, когда работа заканчивается, и не обещай лишнего.',
+ 'conflict:release':'Релекс · Лучше предупредить Марину сейчас. Так она сможет поменять свои планы.',
+ 'home:keep':'Лекси · Тогда оставим всё как есть. Не каждому улучшению нужно стоить денег.',
+ 'home:improve':'Лекси · Посмотри, что именно хочешь поменять дома, и сколько это будет стоить.',
+ 'home:save':'Лекси · Давай посмотрим, сколько можно отложить, не оставаясь без денег на жизнь.',
+ 'betrayal:clarify':'Денис · Согласен. Вот наши расчёты; право собственности проверим отдельно.',
+ 'betrayal:talk':'Денис · Спасибо. Начнём с того, о чём действительно договорились.',
+ 'betrayal:pause':'Денис · Понял. Не буду настаивать на новом проекте.',
+ 'rest:off':'Лекси · Хорошая идея. Пройдись у моря, а телефон оставь в кармане.',
+ 'rest:trip':'Лекси · Тогда выбери район. Сначала посмотри, как туда добраться.',
+ 'rest:work':'Лекси · Хорошо. Выбери одну смену или поручение и после него не забудь про отдых.',
+ 'truth:honest':'Лекси · Договорились. Оставь время на то, о чём потом не захочешь жалеть.',
+ 'truth:space':'Лекси · Хорошо, не будем менять всё сразу. Ты можешь вернуться к этому разговору.',
+ 'audit:start':'Релекс · Начинаем контрольный период. Через 30 закрытых суток сверим, что получилось.',
+ 'audit:skip':'Релекс · Тогда оставим эксперимент. Можно заниматься своими делами без него.',
+ 'community:inspect':'Артём · Давай начнём с прогулки. Посмотрим, где людям действительно неудобно.',
+ 'community:pass':'Артём · Не проблема. Давай просто увидимся в другой день.',
+ 'priority:balance':'Лекси · Пусть в расписании будет время и для работы, и для себя.',
+ 'priority:family':'Лекси · Тогда начни с простого: найди время для тех, кого хочешь увидеть.',
+ 'priority:delegate':'Лекси · Проверь, что действительно можешь передать команде. Не обещай себе автоматизацию без проверки.',
+ 'priority:career':'Лекси · Выбери следующую ступень и посмотри, чему ещё нужно научиться.',
+ 'priority:travel':'Лекси · Отлично. Выбери маршрут, который тебе и по времени, и по деньгам подходит.',
+ 'priority:reset':'Лекси · Начнём спокойно. Не обязательно принимать все решения сегодня.',
+ 'end:next':'Лекси · Ты выбрал свой ритм. Теперь решай, что будет дальше.'
+};
+function priceReply7114(h){
+ if(!h?.id?.startsWith('price.'))return null;
+ const id=h.id.slice(6),key=id+':'+h.choice;
+ if(id==='truth'&&h.variant==='family')return h.choice==='honest'?'Марина · Спасибо. Давай договоримся о времени, на которое можем рассчитывать оба.':'Марина · Хорошо. Мне тоже нужно своё пространство. Обсудим это спокойно.';
+ if(id==='friends'&&h.variant==='strain'&&h.choice==='listen')return 'Артём · Спасибо, что выслушал. Мне хотелось сказать это давно.';
+ if(id==='delegate'&&h.variant==='business'&&h.choice==='self')return 'Релекс · Хорошо. Состав команды не меняем, пока сам не решишь иначе.';
+ return priceReplies7114[key]||null;
+}
 function responseLines(h){
+ const price=priceReply7114(h);if(price){const native=mentorLine7092(h.id,h.result);return [price,...String(native||'').split('\n').filter(l=>l&&l!==price)];}
  if(h?.id==='test.dispute'){
   const line={artem:'Артём · Спасибо. Я убираю фотографии с детьми. Давайте найдём кадры, на которые у нас есть разрешение.',denis:'Денис · Вот счёт типографии. Давай посчитаем, сколько потеряем, если сейчас остановим печать.',listen:'Артём · Хорошо, поговорим отдельно. Денис тоже расскажет, что именно обещал типографии.'}[h.choice];
   if(line)return [line,h.result].filter(Boolean);
@@ -749,6 +801,20 @@ function responseActions7095(h,lines){
  if(scaleActions7110[id]&&Object.hasOwn(scaleActions7110[id],choice))return scaleActions7110[id][choice];
  const lateActions7109={"again.want": {"restore": ["budget", "network"], "career": ["work"], "new": ["property", "budget"], "manage": ["network"], "units": ["property"], "invest": ["bank", "budget"], "solo": ["walk", "care"]}, "again.terms": {"practice": ["gig", "work"], "pass": ["walk", "travel"]}, "again.improve": {"practice": ["work"], "solo": ["work"], "hotel": ["network"], "cost": ["budget"], "local": ["travel"], "view": ["walk"]}, "again.home": {"friend": ["messages"]}, "again.regions": {"compare": ["travel"], "land": ["site"]}, "again.meeting": {"revise": ["budget", "network"], "work": ["work"], "open": ["network"], "run": ["network"]}, "again.report": {"flow": ["budget"], "people": ["work"]}, "again.next": {"network": ["network"], "build": ["site"], "invest": ["bank", "budget"], "later": []}, "again.end": {"grow": ["network"], "hold": ["budget"], "life": ["care", "walk"]}, "scale.route": {"dev": ["site"], "chain": ["network"], "invest": ["bank"], "chief": ["work"], "family": ["messages"], "travel": ["travel"], "reset": ["gig"]}, "scale.end": {"dev": ["site"], "chain": ["network"], "invest": ["bank"], "chief": ["work"], "family": ["messages"], "travel": ["travel"], "reset": ["gig"]}};
  if(lateActions7109[id]&&Object.hasOwn(lateActions7109[id],choice))return lateActions7109[id][choice];
+ const priceActions7114={
+  'price.overload':{review:['budget'],life:['care','walk']},
+  'price.health':{rest:['care','walk'],work:['work','gig'],travel:['travel','walk']},
+  'price.delegate':{team:['network'],self:['work'],pause:['care']},
+  'price.offer':{study:['budget','network'],pass:[]},
+  'price.conflict':{work:['messages'],boundary:['care'],release:['messages']},
+  'price.home':{keep:[],improve:['housing'],save:['budget','bank']},
+  'price.rest':{off:['walk','care'],trip:['travel'],work:['work','gig']},
+  'price.truth':{honest:['messages'],space:[]},
+  'price.community':{inspect:['walk','travel'],pass:[]},
+  'price.priority':{balance:['care','walk'],family:['messages'],delegate:['network'],career:['work','study'],travel:['travel'],reset:['care']},
+ };
+ if(id==='price.delegate'&&h.variant==='business'&&choice==='self')return ['network'];
+ if(priceActions7114[id]&&Object.hasOwn(priceActions7114[id],choice))return priceActions7114[id][choice];
  if(id==='again.ties'&&h.variant==='work')return choice==='job'?['work','gig']:['walk','travel'];
  if(id==='friends.road'&&choice==='route')return ['messages','travel'];
  if(id==='money.start')return choice==='own'?['budget']:choice==='gig'?['gig']:choice==='job'?['work']:[];

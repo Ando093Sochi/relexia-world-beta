@@ -56,8 +56,8 @@ const rules=[
  [/трениров|спорт|разминк/i,31],[/гардероб|одежд|образ/i,16],[/земл|участ|площадк/i,'lot'],[/стро|ремонт|девелоп|проект/i,27],
  [/море|моря|прогул|пешком|пройт|вечер|погуля|берег|причал|вод[ыа]/i,14],[/продолж|город|начало|адлер|жизн|истори|сюжет|день|регион/i,'coast']]
 function match(t,alt){return rules.find(([r])=>r.test(t))?.[1]??alt}
-function taskThumb7119(label,region){
- if(label==='Чужие проблемы')return 'call7093-denis-detail.webp';
+function taskThumb7119(label,region,caller){
+ if(label==='Чужие проблемы')return ['denis','artem'].includes(caller)?'call7093-'+caller+'-detail.webp':'p70-phone.webp';
  if(label==='Спор друзей')return 'dispute7111.webp';
  if(label==='Старые обиды')return 'p70-phone.webp';
  if(/горная тропа|горный маршрут/i.test(label))return 'route7095-mountain.webp';
@@ -66,7 +66,8 @@ function taskThumb7119(label,region){
 }
 function storyToolCard7119(b,s){
  const label=b.textContent,region=s.life349?.region||'adler';
- const explicit=taskThumb7119(label,region),fallback=match(label,null);
+ const caller=String(s.foundation?.done?.['test.alarm']?.variant||'').split('.')[0];
+ const explicit=taskThumb7119(label,region,caller),fallback=match(label,null);
  if(!explicit&&fallback===null)return b; // Do not illustrate unknown scenes with a random coast.
  card(b,explicit?'coast':fallback,label,'','line');
  if(explicit){const im=b.querySelector('.u-img');if(im){im.style.backgroundImage='url("art/'+explicit+'")';im.style.backgroundPosition='center';im.style.backgroundSize='cover';}}

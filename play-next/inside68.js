@@ -56,6 +56,22 @@ const rules=[
  [/трениров|спорт|разминк/i,31],[/гардероб|одежд|образ/i,16],[/земл|участ|площадк/i,'lot'],[/стро|ремонт|девелоп|проект/i,27],
  [/море|моря|прогул|пешком|пройт|вечер|погуля|берег|причал|вод[ыа]/i,14],[/продолж|город|начало|адлер|жизн|истори|сюжет|день|регион/i,'coast']]
 function match(t,alt){return rules.find(([r])=>r.test(t))?.[1]??alt}
+function taskThumb7119(label,region){
+ if(label==='Чужие проблемы')return 'call7093-denis-detail.webp';
+ if(label==='Спор друзей')return 'dispute7111.webp';
+ if(label==='Старые обиды')return 'p70-phone.webp';
+ if(/горная тропа|горный маршрут/i.test(label))return 'route7095-mountain.webp';
+ if(/^Завершить день/.test(label))return region==='mountain'?'evening7118-mountain.webp':'care7074-home.webp';
+ return null;
+}
+function storyToolCard7119(b,s){
+ const label=b.textContent,region=s.life349?.region||'adler';
+ const explicit=taskThumb7119(label,region),fallback=match(label,null);
+ if(!explicit&&fallback===null)return b; // Do not illustrate unknown scenes with a random coast.
+ card(b,explicit?'coast':fallback,label,'','line');
+ if(explicit){const im=b.querySelector('.u-img');if(im){im.style.backgroundImage='url("art/'+explicit+'")';im.style.backgroundPosition='center';im.style.backgroundSize='cover';}}
+ return b;
+}
 function card(b,pic,title,sub='',type='tile'){
  if(b.classList.contains('u-card'))return b
  const orig=b.textContent.trim()
@@ -426,13 +442,13 @@ function chat(rows,M,s,e){
    const tools=el('details','rw7092tools');tools.append(el('summary','','Дела и встречи'+(other.length?' · '+other.length:'')));
    const list=el('div','rw7092toolList');
    for(const p of notes)list.append(p);
-   for(const b of other){card(b,match(b.textContent,'coast'),b.textContent,'','line');list.append(b)}
+   for(const b of other){storyToolCard7119(b,s);list.append(b)}
    tools.append(list);body.append(tools);
   }else{
    const tools=btn('Дела и встречи',()=>{
     tools.hidden=true
     for(const p of notes)body.append(p)
-    for(const b of other){card(b,match(b.textContent,'coast'),b.textContent,'','line');body.append(b)}
+    for(const b of other){storyToolCard7119(b,s);body.append(b)}
     other[0]?.scrollIntoView({block:'nearest'})
    },'q69-tools');body.append(tools)
   }

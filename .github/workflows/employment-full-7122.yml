@@ -1,0 +1,34 @@
+name: Full employment route candidate QA
+on:
+  push:
+    branches: [employment-full-7122]
+    paths: ['.github/workflows/employment-full-7122.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply exact guarded edits
+        run: node tools/apply-employment-full-7122.cjs
+      - name: New and legacy hiring routes
+        run: |
+          node play-next/tests/employment-full-7122.cjs
+          node play-next/tests/start7052.cjs
+          node play-next/tests/interview7058.cjs
+          node play-next/tests/route7072.cjs
+          node play-next/tests/choice-grid-7121.cjs
+      - name: Campaign regression tests
+        run: node --test campaign/*.test.cjs
+      - name: Preserve candidate
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-next/index.html
+          git commit -m "Assemble full employment route candidate 71.22"
+          git push origin HEAD:employment-full-7122

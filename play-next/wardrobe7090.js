@@ -122,7 +122,7 @@
    if(c){eq[c.slot]=c.id;const zoom=button('w7090zoom','',()=>zoomItem(c));zoom.setAttribute('aria-label','Увеличить '+c.brand+' '+c.name);zoom.append(product(c),el('span','w7090magnify','＋'));detail.append(zoom,el('small','w7090label',c.brand),el('strong','w7090itemname',c.name));
     const on=w.equipped[c.slot]===c.id,owned=w.owned.includes(c.id),act=owned?'equip':'buy';const q=M.wardrobe7090Quote(s,c.id,act);
     const status=el('span','w7090price',on?'На тебе':owned?'В твоём шкафу':fmt(c.price));detail.append(status);
-    const btn=button('w7090buy',on?'На тебе':owned?'Надеть':'Купить и надеть · '+fmt(c.price),()=>perform(c.id,act));btn.disabled=on||!!q.reason;detail.append(btn);
+    const btn=button('w7090buy',on?'На тебе':owned?'Надеть':'Купить и надеть · '+fmt(c.price),()=>act==='buy'?confirmPurchase(c):perform(c.id,act));btn.disabled=on||!!q.reason;detail.append(btn);
     if(on&&optional.includes(c.slot))detail.append(button('w7090quiet w7090remove','Снять',()=>perform(c.id,'remove')));
     else if(!on&&q.reason)detail.append(el('small','w7090reason',q.reason));
     else if(!on)detail.append(el('small','w7090label','Примерка бесплатно'));
@@ -141,6 +141,13 @@
     b.append(product(item),el('small','w7090label',item.brand),el('strong','',item.name),el('span','w7090cardprice',on?'✓ На тебе':owned?'В шкафу':fmt(item.price)));grid.append(b);
    }
    if(!shown.length)grid.append(el('p','w7090empty','В шкафу пока нет вещей этой категории. Открой «Все вещи».'));grid.append(foot);
+  }
+  function confirmPurchase(c){
+   const current=read(),q=M.wardrobe7090Quote(current,c.id,'buy');if(q.reason)return;
+   const overlay=el('div','w7090loupe');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','Покупка · '+c.name);
+   overlay.append(el('strong','w7090itemname',c.brand+' '+c.name),product(c),el('span','w7090price',fmt(q.cost)),el('p','w7090label','После покупки останется '+fmt(current.cash-q.cost)));
+   const yes=button('w7090buy','Подтвердить за '+fmt(q.cost),()=>{if(yes.disabled)return;yes.disabled=true;const fresh=M.wardrobe7090Quote(read(),c.id,'buy');if(fresh.reason||fresh.cost!==q.cost){overlay.remove();drawList();drawDetail();return}overlay.remove();perform(c.id,'buy')});
+   overlay.append(yes,button('w7090quiet','Отмена',()=>overlay.remove()));root.append(overlay);
   }
   function perform(id,kind){
    const q=M.wardrobe7090Quote(read(),id,kind);if(q.reason)return;

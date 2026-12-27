@@ -18,5 +18,5 @@ for(const [role,title,key] of [['maid','Перчатки','maid-cart'],['maid','
 }
 assert(h.includes("window.dispatchEvent(new Event('rw-city-clock7104'))"));
 assert(h.includes("window.addEventListener('rw-city-clock7104',refreshCityClock7104)"));
-assert(h.includes('city7049.js?v=7104'));assert(sw.includes('city7049.js?v=7104'));
+const cityVersion=h.match(/city7049\.js\?v=\d+/)?.[0];assert(cityVersion&&sw.includes(cityVersion));
 console.log('PASS exact shift clock including result and saved history, later routine/social time, health offset, contextual art and dialogue; read-only projection, same journal.')

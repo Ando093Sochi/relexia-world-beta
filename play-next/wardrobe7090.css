@@ -61,3 +61,12 @@
 #isle#isle#isle#isle#isle#isle#isle#isle .w7091heroLoupe{background:#e8d2ba url('art/wardrobe7091/store.webp') center / cover no-repeat!important;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;align-items:stretch;padding:9px}
 #isle#isle#isle#isle#isle#isle#isle#isle .w7091heroLoupe .w7090itemname{background:#254443;color:#fff4d7!important;border-radius:7px;padding:8px;align-self:start;text-align:center}
 #isle#isle#isle#isle#isle#isle#isle#isle .w7091heroLoupe .w7090avatar{height:100%!important;width:100%;min-height:0!important}
+
+/* 71.06: product cards reserve space for all text, not just the image. */
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090{grid-template-rows:minmax(0,1fr) auto auto 158px}
+#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090 .w7090card{flex-basis:108px!important;max-width:108px!important;gap:3px;justify-content:flex-start}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090card .w7090label{font-size:9px!important;line-height:1.2!important;flex-shrink:0}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090card strong{font-size:11px!important;line-height:1.15!important;display:block;flex-shrink:0;overflow:visible;-webkit-line-clamp:unset;overflow-wrap:normal;word-break:normal}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090cardprice{font-size:11px;line-height:1.2;flex-shrink:0}
+#isle#isle#isle#isle#isle#isle#isle#isle .w7090loupe .w7090buy{width:100%;min-height:44px!important}
+@media(max-height:650px){#isle#isle#isle#isle#isle#isle#isle#isle .wardrobe7090{grid-template-rows:minmax(0,1fr) auto auto 138px;min-height:450px!important}}

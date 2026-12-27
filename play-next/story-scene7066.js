@@ -77,6 +77,22 @@ function slotActions7094(s,h=s.foundation?.done?.['test.slot']){
 }
 function sceneFor(input={}){
  const {id='',title='',phone=false,choice='',variant='',region=''}=input;
+ // Phone invitations are messages; completed in-person activities show the actual people.
+ if(id.startsWith('extra7.')&&choice==='pass'){const person=personalReply7103[id.slice(7)]?.[0]||'Друг';return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · '+person};}
+ if(id.startsWith('extra7.')&&choice==='yes'){
+  const scenes={
+   sea:['marina7070-help','Алексей и Марина · набережная'],film:['social7103-cinema','Алексей и Анна · маленький кинозал'],
+   gift:['sketch7072','Алексей и Марина · блокнот для рисунков'],dinner:['social7103-kitchen','Алексей и Марина · готовят ужин'],
+   help:['story81-bills','Алексей и Марина · сверяют материалы'],advice:['story81-artem','Алексей и Артём · разговор'],
+   plans:['story81-road','Алексей и Денис · дорожный дневник'],photo:['pier7102-group','Четверо друзей · общий кадр'],
+   surprise:['friends7072','Алексей и друзья · планы на вечер'],hill:['story81-route','Алексей и друзья · маршрут в горы'],
+   breakfast:['story81-marina','Алексей и Марина · за столом'],rain:['story81-marina','Алексей и Марина · разговор'],
+   room:['story81-bills','Алексей и Марина · обсуждают жильё'],saving:['story81-bills','Алексей и Марина · бюджет'],
+   date:['sketch7072','Алексей и Марина · альбом']
+  };const shot=scenes[id.slice(7)];if(shot)return {key:'meeting',asset:shot[0]+'.webp',caption:shot[1]};
+ }
+ if(id==='friends.meet'&&choice==='keep')return {key:'meeting',asset:'story81-frames.webp',caption:'Алексей и Марина · выставка у маяка'};
+ if(id==='sea.date')return {key:'date',asset:variant==='table'?'love7099-tea.webp':'sketch7072.webp',caption:'Алексей и Марина · встреча'};
  if(id==='pier.meet')return {key:'sea',asset:'pier7102-group.webp',caption:'Алексей, Марина, Артём и Денис · у старого причала'};
  if(id==='love.circle'&&variant==='guest'&&(region==='mountain'||/Красная Поляна/.test(input.text||''))&&(!choice||choice==='no'))return {key:'date',asset:'love7099-mountain.webp',caption:'Алексей и Марина · Красная Поляна'};
  if(id==='scale.site'&&variant==='funded')return {key:'bank',asset:'story81-budget-relex.webp',caption:'Релекс · финансовый отчёт'};
@@ -509,7 +525,41 @@ function socialReply7099(h={}){
  }
  return null;
 }
+const personalReply7103={
+ morning:['Марина','Смотри, у нас сегодня одинаковое солнце. Я нарисую твоё окно.'],
+ sea:['Марина','Давай осторожно, я подержу пакет. Спасибо, что не прошёл мимо.'],
+ film:['Анна','Ну вот! Твой финал даже интереснее. Запишу, пока не забыла.'],
+ gift:['Марина','Серьёзно, мне? Спасибо. Первую страницу оставлю для твоего портрета.'],
+ dinner:['Марина','Договорились, ты нарезаешь, я займусь супом. Потом поделимся рецептами.'],
+ help:['Марина','Вот эта дата тоже не сходилась. Спасибо, теперь успею сдать макет.'],
+ advice:['Артём','Спасибо, что слушаешь. Я сам когда-то перепутал заботу и контроль.'],
+ plans:['Денис','Хорошая мысль. Мою карту тоже сохрани, вдруг пригодится в дороге.'],
+ photo:['Артём','Успели! Посмотрите, никто даже не моргнул.'],
+ privacy:['Марина','Согласна. Это наш разговор, выкладывать без спроса не будем.'],
+ surprise:['Артём','Договорились! Позову остальных и достану проектор.'],
+ breakfast:['Марина','Половина тебе, половина мне. Так честнее.'],
+ hill:['Денис','Смотри, в луже горы видны лучше, чем в небе. Сохраню точку.'],
+ spa:['Марина','Наконец-то тишина. Давай просто отдохнём.'],
+ rain:['Марина','Спасибо за куртку! Напиши, когда доберёшься домой.'],
+ move:['Марина','Хорошо, поменяла время. Спасибо, что предупредил.'],
+ mend:['Марина','Спасибо, что сказал это прямо. Мне было важно услышать.'],
+ room:['Марина','Хорошая идея, подвинем стол к окну. Так обоим будет удобно.'],
+ saving:['Марина','Давай считать от реальной цены жилья, а не от красивой цифры.'],
+ date:['Марина','Вот и подпишем. Потом будет приятно вспомнить этот день.']
+};
+const personalDecline7103={morning:'Ладно, увидим рассвет в другой раз.',sea:'Хорошо, я найду ребят, кто сможет помочь.',film:'Ничего страшного, досмотрю с ребятами.',gift:'Не трать деньги, мне и так приятно, что вспомнил.',dinner:'Хорошо, сегодня каждый сам поужинает.',help:'Поняла, попрошу редактора проверить даты.',advice:'Без проблем, поговорим, когда будет время.',plans:'Ладно, оставим разговор о переезде на потом.',photo:'Тогда не буду тебя задерживать. Снимемся в другой раз.',privacy:'Поняла, не буду ничего выкладывать.',surprise:'Ладно, устроим показ в другой компании.'};
 function responseLines(h){
+ const extra=h?.id?.startsWith('extra7.')&&personalReply7103[h.id.slice(7)];
+ if(extra&&['yes','pass'].includes(h.choice))return [extra[0]+' · '+(h.choice==='yes'?extra[1]:personalDecline7103[h.id.slice(7)]||'Хорошо, не буду настаивать. Напишу в другой раз.'),h.result].filter(Boolean);
+ if(h?.id==='sea.date'){
+  const line={friend:'Марина · Вот, я даже этот столик успела зарисовать. Хочешь посмотреть?',date:'Марина · Да, давай. Мне с тобой спокойно.',leave:'Марина · Спасибо за вечер. Напиши, когда дойдёшь.'}[h.choice];
+  if(line)return [line,h.result].filter(Boolean);
+ }
+ if(h?.id==='pier.invite'&&h.choice==='promise')return ['Артём · Отлично, жду точку до конца сегодняшнего дня.',h.result].filter(Boolean);
+ if(h?.id==='sea.talk'){
+  const p=h.variant==='artem'?'Артём':'Денис',line={listen:'Спасибо, что выслушал. Мне правда нужно было с кем-то поговорить.',support:'Спасибо. Я боялся даже набрать номер.',help:'Сейчас отправлю смету. Посмотри, пожалуйста, где я ошибся.',no:'Понимаю. Спасибо, что сказал честно.'}[h.choice];
+  if(line)return [p+' · '+line,h.result].filter(Boolean);
+ }
  const social=socialReply7099(h);if(social)return [social,...String(h.result||'').split('\n').filter(l=>l&&!l.startsWith('Выбрано · ')&&l!==social)];
 
  if(h?.id==='love.album'&&h.choice==='keep')return ['Лекси · Конечно, дневник личный. Оставь записи себе, если так удобнее.',h.result].filter(Boolean);

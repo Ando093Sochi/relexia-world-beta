@@ -1096,7 +1096,7 @@ function phone({go,close,paint}){
       let pending=inbox.find(n=>n.ask&&b.dataset.phone.startsWith('choice-'+n.ask.id+'-'))
       if(pending&&typeof RW39!=='undefined'){
        const clone=el('div'),mock=btn('');mock.dataset.answer=b.dataset.phone.slice(('choice-'+pending.ask.id+'-').length);clone.append(mock)
-       effects(clone,RW39,s,pending.ask);b.dataset.delta68=mock.dataset.delta68||''
+       effects(clone,RW39,s,pending.ask);b.dataset.delta68=(mock.dataset.delta68||'').split(' · ').filter(effect=>{const amount=effect.match(/^[-+]([\d\s]+) RC$/);return !amount||!b.textContent.replace(/\s/g,'').includes(amount[1].replace(/\s/g,'')+'RC')}).join(' · ')
       }
       card(b,match(b.textContent,[14,28,20,22,26][i%5]),b.textContent,b.dataset.delta68,'line')
      })

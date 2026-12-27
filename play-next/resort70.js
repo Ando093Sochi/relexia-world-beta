@@ -254,7 +254,7 @@ function wardrobeScene7087(s,selected,title,body){
  const uniform=/^story81-(?:desk-lexi|desk-relex|audit|checkout|irina|inspection|sergey)\.webp$/.test(asset);
  if(uniform&&RW39.employment702View(s)?.finished!==false)
   return {...selected,caption:selected.caption+' · выданная рабочая форма'};
- const tracksuit=/^(?:day7071-|story81-(?:budget-relex|artem|bills|cafe|david|frames|kristina|marina|max|road|route|sunset)|friends7072|sketch7072|sofia7072|p70-(?:arrival|phone|youth)|e702-020)/.test(asset);
+ const tracksuit=/^(?:social7103-|day7071-|story81-(?:budget-relex|artem|bills|cafe|david|frames|kristina|marina|max|road|route|sunset)|friends7072|sketch7072|sofia7072|p70-(?:arrival|phone|youth)|e702-020)/.test(asset);
  const purchased=/^story81-(?:budget-lexi|anna|denis)\.webp$/.test(asset);
  if((tracksuit&&fit!=='basic')||(purchased&&fit!=='shirt'&&fit!=='formal')){
   const setting={phone:'coast.webp',home:'room68.webp',room:'room68.webp',bank:'p70-bank.webp',date:'week7018-cafe.webp',dinner:'week7018-cafe.webp',work:'work706-office.webp',office:'office706-accounts.webp',hotel:'../photos/ritsa7040-hall.webp',sea:'week7018-park.webp',road:'coast.webp',arrival:'coast.webp',city:'week7018-park.webp',meeting:'week7018-park.webp'}[selected.key]||'coast.webp';
@@ -378,7 +378,7 @@ function phone(d,body,tab,s,go){
    row.append(avatar,first,div('p70snippet',lines[0]?.textContent||'Открыть диалог'),div('p70arrow','›'))
    p.append(...el.childNodes)
    const pending=!!p.querySelector('[data-phone^=choice-],[data-phone^=reply-]');
-   const opened=key&&expanded.has(key)?expanded.get(key):pending&&firstPending;
+   const opened=key&&d.rw103Focus===key?true:key&&expanded.has(key)?expanded.get(key):pending&&firstPending;if(key&&d.rw103Focus===key){expanded.set(key,true);d.rw103Focus=null;}
    if(pending)firstPending=false;p.hidden=!opened;row.setAttribute('aria-expanded',!p.hidden)
    el.append(row,p)
   }

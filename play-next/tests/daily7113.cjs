@@ -1,0 +1,17 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),inside=fs.readFileSync(path.join(root,'inside68.js'),'utf8'),resort=fs.readFileSync(path.join(root,'resort70.js'),'utf8'),css=fs.readFileSync(path.join(root,'resort70.css'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+assert(html.includes('dailyScene7113(s,dayScene7113(s,true),lines,blocked?4:3'));
+assert(html.includes("M.step(structuredClone(s),week?{t:'life7017',kind:'day'"));
+assert(html.includes("finishDay7086(displayedDay,continuation),'rw43gold',!!blocked"));
+assert(html.includes("openCare7089('food',()=>endDay(continuation))"));
+assert(html.includes("openCare7089('rest',()=>endDay(continuation))"));
+assert(html.includes("if(v.stage==='bed')add('Лечь спать · завтра',()=>endDay"));
+assert(html.includes("root.dataset.legacyShift=role.id+':'+i"));
+assert(inside.includes("if(d.legacyShift)return 'legacy-shift:'+d.legacyShift"));
+assert(inside.includes("rows.classList.add('rw7113Plain')"));
+assert(css.includes('.rows.rw7113Plain'));
+assert(html.includes("if(hireReason){add('Продолжить текущее задание'"));
+assert(resort.includes("'denis7113.webp'"));
+for(const a of ['denis7113.webp','care7074-relax.webp','week7018-nightsea.webp','route7095-coast.webp','hotel7078-cook.webp','hotel7078-waiter.webp','desk7073-family.webp'])assert(fs.existsSync(path.join(root,'art',a)),a);
+assert(sw.includes('./art/denis7113.webp'));
+console.log('PASS shared day-close, food/rest return, native permission preview, routine route, legacy task selection, focused bright fallback, scene assets');

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),P=require('../story-scene7066.js');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
-assert(html.includes('if(!pier&&!current&&ch>=4)foundationDayPlan7111(s,v,ch,rows)'));
+assert(html.includes('if(!pier&&!current&&ch>=3)foundationDayPlan7111(s,v,ch,rows)'));
 assert(html.includes("b.dataset.slotAction=key"));
 assert(html.includes("()=>slotWalkStart7111('artem')"));
 assert(html.includes("event('life349','explore',{kindOf:'walk'})&&!slotWalk7099(before)"));

@@ -522,6 +522,10 @@ function decorate(rows,title,M,s,fmt){
   if(compact)block.push(b)
  }
  flush()
+ // Plain task menus that did not have their own visual component get the
+ // same daylight palette. Exclude custom views, forms, hotel maps and asset cards.
+ const children=all(rows,':scope>*');
+ if(/^(Задание|Событие дня|Встреча у причала|Смена закрыта|Поручение выполнено|Давай завтра|Доверие заслужено|Рабочая смена|Карьера и смены|Команда Релекса|После разговора|День \d+)/.test(title)&&!rows.querySelector('.q69,.rw702scene,input,select,textarea')&&children.every(n=>n.matches('p,button,details,.u-grid,.u-stack,.r-feedback,.u-chip')))rows.classList.add('rw7113Plain');
  if(['Гардероб','Гараж и транспорт','Жильё'].includes(title)){
   catalog(rows,title,M,s,by)
   if(title==='Жильё')room(rows,M.life349State(s),s)
@@ -552,6 +556,7 @@ const workScroll7080=(()=>{
  function key(area){
   if(!area)return '';
   const d=area.dataset||{},phase=d.phase||d.office706||'';
+  if(d.legacyShift)return 'legacy-shift:'+d.legacyShift;
   if(d.employment&&/^022(?:$|-work-)/.test(d.employment))return 'employment:'+d.employment;
   if(!d.office706||['hub','life','arrival','result','finished','tour'].includes(phase)||area.classList.contains('rw7017'))return '';
   return 'office:'+d.office706+':'+phase+':'+(d.scrollPane||'');

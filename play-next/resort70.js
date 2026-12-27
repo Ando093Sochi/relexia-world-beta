@@ -251,6 +251,7 @@ function wardrobeScene7087(s,selected,title,body){
  if(!selected||body?.dataset.morningAsset)return selected;
  const fit=RW39.wardrobe7090IsStarter(s)?'basic':RW39.wardrobe7090IsShirt(s)?'shirt':RW39.life349State(s).wardrobe7090?'custom':RW39.life349State(s).outfit;
  const asset=selected.asset;
+ if(asset==='story81-denis.webp'&&fit!=='shirt'&&fit!=='formal')return {...selected,key:'meeting',asset:'denis7113.webp',caption:'Денис · обсуждение планов за столом'};
  if(body?.dataset.foundation==='scale.finance'&&asset==='call7093-denis-detail.webp'&&fit!=='basic')return {...selected,key:'bank',asset:'p70-bank.webp',caption:'Денис · звонок о финансировании · вид от первого лица'};
  if(asset==='story81-budget-lexi.webp'&&fit==='basic')return {...selected,key:'phone',asset:'day7071-lexi.webp',caption:'Лекси · видеозвонок о бюджете'};
  const uniform=/^story81-(?:desk-lexi|desk-relex|audit|checkout|irina|inspection|sergey)\.webp$/.test(asset);

@@ -77,6 +77,26 @@ function slotActions7094(s,h=s.foundation?.done?.['test.slot']){
 }
 function sceneFor(input={}){
  const {id='',title='',phone=false,choice='',variant='',region=''}=input;
+ // A trip happens in the actual current district, not at a generic mentor backdrop.
+ const regionArt={mountain:'route7095-mountain.webp',central:'route7095-city.webp',adler:'route7095-coast.webp',gagra:'route7095-coast.webp',sukhum:'route7095-city.webp',machara:'route7095-nature.webp',gudauta:'route7095-coast.webp'};
+ const regionName={mountain:'Красная Поляна',central:'Сочи',adler:'Адлер',gagra:'Гагра',sukhum:'Сухум',machara:'Мачара',gudauta:'Гудаута'};
+ const routeScene=()=>({key:'city',asset:regionArt[region]||'route7095-nature.webp',caption:regionName[region]||'Текущий район'});
+ if(['trip.depart','trip.fork','trip.pause','trip.hike','trip.home','trip.return','trip.ab'].includes(id))return routeScene();
+ if(id==='trip.resort'&&region==='mountain'){
+  const zone=variant==='spa'?'spa':variant==='meal'?'restaurant':'front';
+  return {key:'hotel',asset:'game-tours/imperial-'+zone+'.webp',caption:'Грейс Империал · '+(zone==='spa'?'SPA':zone==='restaurant'?'ресторан':'вход')};
+ }
+ if(id==='trip.resort')return routeScene();
+ if(id==='trip.stars'){
+  if(variant==='room')return input.hotel==='imperial'?{key:'hotel',asset:'game-tours/imperial-room.webp',caption:'Грейс Империал · номер'}:{key:'room',asset:'room68.webp',caption:'Место ночлега'};
+  if(variant==='stars'&&region==='mountain')return {key:'city',asset:'evening7118-mountain.webp',caption:'Красная Поляна · вечер'};
+  return routeScene();
+ }
+ if(id==='trip.hotel'){
+  if(variant==='rent')return {key:'room',asset:'room68.webp',caption:'Арендованное жильё'};
+  if(variant==='hotel'&&['don','aqua','blacksea','breeze','faors','imperial'].includes(input.hotel))return {key:'hotel',asset:'game-tours/'+input.hotel+'-room.webp',caption:'Оплаченный номер · '+(regionName[region]||'текущий район')};
+  return routeScene();
+ }
  // Phone invitations are messages; completed in-person activities show the actual people.
  if(id.startsWith('extra7.')&&choice==='pass'){const person=personalReply7103[id.slice(7)]?.[0]||'Друг';return {key:'phone',asset:'p70-phone.webp',caption:'Переписка · '+person};}
  if(id.startsWith('extra7.')&&choice==='yes'){

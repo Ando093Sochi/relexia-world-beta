@@ -38,9 +38,18 @@ function patch(source,edits){for(const [a,b] of edits){if(source.split(a).length
 function checkWalk(source){const buttons=[],stub=()=>({append(){},style:{}});const w=source.slice(source.indexOf("function walk637("),source.indexOf("\nfunction legacy637("));new Function("S","today","M","window","sheet","el","rows","add","pickHotel","lifeStory","tripHotels637","tripContinue637","primary",w+"\nwalk637('trip.depart');")(()=>({day:1,life349:{exploreDay:1}}),()=>({region:"mountain"}),{life349Regions:{mountain:{name:"Красная Поляна",spot:"Горная прогулка"}}},{},()=>{},stub,{append(){}},(label,fn)=>buttons.push({label,fn}),()=>buttons.push("global"),()=>buttons.push("story"),()=>buttons.push("local"),()=>buttons.push("continue"),"primary");buttons.find(x=>x.label==="Гостиницы").fn();return buttons.at(-1);}
 const path='play-next/index.html';
 const before=fs.readFileSync(path,'utf8');
-const after=patch(before,edits);
+let after=patch(before,edits);
+after=after.replace('inside68.js?v=7116','inside68.js?v=7119-tripfix').replaceAll('71.18','71.19');
+after=after.replace('</head>','<script defer src="replay17-7119.js"></script></head>');
+// Do not send an already-arrived traveler back to a general hotel/map screen.
+after=patch(after,[
+ ["const arrived=()=>focus?(M.foundationView(S()).available.some(e=>e.id===focus)?foundationBoard(false,focus):walk637(focus)):lifeStory();","const arrived=()=>focus.startsWith('trip.')?tripContinue637(focus):focus?(M.foundationView(S()).available.some(e=>e.id===focus)?foundationBoard(false,focus):walk637(focus)):lifeStory();"],
+ ["const button=add(label,()=>ride637(id),primary);","const button=add(label,()=>ride637(id,e?.id||'trip.depart'),primary,!q.ready);"],
+ ["add('Выбрать гостиницу',pickHotel);if(M.life7017View(S()))","add('Выбрать гостиницу',()=>tripHotels637(housingHub));if(M.life7017View(S()))"]
+]);
 if(checkWalk(before)!=='global'||checkWalk(after)!=='local')throw new Error('Walk hotel regression');
 let count=0;for(const m of after.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(/\bsrc=/.test(m[1])||(/\btype=/.test(m[1])&&!/javascript/.test(m[1])))continue;new Function(m[2]);count++;}
 fs.writeFileSync(path,after);
-const sw='play-next/sw.js';let cache=fs.readFileSync(sw,'utf8');cache=cache.replaceAll('7118-evening','7119-tripfix').replaceAll('story-scene7066.js?v=7118','story-scene7066.js?v=7119-tripfix').replaceAll('resort70.js?v=7118','resort70.js?v=7119-tripfix');fs.writeFileSync(sw,cache);
+const sw='play-next/sw.js';let cache=fs.readFileSync(sw,'utf8');cache=cache.replaceAll('7118-evening','7119-tripfix').replaceAll('story-scene7066.js?v=7118','story-scene7066.js?v=7119-tripfix').replaceAll('resort70.js?v=7118','resort70.js?v=7119-tripfix');cache=cache.replaceAll('inside68.js?v=7116','inside68.js?v=7119-tripfix').replace('const assets=[','const assets=["./replay17-7119.js",');fs.writeFileSync(sw,cache);
+const manifest='play-next/mobile-release.json',release=JSON.parse(fs.readFileSync(manifest,'utf8'));release.uiVersion='71.19';release.title='71.19 · Маршрут и повтор задания';release.variant=release.variant.replace('7118-evening','7119-tripfix');fs.writeFileSync(manifest,JSON.stringify(release)+'\n');
 console.log('Route regression passed; inline scripts parsed: '+count);

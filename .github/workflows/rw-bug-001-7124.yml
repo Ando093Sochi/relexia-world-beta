@@ -53,3 +53,5 @@ jobs:
           git add play-next
           git commit -m "71.24 Remove empty task and verify complete mobile game"
           git push origin HEAD:fix-rw-bug-001-7124
+
+# Re-run full browser after native meal preparation.

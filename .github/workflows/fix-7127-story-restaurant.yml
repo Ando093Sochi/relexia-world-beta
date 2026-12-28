@@ -2,7 +2,7 @@ name: Release 71.27 restaurant
 on:
   push:
     branches: [fix-7127-story-restaurant]
-    paths: ['.github/workflows/fix-7127-story-restaurant.yml']
+    paths: ['.github/workflows/fix-7127-story-restaurant.yml', 'play-next/tests/restaurant-7127-browser.cjs']
 permissions:
   contents: write
 jobs:

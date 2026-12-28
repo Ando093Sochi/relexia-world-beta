@@ -1,0 +1,54 @@
+name: Release 71.31 restaurant
+on:
+  push:
+    branches: [fix-7131-restaurant-schedule]
+    paths: ['.github/workflows/fix-7131-restaurant-schedule.yml', 'tools/apply-restaurant-7131.cjs']
+permissions:
+  contents: write
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/apply-restaurant-7131.cjs
+      - name: Native gameplay and critical regressions
+        run: |
+          node play-next/tests/restaurant-7131.cjs
+          node play-next/tests/restaurant-7130.cjs
+          node play-next/tests/restaurant-7129.cjs
+          node play-next/tests/restaurant-7128.cjs
+          node play-next/tests/restaurant-7127.cjs
+          node play-next/tests/restaurant-7126.cjs
+          node play-next/tests/rw-bug-001-7125.cjs
+          node play-next/tests/employment-full-7122.cjs
+          node play-next/tests/choice-grid-7121.cjs
+          node --test campaign/*.test.cjs
+      - name: Real mobile browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export MOBILE_URL="http://127.0.0.1:8191/play-next/"
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS "$MOBILE_URL" -o /dev/null && break; sleep 1; done
+          node play-next/tests/restaurant-7127-browser.cjs
+          node play-next/tests/restaurant-7126-browser.cjs
+          node play-next/tests/rw-bug-001-full-browser-7125.cjs
+      - name: Publish only on successful checks and unchanged base
+        run: |
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "b0baeacdea6d2f94d06c4951c3f05273e9630dfb"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-next
+          git commit -m "71.31 Honor assigned restaurant training on weekend"
+          git push origin HEAD:fix-7131-restaurant-schedule
+          git push origin HEAD:main

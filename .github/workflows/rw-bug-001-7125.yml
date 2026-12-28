@@ -1,0 +1,52 @@
+name: RW-BUG-001 exact scope restoration
+on:
+  push:
+    branches: [fix-rw-bug-001-7125]
+    paths: ['.github/workflows/rw-bug-001-7125.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/apply-rw-bug-001-7125.cjs
+      - name: Current and historical regressions
+        run: |
+          node play-next/tests/rw-bug-001-7125.cjs
+          node play-next/tests/rw-bug-001-7123.cjs
+          node play-next/tests/employment-full-7122.cjs
+          node play-next/tests/choice-grid-7121.cjs
+          node play-next/tests/story7066-scenes.cjs
+          node play-next/tests/story7095.cjs
+          node --test campaign/*.test.cjs
+      - name: Real game with saved journal
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export MOBILE_URL="http://127.0.0.1:8191/play-next/"
+          export RW_SCREENSHOT="$RUNNER_TEMP/RW-BUG-001-real-game-71.25.png"
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS "$MOBILE_URL" -o /dev/null && break; sleep 1; done
+          node play-next/tests/rw-bug-001-full-browser-7125.cjs
+          node play-next/tests/choice-grid-browser-7121.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RW-BUG-001-real-game-71.25
+          path: ${{ runner.temp }}/RW-BUG-001-real-game-71.25.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve assembled candidate
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-next
+          git commit -m "71.25 Restore task without changing its content and display full-width art"
+          git push origin HEAD:fix-rw-bug-001-7125

@@ -1,5 +1,8 @@
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),fs=require('node:fs');
 const journal=require('../../campaign/legacy-639.json').events,n=journal.findIndex(e=>e.id==='love.trust'),events=journal.slice(0,n);
+// Old regression journal had zero satiety; prepare via an actual paid meal event, not a forged save or bypassed modal.
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8'),start=html.indexOf('const RW39=(()=>'),end=html.indexOf('</script>',start),M=require('node:vm').runInNewContext(html.slice(start,end)+';RW39',{structuredClone,window:{},console});
+const loaded=M.replay(events);if(M.health7092View(loaded).needsCollapse){const meal={t:'personal399',kind:'care7074',day:loaded.day,id:'hotMeal'};assert.equal(M.health7092View(M.step(loaded,meal)).needsCollapse,false);events.push(meal)}
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--enable-unsafe-swiftshader']});try{
 for(const width of [360,393,430]){
 const ctx=await browser.newContext({viewport:{width,height:800},isMobile:true,hasTouch:true,deviceScaleFactor:1});

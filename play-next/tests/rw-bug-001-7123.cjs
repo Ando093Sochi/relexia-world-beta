@@ -1,0 +1,12 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.join(__dirname,'..'),h=fs.readFileSync(path.join(root,'index.html'),'utf8'),P=require('../story-scene7066.js');
+const a=h.indexOf('const RW39=(()=>'),b=h.indexOf('</script>',a),anchor=" const metrics=['trust','sympathy','respect','closeness','romance','resentment'];",ctx={structuredClone,window:{},console};
+const M=vm.runInNewContext(h.slice(a,b).replace(anchor,' globalThis.__bug=()=>({events,current,state,progress,required,choose,view});'+anchor)+';RW39',ctx),A=ctx.__bug();
+function fixture(){const s=M.fresh();s.journey330={path:'guest'};s.foundation=A.state(s);const x=s.foundation;for(let ch=1;ch<=6;ch++)for(const id of A.required.get(ch)||[])x.done[id]={day:1,choice:'none',variant:'base'};for(const id of ['love.album','love.signal','love.meet','love.values','love.status'])x.done[id]={day:1,choice:'solo',variant:'open'};x.done['test.result']={day:1,variant:'walk',choice:'look'};return s}
+for(const choice of ['ask','private']){
+ const s=fixture(),e=A.view(s).available.find(e=>e.id==='love.trust');assert.equal(e.variant,'calm7123');assert.equal(e.people[0],'artem');assert(e.phone);assert.match(e.lines[0],/Редактор/);assert.doesNotMatch(e.lines[0],/прохожие|выложить снимок/);
+ const asset=P.sceneFor(e).asset;assert.equal(asset,'call7093-artem-detail.webp');assert(fs.existsSync(path.join(root,'art',asset)));assert.notEqual(asset,P.sceneFor({id:'test.result',variant:'walk'}).asset);
+ const event={id:e.id,kind:'choose636',variant:e.variant,choice,day:s.day},result=A.choose(s,event);assert.equal(result.delta,0);assert(!A.view(s).available.some(e=>e.id==='love.trust'));assert.throws(()=>A.choose(s,event));const row=s.foundation.history.at(-1);assert.match(P.responseLines(row)[0],/Артём/);assert.doesNotMatch(P.responseLines(row).join(' '),/снимок/);
+ const old=fixture();A.choose(old,{...event,variant:'calm'});assert.equal(old.foundation.history.at(-1).variant,'calm');assert.match(old.foundation.history.at(-1).lines[0],/прохожие/);assert(!A.view(old).available.some(e=>e.id==='love.trust'));
+}
+console.log('PASS RW-BUG-001: both decisions, different art, legacy replay, duplicate rejection and zero cash change');

@@ -9,6 +9,6 @@ try{for(const width of [320,360,393,430]){const page=await browser.newPage({view
  assert(boxes.every(b=>b.w>=44&&b.h>=44&&b.sw<=b.cw+2),JSON.stringify({width,n,boxes}));
  if(n>1)assert(Math.abs(boxes[0].y-boxes[1].y)<1&&boxes[1].x>boxes[0].x,JSON.stringify({width,n,boxes}));
  if(n>=4)assert(Math.abs(boxes[2].y-boxes[3].y)<1&&boxes[2].y>boxes[0].y);
- if(n%2&&n>1)assert(boxes[n-1].w>boxes[0].w);
+ if(n%2&&n>1)assert(Math.abs(boxes[n-1].w-boxes[0].w)<2);
  await page.locator('.q69-choice').last().evaluate(b=>b.click());assert.equal(await page.evaluate(()=>window.chosen),n-1);
  }await page.close();}console.log('PASS full repository CSS, numbered options, 4 phone widths, click preservation');}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -19,9 +19,13 @@ const loaded=M.replay(log);if(M.health7092View(loaded).needsCollapse){const meal
  await offer.getByRole('button',{name:'Перейти к стажировке'}).click();
  const root=page.locator('.rw7126restaurant');await root.getByRole('button',{name:'Глобал · Официант · à la carte'}).click();
  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RELEXIA50?.snapshot().restaurant7126?.stage==='terms');
+ await page.waitForFunction(()=>{const e=document.getElementById('rwResort');return e&&!e.hidden&&typeof e.openPlan7089==='function'});
  if(await page.locator('#rw330dialog[open]').count())await page.keyboard.press('Escape');
- await page.evaluate(()=>window.dispatchEvent(new Event('rw-life')));
- await root.getByRole('button',{name:'Согласен'}).waitFor();
+ const saved=await page.evaluate(()=>{const s=RELEXIA50.snapshot();return {priority:RW39.restaurant7127Priority(s),available:RW39.restaurant7126View(s).available,stage:s.restaurant7126.stage,team:s.journey330?.path}});
+ assert.equal(saved.priority,'resume',JSON.stringify(saved));
+ const tile=page.locator('#rwResort [data-a="lifeStory"]:visible').first();
+ if(await tile.count())await tile.tap();else await page.locator('#rwResort [data-a="tasks"]:visible').first().tap();
+ try{await root.getByRole('button',{name:'Согласен'}).waitFor()}catch(e){console.error('Reload UI diagnostic',await page.evaluate(()=>({body:document.getElementById('isle')?.innerText?.slice(0,2000),hidden:document.getElementById('isle')?.hidden,dialogs:[...document.querySelectorAll('dialog[open]')].map(x=>x.id),pending:localStorage.getItem('rw7065-pending-reply')})));throw e}
  assert.equal(await page.evaluate(()=>RELEXIA50.snapshot().cash),cash);
  assert.equal(await page.evaluate(()=>RELEXIA50.snapshot().foundation.done['love.budget']),undefined);
  await ctx.close();console.log('PASS browser: postponement -> restaurant -> reload, budget remains pending');

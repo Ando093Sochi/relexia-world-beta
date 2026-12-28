@@ -47,4 +47,4 @@ jobs:
           git add play-next
           git commit -m "71.27 Restore restaurant as next task after postponed move"
           git push origin HEAD:fix-7127-story-restaurant
-          # Main publication is performed separately after successful checks.
+          git push origin HEAD:main

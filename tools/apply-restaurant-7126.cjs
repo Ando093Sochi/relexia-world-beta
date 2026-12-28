@@ -1,0 +1,22 @@
+
+const fs=require('node:fs'),path=require('node:path');
+const root=path.join(__dirname,'..'),file=path.join(root,'play-next/index.html');
+let html=fs.readFileSync(file,'utf8');
+const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+const replace=(a,b)=>{if(!html.includes(a))throw Error('Missing anchor '+a.slice(0,100));html=html.replace(a,b)};
+const core=read('restaurant7126-data.js')+read('restaurant7126-engine.js'),ui=read('restaurant7126-ui.js');
+replace('function guard701(s,e){',core+'\nfunction guard701(s,e){');
+replace(' if(r?.employment702?.internal)return false\n // Personal savings',' if(r?.employment702?.internal)return false\n if(t===\'restaurant7126\'){check(restaurant7126Available(s));return false}\n if(s.restaurant7126?.active&&(t===\'day\'||t===\'life7017\'&&k===\'day\'||t===\'hire43\'||/^shift\\d+$/.test(t)||t===\'career7014\'&&[\'start\',\'leave\'].includes(k)))throw Error(\'Сначала сдай или прерви ресторанную смену\');\n // Personal savings');
+replace("switch(e.t){case 'seasonWork53':","switch(e.t){case 'restaurant7126':{const a=restaurant7126Event(s,e);delta=a.delta;desc=a.desc;break;}case 'seasonWork53':");
+replace("personal399After(s,e);if(s.balance419&&['shift43','shift44'].includes(e.t))s.balance419.wages+=delta;","personal399After(s,e);if(e.t==='restaurant7126'&&e.kind==='close'){const beforeBonus=s.personal399?.bonus||0;personal399After(s,{t:'shift44',role:s.restaurant7126.native});if(s.personal399)s.personal399.bonus=beforeBonus+Math.floor((s.personal399.bonus-beforeBonus)/2);if(s.balance419)s.balance419.wages+=delta;}if(s.balance419&&['shift43','shift44'].includes(e.t))s.balance419.wages+=delta;");
+replace('return {route701,health7092View','return {restaurant7126View,route701,health7092View');
+replace('function guide7014Career(){',ui+'\nfunction guide7014Career(){');
+replace("if(v.phase==='hub'){\n  root.classList.add('rw7079careerHub');","if(v.phase==='hub'){\n  if(M.restaurant7126View(s).available)btn(s.restaurant7126?'Продолжить ресторанную стажировку':'Ресторан · стажировка',restaurant7126Board,'primary');\n  root.classList.add('rw7079careerHub');");
+replace(" add('Короткие поручения',gigs637)\n for(const role of M.careers){"," add('Короткие поручения',gigs637)\n if(M.restaurant7126View(s).available)add(s.restaurant7126?'Продолжить ресторанную стажировку':'Ресторан · стажировка',restaurant7126Board,primary);\n for(const role of M.careers){");
+replace(" para(hname()+' · '+(load.open?", " if(M.restaurant7126View(s).available)add('Ресторан · стажировка',restaurant7126Board,'primary');\n para(hname()+' · '+(load.open?");
+replace('<head><meta charset="utf-8">','<head><meta charset="utf-8"><script src="restaurant7126-art.js?v=7126"></script><style>.rw7126restaurant{max-width:500px;margin:auto;padding:12px;color:#183d43;background:#f8fffb;border-radius:16px;display:grid;gap:12px}.rw7126restaurant h2,.rw7126restaurant p{margin:0;color:#183d43;overflow-wrap:anywhere}.rw7126restaurant .rw7126grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rw7126restaurant button{white-space:normal;overflow-wrap:anywhere;min-width:0;min-height:48px;color:#173c42;background:#e8f5f0;border:1px solid #a9c8c0;border-radius:12px}.rw7126restaurant .rw7126tile{min-height:92px;aspect-ratio:1.13;text-align:center;padding:10px}.rw7126restaurant .primary{color:white;background:#187b72}.rw7126restaurant .rw7126back{text-align:left}.rw7126restaurant img{display:block;width:100%;height:auto;object-fit:contain;border-radius:10px}.rw7126restaurant .rw7126meta{color:#536975}</style>');
+html=html.replace(/ОДИНОЧНАЯ ИГРА · 71\.25|RELEXIA WORLD · 71\.25|Версия игры 71\.25">71\.25/g,m=>m.replaceAll('71.25','71.26'));
+fs.writeFileSync(file,html);
+const sw=path.join(root,'play-next/sw.js');fs.writeFileSync(sw,fs.readFileSync(sw,'utf8').replace('resort7125-scope-fix','resort7126-restaurant').replace('const assets=[','const assets=["./restaurant7126-art.js",'));
+const mf=path.join(root,'play-next/mobile-release.json'),mobile=JSON.parse(fs.readFileSync(mf,'utf8'));mobile.variant='65.9-social-r4-resort7126-restaurant';mobile.uiVersion='71.26';mobile.title='71.26 · Ресторанная стажировка';fs.writeFileSync(mf,JSON.stringify(mobile));
+console.log('Assembled 71.26');

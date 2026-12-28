@@ -1,0 +1,51 @@
+name: Release 71.28 restaurant
+on:
+  push:
+    branches: [release-7128-restaurant-story]
+    paths: ['.github/workflows/release-7128-restaurant-story.yml']
+permissions:
+  contents: write
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/apply-restaurant-7128.cjs
+      - name: Native gameplay and critical regressions
+        run: |
+          node play-next/tests/restaurant-7128.cjs
+          node play-next/tests/restaurant-7127.cjs
+          node play-next/tests/restaurant-7126.cjs
+          node play-next/tests/rw-bug-001-7125.cjs
+          node play-next/tests/employment-full-7122.cjs
+          node play-next/tests/choice-grid-7121.cjs
+          node --test campaign/*.test.cjs
+      - name: Real mobile browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export MOBILE_URL="http://127.0.0.1:8191/play-next/"
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS "$MOBILE_URL" -o /dev/null && break; sleep 1; done
+          node play-next/tests/restaurant-7127-browser.cjs
+          node play-next/tests/restaurant-7126-browser.cjs
+          node play-next/tests/rw-bug-001-full-browser-7125.cjs
+      - name: Publish only on successful checks and unchanged base
+        run: |
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "7fb276acd8e6dd0f4f42a88931e162e450a7c8aa"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-next
+          git commit -m "71.28 Restaurant office referral, manager and buffet training before à la carte"
+          git push origin HEAD:release-7128-restaurant-story
+          git push origin HEAD:main

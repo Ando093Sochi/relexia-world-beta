@@ -13,11 +13,11 @@ const loaded=M.replay(log);if(M.health7092View(loaded).needsCollapse){const meal
  await page.waitForFunction(()=>window.RELEXIA50?.snapshot().foundation?.done['love.house']?.choice==='later');
  if(await page.locator('#rw330dialog[open]').count())await page.keyboard.press('Escape');
  await page.evaluate(()=>window.dispatchEvent(new Event('rw-life')));
- const offer=page.locator('[data-restaurant7127="offer"]');await offer.waitFor();
- assert.match(await offer.innerText(),/Ресторанная стажировка/);
+ const offer=page.locator('[data-restaurant7128="morning"]');await offer.waitFor();
+ assert.match(await offer.innerText(),/новое поручение/i);
  const cash=await page.evaluate(()=>RELEXIA50.snapshot().cash);
- await offer.getByRole('button',{name:'Перейти к стажировке'}).click();
- const root=page.locator('.rw7126restaurant');await root.getByRole('button',{name:'Глобал · Официант · à la carte'}).click();
+ await offer.getByRole('button',{name:'Идти в офис'}).click();
+ const root=page.locator('.rw7126restaurant');await root.getByRole('button',{name:'Лазурь',exact:true}).click();await root.getByRole('button',{name:'Прибыть в ресторан'}).click();await root.getByRole('button',{name:'Познакомиться с правилами'}).click();
  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RELEXIA50?.snapshot().restaurant7126?.stage==='terms');
  await page.waitForFunction(()=>{const e=document.getElementById('rwResort');return e&&!e.hidden&&typeof e.openPlan7089==='function'});
  if(await page.locator('#rw330dialog[open]').count())await page.keyboard.press('Escape');

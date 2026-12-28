@@ -2,7 +2,7 @@ name: Release 71.28 restaurant
 on:
   push:
     branches: [release-7128-restaurant-story]
-    paths: ['.github/workflows/release-7128-restaurant-story.yml']
+    paths: ['.github/workflows/release-7128-restaurant-story.yml', 'tools/apply-restaurant-7128.cjs']
 permissions:
   contents: write
 jobs:

@@ -1,0 +1,21 @@
+'use strict';
+const fs=require('node:fs');const assert=require('node:assert/strict');const html=fs.readFileSync(__dirname+'/menu-exam.html','utf8');const core=html.slice(html.indexOf('const CASES='),html.indexOf('\nlet internOpen='));const I=new Function(core+';return Intern')();const verify=function verify(I,assert){
+ let n=0;const test=(fn)=>{fn();n++};const start=(h='global',r='waiter_alacarte')=>I.init(h,r);
+ const d=(s,e,p=false)=>I.dispatch(s,e,p);
+ const finish=(s,p=false)=>{s=d(s,{type:'start'},p);let c=I.task(s);s=d(s,{type:'answer',id:c.id,option:c.opts.find(o=>o.correct).id},p);for(let i=0;i<3;i++)s=d(s,{type:'step',id:c.id,index:i},p);return d(s,{type:'close',id:c.id},p)};
+ const two=()=>d(finish(d(finish(start()),{type:'advance'})),{type:'advance'});
+ test(()=>assert.throws(()=>I.init('lazur','waiter_buffet')));
+ test(()=>assert.throws(()=>I.init('global','bartender')));
+ test(()=>assert.throws(()=>d(start(),{type:'advance'})));
+ test(()=>{let s=d(start(),{type:'start'});assert.throws(()=>d(s,{type:'start'}));assert.throws(()=>d(s,{type:'close',id:s.active.id}))});
+ test(()=>{let s=d(start(),{type:'start'}),c=I.task(s);assert.throws(()=>d(s,{type:'answer',id:c.id,option:c.opts.find(o=>!o.correct).id}));assert.equal(s.completed.length,0)});
+ test(()=>{let s=d(start(),{type:'start'}),c=I.task(s);assert.throws(()=>d(s,{type:'step',id:c.id,index:0}));s=d(s,{type:'answer',id:c.id,option:c.opts.find(o=>o.correct).id});assert.throws(()=>d(s,{type:'step',id:c.id,index:1}));s=d(s,{type:'step',id:c.id,index:0});assert.throws(()=>d(s,{type:'step',id:c.id,index:0}));assert.throws(()=>d(s,{type:'close',id:c.id}))});
+ test(()=>{let s=finish(start());assert.equal(s.completed.length,1);assert.throws(()=>d(s,{type:'start'}));assert.throws(()=>d(s,{type:'close',id:s.completed[0].id}))});
+ test(()=>{let s=two();assert.equal(s.completed.length,2);assert.throws(()=>d(s,{type:'start'}));assert.equal(d(s,{type:'start'},true).active.id,'waiter_alacarte-D3')});
+ test(()=>{let s=two();assert.throws(()=>d(s,{type:'qualify'},true))});
+ for(const [h,r] of [['global','waiter_alacarte'],['global','waiter_buffet'],['lazur','waiter_alacarte']])test(()=>{let s=start(h,r);for(let i=0;i<7;i++){s=finish(s,i>=2);if(i<6)s=d(s,{type:'advance'},i>=2)}assert.equal(new Set(s.completed.map(x=>x.day)).size,7);assert.equal(new Set(s.completed.map(x=>x.receipt)).size,7);assert.throws(()=>d(s,{type:'qualify'}));s=d(s,{type:'qualify'},true);assert.throws(()=>d(s,{type:'qualify'},true));assert.deepEqual(I.restore(s,true),s);assert.throws(()=>I.restore(s,false));s=d(s,{type:'decide',value:'later'},true);assert.equal(s.qualified,true);assert.equal(s.decision,'later')});
+ test(()=>{let s=d(start(),{type:'start'});assert.deepEqual(I.restore(JSON.parse(JSON.stringify(s)),false),s)});
+ test(()=>{let s=two();s=d(s,{type:'start'},true);assert.throws(()=>I.restore(s,false));assert.deepEqual(I.restore(s,true),s)});
+ test(()=>{let s=start('global','waiter_buffet');assert.equal(I.task(s).id,'waiter_buffet-D1')});
+ return n;
+};console.log(verify(I,assert)+' internship checks passed');

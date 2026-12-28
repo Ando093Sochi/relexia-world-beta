@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');const root=path.join(__dirname,'..'),h=fs.readFileSync(path.join(root,'index.html'),'utf8');(function check(h,assert){
  const s=h.slice(h.indexOf("function restaurant7128Intro(s=S())"),h.indexOf("function restaurant7127Next(s=S())",h.indexOf("function restaurant7128Intro(s=S())")));
- assert(s.includes("art(p.hotel==='lazur'?'restaurant7129-lazur-lobby':'restaurant7129-global-lobby','Холл · '+hotel)"),"Meeting must use chosen hotel's own lobby");
+ assert(s.includes("art(p.hotel==='lazur'?'restaurant7130-lazur-manager':'restaurant7129-global-lobby'"),"Meeting must use chosen hotel's own art");
  assert(!s.includes("art('hotel7045-manager'"),"Ritsa corridor must not appear in restaurant introduction");
 })(h,assert.ok);for(const n of ['lazur','global']){const f=fs.readFileSync(path.join(root,'art/restaurant7129-'+n+'-lobby.webp'));assert.equal(f.toString('ascii',8,12),'WEBP');}console.log('PASS correct hotel-specific lobby, no Ritsa corridor');

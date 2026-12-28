@@ -126,7 +126,8 @@ function sceneFor(input={}){
  if(id==='trip.end'||id==='trip.home'&&variant==='home'||id==='love.album')return art('diary7120',choice==='share'?'Фото страницы · отправлено Марине':'Дневник поездки','home');
  if(id==='love.signal'&&variant==='invite'||id==='love.meet'&&variant==='date'&&!choice)return art('sms7120','Переписка · Марина');
  if(id==='love.meet'&&choice==='call'&&variant==='date'||['love.values','love.status','love.trust'].includes(id)&&meet==='call'&&meetVariant==='date'&&(id==='love.values'||variant==='mutual'||variant==='repair'))return art('call7120','Разговор по телефону · Марина');
- if(id==='love.trust'&&variant==='calm')return art('story81-artem','Новое сообщение · фото от Артёма','meeting');
+ if(id==='love.trust'&&variant==='calm7123')return art('call7093-artem-detail','Звонок Артёма · предложение о работе');
+ if(id==='love.trust'&&variant==='calm')return art('story81-artem','Архивная съёмка · Артём','meeting');
  if(id==='love.shift'&&choice==='move')return art('sms7120','Перенос встречи · Марина');
  if(id==='love.shift')return art('mobile7120','Сергей · просьба о подмене');
  const out=baseScene7120(input);
@@ -877,6 +878,7 @@ function genReply7115(h){
  return genReplies7115[id+':'+c]||null;
 }
 function responseLines(h){
+ if(h?.id==='love.trust'&&h.variant==='calm7123')return String(h.result||'').split('\n').filter(Boolean);
  if(h?.presentationRegion==='mountain'&&['test.road','trip.start'].includes(h.id)){
   const name=({max:'Максим',artem:'Артём',friend:'Артём',solo:'Лекси',map:'Лекси'})[h.variant]||'Лекси';
   const reaction=h.choice==='solo'||h.choice==='stay'?'Хорошо. Ты уже в Красной Поляне, поэтому можешь остаться здесь и выбрать занятие самостоятельно.':h.id==='trip.start'?'Отлично, ты уже в Поляне. Сначала решим, с кем проведёшь время. Можно выбрать местную прогулку или другой район.':'Ты уже в Красной Поляне! Можешь прогуляться здесь или открыть карту, чтобы выбрать другой район.';

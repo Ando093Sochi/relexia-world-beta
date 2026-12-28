@@ -347,7 +347,7 @@ function reply(b,idx){
  b.setAttribute('aria-label',b.textContent);b.className='q69-choice u-card q69-c'+Math.min(3,idx)
  const txt=b.textContent
  const meta=b.dataset.delta68
- const span=el('span','',txt)
+ const span=el('span','rw7123AnswerText',txt)
  if(meta)span.append(el('small','',meta))
  b.replaceChildren(el('span','rw7063index',String(idx+1)),span,el('b','','›'))
  return b
@@ -445,12 +445,12 @@ function chat(rows,M,s,e){
   if(e.chapter>=3){
    // Keep tools closed so the player sees the actual scene decisions first.
    // Reuse every original button and its handler; opening the drawer has no side effects.
-   const tools=el('details','rw7092tools');tools.append(el('summary','','Дела и встречи'+(other.length?' · '+other.length:'')));
+   const tools=el('details','rw7092tools');tools.append(el('summary','',e.id==='love.trust'?'Другие дела':'Дела и встречи'+(other.length?' · '+other.length:'')));
    const list=el('div','rw7092toolList');
    if([5,6,7].includes(e.chapter)&&e.type==='main'){
     const section=(name,buttons)=>{
      if(!buttons.length)return;
-     const group=el('details','rw7120Group');group.append(el('summary','',name+' · '+buttons.length));
+     const group=el('details','rw7120Group');group.append(el('summary','',name+(e.id==='love.trust'?'':' · '+buttons.length)));
      for(const b of buttons){storyToolCard7119(b,s);group.append(b)}
      list.append(group);
     };

@@ -2,7 +2,7 @@ name: Release 71.26 restaurant
 on:
   push:
     branches: [release-7126-restaurant]
-    paths: ['.github/workflows/release-7126-restaurant.yml', 'play-next/tests/choice-grid-7121.cjs']
+    paths: ['.github/workflows/release-7126-restaurant.yml', 'play-next/tests/choice-grid-7121.cjs', 'tools/apply-restaurant-7126.cjs']
 permissions:
   contents: write
 jobs:

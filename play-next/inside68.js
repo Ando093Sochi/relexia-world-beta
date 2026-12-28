@@ -441,7 +441,7 @@ function chat(rows,M,s,e){
  if(report7114.length){const details=el('details','rw7063dialogMore rw7114Report');details.append(el('summary','','Расчёты и факты · '+report7114.length));for(const line of report7114)details.append(el('p','rw7063line',line));body.append(details)}
 
  for(const b of direct)other.splice(other.indexOf(b),1);
- if(notes.length||other.length){
+ if((notes.length||other.length)&&!['love.trust','love.shift'].includes(e.id)){
   if(e.chapter>=3){
    // Keep tools closed so the player sees the actual scene decisions first.
    // Reuse every original button and its handler; opening the drawer has no side effects.

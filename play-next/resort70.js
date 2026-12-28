@@ -310,7 +310,13 @@ function storytelling(rows,title,s,f){
  const nameBadge=$(body,'.q69-name'),face=speakerId&&portrait(speakerId,/неприят|обид|подв[её]л|сердит|злюсь|тревож|отказ|ссора/i.test(text));
  if(face&&nameBadge){face.classList.add('rw7066speakerAvatar');face.setAttribute('aria-hidden','true');nameBadge.classList.add('rw7066speakerBadge');nameBadge.prepend(face)}
  stage.append(div('rw7063sceneTag',visual?.caption||'Событие дня'));stage.dataset.storyScene=sceneKey;
- if(['love.trust','test.result'].includes(body.dataset.foundation)){stage.classList.add('rw7123Uncropped');return;}
+ if(['love.trust','love.shift','test.result'].includes(body.dataset.foundation)){
+  stage.classList.add('rw7123Uncropped');
+  for(const [k,v] of Object.entries({'display':'block','height':'auto','min-height':'0','max-height':'none','aspect-ratio':'auto','overflow':'hidden','flex':'none'}))stage.style.setProperty(k,v,'important');
+  for(const [k,v] of Object.entries({'position':'relative','inset':'auto','width':'100%','height':'clamp(120px,23dvh,220px)','min-height':'0','max-height':'none','max-width':'100%','object-fit':'contain','object-position':'center','display':'block','transform':'none','animation':'none'}))background.style.setProperty(k,v,'important');
+  const caption=stage.querySelector('.rw7063sceneTag');if(caption)for(const [k,v] of Object.entries({'position':'relative','inset':'auto','display':'block','transform':'none','margin':'0','max-width':'100%','white-space':'normal'}))caption.style.setProperty(k,v,'important');
+  return;
+ }
  if(body.dataset.morningClip)window.RWLive7042?.attach(background,body.dataset.morningClip);else if(visual?.asset?.startsWith('call7093-'))window.RWLive7042?.attach(background,visual.asset.replace('.webp',''));else if(visual?.asset==='friends7072.webp')window.RWLive7042?.attach(background,'friends7072');
  else if(/^nikita7117(?:-pov)?\.webp$/.test(visual?.asset||''))window.RWLive7042?.attach(background,visual.asset.replace('.webp',''));
  else if(visual?.asset==='p70-lens7065.webp')window.RWLive7042?.attach(background,'lens7065');

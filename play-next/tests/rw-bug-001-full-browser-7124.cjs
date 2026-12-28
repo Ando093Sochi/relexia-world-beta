@@ -10,6 +10,7 @@ try{const page=await ctx.newPage();page.setDefaultTimeout(20000);const errors=[]
 await page.addInitScript(events=>{if(!localStorage.getItem('rw50-portfolio-v1'))localStorage.setItem('rw50-portfolio-v1',JSON.stringify({version:1,events}))},events);
 await page.goto(process.env.MOBILE_URL,{waitUntil:'load',timeout:60000});
 await page.waitForFunction(()=>window.RELEXIA50?.snapshot().foundation?.done['love.status']);
+if(await page.locator('#rw330dialog[open]').count()){await page.keyboard.press('Escape');await page.locator('#rw330dialog[open]').waitFor({state:'hidden',timeout:5000});}
 const before=await page.evaluate(()=>RELEXIA50.snapshot());
 const open=page.locator('#rwResort [data-a="lifeStory"]:visible').first();await open.tap();
 const body=page.locator('#isle [data-foundation="love.shift"]:visible').first();await body.waitFor();

@@ -29,6 +29,10 @@ for(let i=0;i<7;i++){
 await page.waitForFunction(()=>RELEXIA50.snapshot().restaurant7126?.buffetReceipt7128);
 if(lazur)await checkImage(8);
 let after=await page.evaluate(()=>RELEXIA50.snapshot());assert.equal(after.cash-before,after.restaurant7126.buffetReceipt7128.pay);assert.equal(after.restaurant7126.completed.length,0);
+const result=after.restaurant7126.assessment7138;assert.equal(result.errors,9);assert.equal(result.grade,'Неудовлетворительно');assert.equal(result.delta,-5);assert.match(await root.locator('.rw7138result').innerText(),/Ошибок\s*9/);
+await b('Принять оценку').click();await root.getByRole('heading',{name:'Дополнительная стажировка'}).waitFor();
+const review=await page.evaluate(()=>RELEXIA50.snapshot().restaurant7126.assessment7138.review);await b(review.options.find(o=>!o.correct).label).click();await b('Понял, исправлюсь').click();await b(review.options.find(o=>o.correct).label).click();await b('Завершить обучение').click();
+assert.equal(await page.evaluate(()=>RELEXIA50.snapshot().restaurant7126.professionalRep7138),65);assert.equal(await page.evaluate(()=>RELEXIA50.snapshot().cash),after.cash);assert.equal(await page.evaluate(()=>RELEXIA50.snapshot().restaurant7126.assessment7138.trainingDone),true);
 await page.reload({waitUntil:'load'});await page.waitForFunction(()=>RELEXIA50.snapshot().restaurant7126?.buffetReceipt7128);assert.equal(await page.evaluate(()=>RELEXIA50.snapshot().cash),after.cash);
 assert.deepEqual(errors,[]);await ctx.close();console.log('PASS browser: career entry, first shift, real pay and saved reload');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

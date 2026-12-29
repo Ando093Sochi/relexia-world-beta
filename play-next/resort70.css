@@ -2128,3 +2128,5 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 @media(prefers-reduced-motion:reduce){#isle .rw7134demo .rw7134object,#isle .rw7134coach{animation:none!important}}
 
 #isle .rw7135scene{margin:0;min-width:0}#isle .rw7135scene img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;aspect-ratio:auto;border-radius:12px}
+
+#isle .rw7138result{display:grid;gap:8px;padding:12px;border:1px solid #b1d6cf;border-radius:14px;background:#fff;color:#183849}#isle .rw7138line{display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.35}#isle .rw7138line strong{text-align:right}

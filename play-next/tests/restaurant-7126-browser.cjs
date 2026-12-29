@@ -16,8 +16,9 @@ let before=await page.evaluate(()=>RELEXIA50.snapshot().cash);
 
 for(let i=0;i<7;i++){
  const task=await page.evaluate(()=>RW39.restaurant7126View(RELEXIA50.snapshot()).task);
- await b(task.opts.find(o=>o.correct).label).click();
- for(const step of task.steps)await b(step.label).click();
+ await b(task.opts.find(o=>!o.correct).label).click();await root.locator('.rw7134coach[data-correct=false]').waitFor();assert.match(await root.locator('.rw7134coach').innerText(),/Правильно:/);await b('Понял, исправлюсь').click();
+ await b(task.opts.find(o=>o.correct).label).click();await b('Продолжить').click();
+ for(const step of task.steps){await b(step.label).click();await b('Продолжить').click()}
  await root.getByRole('button',{name:i<6?'Продолжить обслуживание':/Сдать смену/}).click();
 }
 await page.waitForFunction(()=>RELEXIA50.snapshot().restaurant7126?.buffetReceipt7128);

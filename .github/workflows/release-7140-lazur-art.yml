@@ -1,0 +1,41 @@
+name: Release 71.40 Lazur a la carte art
+on:
+  push:
+    branches: [release-7140-lazur-art]
+    paths: ['tools/apply-restaurant-7140.cjs', '.github/workflows/release-7140-lazur-art.yml']
+permissions:
+  contents: write
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm missing scene mapping before patch
+        run: |
+          if node play-next/tests/restaurant-7140-art.cjs; then exit 1; fi
+      - run: node tools/apply-restaurant-7140.cjs
+      - name: Art mapping and gameplay regression
+        run: |
+          node play-next/tests/restaurant-7140-art.cjs
+          node play-next/tests/restaurant-7138.cjs
+          node play-next/tests/restaurant-7137.cjs
+          node play-next/tests/restaurant-7135.cjs
+          node play-next/tests/restaurant-7134.cjs
+          node play-next/tests/restaurant-7128.cjs
+          node play-next/tests/choice-grid-7121.cjs
+          node --test campaign/*.test.cjs
+      - name: Publish only after tests and unchanged base
+        run: |
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "515c0a26863535d055c6be3e0974036ee5ab3d5b"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-next
+          git commit -m "71.40 Lazur a la carte work scenes"
+          git push origin HEAD:main

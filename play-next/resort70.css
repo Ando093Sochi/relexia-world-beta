@@ -2113,3 +2113,16 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 
 /* 71.33 Shared task prompt. Design standard: docs/DESIGN_RULES.md. */
 #isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle#isle :is(.rwTaskPrompt,.q69-body:has(>.q69-choices>button.q69-choice) .q69-bubble .q69-text>.rw7063line){font-size:clamp(16px,4.4vw,18px)!important;font-weight:800!important;line-height:1.35!important;color:#163d50!important;overflow-wrap:anywhere!important;text-shadow:none!important}
+
+/* 71.34 animated service diagram and mentor conversation. Not a character video. */
+#isle .rw7134demo{background:#e5f2ee;border-radius:12px;padding:8px;display:grid;gap:4px;text-align:center;overflow:hidden}
+#isle .rw7134demo svg{display:block;width:100%;height:auto;max-height:100px}
+#isle .rw7134demo .rw7134object{animation:rw7134-service 2.4s ease-in-out infinite alternate;transform-box:fill-box}
+#isle .rw7134demo[data-motion=waiting] .rw7134object{animation-duration:3.4s}
+@keyframes rw7134-service{from{transform:translateX(0)}to{transform:translateX(94px)}}
+#isle .rw7134coach{display:grid;gap:10px;background:#fff;border:1px solid #91c6c5;border-left:5px solid #26867c;border-radius:14px;padding:12px;animation:rw7134-reply .22s ease-out}
+#isle .rw7134coach[data-correct=false]{border-left-color:#d6a652}
+#isle .rw7134coach .rw7134reply{background:#e8f4fc;border-radius:10px;padding:10px;color:#16405b!important}
+#isle .rw7134coach .rw7134solution{font-weight:750!important;color:#215b4a!important}
+@keyframes rw7134-reply{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#isle .rw7134demo .rw7134object,#isle .rw7134coach{animation:none!important}}

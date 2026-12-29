@@ -2,7 +2,7 @@ name: Release 71.33 restaurant
 on:
   push:
     branches: [fix-7133-task-prompts]
-    paths: ['.github/workflows/fix-7133-task-prompts.yml', 'tools/apply-prompt-7133.cjs']
+    paths: ['.github/workflows/fix-7133-task-prompts.yml', 'tools/apply-prompt-7133.cjs', 'play-next/tests/restaurant-7126-browser.cjs']
 permissions:
   contents: write
 jobs:

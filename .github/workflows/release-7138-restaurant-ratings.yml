@@ -1,0 +1,63 @@
+name: Release 71.38 restaurant
+on:
+  push:
+    branches: [release-7138-restaurant-ratings]
+    paths: ['.github/workflows/release-7138-restaurant-ratings.yml', 'tools/apply-restaurant-7138.cjs', 'play-next/tests/restaurant-7126-browser.cjs']
+permissions:
+  contents: write
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/apply-restaurant-7138.cjs
+      - name: Native gameplay and critical regressions
+        run: |
+          node play-next/tests/restaurant-7138.cjs
+          node play-next/tests/restaurant-7137.cjs
+          node play-next/tests/restaurant-7135.cjs
+          node play-next/tests/restaurant-7134.cjs
+          node play-next/tests/prompt-7133.cjs
+          node play-next/tests/answer-7132.cjs
+          node play-next/tests/restaurant-7131.cjs
+          node play-next/tests/restaurant-7130.cjs
+          node play-next/tests/restaurant-7129.cjs
+          node play-next/tests/restaurant-7128.cjs
+          node play-next/tests/restaurant-7127.cjs
+          node play-next/tests/restaurant-7126.cjs
+          node play-next/tests/rw-bug-001-7125.cjs
+          node play-next/tests/employment-full-7122.cjs
+          node play-next/tests/choice-grid-7121.cjs
+          node --test campaign/*.test.cjs
+      - name: Real mobile browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export MOBILE_URL="http://127.0.0.1:8191/play-next/"
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS "$MOBILE_URL" -o /dev/null && break; sleep 1; done
+          node play-next/tests/prompt-7133-browser.cjs
+          node play-next/tests/answer-7132-browser.cjs
+          node play-next/tests/restaurant-7127-browser.cjs
+          node play-next/tests/restaurant-7126-browser.cjs
+          RESTAURANT_HOTEL=lazur node play-next/tests/restaurant-7126-browser.cjs
+          node play-next/tests/rw-bug-001-full-browser-7125.cjs
+      - name: Publish only on successful checks and unchanged base
+        run: |
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "99cf1e9d28a86d8467208042dce0046955ae0a54"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-next
+          git commit -m "71.38 Restaurant performance review and consequences"
+          git push origin HEAD:release-7138-restaurant-ratings
+          git push origin HEAD:main

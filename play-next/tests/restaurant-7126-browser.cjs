@@ -28,6 +28,7 @@ for(let i=0;i<7;i++){
 }
 await page.waitForFunction(()=>RELEXIA50.snapshot().restaurant7126?.buffetReceipt7128);
 if(lazur)await checkImage(8);
+await root.locator('.rw7138result').waitFor();assert.equal(await root.locator('.rw7138result').getAttribute('data-grade'),'Неудовлетворительно');assert.match(await root.locator('.rw7138result').innerText(),/Ошибки\s+9/);assert.match(await root.innerText(),/дополнительный инструктаж/);
 let after=await page.evaluate(()=>RELEXIA50.snapshot());assert.equal(after.cash-before,after.restaurant7126.buffetReceipt7128.pay);assert.equal(after.restaurant7126.completed.length,0);
 await page.reload({waitUntil:'load'});await page.waitForFunction(()=>RELEXIA50.snapshot().restaurant7126?.buffetReceipt7128);assert.equal(await page.evaluate(()=>RELEXIA50.snapshot().cash),after.cash);
 assert.deepEqual(errors,[]);await ctx.close();console.log('PASS browser: career entry, first shift, real pay and saved reload');

@@ -14,4 +14,10 @@ const model=s=>s.slice(s.indexOf('const RW39=(()=>'),s.indexOf('</script>',s.ind
 assert.equal(model(html),model(html0),'gameplay model must remain byte-identical');
 release.uiVersion='71.40';release.variant=release.variant.replace('7139-alacarte-feedback','7140-alacarte-art');release.title='71.40 · À la carte: рабочие сцены';
 write('index.html',html);write('sw.js',sw);write('mobile-release.json',JSON.stringify(release));write('tests/choice-grid-7121.cjs',grid0.replaceAll('71.39','71.40').replaceAll('7139-alacarte-feedback','7140-alacarte-art'));
-console.log('PASS model unchanged');
+// The earlier approved-art test deliberately expected no Lazur a la carte art.
+// Now test the newly delivered scenes instead, retaining all prior buffet and hotel-isolation checks.
+const previousArtTest=read('tests/restaurant-7135.cjs');
+const oldAssertion="assert.equal(M.scene('lazur','waiter_alacarte-D1'),null);";
+const newAssertions="for(let i=1;i<=8;i++){const id='waiter_alacarte-D'+i,key='restaurant7139-lazur-alacarte-d'+i,host=make('div');assert.equal(M.scene('lazur',id),key);assert.equal(M.scene('global',id),null);M.render(host,{id,title:'Задание '+i},null,'lazur');assert.equal(host.children.length,1);const im=host.children[0].children[0];assert.equal(im.src,'art/'+key+'.webp');assert.equal(im.alt,'Задание '+i);assert.equal(fs.readFileSync(path.join(root,im.src)).toString('ascii',8,12),'WEBP');const other=make('div');M.render(other,{id,title:'Задание '+i},null,'global');assert.equal(other.children.length,0);}";
+write('tests/restaurant-7135.cjs',replace(previousArtTest,oldAssertion,newAssertions));
+console.log('PASS model unchanged; existing art checks updated for 8 new scenes');

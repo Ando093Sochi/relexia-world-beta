@@ -19,10 +19,11 @@ const checkImage=async i=>{const im=root.locator('.rw7135scene img');await im.wa
 for(let i=0;i<7;i++){
  if(lazur)await checkImage(i+1);
  const task=await page.evaluate(()=>RW39.restaurant7126View(RELEXIA50.snapshot()).task);
- await b(task.opts.find(o=>!o.correct).label).click();await root.locator('.rw7134coach[data-correct=false]').waitFor();assert.match(await root.locator('.rw7134coach').innerText(),/Правильно:/);await b('Понял, исправлюсь').click();
- await b(task.opts.find(o=>o.correct).label).click();await b('Продолжить').click();
+ const initial=await page.evaluate(()=>RW39.restaurant7126View(RELEXIA50.snapshot()).scene7137);assert.equal(initial.kind,'decision7137');
+ await b(initial.options.find(o=>!o.correct).label).click();await root.locator('.rw7134coach[data-correct=false]').waitFor();assert.match(await root.locator('.rw7134coach').innerText(),/Правильно:/);await b('Понял, исправлюсь').click();
+ await b(initial.options.find(o=>o.correct).label).click();await b('Продолжить').click();
  if(lazur&&i===3){await checkImage(4);const saved=await page.evaluate(()=>{const s=RELEXIA50.snapshot();return {cash:s.cash,day:s.day,active:s.restaurant7126.active}});await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RELEXIA50?.snapshot().restaurant7126?.active?.buffetIndex===3);await page.waitForFunction(()=>{const e=document.getElementById('rwResort');return e&&!e.hidden&&typeof e.openPlan7089==='function'});if(await page.locator('#rw330dialog[open]').count())await page.keyboard.press('Escape');await open();await checkImage(4);assert.deepEqual(await page.evaluate(()=>{const s=RELEXIA50.snapshot();return {cash:s.cash,day:s.day,active:s.restaurant7126.active}}),saved); }
- for(const step of task.steps){await b(step.label).click();await b('Продолжить').click()}
+ for(let j=1;j<=2;j++){const scene=await page.evaluate(()=>RW39.restaurant7126View(RELEXIA50.snapshot()).scene7137);assert.equal(scene.kind,'action7137');assert.equal(scene.options.length,3);assert.notEqual(scene.prompt,initial.prompt);assert.equal(await root.locator('.rwTaskPrompt').innerText(),scene.prompt);if(i===3){await b(scene.options.find(o=>!o.correct).label).click();await root.locator('.rw7134coach[data-correct=false]').waitFor();await b('Понял, исправлюсь').click();}await b(scene.options.find(o=>o.correct).label).click();await b('Продолжить').click()}
  await root.getByRole('button',{name:i<6?'Продолжить обслуживание':/Сдать смену/}).click();
 }
 await page.waitForFunction(()=>RELEXIA50.snapshot().restaurant7126?.buffetReceipt7128);

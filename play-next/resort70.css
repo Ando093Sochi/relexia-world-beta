@@ -2126,3 +2126,5 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 #isle .rw7134coach .rw7134solution{font-weight:750!important;color:#215b4a!important}
 @keyframes rw7134-reply{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){#isle .rw7134demo .rw7134object,#isle .rw7134coach{animation:none!important}}
+
+#isle .rw7135scene{margin:0;min-width:0}#isle .rw7135scene img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;aspect-ratio:auto;border-radius:12px}

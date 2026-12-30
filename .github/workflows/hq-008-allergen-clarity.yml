@@ -70,3 +70,5 @@ jobs:
           git commit -m "71.41 clarify allergen risk in restaurant training"
           git push origin HEAD:hq-008-allergen-clarity
           git push origin HEAD:main
+
+# Retry with visible resume control, keeping all release gates unchanged.

@@ -10,7 +10,7 @@ const {prepare}=require('./restaurant-hq008.cjs');
    await page.waitForFunction(()=>window.RELEXIA50?.snapshot().restaurant7126?.active?.id==='waiter_alacarte-D6');
    await page.waitForFunction(()=>{const e=document.getElementById('rwResort');return e&&!e.hidden&&typeof e.openPlan7089==='function'});
    if(await page.locator('#rw330dialog[open]').count())await page.keyboard.press('Escape');
-   if(!await root.isVisible()){await page.evaluate(()=>window.dispatchEvent(new Event('rw-jobs')));const button=page.getByRole('button',{name:/Ресторан · стажировка|Продолжить ресторанную стажировку/}).first();if(!await root.isVisible())await button.click();}
+   if(!await root.isVisible()){await page.evaluate(()=>window.dispatchEvent(new Event('rw-jobs')));const button=page.getByRole('button',{name:/Ресторан · стажировка|Продолжить ресторанную стажировку/}).filter({visible:true}).first();try{await Promise.race([root.waitFor({state:'visible',timeout:12000}),button.waitFor({state:'visible',timeout:12000})]);if(!await root.isVisible())await button.click();}catch(e){console.error('Resume UI diagnostics',await page.locator('body').innerText().then(x=>x.slice(-3000)));throw e;}}
    await root.waitFor();
   }
   await page.goto(process.env.MOBILE_URL,{waitUntil:'load',timeout:60000});await open();

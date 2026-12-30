@@ -2,7 +2,7 @@ name: HQ-014 visual housekeeping 71.42
 on:
   push:
     branches: [hq014-housekeeping-visual-7142]
-    paths: ['.github/workflows/hq014-housekeeping-visual-7142.yml']
+    paths: ['.github/workflows/hq014-housekeeping-visual-7142.yml', 'play-next/index.html', 'play-next/tests/housekeeping-hq014-browser.cjs']
 permissions:
   contents: read
 jobs:

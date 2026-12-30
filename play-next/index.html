@@ -24927,7 +24927,7 @@ const defaultTour=()=>{
  resort57.launch()
  // Reopen the actual saved employment step, not a legacy guest assignment.
  // The map remains accessible through the scene's close/back controls.
- if(M.employment702View(S())||resort57.pending(S())||S().route701?.career7014?.phase==='work'||S().route701?.life7017?.social?.visit7024?.phase&&S().route701.life7017.social.visit7024.phase!=='done')window.dispatchEvent(new Event('rw-life'));
+ if(M.employment702View(S())||resort57.pending(S())||S().housekeeping7142?.active||S().route701?.career7014?.phase==='work'||S().route701?.life7017?.social?.visit7024?.phase&&S().route701.life7017.social.visit7024.phase!=='done')window.dispatchEvent(new Event('rw-life'));
 }
 
  const classicTour=()=>{if(localRitsa())new URLSearchParams(location.search).get('photo')==='1'?startPhoto():startTour(true)}

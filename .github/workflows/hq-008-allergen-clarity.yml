@@ -72,3 +72,5 @@ jobs:
           git push origin HEAD:main
 
 # Retry with visible resume control, keeping all release gates unchanged.
+
+# Recheck resume via visible navigation at every viewport.

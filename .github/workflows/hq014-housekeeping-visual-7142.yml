@@ -1,0 +1,43 @@
+name: HQ-014 visual housekeeping 71.42
+on:
+  push:
+    branches: [hq014-housekeeping-visual-7142]
+    paths: ['.github/workflows/hq014-housekeeping-visual-7142.yml', 'play-next/index.html', 'play-next/tests/housekeeping-hq014-browser.cjs']
+permissions:
+  contents: read
+jobs:
+  verify-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Native gameplay and regression
+        run: |
+          node play-next/tests/housekeeping-hq014.cjs
+          for t in restaurant-hq008 restaurant-7140-art restaurant-7139 restaurant-7138 restaurant-7137 restaurant-7135 restaurant-7134 prompt-7133 answer-7132 restaurant-7131 restaurant-7130 restaurant-7129 restaurant-7128 restaurant-7127 restaurant-7126 rw-bug-001-7125 employment-full-7122 choice-grid-7121 career7097 health7092; do node play-next/tests/$t.cjs; done
+          node --test campaign/*.test.cjs
+      - name: Mobile browser all 12 new scenes at 4 widths
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROME_BIN"
+          export MOBILE_URL="http://127.0.0.1:8191/play-next/"
+          export SCREENSHOT_DIR="$RUNNER_TEMP/hq014-screens"
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS "$MOBILE_URL" -o /dev/null && break; sleep 1; done
+          node play-next/tests/housekeeping-hq014-browser.cjs
+          node play-next/tests/restaurant-hq008-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq014-visual-mobile-screens
+          path: ${{ runner.temp }}/hq014-screens/
+          if-no-files-found: warn
+          retention-days: 7
+# Candidate only; no deployment or changes to main.

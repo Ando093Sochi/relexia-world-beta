@@ -2,7 +2,7 @@ name: RW-BUG-LIFE-001 candidate 71.43
 on:
   push:
     branches: [fix-life-vitals-7143]
-    paths: ['.github/workflows/fix-life-vitals-7143.yml']
+    paths: ['.github/workflows/fix-life-vitals-7143.yml', 'tools/apply-vitals-7143.cjs', 'play-next/tests/vitals-7143.cjs']
 permissions:
   contents: write
 jobs:

@@ -14,7 +14,7 @@ function check(s,t,legacy,role,final=true){
  assert.deepEqual(stats(result),final?[72,80,87,prev[3]+1]:prev);
  const withoutVitals=x=>{const c=structuredClone(x);delete c.personal399;return JSON.stringify(c)};
  assert.equal(withoutVitals(result),withoutVitals(historic),'wages, reputation, career and task progress unchanged');
- if(final){assert.equal(result.career.counts[role],before.career.counts[role]+1);assert.throws(()=>M.step(structuredClone(result),next));}
+ if(final){assert.equal(result.career.counts[role],(before.career.counts[role]||0)+1);assert.throws(()=>M.step(structuredClone(result),next));}
  if(final){const low=structuredClone(before);Object.assign(low.personal399,{food:5,energy:5,mood:2});const out=M.step(low,next);assert.deepEqual(stats(out).slice(0,3),[0,0,0]);assert(M.health7092View(out).needsCollapse);}
 }
 for(const hotel of ['global','lazur']){

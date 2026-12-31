@@ -1,0 +1,47 @@
+name: RW-BUG-LIFE-001 candidate 71.43
+on:
+  push:
+    branches: [fix-life-vitals-7143]
+    paths: ['.github/workflows/fix-life-vitals-7143.yml', 'tools/apply-vitals-7143.cjs', 'play-next/tests/vitals-7143.cjs']
+permissions:
+  contents: write
+jobs:
+  verify-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reproduce actual legacy missing costs
+        run: node play-next/tests/vitals-7143.cjs --baseline
+      - run: node tools/apply-vitals-7143.cjs
+      - name: Verify native fixes and regressions
+        run: |
+          node play-next/tests/vitals-7143.cjs
+          node play-next/tests/housekeeping-hq014.cjs
+          for t in restaurant-hq008 restaurant-7140-art restaurant-7139 restaurant-7138 restaurant-7137 restaurant-7135 restaurant-7134 prompt-7133 answer-7132 restaurant-7131 restaurant-7130 restaurant-7129 restaurant-7128 restaurant-7127 restaurant-7126 rw-bug-001-7125 employment-full-7122 choice-grid-7121 career7097 health7092; do node play-next/tests/$t.cjs; done
+          node --test campaign/*.test.cjs
+      - name: Existing real mobile browser journeys
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rw-browser" playwright-core@1.51.1 --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/rw-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROME_BIN"
+          export MOBILE_URL="http://127.0.0.1:8191/play-next/"
+          export SCREENSHOT_DIR="$RUNNER_TEMP/vitals-screens"
+          python3 -m http.server 8191 --bind 127.0.0.1 >"$RUNNER_TEMP/rw-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS "$MOBILE_URL" -o /dev/null && break; sleep 1; done
+          node play-next/tests/housekeeping-hq014-browser.cjs
+          node play-next/tests/restaurant-hq008-browser.cjs
+      - name: Save tested candidate only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-next
+          git commit -m "71.43 restore life costs on new paid shifts"
+          git push origin HEAD:fix-life-vitals-7143
+# No main deployment: review actual QA results and current base first.

@@ -2,7 +2,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 const {prepareHousekeeping}=require('./housekeeping-hq014.cjs');
 const {M}=require('./restaurant-hq008.cjs');
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--enable-unsafe-swiftshader']});try{
- const p=prepareHousekeeping(3),events=[...p.log,{t:'housekeeping7142',kind:'finish',choice:'confirm',day:p.s.day}];
+ const p=prepareHousekeeping(3),events=[...p.log,{t:'housekeeping7142',kind:'finish',choice:'confirm',day:p.s.day},{t:'houseman7144',kind:'open',choice:'yes',day:p.s.day},{t:'houseman7144',kind:'office',choice:'ritsa',day:p.s.day},{t:'houseman7144',kind:'defer',choice:'later',day:p.s.day}];
  for(const width of [320,360,393,430]){
   const ctx=await browser.newContext({viewport:{width,height:800},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const page=await ctx.newPage();page.setDefaultTimeout(25000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -22,7 +22,7 @@ const {M}=require('./restaurant-hq008.cjs');
    await b(required).waitFor();
   }
   await page.goto(process.env.MOBILE_URL,{waitUntil:'load',timeout:60000});
-  await open('Начать стажировку');await b('Начать стажировку').click();await b('Поехать в Рицу').click();await b('Получить форму и план').click();await b('Начать смену').click();
+  await open('Да, продолжим!');await b('Да, продолжим!').click();await b('Получить форму и план').click();await b('Начать смену').click();
   const read=()=>page.evaluate(()=>{const s=RELEXIA50.snapshot();return {cash:s.cash,food:s.personal399.food,energy:s.personal399.energy,mood:s.personal399.mood,active:s.houseman7144.active}}),q=()=>page.evaluate(()=>RW39.houseman7144View(RELEXIA50.snapshot()).case);
   const before=await read(),scene=await q(),dimensions=await area.locator('.rw7132Answers button').evaluateAll(bs=>bs.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,e.scrollWidth,e.clientWidth]}));
   assert.equal(dimensions.length,3);assert.ok(dimensions.every(d=>Math.abs(d[0]-dimensions[0][0])<2&&Math.abs(d[1]-dimensions[0][1])<2&&d[2]<=d[3]+1));

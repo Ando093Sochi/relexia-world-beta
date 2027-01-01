@@ -27,12 +27,12 @@ const {M}=require('./restaurant-hq008.cjs');
   const before=await read(),scene=await q(),dimensions=await area.locator('.rw7132Answers button').evaluateAll(bs=>bs.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,e.scrollWidth,e.clientWidth]}));
   assert.equal(dimensions.length,3);assert.ok(dimensions.every(d=>Math.abs(d[0]-dimensions[0][0])<2&&Math.abs(d[1]-dimensions[0][1])<2&&d[2]<=d[3]+1));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-  assert.equal(await area.locator('[data-art-pending]').count(),1);
+  assert.equal(await area.locator('[data-art-pending]').count(),0);assert.equal(await area.locator('.rw7144approved img').count(),1);await area.locator('.rw7144approved img').evaluate(e=>e.decode());
   await b(scene.options.find(o=>!o.correct).label).click();await b('Попробовать ещё раз').waitFor();
   assert.equal((await read()).active.errors,1);await b('Попробовать ещё раз').click();
   await b(scene.options.find(o=>o.correct).label).click();await b('Продолжить').click();const after=await read();assert.equal(after.energy,before.energy-4);assert.equal(after.food,before.food-2);assert.equal(after.cash,before.cash);
   const next=await q();await page.reload({waitUntil:'load'});await open(next.options[0].label);assert.deepEqual(await read(),after);
   if(process.env.SCREENSHOT_DIR){fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.SCREENSHOT_DIR+'/houseman-'+width+'.png'})}
-  assert.deepEqual(errors,[]);await ctx.close();console.log('PASS mobile houseman '+width+'px; automatic route, wrong retry, progressive needs, reload, equal cards, explicit pending visual');
+  assert.deepEqual(errors,[]);await ctx.close();console.log('PASS mobile houseman '+width+'px; automatic route, wrong retry, progressive needs, reload, equal cards, approved loaded visual');
  }
  }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

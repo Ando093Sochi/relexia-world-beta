@@ -1,10 +1,10 @@
-name: Houseman 71.44 mechanics candidate
+name: Houseman 71.44 release candidate
 on:
   push:
     branches: [houseman-laundry-7144]
-    paths: ['.github/workflows/houseman-laundry-7144.yml','tools/apply-houseman-7144.cjs','play-next/tests/houseman-7144.cjs','play-next/tests/houseman-7144-browser.cjs']
+    paths: ['.github/workflows/houseman-laundry-7144.yml','play-next/**']
 permissions:
-  contents: write
+  contents: read
 jobs:
   verify-candidate:
     runs-on: ubuntu-latest
@@ -14,13 +14,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Confirm missing progression in baseline
-        run: node play-next/tests/houseman-7144.cjs --baseline
-      - name: Apply targeted candidate
-        run: node tools/apply-houseman-7144.cjs
       - name: New mechanics and all critical regressions
         run: |
           node play-next/tests/houseman-7144.cjs
+          node play-next/tests/houseman-pilot.cjs
+          node play-next/tests/houseman-7144-approved-art.cjs
           node play-next/tests/vitals-7143.cjs
           node play-next/tests/housekeeping-hq014.cjs
           for t in restaurant-hq008 restaurant-7140-art restaurant-7139 restaurant-7138 restaurant-7137 restaurant-7135 restaurant-7134 prompt-7133 answer-7132 restaurant-7131 restaurant-7130 restaurant-7129 restaurant-7128 restaurant-7127 restaurant-7126 rw-bug-001-7125 employment-full-7122 choice-grid-7121 career7097 health7092; do node play-next/tests/$t.cjs; done
@@ -38,6 +36,8 @@ jobs:
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 30); do curl -fsS "$MOBILE_URL" -o /dev/null && break; sleep 1; done
           node play-next/tests/houseman-7144-browser.cjs
+          node play-next/tests/houseman-pilot-browser.cjs
+          node play-next/tests/houseman-7144-visual-browser.cjs
           node play-next/tests/housekeeping-hq014-browser.cjs
           node play-next/tests/restaurant-hq008-browser.cjs
       - uses: actions/upload-artifact@v4
@@ -47,11 +47,4 @@ jobs:
           path: ${{ runner.temp }}/houseman-screens/
           if-no-files-found: warn
           retention-days: 7
-      - name: Save tested mechanics candidate only
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add play-next/index.html play-next/houseman7144-visual-manifest.json
-          git commit -m "Houseman mechanics candidate; visuals await approval"
-          git push origin HEAD:houseman-laundry-7144
-# No main deployment until unique visuals and full live validation are complete.
+# Read-only verification; deployment remains controlled by main PR merge.

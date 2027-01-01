@@ -2138,3 +2138,6 @@ html #rw389dialog#rw389dialog#rw389dialog#rw389dialog#rw389dialog[open]:not(.u-h
 #isle .rw7142housekeeping .rw7142camera img{animation:rw7142Camera 9s ease-in-out infinite alternate;transform-origin:50% 50%}
 @keyframes rw7142Camera{from{transform:scale(1)}to{transform:scale(1.025)}}
 @media(prefers-reduced-motion:reduce){#isle .rw7142housekeeping .rw7142camera img{animation:none}}
+
+/* HQ-017 approved 3:2 frames: no crop or zoom. */
+#isle .rw7142housekeeping .rw7144approved img{object-fit:contain;animation:none;transform:none}
